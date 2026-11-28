@@ -1,5 +1,5 @@
 -- ============================================================================
--- MISTYC HUB - INDEX (search for the title to jump to a section)
+-- BANANA CAT HUB - INDEX (search for the title to jump to a section)
 --   Status And Server / Status Boss Server ... status labels, boss list per sea, server tools
 --   Auto Quest (state machine) ............... auto farm level + quest logic
 --   Secret Quest + Halloween ................. hidden quests (HiddenGoToIsland: vortex -> Underwater City)
@@ -2023,7 +2023,7 @@ do
 	title.TextSize = 18
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Text = "Mistyc Hub Loading"
+	title.Text = "Banana Loading UI Progress"
 	title.Parent = box
 	local pct = Instance.new("TextLabel")
 	pct.BackgroundTransparency = 1
@@ -2147,7 +2147,9 @@ pcall(function()
 	end
 end)
 local A = (function()
---// Mistyc Hub UI Library (base: Vxeze Hub UI)
+-- Vxeze Hub UI (Compkiller) + Banana Cat Hub API adapter
+-- Use: local A = loadstring(...)()  -> A.CreateMain / A.CreateNoti / A.Options / A.RestoreSavedToggles
+local __VxezeCompkiller = (function()
 --// Vxeze Hub Ui
 type cloneref = (target: Instance) -> Instance;
 
@@ -7266,7 +7268,7 @@ function Compkiller.new(Config : Window)
 		TabButtonScrollingFrame.CanvasSize = UDim2.fromOffset(0,UIListLayout.AbsoluteContentSize.Y)
 	end);
 
-	CompKiller.Name = "MistycHubUI";
+	CompKiller.Name = "u?name=compkiller_"..Compkiller:_RandomString();
 	CompKiller.Parent = CoreGui;
 	CompKiller.ResetOnSpawn = false
 	CompKiller.IgnoreGuiInset = true;
@@ -11078,779 +11080,553 @@ function Compkiller.newNotify()
 	};
 end;
 
+return Compkiller;
+
+end)()
 
 -- ============================================================================
--- MISTYC HUB  -  camada da biblioteca (base: Vxeze Hub UI / Compkiller)
--- Expoe a mesma API que o Banana Cat Hub usava:
---   A.CreateMain({Title, Desc})  ->  Main.CreatePage({Page_Name, Page_Title})
---   Page.CreateSection(titulo)   ->  Section.CreateToggle / CreateSlider / CreateDropdown /
---                                    CreateLabel / CreateButton / CreateBox / CreateBind
---   A.CreateNoti({Title, Desc, ShowTime}), A.Options, A.RestoreSavedToggles()
+-- BANANA -> VXEZE ADAPTER
+-- Keeps the Banana Cat Hub API (CreateMain / CreatePage / CreateSection /
+-- CreateToggle / CreateDropdown / CreateSlider / CreateBox / CreateButton /
+-- CreateLabel / CreateBind / CreateNoti / Options / RestoreSavedToggles)
+-- but draws everything with the Vxeze Hub UI library above.
 -- ============================================================================
-local Mistyc = {
-	Name = "Mistyc Hub",
-	Version = "1.0",
-	Options = {},
-	Logo = (getgenv and getgenv().MistycLogo) or Compkiller.Logo,
-}
+local function BuildBananaAPI(Compkiller)
+	local UserInputService = game:GetService("UserInputService")
 
-local HUB_NAME = Mistyc.Name
-local InputService = game:GetService("UserInputService")
-local LocalPlr = game:GetService("Players").LocalPlayer
+	local A = { Options = {}, Library = Compkiller }
+	local restoreList = {}
 
--- ---------------------------------------------------------------- utilidades
-local function brandTitle(s)
-	s = tostring(s == nil and "" or s)
-	s = s:gsub("Banana Cat Hub", HUB_NAME)
-	s = s:gsub("BananaCat", "Mistyc")
-	return s
-end
-
-local function brandText(s)
-	s = tostring(s == nil and "" or s)
-	s = s:gsub("Banana Cat Hub", HUB_NAME)
-	return s
-end
-
--- executa o callback numa thread propria (a UI nunca trava) e mostra o erro se houver
-local function fire(f, ...)
-	if type(f) ~= "function" then
-		return
-	end
-	task.spawn(function(...)
-		local ok, err = pcall(f, ...)
+	local function safe(fn, ...)
+		if type(fn) ~= "function" then
+			return
+		end
+		local ok, err = pcall(fn, ...)
 		if not ok then
-			warn("[Mistyc Hub] " .. tostring(err))
+			warn("[Vxeze UI] callback error: " .. tostring(err))
 		end
-	end, ...)
-end
-
-local function isArray(t)
-	if type(t) ~= "table" then
-		return false
-	end
-	local n = 0
-	for _ in pairs(t) do
-		n += 1
-	end
-	return n == #t
-end
-
-local function keysOf(list)
-	local out = {}
-	if type(list) ~= "table" then
-		return out
-	end
-	if isArray(list) then
-		for _, v in ipairs(list) do
-			out[#out + 1] = tostring(v)
-		end
-	else
-		for k in pairs(list) do
-			out[#out + 1] = tostring(k)
-		end
-		table.sort(out)
-	end
-	return out
-end
-
-local function keyName(k)
-	if typeof(k) == "EnumItem" then
-		return k.Name
-	end
-	if type(k) == "string" and k ~= "" then
-		return k
-	end
-	return nil
-end
-
--- chamada com ponto (Obj.Fn(v)) ou com dois pontos (Obj:Fn(v)): devolve sempre o valor
-local function argOf(selfRef, a, b)
-	if a == selfRef then
-		return b
-	end
-	return a
-end
-
--- ------------------------------------------------------------- notificacoes
-local Notifier = Compkiller.newNotify()
-
-function Mistyc.CreateNoti(cfg, dur)
-	if type(cfg) ~= "table" then
-		cfg = { Desc = cfg }
-	end
-	local time = tonumber(cfg.ShowTime or cfg.Duration or dur) or 5
-	local ok, noti = pcall(function()
-		return Notifier.new({
-			Title = brandTitle(cfg.Title or HUB_NAME),
-			Content = brandText(cfg.Desc or cfg.Content or cfg.Text or ""),
-			Duration = time,
-			Icon = Mistyc.Logo,
-		})
-	end)
-	return ok and noti or nil
-end
-Mistyc.CreateNotification = Mistyc.CreateNoti
-
--- --------------------------------------------------------- paginas / abas
--- categoria de cada pagina (as paginas sao criadas em ordem tematica, entao o
--- titulo da categoria so aparece quando muda)
-local PAGE_CATEGORY = {
-	["Shop"] = "Shop",
-	["Status And Server"] = "Hub",
-	["Status Boss Server"] = "Hub",
-	["LocalPlayer"] = "Hub",
-	["Setting Farm"] = "Settings",
-	["Settings Boat"] = "Settings",
-	["Hold and Select Skill"] = "Settings",
-	["Farming"] = "Farming",
-	["Stack Farming"] = "Farming",
-	["Farming Other"] = "Farming",
-	["Fishing"] = "Farming",
-	["Fruits and Raid,Dunge"] = "Events & Raid",
-	["Sea Event"] = "Events & Raid",
-	["Upgrade Race"] = "Race & Items",
-	["Race Draco"] = "Race & Items",
-	["Get and Upgrade Items"] = "Race & Items",
-	["Volcano Event"] = "Race & Items",
-	["ESP"] = "Combat",
-	["PVP"] = "Combat",
-	["Tab Webhook"] = "Config",
-	["Setting"] = "Config",
-}
-
-local PAGE_ICON = {
-	["Shop"] = "shopping-cart",
-	["Status And Server"] = "server",
-	["Status Boss Server"] = "skull",
-	["LocalPlayer"] = "user",
-	["Setting Farm"] = "sliders-horizontal",
-	["Settings Boat"] = "anchor",
-	["Hold and Select Skill"] = "crosshair",
-	["Farming"] = "swords",
-	["Stack Farming"] = "layers",
-	["Farming Other"] = "boxes",
-	["Fishing"] = "waves",
-	["Fruits and Raid,Dunge"] = "gem",
-	["Sea Event"] = "compass",
-	["Upgrade Race"] = "star",
-	["Race Draco"] = "flame",
-	["Get and Upgrade Items"] = "package",
-	["Volcano Event"] = "mountain",
-	["ESP"] = "eye",
-	["PVP"] = "target",
-	["Tab Webhook"] = "send",
-	["Setting"] = "settings",
-}
-
-local PAGE_LABEL = {
-	["Status And Server"] = "Status & Server",
-	["Status Boss Server"] = "Boss Status",
-	["Hold and Select Skill"] = "Hold & Skill",
-	["Settings Boat"] = "Boat Settings",
-	["Fruits and Raid,Dunge"] = "Fruit & Raid",
-	["Get and Upgrade Items"] = "Get & Upgrade",
-	["Tab Webhook"] = "Webhook",
-}
-
-local restoreList = {}
-local restoreDone = false
-
-local function newOption(name, kind, pageName, sectionName, extra)
-	local opt = extra or {}
-	opt.type = kind
-	opt.Page_Name = pageName
-	opt.Section_Name = sectionName
-	Mistyc.Options[name] = opt
-	return opt
-end
-
--- --------------------------------------------------------------- secao
-local function buildSection(sec, pageName, sectionName)
-	local Section = {}
-
-	-- Toggle ----------------------------------------------------------------
-	function Section.CreateToggle(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Toggle")
-		local state = cfg.Default == true
-		local opt = newOption(name, "toggle", pageName, sectionName, { value = state, Desc = cfg.Desc })
-		local api = {}
-
-		local obj = sec:AddToggle({
-			Name = name,
-			Default = state,
-			Risky = cfg.Risky == true,
-			Callback = function(v)
-				state = v == true
-				opt.value = state
-				if getgenv().BananaShowAllNoti or getgenv().MistycShowAllNoti then
-					Mistyc.CreateNoti({ Title = HUB_NAME, Desc = (state and "Enabled: " or "Disabled: ") .. name, ShowTime = 2 })
-				end
-				fire(cb, state)
-			end,
-		})
-
-		local function setState(a, b)
-			local v = a
-			if a == api then
-				v = b
-			end
-			obj:SetValue(v == true)
-		end
-		api.SetStage = setState
-		api.SetValue = setState
-		api.GetValue = function()
-			return state
-		end
-		api.Flag = obj.Flag
-		opt.FunctionCreate = api
-
-		if state then
-			if restoreDone then
-				task.defer(function()
-					if opt.value then
-						obj:SetValue(true)
-					end
-				end)
-			else
-				table.insert(restoreList, function()
-					if opt.value then
-						obj:SetValue(true)
-					end
-				end)
-			end
-		end
-		return api
 	end
 
-	-- Slider ----------------------------------------------------------------
-	function Section.CreateSlider(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Slider")
-		local min = tonumber(cfg.Min) or 0
-		local max = tonumber(cfg.Max) or 100
-		if max <= min then
-			max = min + 1
+	-- works for both ctrl.Method(v) and ctrl:Method(v)
+	local function pick(a, b, self_)
+		if a == self_ then
+			return b
 		end
-		local def = tonumber(cfg.Default)
-		if def == nil then
-			def = min
-		end
-		def = math.clamp(def, min, max)
-		local round = 0
-		if cfg.Precise == true and (max - min) <= 20 then
-			round = 1
-		end
-		if tonumber(cfg.Round) then
-			round = tonumber(cfg.Round)
-		end
-		local opt = newOption(name, "slider", pageName, sectionName, {
-			value = def,
-			min = min,
-			max = max,
-			step = round > 0 and (10 ^ -round) or 1,
-		})
-		local api = {}
-
-		local obj = sec:AddSlider({
-			Name = name,
-			Min = min,
-			Max = max,
-			Default = def,
-			Round = round,
-			Type = cfg.Suffix or "",
-			Callback = function(v)
-				v = tonumber(v) or def
-				opt.value = v
-				fire(cb, v)
-			end,
-		})
-
-		api.SetValue = function(a, b)
-			local v = tonumber(argOf(api, a, b))
-			if v then
-				obj:SetValue(math.clamp(v, min, max))
-			end
-		end
-		api.GetValue = function()
-			return opt.value
-		end
-		opt.FunctionCreate = api
-		return api
+		return a
 	end
 
-	-- Dropdown (simples / multi-selecao / prioridade) -------------------------
-	function Section.CreateDropdown(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Dropdown")
-		local priority = cfg.Priority == true
-		local multi = (cfg.Selected == true) and not priority
-		local srcList = cfg.List or {}
-		local values = keysOf(srcList)
-		local orig = {}
-		if isArray(srcList) then
-			for _, v in ipairs(srcList) do
-				orig[tostring(v)] = v
-			end
-		end
-
-		local state, order, current = {}, {}, nil
-		local silent = false
-
-		if multi then
-			for _, k in ipairs(values) do
-				state[k] = false
-			end
-			if not isArray(srcList) then
-				for k, v in pairs(srcList) do
-					if v == true then
-						state[tostring(k)] = true
-					end
-				end
-			end
-			local d = cfg.Default
-			if type(d) == "table" then
-				if isArray(d) then
-					for _, k in ipairs(d) do
-						state[tostring(k)] = true
-					end
-				else
-					for k, v in pairs(d) do
-						state[tostring(k)] = (v == true)
-					end
-				end
-			end
-		elseif priority then
-			if type(cfg.Default) == "table" then
-				for _, k in ipairs(cfg.Default) do
-					order[#order + 1] = tostring(k)
-				end
-			end
-		else
-			current = cfg.Default
-		end
-
-		local kind = multi and "multi_toggle" or (priority and "priority_dropdown" or "dropdown")
-		local opt = newOption(name, kind, pageName, sectionName, {})
-		if multi then
-			opt.list = type(srcList) == "table" and table.clone(srcList) or {}
-			opt.value = table.clone(state)
-		elseif priority then
-			opt.list = table.clone(values)
-			opt.value = table.clone(order)
-		else
-			opt.list = table.clone(values)
-			opt.value = current
-		end
-
-		local api = {}
-		local obj
-
-		local function selectedDict()
-			local d = {}
-			if multi then
-				for k, v in pairs(state) do
-					if v then
-						d[k] = true
-					end
-				end
-			elseif priority then
-				for _, k in ipairs(order) do
-					d[k] = true
-				end
-			end
-			return d
-		end
-
-		local compDefault
-		if multi or priority then
-			compDefault = selectedDict()
-		else
-			compDefault = (current ~= nil) and tostring(current) or nil
-		end
-
-		obj = sec:AddDropdown({
-			Name = name,
-			Default = compDefault,
-			Values = values,
-			Multi = multi or priority,
-			Callback = function(v)
-				if silent then
-					return
-				end
-				if multi then
-					if type(v) ~= "table" then
-						return
-					end
-					local changed = {}
-					for _, k in ipairs(values) do
-						local nv = v[k] == true
-						if state[k] ~= nv then
-							state[k] = nv
-							changed[#changed + 1] = { k, nv }
-						end
-					end
-					opt.value = table.clone(state)
-					for _, c in ipairs(changed) do
-						fire(cb, c[1], c[2])
-					end
-				elseif priority then
-					if type(v) ~= "table" then
-						return
-					end
-					local newOrder = {}
-					for _, k in ipairs(order) do
-						if v[k] == true then
-							newOrder[#newOrder + 1] = k
-						end
-					end
-					for _, k in ipairs(values) do
-						if v[k] == true and not table.find(newOrder, k) then
-							newOrder[#newOrder + 1] = k
-						end
-					end
-					order = newOrder
-					opt.value = table.clone(order)
-					fire(cb, table.clone(order))
-				else
-					local val = orig[tostring(v)]
-					if val == nil then
-						val = v
-					end
-					current = val
-					opt.value = val
-					fire(cb, val)
-				end
-			end,
-		})
-
-		-- Obj:GetNewList(novaLista)  (atualiza as opcoes sem disparar o callback)
-		api.GetNewList = function(a, b)
-			local list = argOf(api, a, b) or {}
-			local nv = keysOf(list)
-			values = nv
-			orig = {}
-			if isArray(list) then
-				for _, v in ipairs(list) do
-					orig[tostring(v)] = v
-				end
-			end
-			if multi then
-				local ns = {}
-				for _, k in ipairs(nv) do
-					ns[k] = state[k] == true
-				end
-				if not isArray(list) then
-					for k, v in pairs(list) do
-						if state[tostring(k)] == nil and v == true then
-							ns[tostring(k)] = true
-						end
-					end
-				end
-				state = ns
-				opt.value = table.clone(state)
-				opt.list = type(list) == "table" and table.clone(list) or {}
-			else
-				opt.list = table.clone(nv)
-			end
-			pcall(function()
-				obj:SetValues(nv)
-			end)
-			if multi or priority then
-				silent = true
-				pcall(function()
-					obj:SetValue(selectedDict())
-				end)
-				silent = false
-			end
-		end
-
-		-- Obj.FunctionCreate.SetValue(valor)
-		api.SetValue = function(a, b)
-			local v = argOf(api, a, b)
-			if v == nil then
-				return
-			end
-			if multi then
-				if type(v) ~= "table" then
-					return
-				end
-				local full = {}
-				for _, k in ipairs(values) do
-					full[k] = state[k] == true
-				end
-				if isArray(v) then
-					for k in pairs(full) do
-						full[k] = table.find(v, k) ~= nil
-					end
-				else
-					for k, val in pairs(v) do
-						full[tostring(k)] = (val == true)
-					end
-				end
-				obj:SetValue(full)
-			elseif priority then
-				if type(v) ~= "table" then
-					return
-				end
-				local newOrder, d = {}, {}
-				for _, k in ipairs(v) do
-					newOrder[#newOrder + 1] = tostring(k)
-					d[tostring(k)] = true
-				end
-				order = newOrder
-				obj:SetValue(d)
-			else
-				obj:SetValue(tostring(v))
-			end
-		end
-		api.GetValue = function()
-			if multi then
-				return table.clone(state)
-			elseif priority then
-				return table.clone(order)
-			end
-			return current
-		end
-		api.Dropdown = api
-		opt.FunctionCreate = api
-		return api
-	end
-
-	-- Label -----------------------------------------------------------------
-	function Section.CreateLabel(cfg)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local text = tostring(cfg.Title or cfg.Text or "")
-		local opt = newOption(text ~= "" and text or ("Label_" .. tostring(#Mistyc.Options + 1)), "textlabel", pageName, sectionName, {
-			text = text,
-			color = cfg.Color or "#B8B8B8",
-			size = cfg.Size or "14px",
-			bold = cfg.Bold or false,
-		})
-		local api = {}
-		local obj = sec:AddParagraph({ Title = text, Content = "" })
-
-		local function setText(a, b)
-			local v = argOf(api, a, b)
-			v = tostring(v == nil and "" or v)
-			if v == text then
-				return
-			end
-			text = v
-			opt.text = v
-			pcall(function()
-				obj:SetTitle(v)
-			end)
-		end
-		api.SetText = setText
-		api.SetTitle = setText
-		api.SetValue = setText
-		api.Set = setText
-		api.GetText = function()
-			return text
-		end
-		opt.FunctionCreate = api
-		return api
-	end
-
-	-- Button ----------------------------------------------------------------
-	function Section.CreateButton(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Button")
-		local opt = newOption(name, "button", pageName, sectionName, { value = name, text = name })
-		local api = {}
-		local obj = sec:AddButton({
-			Name = name,
-			Callback = function()
-				fire(cb)
-			end,
-		})
-		api.SetText = function(a, b)
-			local v = tostring(argOf(api, a, b) or "")
-			pcall(function()
-				obj:SetText(v)
-			end)
-		end
-		opt.FunctionCreate = api
-		return api
-	end
-
-	-- TextBox -----------------------------------------------------------------
-	function Section.CreateBox(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Box")
-		local isNum = cfg.Number == true
-		local def = (cfg.Default ~= nil) and tostring(cfg.Default) or ""
-		local opt = newOption(name, "box", pageName, sectionName, { value = def })
-		local api = {}
-		local obj = sec:AddTextBox({
-			Name = name,
-			Default = def,
-			Placeholder = cfg.Placeholder or "Type here",
-			Numberic = isNum,
-			Callback = function(text)
-				text = tostring(text == nil and "" or text)
-				opt.value = text
-				if isNum then
-					fire(cb, tonumber(text) or text)
-				else
-					fire(cb, text)
-				end
-			end,
-		})
-		api.SetValue = function(a, b)
-			local v = argOf(api, a, b)
-			obj:SetValue(tostring(v == nil and "" or v))
-		end
-		api.GetValue = function()
-			return opt.value
-		end
-		opt.FunctionCreate = api
-		return api
-	end
-
-	-- Bind (executa o callback quando a tecla e pressionada) -----------------
-	function Section.CreateBind(cfg, cb)
-		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
-		local name = tostring(cfg.Title or cfg.Name or "Keybind")
-		local current = keyName(cfg.Key or cfg.Default)
-		sec:AddKeybind({
-			Name = name,
-			Default = current or "None",
-			Callback = function(newKey)
-				current = keyName(newKey) or current
-			end,
-		})
-		local conn = InputService.InputBegan:Connect(function(input, processed)
-			if processed or not current then
-				return
-			end
-			if input.KeyCode.Name == current then
-				fire(cb)
-			end
-		end)
-		return { Disconnect = function() conn:Disconnect() end }
-	end
-
-	return Section
-end
-
--- ---------------------------------------------------------------- janela
-function Mistyc.CreateMain(info)
-	info = type(info) == "table" and info or {}
-
+	-- ------------------------------------------------------------------
+	-- Notifications
+	-- ------------------------------------------------------------------
+	local Notifier
 	pcall(function()
-		Compkiller:SetTheme("Purple Rose")
+		Notifier = Compkiller.newNotify()
 	end)
 
-	local winCfg = {
-		Name = HUB_NAME,
-		Keybind = "RightShift",
-		Logo = Mistyc.Logo,
-		TextSize = 15,
+	local function noti(a, b, c)
+		local cfg, dur = a, b
+		if type(a) == "table" and rawget(a, "CreatePage") then
+			cfg, dur = b, c -- Main:CreateNoti(cfg, dur)
+		end
+		if type(cfg) ~= "table" then
+			cfg = { Title = "Banana Cat Hub", Desc = tostring(cfg or "") }
+		end
+		if not Notifier then
+			return nil
+		end
+		local ok, res = pcall(Notifier.new, {
+			Title = tostring(cfg.Title or "Banana Cat Hub"),
+			Content = tostring(cfg.Desc or cfg.Content or ""),
+			Duration = tonumber(cfg.ShowTime or cfg.Duration or dur) or 5,
+		})
+		if ok then
+			return res
+		end
+		return nil
+	end
+	A.CreateNoti = noti
+	A.CreateNotification = noti
+
+	-- ------------------------------------------------------------------
+	-- Page icons / categories
+	-- ------------------------------------------------------------------
+	local PageIcons = {
+		["Shop"] = "shopping-cart",
+		["Status And Server"] = "server",
+		["Status Boss Server"] = "skull",
+		["LocalPlayer"] = "user",
+		["Setting Farm"] = "settings-2",
+		["Settings Boat"] = "sailboat",
+		["Hold and Select Skill"] = "swords",
+		["Farming"] = "sprout",
+		["Stack Farming"] = "package",
+		["Farming Other"] = "trophy",
+		["Fishing"] = "anchor",
+		["Fruits and Raid,Dunge"] = "flame",
+		["Sea Event"] = "waves",
+		["Upgrade Race"] = "shield",
+		["Race Draco"] = "crown",
+		["Get and Upgrade Items"] = "package",
+		["Volcano Event"] = "mountain",
+		["ESP"] = "eye",
+		["PVP"] = "crosshair",
+		["Tab Webhook"] = "bell",
+		["Setting"] = "settings",
 	}
-	if not Compkiller:_IsMobile() then
-		winCfg.Scale = UDim2.new(0, 640, 0, 440) -- interface mais larga
-	end
-	local Window = Compkiller.new(winCfg)
+	local PageCategory = {
+		["Shop"] = "Hub",
+		["Status And Server"] = "Hub",
+		["Status Boss Server"] = "Hub",
+		["LocalPlayer"] = "Hub",
+		["Setting Farm"] = "Farm",
+		["Settings Boat"] = "Farm",
+		["Hold and Select Skill"] = "Farm",
+		["Farming"] = "Farm",
+		["Stack Farming"] = "Farm",
+		["Farming Other"] = "Farm",
+		["Fishing"] = "Farm",
+		["Fruits and Raid,Dunge"] = "Events",
+		["Sea Event"] = "Events",
+		["Upgrade Race"] = "Events",
+		["Race Draco"] = "Events",
+		["Get and Upgrade Items"] = "Events",
+		["Volcano Event"] = "Events",
+		["ESP"] = "Misc",
+		["PVP"] = "Misc",
+		["Tab Webhook"] = "Misc",
+		["Setting"] = "Misc",
+	}
 
-	local tagline = tostring(info.Desc or "Blox Fruits"):gsub("^%s*%-+%s*", "")
-	pcall(function()
-		Window:Update({
-			WindowName = HUB_NAME,
-			ExpireDate = tagline,
-			Username = LocalPlr.DisplayName,
-			Logo = Mistyc.Logo,
+	-- ------------------------------------------------------------------
+	-- Main window
+	-- ------------------------------------------------------------------
+	function A.CreateMain(info)
+		info = type(info) == "table" and info or {}
+		local title = tostring(info.Title or "Banana Cat Hub")
+
+		local Window = Compkiller.new({
+			Name = title,
+			Keybind = "Insert",
+			TextSize = 15,
 		})
-	end)
-
-	local Main = { Window = Window, Pages = {} }
-	local lastCategory
-
-	function Main.CreatePage(pinfo)
-		pinfo = type(pinfo) == "table" and pinfo or { Page_Name = tostring(pinfo) }
-		local pageName = tostring(pinfo.Page_Name or pinfo.Page_Title or "Page")
-
-		local category = PAGE_CATEGORY[pageName] or lastCategory or "Hub"
-		if category ~= lastCategory then
-			lastCategory = category
-			pcall(function()
-				Window:DrawCategory({ Name = category })
-			end)
-		end
-
-		local tab = Window:DrawTab({
-			Name = PAGE_LABEL[pageName] or pageName,
-			Icon = PAGE_ICON[pageName] or "box",
-			Type = "Double",
-			EnableScrolling = true,
-		})
-
-		local Page = { Name = pageName, Tab = tab }
-		local load = { left = 0, right = 0 }
-
-		function Page.CreateSection(title)
-			title = tostring(title or "Section")
-			local side = (load.left <= load.right) and "left" or "right"
-			load[side] += 1
-			local sec = tab:DrawSection({ Name = title, Position = side })
-			local Section = buildSection(sec, pageName, title)
-			Section.Raw = sec
-			return Section
-		end
-
-		Main.Pages[pageName] = Page
-		return Page
-	end
-
-	Main.CreateNoti = Mistyc.CreateNoti
-	Main.CreateNotification = Mistyc.CreateNoti
-	function Main.Toggle(v)
 		pcall(function()
-			Window:Toggle(v)
+			Window:Update({ WindowName = title, ExpireDate = "Lifetime" })
 		end)
+
+		local gui
+		pcall(function()
+			gui = Compkiller.Windows[#Compkiller.Windows]
+			if gui then
+				gui.Name = "NexoraUI"
+			end
+		end)
+		getgenv().__VxezeGui = gui
+		getgenv().UIToggled = true
+
+		local Main = { Window = Window, Gui = gui, Library = Compkiller }
+		Main.CreateNoti = noti
+		Main.CreateNotification = noti
+
+		local lastCategory = nil
+
+		function Main.CreatePage(a, b)
+			local pinfo = pick(a, b, Main)
+			if type(pinfo) ~= "table" then
+				pinfo = { Page_Name = tostring(pinfo or "Page") }
+			end
+			local pageName = tostring(pinfo.Page_Name or pinfo.Page_Title or "Page")
+
+			local cat = PageCategory[pageName]
+			if cat and cat ~= lastCategory then
+				lastCategory = cat
+				pcall(function()
+					Window:DrawCategory({ Name = cat })
+				end)
+			end
+
+			local Tab = Window:DrawTab({
+				Name = pageName,
+				Icon = PageIcons[pageName] or "home",
+				Type = "Double",
+			})
+
+			local Page = { Tab = Tab, Name = pageName }
+			local load = { Left = 0, Right = 0 }
+
+			function Page.CreateSection(c, d)
+				local sinfo = pick(c, d, Page)
+				local secName
+				if type(sinfo) == "table" then
+					secName = tostring(sinfo.Title or sinfo.Name or "Section")
+				else
+					secName = tostring(sinfo or "Section")
+				end
+
+				local side = (load.Left <= load.Right) and "Left" or "Right"
+				load[side] = load[side] + 1
+
+				local rawSec = Tab:DrawSection({ Name = secName, Position = string.lower(side) })
+				local Sec = { Raw = rawSec, Name = secName }
+
+				local function bump()
+					load[side] = load[side] + 1
+				end
+
+				local function reg(title, opt)
+					opt.Page_Name = pageName
+					opt.Section_Name = secName
+					A.Options[title] = opt
+					return opt
+				end
+
+				local function addDesc(raw, desc)
+					if desc and raw and raw.Link and raw.Link.AddHelper then
+						pcall(function()
+							raw.Link:AddHelper({ Text = tostring(desc) })
+						end)
+					end
+				end
+
+				-- ---------------- Toggle ----------------
+				function Sec.CreateToggle(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Toggle")
+					local state = opts.Default and true or false
+					local startOn = state
+					local opt = reg(title, { type = "toggle", value = state })
+
+					local raw = rawSec:AddToggle({
+						Name = title,
+						Default = state,
+						Callback = function(v)
+							state = v and true or false
+							opt.value = state
+							safe(cb, state)
+						end,
+					})
+					addDesc(raw, opts.Desc)
+
+					local ctrl = {}
+					local function set(x, y)
+						local v = pick(x, y, ctrl) and true or false
+						if v == state then
+							return
+						end
+						raw:SetValue(v)
+					end
+					ctrl.SetValue = set
+					ctrl.SetStage = set
+					function ctrl.GetValue()
+						return state
+					end
+					ctrl.Raw = raw
+					opt.FunctionCreate = ctrl
+
+					if startOn then
+						table.insert(restoreList, function()
+							if state then
+								safe(cb, true)
+							end
+						end)
+					end
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- Button ----------------
+				function Sec.CreateButton(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Button")
+					local opt = reg(title, { type = "button", value = title })
+					local raw = rawSec:AddButton({
+						Name = title,
+						Callback = function()
+							safe(cb)
+						end,
+					})
+					addDesc(raw, opts.Desc)
+					local ctrl = { Raw = raw }
+					function ctrl.SetText(x, y)
+						local t = pick(x, y, ctrl)
+						pcall(function()
+							raw:SetText(tostring(t))
+						end)
+					end
+					opt.FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- Label ----------------
+				function Sec.CreateLabel(opts)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "")
+					local text = title
+					local opt = reg(title, { type = "textlabel", text = text })
+					local para = rawSec:AddParagraph({ Title = text, Content = "" })
+					local ctrl = { Raw = para }
+					function ctrl.SetText(x, y)
+						local t = pick(x, y, ctrl)
+						text = tostring(t == nil and "" or t)
+						opt.text = text
+						pcall(function()
+							para:SetTitle(text)
+						end)
+					end
+					function ctrl.GetText()
+						return text
+					end
+					opt.FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- Slider ----------------
+				function Sec.CreateSlider(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Slider")
+					local min, max = tonumber(opts.Min) or 0, tonumber(opts.Max) or 100
+					local def = math.clamp(tonumber(opts.Default) or min, min, max)
+					local round = 0
+					if opts.Precise and (max - min) <= 20 then
+						round = 1
+					end
+					local opt = reg(title, { type = "slider", min = min, max = max, step = opts.Step or 1, value = def })
+					local raw = rawSec:AddSlider({
+						Name = title,
+						Min = min,
+						Max = max,
+						Default = def,
+						Type = "",
+						Round = round,
+						Callback = function(v)
+							opt.value = v
+							safe(cb, v)
+						end,
+					})
+					local ctrl = { Raw = raw }
+					function ctrl.SetValue(x, y)
+						local v = tonumber(pick(x, y, ctrl))
+						if v then
+							raw:SetValue(math.clamp(v, min, max))
+						end
+					end
+					function ctrl.GetValue()
+						return raw:GetValue()
+					end
+					opt.FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- TextBox ----------------
+				function Sec.CreateBox(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Box")
+					local def = opts.Default ~= nil and tostring(opts.Default) or ""
+					local opt = reg(title, { type = "box", value = def })
+					local raw = rawSec:AddTextBox({
+						Name = title,
+						Default = def,
+						Placeholder = tostring(opts.Placeholder or "Type here"),
+						Numeric = opts.Number and true or false,
+						Callback = function(t)
+							opt.value = t
+							safe(cb, t)
+						end,
+					})
+					local ctrl = { Raw = raw }
+					function ctrl.SetValue(x, y)
+						local v = pick(x, y, ctrl)
+						raw:SetValue(tostring(v == nil and "" or v))
+					end
+					function ctrl.GetValue()
+						return raw:GetValue()
+					end
+					opt.FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- Dropdown (single / multi) ----------------
+				function Sec.CreateDropdown(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Dropdown")
+					local list = type(opts.List) == "table" and opts.List or {}
+					local multi = opts.Selected == true
+
+					if not multi then
+						local values = {}
+						for _, v in ipairs(list) do
+							values[#values + 1] = tostring(v)
+						end
+						local opt = reg(title, { type = "dropdown", list = values, value = opts.Default })
+						local raw = rawSec:AddDropdown({
+							Name = title,
+							Default = opts.Default,
+							Values = values,
+							Multi = false,
+							Callback = function(v)
+								opt.value = v
+								safe(cb, v)
+							end,
+						})
+						local ctrl = { Raw = raw }
+						function ctrl.SetValue(x, y)
+							local v = pick(x, y, ctrl)
+							if v ~= nil then
+								raw:SetValue(v)
+							end
+						end
+						function ctrl.SetValues(x, y)
+							local v = pick(x, y, ctrl)
+							if type(v) == "table" then
+								opt.list = v
+								raw:SetValues(v)
+							end
+						end
+						ctrl.Refresh = ctrl.SetValues
+						function ctrl.GetValue()
+							return raw:GetValue()
+						end
+						opt.FunctionCreate = ctrl
+						bump()
+						return ctrl
+					end
+
+					-- multi select: callback(name, state) for every changed item (Banana style)
+					local values, snapshot = {}, {}
+					if list[1] ~= nil then
+						for _, n in ipairs(list) do
+							values[#values + 1] = tostring(n)
+							snapshot[tostring(n)] = false
+						end
+					else
+						for n, v in pairs(list) do
+							values[#values + 1] = tostring(n)
+							snapshot[tostring(n)] = v and true or false
+						end
+						table.sort(values)
+					end
+					if type(opts.Default) == "table" then
+						for k, v in pairs(opts.Default) do
+							if type(k) == "string" then
+								snapshot[k] = v and true or false
+							elseif type(v) == "string" then
+								snapshot[v] = true
+							end
+						end
+					end
+					local initial = {}
+					for k, v in pairs(snapshot) do
+						initial[k] = v
+					end
+
+					local opt = reg(title, { type = "multi_toggle", list = values, value = snapshot })
+					local raw
+					raw = rawSec:AddDropdown({
+						Name = title,
+						Default = initial,
+						Values = values,
+						Multi = true,
+						Callback = function(frame)
+							if type(frame) ~= "table" then
+								return
+							end
+							for _, name in ipairs(values) do
+								local nv = frame[name] and true or false
+								if nv ~= snapshot[name] then
+									snapshot[name] = nv
+									safe(cb, name, nv)
+								end
+							end
+						end,
+					})
+					local ctrl = { Raw = raw }
+					function ctrl.SetValue(x, y)
+						local v = pick(x, y, ctrl)
+						if type(v) ~= "table" then
+							return
+						end
+						local map = {}
+						for k, val in pairs(v) do
+							if type(k) == "string" then
+								map[k] = val and true or false
+							elseif type(val) == "string" then
+								map[val] = true
+							end
+						end
+						for _, name in ipairs(values) do
+							if map[name] == nil then
+								map[name] = false
+							end
+						end
+						raw:SetValue(map)
+					end
+					function ctrl.GetValue()
+						return snapshot
+					end
+					opt.FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				-- ---------------- Keybind ----------------
+				function Sec.CreateBind(opts, cb)
+					opts = type(opts) == "table" and opts or { Title = tostring(opts) }
+					local title = tostring(opts.Title or "Keybind")
+					local key = opts.Key or opts.Default
+					local keyName = ""
+					if typeof(key) == "EnumItem" then
+						keyName = key.Name
+					elseif key ~= nil then
+						keyName = tostring(key)
+					end
+					local raw = rawSec:AddKeybind({
+						Name = title,
+						Default = keyName ~= "" and keyName or nil,
+						Callback = function(name)
+							keyName = tostring(name)
+						end,
+					})
+					UserInputService.InputBegan:Connect(function(input, processed)
+						if processed then
+							return
+						end
+						if input.KeyCode ~= Enum.KeyCode.Unknown and input.KeyCode.Name == keyName then
+							safe(cb, keyName)
+						end
+					end)
+					local ctrl = { Raw = raw }
+					reg(title, { type = "bind", value = keyName }).FunctionCreate = ctrl
+					bump()
+					return ctrl
+				end
+
+				return Sec
+			end
+
+			return Page
+		end
+
+		A.Main = Main
+		return Main
 	end
 
-	Mistyc.Main = Main
-	return Main
-end
-
--- Re-aplica os toggles que estavam ligados (UI + callback, igual ao clique manual).
--- Tambem cria a aba "Mistyc UI" (tema do menu) no final da lista.
-function Mistyc.RestoreSavedToggles()
-	if not restoreDone then
-		restoreDone = true
-		local Main = Mistyc.Main
-		if Main and Main.Window then
-			pcall(function()
-				Main.Window:DrawCategory({ Name = "Mistyc Hub" })
-				local tab = Main.Window:DrawTab({ Name = "Mistyc UI", Icon = "palette", Type = "Double", EnableScrolling = true })
-				local sec = tab:DrawSection({ Name = "Interface", Position = "left" })
-				sec:AddDropdown({
-					Name = "Theme",
-					Default = "Purple Rose",
-					Values = { "Purple Rose", "Default", "Dark Blue", "Dark Green", "Skeet" },
-					Callback = function(v)
-						pcall(function()
-							Compkiller:SetTheme(v)
-						end)
-					end,
-				})
-				sec:AddParagraph({ Title = "Show / hide menu", Content = "RightShift  -  Toggle GUI bind: LeftControl" })
-				sec:AddParagraph({ Title = HUB_NAME .. " v" .. Mistyc.Version, Content = "UI base: Vxeze Hub UI" })
-			end)
+	-- Fires the callbacks of the toggles that were created already ON (saved settings),
+	-- the same path as a manual click.
+	function A.RestoreSavedToggles()
+		local list = restoreList
+		restoreList = {}
+		for _, fn in ipairs(list) do
+			task.spawn(fn)
 		end
 	end
-	local list = restoreList
-	restoreList = {}
-	for _, fn in ipairs(list) do
-		pcall(fn)
-	end
+
+	return A
 end
 
-Mistyc.Compkiller = Compkiller
-return Mistyc
+return BuildBananaAPI(__VxezeCompkiller)
 
 end)()
 -- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub : ...") =====
@@ -11865,7 +11641,7 @@ function BananaNativeNoti(text)
 	text = tostring(text):gsub("<[^>]+>", "")
 	local ok = pcall(function()
 		__nativeNoti = __nativeNoti or require(game:GetService("ReplicatedStorage"):WaitForChild("Notification", 5))
-		__nativeNoti.new("<Color=Red>Mistyc Hub : " .. text .. "<Color=/>"):Display()
+		__nativeNoti.new("<Color=Red>Banana Cat Hub : " .. text .. "<Color=/>"):Display()
 	end)
 	return ok
 end
@@ -11879,7 +11655,7 @@ end
 pcall(function()
 	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
 end)
-Main = A.CreateMain({ Title = "Mistyc Hub", Desc = "- Blox Fruits" })
+Main = A.CreateMain({ Title = "Banana Cat Hub V2- Blox Fruit", Desc = "- V2 Blox Fruits" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()
 	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
@@ -44294,7 +44070,7 @@ a.CreateButton({ Title = "Copy Config" }, function()
 end)
 a.CreateBind({ Title = "Toggle GUI", Key = Enum.KeyCode.LeftControl }, function()
 	getgenv().UIToggled = not getgenv().UIToggled
-	local ui = ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("MistycHubUI")
+	local ui = getgenv().__VxezeGui or ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("NexoraUI")
 	if ui then ui.Enabled = getgenv().UIToggled end
 end)
 -- ===== Auto Load Script + Auto rejoin Disconnect (rewritten) =====

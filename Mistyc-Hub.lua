@@ -1800,6 +1800,7 @@ do
 	gui.DisplayOrder = 2147483647
 	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
 	if not okParent or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
+	gui.Enabled = false -- tela de carregamento removida (a verificacao continua em segundo plano)
 
 	local function new(class, props, parent)
 		local o = Instance.new(class)
@@ -1943,7 +1944,6 @@ do
 
 	log("Game check v2 starting...", AMBER)
 	setPct(10)
-	task.wait(0.4)
 	local failed
 	for i, c in ipairs(checks) do
 		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
@@ -1951,10 +1951,10 @@ do
 		if not ok then failed = msg break end
 		log(msg, GREEN)
 		setPct(10 + math.floor(90 * i / #checks))
-		task.wait(0.3)
 	end
 
 	if failed then
+		pcall(function() gui.Enabled = true end) -- so mostra a tela se a verificacao falhar
 		log(failed, RED)
 		setState(RED, failed, "FAILED", "Game check failed")
 		task.wait(5)
@@ -1966,12 +1966,10 @@ do
 	setPct(100)
 	setState(GREEN, "Game verified. Starting Banana Hub...", "VERIFIED", "All game parameters verified")
 	log("Starting Banana Loading...", GREEN)
-	task.wait(0.9)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 	end)
-	task.wait(0.4)
 	pcall(function() gui:Destroy() end)
 end
 
@@ -2002,6 +2000,7 @@ do
 	if not okParent or not gui.Parent then
 		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	end
+	gui.Enabled = false -- tela de carregamento removida
 	local box = Instance.new("Frame")
 	box.AnchorPoint = Vector2.new(0.5, 0)
 	box.Position = UDim2.new(0.5, 0, 0, 22)
@@ -2094,13 +2093,12 @@ do
 			pct.Text = "100%"
 			TweenService:Create(fill, TweenInfo.new(0.3), { Size = UDim2.new(1, 0, 1, 0) }):Play()
 		end)
-		task.delay(0.45, function()
+		task.delay(0, function()
 			-- full bar: shows "Ready" and only then releases the script interface
 			pcall(function()
 				pct.Text = "Ready"
 				pct.TextColor3 = Color3.fromRGB(120, 255, 140)
 			end)
-			task.wait(0.5)
 			for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
 			L.conns = {}
 			for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
@@ -2112,7 +2110,6 @@ do
 					elseif o:IsA("Frame") then TweenService:Create(o, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play() end
 				end
 			end)
-			task.wait(0.4)
 			pcall(function() gui:Destroy() end)
 			L.closed = true
 		end)
@@ -2132,7 +2129,6 @@ do
 	if L then
 		local steps = 20
 		for i = 1, steps do
-			task.wait(5 / steps)
 			L.Set(3 + 96 * i / steps)
 		end
 		L.Done()
@@ -2960,13 +2956,21 @@ local A = (function()
 
 	function Lib.Toggle()
 		if Lib.Window then
-			Lib.Window.Visible = not Lib.Window.Visible
+			if Lib.SetOpen then
+				Lib.SetOpen(not Lib.OpenState)
+			else
+				Lib.Window.Visible = not Lib.Window.Visible
+			end
 		end
 	end
 
 	function Lib.SetVisible(v)
 		if Lib.Window then
-			Lib.Window.Visible = v and true or false
+			if Lib.SetOpen then
+				Lib.SetOpen(v and true or false)
+			else
+				Lib.Window.Visible = v and true or false
+			end
 		end
 	end
 
@@ -3030,7 +3034,7 @@ local A = (function()
 		local w0 = math.min(WIN_W, vp.X - 24)
 		local h0 = math.min(WIN_H, vp.Y - 30)
 
-		local win = New("Frame", {
+		local win = New("CanvasGroup", {
 			Name = "Window",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -3047,6 +3051,34 @@ local A = (function()
 		end)
 		Lib.Window = win
 		Lib.Gui = gui
+
+		-- animacao de abrir/fechar (pop + fade)
+		local winScale = New("UIScale", { Scale = 1 }, win)
+		local animTok = 0
+		Lib.OpenState = true
+		local function setOpen(v)
+			v = v and true or false
+			animTok = animTok + 1
+			local tok = animTok
+			Lib.OpenState = v
+			if v then
+				win.Visible = true
+				winScale.Scale = 0.86
+				win.GroupTransparency = 1
+				TweenService:Create(winScale, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				TweenService:Create(win, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+			else
+				TweenService:Create(winScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.9 }):Play()
+				TweenService:Create(win, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 }):Play()
+				task.delay(0.22, function()
+					if animTok == tok and not Lib.OpenState and win.Parent then
+						win.Visible = false
+					end
+				end)
+			end
+		end
+		Lib.SetOpen = setOpen
+		setOpen(true)
 
 		-- blur so atras da interface (igual ao Vxeze): DepthOfField + vidro colado na camera
 		local Lighting = game:GetService("Lighting")
@@ -3181,7 +3213,7 @@ local A = (function()
 			tween(closeBtn, 0.1, { BackgroundTransparency = 1 })
 		end)
 		closeBtn.MouseButton1Click:Connect(function()
-			win.Visible = false
+			setOpen(false)
 		end)
 		local function headerButton(text, xOff, onClick)
 			local btn = New("TextButton", {
@@ -3209,15 +3241,19 @@ local A = (function()
 		headerButton("maximize", -50, function()
 			local v = viewport()
 			maxed = not maxed
+			local target
 			if maxed then
-				win.Size = UDim2.fromOffset(v.X - 24, v.Y - 30)
+				target = UDim2.fromOffset(v.X - 24, v.Y - 30)
 			else
-				win.Size = UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30))
+				target = UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30))
 			end
-			win.Position = UDim2.fromScale(0.5, 0.5)
+			TweenService:Create(win, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Size = target,
+				Position = UDim2.fromScale(0.5, 0.5),
+			}):Play()
 		end)
 		headerButton("minus", -86, function()
-			win.Visible = false
+			setOpen(false)
 		end)
 
 		-- busca (filtra os controles pelo nome)
@@ -3398,11 +3434,12 @@ local A = (function()
 		local function refreshStyles()
 			for _, g in pairs(State.groups) do
 				local on = State.current and State.current.Group == g
-				g.Btn.BackgroundTransparency = on and 0 or 1
+				tween(g.Btn, 0.18, { BackgroundTransparency = on and 0 or 1 })
 				g.Btn.BackgroundColor3 = C.Hover
-				g.Bar.Visible = on and true or false
+				g.Bar.Visible = true
+				tween(g.Bar, 0.22, { Size = UDim2.fromOffset(3, on and 16 or 0) })
 				g.Bar.BackgroundColor3 = C.Accent
-				g.Label.TextColor3 = on and C.Text or C.Sub
+				tween(g.Label, 0.18, { TextColor3 = on and C.Text or C.Sub })
 				if g.Icon then
 					g.Icon.SetColor(on and C.Text or C.Sub)
 				end
@@ -3410,8 +3447,8 @@ local A = (function()
 					p.Pill.Visible = on and true or false
 					local sel = State.current == p
 					p.Pill.BackgroundColor3 = C.Hover
-					p.Pill.BackgroundTransparency = sel and 0 or 1
-					p.Pill.TextColor3 = sel and C.Text or C.Sub
+					tween(p.Pill, 0.18, { BackgroundTransparency = sel and 0 or 1 })
+					tween(p.Pill, 0.18, { TextColor3 = sel and C.Text or C.Sub })
 					if p.Icon then
 						p.Icon.SetColor(sel and C.Text or C.Sub)
 					end
@@ -3423,10 +3460,15 @@ local A = (function()
 		end)
 
 		local function selectPane(p)
+			local was = p.Scroll.Visible
 			State.current = p
 			p.Group.Last = p
 			for _, q in pairs(State.panes) do
 				q.Scroll.Visible = q == p
+			end
+			if not was then
+				p.Scroll.Position = UDim2.fromOffset(0, 18)
+				tween(p.Scroll, 0.3, { Position = UDim2.fromOffset(0, 0) })
 			end
 			refreshStyles()
 		end
@@ -4660,6 +4702,64 @@ local A = (function()
 			accentHook(function(c)
 				fIcon.SetColor(c)
 			end)
+
+			-- icone do botao: imagem do link (baixa uma vez e guarda na pasta do hub)
+			local ICON_URL = "https://i.ibb.co/Wp6VhnV1/file-00000000c45c820eab8729464aa1a069.png"
+			task.spawn(function()
+				local ok, asset = pcall(function()
+					local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
+					local path = folder .. "/MysticIcon.png"
+					if not (isfile and isfile(path)) then
+						pcall(function()
+							if makefolder and isfolder and not isfolder(folder) then
+								makefolder(folder)
+							end
+						end)
+						local data
+						local okGet = pcall(function()
+							data = game:HttpGet(ICON_URL)
+						end)
+						if not okGet or not data or #data < 100 then
+							local req = (syn and syn.request) or http_request or request
+							local r = req and req({ Url = ICON_URL, Method = "GET" })
+							data = r and r.Body
+						end
+						writefile(path, data)
+					end
+					return (getcustomasset or getsynasset)(path)
+				end)
+				if ok and asset and fbtn.Parent then
+					local img = New("ImageLabel", {
+						Name = "HubIcon",
+						BackgroundTransparency = 1,
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						Size = UDim2.fromScale(1, 1),
+						Image = asset,
+						ScaleType = Enum.ScaleType.Crop,
+						ImageTransparency = 1,
+					}, fbtn)
+					Corner(img, 11)
+					fIcon.Frame.Visible = false
+					tween(img, 0.3, { ImageTransparency = 0 })
+				end
+			end)
+		end
+
+		-- borda animada girando no botao flutuante
+		do
+			local ringGrad = New("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 90, 90)),
+					ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+				}),
+			}, ring)
+			connect(RunService.Heartbeat, function()
+				ringGrad.Rotation = (os.clock() * 120) % 360
+			end)
 		end
 		fbtn.MouseEnter:Connect(function()
 			tween(ring, 0.12, { Size = UDim2.fromOffset(50, 50) })
@@ -4687,6 +4787,10 @@ local A = (function()
 					saveSetting("Interface Button X", ring.Position.X.Offset)
 					saveSetting("Interface Button Y", ring.Position.Y.Offset)
 				else
+					tween(ring, 0.08, { Size = UDim2.fromOffset(40, 40) })
+					task.delay(0.09, function()
+						tween(ring, 0.2, { Size = UDim2.fromOffset(46, 46) })
+					end)
 					Lib.Toggle()
 				end
 			end)
@@ -4770,9 +4874,6 @@ function BananaHubNoti(text, dur)
 	pcall(function() A.CreateNoti({ Title = "Mystic Hub", Desc = text, ShowTime = dur or 4 }) end)
 end
 -- Original Banana behavior: notification while the hub loads (shown when the script is executed)
-pcall(function()
-	A.CreateNoti({ Title = "Mystic Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
-end)
 Main = A.CreateMain({ Title = "Mystic Hub", Desc = "True V2" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()

@@ -151,7 +151,7 @@ end
 
 Settings = {}
 HttpService = game:GetService("HttpService")
-FolderName = "Mistyc Hub"
+FolderName = "Banana Cat Hub"
 SaveFileNameGame = "-BloxFruitBNNC.json"
 SaveFileName = game.Players.LocalPlayer.Name .. SaveFileNameGame
 function SaveSettings(b, t, A)
@@ -210,7 +210,7 @@ function ReadSetting()
 		return ReadSetting()
 	end
 end
--- Imports the saved Nexora Hub config (once) into the Mistyc Hub folder
+-- Imports the saved Nexora Hub config (once) into the Banana Cat Hub folder
 pcall(function()
 	if not isfolder(FolderName) then makefolder(FolderName) end
 	local dst = FolderName .. "/" .. SaveFileName
@@ -344,36 +344,11 @@ until game:IsLoaded() and game.Players.LocalPlayer
 repeat
 	wait()
 until game:FindFirstChild("CoreGui")
-getgenv().ExploitReq = (syn and syn.request)
-	or request
+getgenv().ExploitReq = syn and syn.request
+	or identifyexecutor() == "Fluxus" and request
 	or http_request
-	or (http and http.request)
-	or (fluxus and fluxus.request)
+	or http.request
 	or requests
-
--- Helpers que o script chamava mas nunca eram definidos (causavam erro e travavam funcoes)
-if type(CurrentQuestMatches) ~= "function" then
-	function CurrentQuestMatches(name)
-		local ok, res = pcall(function()
-			local q = game.Players.LocalPlayer.PlayerGui.Main.Quest
-			if not q.Visible then return false end
-			return string.find(string.lower(q.Container.QuestTitle.Title.Text), string.lower(tostring(name)), 1, true) ~= nil
-		end)
-		return ok and res == true
-	end
-end
-if type(CheckSwordLegendary) ~= "function" then
-	function CheckSwordLegendary()
-		for _, n in ipairs({ "Shisui", "Saddi", "Wando" }) do
-			local ok, has = pcall(function() return CheckItemInventory(n) end)
-			if not (ok and has) then return n end
-		end
-		return nil
-	end
-end
-if type(ebgzqifrwa) ~= "function" then
-	function ebgzqifrwa(jobId) return jobId end
-end
 if getgenv().LoadScript then
 	return
 end
@@ -1804,59 +1779,7 @@ function CheckQuest()
 	end
 end
 
--- ===== Mistyc theme helpers (loading screens) =====
-MISTYC_ICON_URL = getgenv().MistycUIIcon or "https://i.ibb.co/HpVX8gMv/file-000000009ac4820e9b7257a0f590991e.png"
-MISTYC_BG_URL = getgenv().MistycUIBackground or "https://i.ibb.co/tGhfc98/68608.png"
-MISTYC_ACCENT, MISTYC_ACCENT2 = Color3.fromRGB(176, 130, 255), Color3.fromRGB(90, 210, 255)
-function MistycAssetAsync(src, name, cb)
-	task.spawn(function()
-		pcall(function()
-			if writefile and getcustomasset then
-				local f = "mistycui_" .. name .. ".png"
-				if not (isfile and isfile(f)) then writefile(f, game:HttpGet(src)) end
-				cb(getcustomasset(f))
-			end
-		end)
-	end)
-end
-function MistycIcon(parent, props)
-	local img = Instance.new("ImageLabel")
-	img.BackgroundTransparency = 1
-	for k, v in pairs(props or {}) do img[k] = v end
-	img.Parent = parent
-	MistycAssetAsync(MISTYC_ICON_URL, "icon", function(id) img.Image = id end)
-	return img
-end
-function MistycFX(parent, radius)
-	local TS = game:GetService("TweenService")
-	local function rd(o) Instance.new("UICorner", o).CornerRadius = radius return o end
-	local bg = rd(Instance.new("ImageLabel"))
-	bg.BackgroundTransparency, bg.Size, bg.ScaleType, bg.ZIndex = 1, UDim2.fromScale(1, 1), Enum.ScaleType.Crop, 0
-	bg.Parent = parent
-	MistycAssetAsync(MISTYC_BG_URL, "bg3", function(id) bg.Image = id end)
-	local veil = rd(Instance.new("Frame"))
-	veil.BackgroundColor3, veil.BackgroundTransparency, veil.Size, veil.ZIndex, veil.BorderSizePixel = Color3.fromRGB(14, 12, 24), 0.5, UDim2.fromScale(1, 1), 0, 0
-	veil.Parent = parent
-	local function blob(col, sz, x, y, ax, ay, t)
-		local b = Instance.new("Frame")
-		b.BackgroundColor3, b.BackgroundTransparency, b.Size, b.Position, b.ZIndex, b.BorderSizePixel = col, 0.78, UDim2.new(0, sz, 0, sz), UDim2.new(x, 0, y, 0), 0, 0
-		Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
-		local g = Instance.new("UIGradient", b)
-		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-		b.Parent = parent
-		task.spawn(function()
-			while b:IsDescendantOf(game) do
-				local a = TS:Create(b, TweenInfo.new(t, Enum.EasingStyle.Sine), { Position = UDim2.new(x + ax, 0, y + ay, 0) }) a:Play() a.Completed:Wait()
-				local c = TS:Create(b, TweenInfo.new(t, Enum.EasingStyle.Sine), { Position = UDim2.new(x, 0, y, 0) }) c:Play() c.Completed:Wait()
-			end
-		end)
-	end
-	local st = Instance.new("UIStroke")
-	st.Color, st.Thickness, st.Transparency = Color3.fromRGB(50, 130, 190), 1.5, 0
-	st.Parent = parent
-end
-
--- ===== Mistyc Verifying: game check screen (runs BEFORE the Mistyc Loading) =====
+-- ===== Banana Verifying: game check screen (runs BEFORE the Banana Loading UI Progress) =====
 -- It does not check any key/ID: it only verifies the game parameters (Blox Fruits place, character, player data,
 -- remotes, world and interface). If something is wrong it shows the error and stops the hub.
 do
@@ -1866,7 +1789,7 @@ do
 	local lp = Players.LocalPlayer
 	while not lp do task.wait() lp = Players.LocalPlayer end
 
-	local AMBER, RED, GREEN = Color3.fromRGB(176, 130, 255), Color3.fromRGB(240, 128, 120), Color3.fromRGB(120, 230, 160)
+	local AMBER, RED, GREEN = Color3.fromRGB(246, 180, 80), Color3.fromRGB(240, 128, 120), Color3.fromRGB(120, 230, 160)
 	local GRAY = Color3.fromRGB(130, 135, 150)
 
 	local gui = Instance.new("ScreenGui")
@@ -1893,53 +1816,46 @@ do
 	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, gui)
 	local card = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400),
-		BackgroundColor3 = Color3.fromRGB(14, 12, 24), BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(5, 6, 10), BorderSizePixel = 0,
 	}, shade)
 	round(card, UDim.new(0, 36))
-	MistycFX(card, UDim.new(0, 36))
+	new("UIStroke", { Color = Color3.fromRGB(80, 68, 44), Thickness = 1.5 }, card)
 	local scale = new("UIScale", {}, card)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
 		scale.Scale = math.clamp(math.min(vp.X / 700, vp.Y / 440), 0.55, 1.1)
 	end)
-	card.Position = UDim2.fromScale(0.5, 1.6)
-	card.GroupTransparency = 1
-	shade.BackgroundTransparency = 1
-	TweenService:Create(card, TweenInfo.new(1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
-	TweenService:Create(card, TweenInfo.new(0.6), { GroupTransparency = 0 }):Play()
-	TweenService:Create(shade, TweenInfo.new(0.6), { BackgroundTransparency = 0.45 }):Play()
 
 	-- header: icon, title, subtitle, status badge
-	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundTransparency = 1, BorderSizePixel = 0 }, card)
+	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundColor3 = Color3.fromRGB(240, 135, 55), BorderSizePixel = 0 }, card)
 	round(icon, UDim.new(0, 15))
-	MistycIcon(icon, { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit })
 	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
-	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Mistyc Verifying" }, card)
+	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
+	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Banana Verifying" }, card)
 	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK  /  V2" }, card)
-	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(30, 22, 50), BackgroundTransparency = 0.3, BorderSizePixel = 0 }, card)
+	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
 	round(badge, UDim.new(1, 0))
-	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 170), Thickness = 1.5 }, badge)
+	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
 	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "VERIFYING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
-	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.85, BorderSizePixel = 0 }, card)
+	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(34, 36, 44), BorderSizePixel = 0 }, card)
 
 	-- status line + percent + gradient bar
 	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Checking game parameters..." }, card)
 	local pctLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 106), Size = UDim2.new(0, 80, 0, 28), Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = AMBER, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right }, card)
-	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.85, BorderSizePixel = 0 }, card)
+	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(28, 29, 36), BorderSizePixel = 0 }, card)
 	round(track, UDim.new(1, 0))
 	local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, track)
 	round(fill, UDim.new(1, 0))
 	new("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(176, 130, 255)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(120, 170, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 210, 255)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 120, 50)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(246, 180, 80)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 112, 88)),
 	}) }, fill)
 
 	-- live activity box
-	local box = new("Frame", { Position = UDim2.new(0, 24, 0, 174), Size = UDim2.new(1, -48, 0, 172), BackgroundColor3 = Color3.fromRGB(10, 8, 20), BackgroundTransparency = 0.45, BorderSizePixel = 0, ClipsDescendants = true }, card)
+	local box = new("Frame", { Position = UDim2.new(0, 24, 0, 174), Size = UDim2.new(1, -48, 0, 172), BackgroundColor3 = Color3.fromRGB(6, 7, 12), BorderSizePixel = 0, ClipsDescendants = true }, card)
 	round(box, UDim.new(0, 18))
-	new("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.8, Thickness = 1.5 }, box)
+	new("UIStroke", { Color = Color3.fromRGB(30, 32, 40), Thickness = 1.5 }, box)
 	label({ Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(0, 200, 0, 18), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = GRAY, Text = "LIVE ACTIVITY" }, box)
 	local list = new("Frame", { Position = UDim2.new(0, 18, 0, 36), Size = UDim2.new(1, -36, 1, -46), BackgroundTransparency = 1 }, box)
 	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6) }, list)
@@ -1992,7 +1908,7 @@ do
 		{ "Checking game", function()
 			local sea = PLACES[game.PlaceId]
 			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
-			return false, "Unsupported game. Mistyc Hub only works in Blox Fruits."
+			return false, "Unsupported game. Banana Hub only works in Blox Fruits."
 		end },
 		{ "Checking character", function()
 			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
@@ -2042,13 +1958,13 @@ do
 		setState(RED, failed, "FAILED", "Game check failed")
 		task.wait(5)
 		pcall(function() gui:Destroy() end)
-		warn("[Mistyc Hub] " .. failed)
+		warn("[Banana Hub] " .. failed)
 		return -- stops the hub (the game does not match)
 	end
 
 	setPct(100)
-	setState(GREEN, "Game verified. Starting Mistyc Hub...", "VERIFIED", "All game parameters verified")
-	log("Starting Mistyc Loading...", GREEN)
+	setState(GREEN, "Game verified. Starting Banana Hub...", "VERIFIED", "All game parameters verified")
+	log("Starting Banana Loading...", GREEN)
 	task.wait(0.9)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
@@ -2071,7 +1987,7 @@ game:GetService("Players").LocalPlayer.Idled:connect(function()
 	vu:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
 end)
 
--- ===== Mistyc Loading (loading bar) =====
+-- ===== Banana Loading UI Progress (loading bar) =====
 do
 	local Players = game:GetService("Players")
 	local TweenService = game:GetService("TweenService")
@@ -2087,27 +2003,23 @@ do
 	end
 	local box = Instance.new("Frame")
 	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, 0, 1, 0)
-	box.Size = UDim2.new(0, 480, 0, 86)
-	box.BackgroundColor3 = Color3.fromRGB(14, 12, 24)
-	box.BackgroundTransparency = 0.2
+	box.Position = UDim2.new(0.5, 0, 0, 22)
+	box.Size = UDim2.new(0, 440, 0, 78)
+	box.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	box.BackgroundTransparency = 0.05
 	box.BorderSizePixel = 0
-	box.ClipsDescendants = true
 	box.Parent = gui
-	game:GetService("TweenService"):Create(box, TweenInfo.new(1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 22) }):Play()
 	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 26)
-	MistycFX(box, UDim.new(0, 26))
 	local scale = Instance.new("UIScale", box)
 	pcall(function()
 		local cam = workspace.CurrentCamera
 		if cam and cam.ViewportSize.X < 900 then scale.Scale = 0.8 end
 	end)
-	MistycIcon(box, { Position = UDim2.new(0, 14, 0, 15), Size = UDim2.new(0, 56, 0, 56), ScaleType = Enum.ScaleType.Fit })
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 82, 0, 12)
-	title.Size = UDim2.new(1, -200, 0, 28)
-	title.Font = Enum.Font.GothamBold
+	title.Position = UDim2.new(0, 28, 0, 12)
+	title.Size = UDim2.new(1, -150, 0, 28)
+	title.Font = Enum.Font.GothamMedium
 	title.TextSize = 18
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2116,19 +2028,18 @@ do
 	local pct = Instance.new("TextLabel")
 	pct.BackgroundTransparency = 1
 	pct.AnchorPoint = Vector2.new(1, 0)
-	pct.Position = UDim2.new(1, -24, 0, 12)
+	pct.Position = UDim2.new(1, -28, 0, 12)
 	pct.Size = UDim2.new(0, 110, 0, 28)
-	pct.Font = Enum.Font.GothamBold
+	pct.Font = Enum.Font.GothamMedium
 	pct.TextSize = 18
 	pct.TextXAlignment = Enum.TextXAlignment.Right
-	pct.TextColor3 = Color3.fromRGB(200, 180, 255)
+	pct.TextColor3 = Color3.fromRGB(190, 190, 190)
 	pct.Text = "0%"
 	pct.Parent = box
 	local track = Instance.new("Frame")
-	track.Position = UDim2.new(0, 82, 0, 52)
-	track.Size = UDim2.new(1, -106, 0, 9)
-	track.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	track.BackgroundTransparency = 0.85
+	track.Position = UDim2.new(0, 28, 0, 50)
+	track.Size = UDim2.new(1, -56, 0, 8)
+	track.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
 	track.BorderSizePixel = 0
 	track.Parent = box
 	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
@@ -2138,8 +2049,6 @@ do
 	fill.BorderSizePixel = 0
 	fill.Parent = track
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-	local fg = Instance.new("UIGradient", fill)
-	fg.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(176, 130, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 210, 255)) })
 
 	local L = { value = 0, done = false, steps = 0, expected = 27, lastChange = os.clock(), hidden = {}, conns = {} }
 	getgenv().BananaLoader = L
@@ -2237,1352 +2146,9720 @@ pcall(function()
 		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
 	end
 end)
-local A =
-	(function()
--- ============================================================================
--- MistycUI v3 "Aurora Glass" | Mistyc Hub
--- Drop-in replacement: same API as the old library
---   Lib.CreateMain(cfg) -> Main.CreatePage(info) -> Page.CreateSection(title)
---   Section.CreateToggle / CreateButton / CreateLabel / CreateSlider /
---           CreateBox / CreateBind / CreateDropdown
---   Lib.CreateNoti(cfg, dur) / Lib.Options
--- New: live search, collapsible sections, sliding tab pill, accent themes,
---      UI scale + opacity, rebindable keys, FPS/ping footer, toast stack.
--- ============================================================================
-local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
-local RS = game:GetService("RunService")
-local TextService = game:GetService("TextService")
-local HttpService = game:GetService("HttpService")
-local Stats = game:GetService("Stats")
-local CG = (gethui and gethui()) or game:GetService("CoreGui")
-local LP = Players.LocalPlayer
-local genv = (getgenv and getgenv()) or _G
+local A = (function()
+--// Mistyc Hub UI Library (base: Vxeze Hub UI)
+--// Vxeze Hub Ui
+type cloneref = (target: Instance) -> Instance;
 
--- re-execution safety: drop old global connections
-if genv.__MistycUIKill then pcall(genv.__MistycUIKill) end
-local conns = {}
-local function conn(sig, fn)
-	local c = sig:Connect(fn)
-	conns[#conns + 1] = c
-	return c
-end
-genv.__MistycUIKill = function()
-	for i = #conns, 1, -1 do
-		pcall(function() conns[i]:Disconnect() end)
-		conns[i] = nil
-	end
-end
+type Window = {
+	Name: string,
+	Keybind: string | Enum.KeyCode,
+	Logo: string,
+	Scale: UDim2,
+	TextSize: number
+};
 
--- ===== Config (debounced) =====
-local CFG_FILE = "MistycUI_config.json"
-local Saved = {}
+type ConfigManager = {
+	Directory: string,
+	Config: string,
+};
+
+type WriteConfig = {
+	Name: string,
+	Author: string,
+};
+
+type WindowUpdate = {
+	Username: string,
+	ExpireDate: string,
+	Logo: string,
+	WindowName: string,
+	UserProfile: string
+};
+
+type ConfigFunctions = {
+	Directory: string,
+	WriteConfig: (self: ConfigFunctions , Config: WriteConfig) -> any?,
+	ReadInfo: (self: ConfigFunctions , ConfigName: string) -> any?,
+	DeleteConfig: (self: ConfigFunctions , ConfigName: string) -> any?,
+	LoadConfig: (self: ConfigFunctions , ConfigName: string) -> any?,
+	GetConfigs: (self: ConfigFunctions , ConfigName: string) -> {string},
+	GetConfigCount: (self: ConfigFunctions) -> number,
+	GetFullConfigs: (self: ConfigFunctions , ConfigName: string) -> {
+		{
+			Name: string,
+			Info: {
+				Type: string,
+				Author: string,
+				Name: string,
+				CreatedDate: string,
+			}
+		}	
+	},
+};
+
+type Notify = {
+	Icon: string,
+	Title: string,
+	Content: string,
+	Duration: number
+};
+
+type NotifyPayback = {
+	SetProgress: (self: Notify , time: number) -> any?,
+	Content: (self: Notify , str: string) -> any?,
+	Title: (self: Notify , str: string) -> any?,
+	Close: () -> any?,
+}
+
+type Watermark = {
+	Icon: string,
+	Text: string
+};
+
+type TabConfig = {
+	Name: string,
+	Icon: string,
+	Type: string,
+	EnableScrolling: boolean
+};
+
+type TabConfigManager = {
+	Name: string,
+	Icon: string,
+	Config: ConfigFunctions
+}
+
+type ContainerTab = {
+	Name: string,
+	Icon: string,
+	EnableScrolling: boolean
+};
+
+type Category = {
+	Name: string
+};
+
+type Section = {
+	Name: string,
+	Position: string
+};
+
+type Toggle = {
+	Name: string,
+	Default: boolean,
+	Flag: string | nil,
+	Risky: boolean,
+	Callback: (Value: boolean) -> any?
+};
+
+type MiniToggle = {
+	Default: boolean,
+	Flag: string | nil,
+	Callback: (Value: boolean) -> any?
+};
+
+type TextBoxConfig = {
+	Name: string,
+	Default: string,
+	Placeholder: string,
+	Flag: string | nil,
+	Numeric: boolean,
+	Callback: (Text: string) -> any?
+};
+
+type ColorPicker = {
+	Name: string,
+	Default: Color3,
+	Flag: string | nil,
+	Transparency: number,
+	Callback: (Value: Color3 , Trans: number) -> any?
+};
+
+type MiniColorPicker = {
+	Default: Color3,
+	Transparency: number,
+	Flag: string | nil,
+	Callback: (Value: Color3 , Trans: number) -> any?
+};
+
+type Slider = {
+	Name: string,
+	Min: number,
+	Max: number,
+	Default: number,
+	Type: string,
+	Round: number,
+	Callback: (Value: number) -> any?
+};
+
+type Dropdown = {
+	Name: string,
+	Default: string | {string},
+	Values: {string},
+	Multi: boolean,
+	Callback: (Value: string | {[string]: boolean}) -> any?
+};
+
+type Button = {
+	Name: string,
+	Callback: () -> any?
+};
+
+type Keybind = {
+	Name: string,
+	Default: string | Enum.KeyCode,
+	Callback: (Value: string) -> any,
+	Blacklist: {string | Enum.KeyCode}
+};
+
+type MiniKeybind = {
+	Default: string | Enum.KeyCode,
+	Callback: (Value: string) -> any,
+	Blacklist: {string | Enum.KeyCode}
+};
+
+type Helper = {
+	Text: string
+};
+
+type Paragraph = {
+	Title: string,
+	Content: string
+}
+
 pcall(function()
-	if isfile and isfile(CFG_FILE) then Saved = HttpService:JSONDecode(readfile(CFG_FILE)) end
-end)
-if type(Saved) ~= "table" then Saved = {} end
-local savePending = false
-local function saveCfg()
-	if savePending then return end
-	savePending = true
-	task.delay(0.4, function()
-		savePending = false
-		pcall(function() if writefile then writefile(CFG_FILE, HttpService:JSONEncode(Saved)) end end)
-	end)
-end
-local function ud(t, d)
-	if type(t) == "table" and #t == 4 then return UDim2.new(t[1], t[2], t[3], t[4]) end
-	return d
-end
-local function pk(o) return { o.Position.X.Scale, o.Position.X.Offset, o.Position.Y.Scale, o.Position.Y.Offset } end
+	local Constant = table.concat({"LP","H_NO"}).."_VI".."RTU".."AL".."IZE";
+	getfenv()[Constant] = getfenv()[Constant] or function(f) return f end; 
+	-- LPH_NO_VIRTUALIZE
+end);
 
-local ICON = genv.MistycUIIcon or "https://i.ibb.co/HpVX8gMv/file-000000009ac4820e9b7257a0f590991e.png"
-local BG = genv.MistycUIBackground or "https://i.ibb.co/tGhfc98/68608.png"
-local function asset(src, name)
-	if not src or src == "" then return "" end
-	if tostring(src):find("^rbxasset") then return src end
-	if writefile and getcustomasset then
-		local ok, r = pcall(function()
-			local f = "mistycui_" .. name .. ".png"
-			if not (isfile and isfile(f)) then writefile(f, game:HttpGet(src)) end
-			return getcustomasset(f)
-		end)
-		if ok then return r end
-	end
-	return ""
-end
+getgenv = getgenv or getfenv;
 
--- ===== Palette / theme =====
-local C = {
-	bg = Color3.fromRGB(8, 12, 22),
-	panel = Color3.fromRGB(15, 22, 38),
-	row = Color3.fromRGB(22, 31, 52),
-	track = Color3.fromRGB(36, 48, 76),
-	text = Color3.fromRGB(238, 243, 255),
-	dim = Color3.fromRGB(143, 158, 188),
-	white = Color3.new(1, 1, 1),
-	ok = Color3.fromRGB(70, 220, 140),
-	warn = Color3.fromRGB(255, 190, 60),
-	err = Color3.fromRGB(255, 90, 100),
-}
-local PRESETS = {
-	{ "Aqua", Color3.fromRGB(0, 208, 255), Color3.fromRGB(0, 255, 200) },
-	{ "Violet", Color3.fromRGB(150, 110, 255), Color3.fromRGB(235, 120, 255) },
-	{ "Rose", Color3.fromRGB(255, 85, 140), Color3.fromRGB(255, 165, 90) },
-	{ "Emerald", Color3.fromRGB(35, 215, 125), Color3.fromRGB(170, 255, 120) },
-	{ "Amber", Color3.fromRGB(255, 185, 40), Color3.fromRGB(255, 115, 60) },
-	{ "Ocean", Color3.fromRGB(65, 125, 255), Color3.fromRGB(95, 215, 255) },
-}
-local theme = { a = PRESETS[1][2], b = PRESETS[1][3], idx = 1 }
-do
-	local i = tonumber(Saved.accent)
-	if i and PRESETS[i] then theme.idx, theme.a, theme.b = i, PRESETS[i][2], PRESETS[i][3] end
-end
-local themeBinds = {}
-local function onTheme(inst, fn, skipInit)
-	themeBinds[#themeBinds + 1] = { i = inst, f = fn }
-	if not skipInit then fn(theme.a, theme.b) end
-end
-local function applyTheme(idx)
-	local p = PRESETS[idx]
-	if not p then return end
-	theme.idx, theme.a, theme.b = idx, p[2], p[3]
-	for k = #themeBinds, 1, -1 do
-		local t = themeBinds[k]
-		if t.i and t.i.Parent then pcall(t.f, theme.a, theme.b) else table.remove(themeBinds, k) end
-	end
-end
+-- Please ignore the ugly code. [Custom File System] --
+if game:GetService('RunService'):IsStudio() then
+	local BaseWorkspace = Instance.new('Folder',game:GetService("ReplicatedFirst"));
 
--- ===== Instance helpers =====
-local TEXTCLS = { TextLabel = true, TextButton = true, TextBox = true }
-local function new(cls, props, parent)
-	local o = Instance.new(cls)
-	if o:IsA("GuiObject") then o.BorderSizePixel = 0 end
-	if TEXTCLS[cls] then
-		o.Text = ""
-		o.Font = Enum.Font.Gotham
-		o.TextSize = 12
-		o.TextColor3 = C.text
-	end
-	if props then for k, v in pairs(props) do o[k] = v end end
-	if parent then o.Parent = parent end
-	return o
-end
-local function corner(o, r) return new("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o) end
-local function stroke(o, col, th, tr)
-	return new("UIStroke", { Color = col or C.white, Thickness = th or 1, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-end
-local function pad(o, l, t, r, b)
-	return new("UIPadding", {
-		PaddingLeft = UDim.new(0, l or 0), PaddingTop = UDim.new(0, t or l or 0),
-		PaddingRight = UDim.new(0, r or l or 0), PaddingBottom = UDim.new(0, b or t or l or 0),
-	}, o)
-end
-local function vlist(o, gap, ha)
-	return new("UIListLayout", { Padding = UDim.new(0, gap or 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = ha or Enum.HorizontalAlignment.Left }, o)
-end
-local function tw(o, t, p, style, dir)
-	local x = TS:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), p)
-	x:Play()
-	return x
-end
-local function mkText(parent, props)
-	local d = { BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }
-	for k, v in pairs(props) do d[k] = v end
-	return new("TextLabel", d, parent)
-end
-local function isPress(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
-local function isMove(i) return i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch end
-local function seq(a, b) return ColorSequence.new(a, b) end
-local GB, GM, GR = Enum.Font.GothamBold, Enum.Font.GothamMedium, Enum.Font.Gotham
+	BaseWorkspace.Name = tostring(string.char(math.random(50,120)))..tostring(string.char(math.random(50,120)))..tostring(string.char(math.random(50,120)))..tostring(string.char(math.random(50,120)))..tostring(string.char(math.random(50,120)))..tostring(string.char(math.random(50,120)));
 
--- ===== Global animation loop (one Heartbeat for everything) =====
-local H = { open = false, t = 0, acc = 0, frames = 0 }
-local winSpin, btnSpin, parts = {}, {}, {}
-local function runSpin(list, dt)
-	for i = #list, 1, -1 do
-		local s = list[i]
-		if s.g.Parent then s.g.Rotation = (s.g.Rotation + s.sp * dt) % 360 else table.remove(list, i) end
-	end
-end
-conn(RS.Heartbeat, function(dt)
-	runSpin(btnSpin, dt)
-	if not H.open then return end
-	runSpin(winSpin, dt)
-	H.t = H.t + dt
-	for _, p in ipairs(parts) do
-		p.y = p.y - p.sp * dt
-		if p.y < -0.05 then p.y = 1.05 p.x = math.random() end
-		p.f.Position = UDim2.new(p.x + math.sin(H.t * p.w + p.ph) * 0.012, 0, p.y, 0)
-	end
-	if H.sweep and H.sweep.Parent then H.sweep.Offset = Vector2.new(-1 + 2 * ((H.t / 2.6) % 1), 0) end
-	H.acc = H.acc + dt
-	H.frames = H.frames + 1
-	if H.acc >= 0.5 then
-		local fps = math.floor(H.frames / H.acc + 0.5)
-		H.acc, H.frames = 0, 0
-		if H.onStats then pcall(H.onStats, fps) end
-	end
-end)
-
--- ===== Effects =====
-local function ripple(p, i)
-	pcall(function()
-		local x = math.clamp(i.Position.X - p.AbsolutePosition.X, 0, p.AbsoluteSize.X)
-		local r = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, p.AbsoluteSize.Y / 2),
-			Size = UDim2.fromOffset(0, 0), BackgroundColor3 = C.white, BackgroundTransparency = 0.8, ZIndex = 2,
-		}, p)
-		corner(r, 200)
-		local m = math.max(p.AbsoluteSize.X, 60) * 1.5
-		tw(r, 0.55, { Size = UDim2.fromOffset(m, m), BackgroundTransparency = 1 }).Completed:Connect(function() r:Destroy() end)
-	end)
-end
--- hover spotlight that follows the cursor + press ripple
-local function fx(r, st, noRipple)
-	r.ClipsDescendants = true
-	local spot = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.new(0, 150, 1, 0), BackgroundColor3 = theme.a,
-		Visible = false, ZIndex = 1,
-	}, r)
-	new("UIGradient", { Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.86), NumberSequenceKeypoint.new(1, 1),
-	}) }, spot)
-	onTheme(spot, function(a) spot.BackgroundColor3 = a end)
-	r.MouseEnter:Connect(function()
-		spot.Visible = true
-		if st then tw(st, 0.2, { Transparency = 0.78 }) end
-	end)
-	r.MouseMoved:Connect(function(x) spot.Position = UDim2.fromOffset(x - r.AbsolutePosition.X, 0) end)
-	r.MouseLeave:Connect(function()
-		spot.Visible = false
-		if st then tw(st, 0.3, { Transparency = 0.93 }) end
-	end)
-	if not noRipple then r.InputBegan:Connect(function(i) if isPress(i) then ripple(r, i) end end) end
-end
-
--- generic horizontal drag on a bar (mouse + touch)
-local function dragBar(hit, bar, onFrac, onState)
-	local dragging = false
-	local function upd(i)
-		onFrac(math.clamp((i.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1))
-	end
-	hit.InputBegan:Connect(function(i)
-		if isPress(i) then
-			dragging = true
-			if onState then onState(true) end
-			upd(i)
-		end
-	end)
-	conn(UIS.InputChanged, function(i) if dragging and isMove(i) then upd(i) end end)
-	conn(UIS.InputEnded, function(i)
-		if dragging and isPress(i) then
-			dragging = false
-			if onState then onState(false) end
-		end
-	end)
-end
-
--- small vector icons (no font glyph dependency)
-local function drawClose(p)
-	for _, rot in ipairs({ 45, -45 }) do
-		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(13, 1.6), Rotation = rot, BackgroundColor3 = C.text, ZIndex = p.ZIndex + 1 }, p)
-	end
-end
-local function drawMin(p)
-	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(11, 1.8), BackgroundColor3 = C.text, ZIndex = p.ZIndex + 1 }, p)
-end
-local function drawTune(p)
-	for n, y in ipairs({ 9, 18 }) do
-		new("Frame", { Position = UDim2.fromOffset(7, y), Size = UDim2.fromOffset(14, 1.6), BackgroundColor3 = C.text, ZIndex = p.ZIndex + 1 }, p)
-		local k = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(n == 1 and 17 or 11, y + 0.8), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = theme.a, ZIndex = p.ZIndex + 2 }, p)
-		corner(k, 3)
-		onTheme(k, function(a) k.BackgroundColor3 = a end)
-	end
-end
-local function drawSearch(p)
-	local ring = new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(9, 9), BackgroundTransparency = 1, ZIndex = p.ZIndex + 1 }, p)
-	corner(ring, 5)
-	stroke(ring, C.dim, 1.5, 0)
-	new("Frame", { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(5, 1.6), Rotation = 45, BackgroundColor3 = C.dim, ZIndex = p.ZIndex + 1 }, p)
-end
-
--- ===== Notifications (toast stack) =====
-local notiGui, notiHolder
-local notiOrder, lastNoti, notiLive = 0, {}, {}
-local KIND = {
-	success = { C.ok, "+" }, ok = { C.ok, "+" }, warn = { C.warn, "!" }, warning = { C.warn, "!" },
-	error = { C.err, "x" }, info = { false, "i" },
-}
-local Lib = { Options = {}, Version = "3.0" }
-
-function Lib.CreateNoti(cfg, dur)
-	if type(cfg) == "string" then cfg = { Title = "Mistyc Hub", Desc = cfg } end
-	cfg = type(cfg) == "table" and cfg or {}
-	dur = tonumber(dur) or tonumber(cfg.ShowTime) or tonumber(cfg.Duration) or 4
-	local title = tostring(cfg.Title or "Mistyc Hub")
-	local desc = tostring(cfg.Desc or cfg.Description or cfg.Content or "")
-	local key = title .. "|" .. desc
-	local now = os.clock()
-	if lastNoti[key] and now - lastNoti[key] < 1.5 then return end
-	lastNoti[key] = now
-
-	if not notiGui or not notiGui.Parent then
-		notiGui = new("ScreenGui", { Name = "MistycUINoti", ResetOnSpawn = false, DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, CG)
-		notiHolder = new("Frame", { Name = "H", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.new(0, 290, 1, -24) }, notiGui)
-		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, notiHolder)
-		notiLive = {}
+	local __get_path_c = function(path)
+		return (string.find(path,'/',1,true) and string.split(path,'/')) or (string.find(path,'\\',1,true) and string.split(path,'\\')) or {path};
 	end
 
-	local k = KIND[tostring(cfg.Type or "info"):lower()] or KIND.info
-	local col = k[1] or theme.a
-	local tbound = 228
-	local th = 0
-	if desc ~= "" then
-		local ok, sz = pcall(function() return TextService:GetTextSize(desc, 12, Enum.Font.Gotham, Vector2.new(tbound, 10000)) end)
-		th = ok and sz.Y or (14 * math.ceil(#desc / 34))
-	end
-	local h = desc ~= "" and (30 + th + 14) or 44
-	notiOrder = notiOrder + 1
-	local wrap = new("Frame", { Size = UDim2.new(0, 290, 0, h), BackgroundTransparency = 1, LayoutOrder = notiOrder }, notiHolder)
-	local card = new("TextButton", {
-		Size = UDim2.fromScale(1, 1), Position = UDim2.new(1, 60, 0, 0), BackgroundColor3 = C.panel,
-		BackgroundTransparency = 0.06, AutoButtonColor = false, ClipsDescendants = true, ZIndex = 2,
-	}, wrap)
-	corner(card, 12)
-	stroke(card, C.white, 1, 0.88)
-	local bar = new("Frame", { Size = UDim2.new(0, 3, 1, -16), Position = UDim2.new(0, 0, 0, 8), BackgroundColor3 = col, ZIndex = 3 }, card)
-	corner(bar, 2)
-	local ic = new("Frame", { Position = UDim2.new(0, 14, 0, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = col, BackgroundTransparency = 0.8, ZIndex = 3 }, card)
-	corner(ic, 12)
-	mkText(ic, { Size = UDim2.fromScale(1, 1), Text = k[2], Font = GB, TextSize = 13, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
-	mkText(card, { Position = UDim2.new(0, 50, 0, 10), Size = UDim2.new(1, -62, 0, 16), Text = title, Font = GB, TextSize = 13, ZIndex = 3 })
-	if desc ~= "" then
-		mkText(card, { Position = UDim2.new(0, 50, 0, 28), Size = UDim2.new(1, -62, 0, th), Text = desc, TextColor3 = C.dim, TextWrapped = true, TextTruncate = Enum.TextTruncate.None, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3 })
-	end
-	local prog = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = col, BackgroundTransparency = 0.25, ZIndex = 3 }, card)
-	tw(card, 0.5, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back)
-	TS:Create(prog, TweenInfo.new(dur, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 2) }):Play()
+	local __get_path = function(path)
+		local main = __get_path_c(path);
 
-	local gone = false
-	local function dismiss()
-		if gone then return end
-		gone = true
-		for n, f in ipairs(notiLive) do if f == dismiss then table.remove(notiLive, n) break end end
-		tw(card, 0.28, { Position = UDim2.new(1, 60, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(0.28, function()
-			if not wrap.Parent then return end
-			tw(wrap, 0.2, { Size = UDim2.new(0, 290, 0, 0) })
-			task.delay(0.22, function() wrap:Destroy() end)
-		end)
-	end
-	card.MouseButton1Click:Connect(dismiss)
-	task.delay(dur, dismiss)
-	notiLive[#notiLive + 1] = dismiss
-	while #notiLive > 5 do notiLive[1]() end
-end
-Lib.CreateNotification = Lib.CreateNoti
-Lib.Notify = Lib.CreateNoti
+		local block = BaseWorkspace;
 
--- ===== Window =====
-function Lib.CreateMain(cfg)
-	cfg = cfg or {}
-	for _, n in ipairs({ "NexoraUI", "MistycToggle" }) do
-		pcall(function() local o = CG:FindFirstChild(n) if o then o:Destroy() end end)
-	end
-	for i = #parts, 1, -1 do parts[i] = nil end
-	for i = #winSpin, 1, -1 do winSpin[i] = nil end
-	local gui = new("ScreenGui", { Name = "NexoraUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 }, CG)
-	local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
-	local cam = workspace.CurrentCamera
-	local vp0 = cam and cam.ViewportSize or Vector2.new(1280, 720)
-	local W = math.clamp(tonumber(Saved.w) or (mobile and 520 or 680), 340, math.max(vp0.X - 20, 340))
-	local H0 = math.clamp(tonumber(Saved.h) or (mobile and 330 or 450), 240, math.max(vp0.Y - 20, 240))
-	local Hh = H0
-	local SIDE = mobile and 128 or 168
-	local TOP = 50
-	local userScale = math.clamp(tonumber(Saved.scale) or 1, 0.7, 1.3)
-	local opa = math.clamp(tonumber(Saved.opa) or 0.1, 0, 0.5)
-	local mini = false
-	local curQ = ""
+		for i,v in next , main do
+			block = block[v];
+		end;
 
-	local root = new("Frame", { Name = "Root", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Position = ud(Saved.wp, UDim2.fromScale(0.5, 0.5)), Size = UDim2.fromOffset(W, Hh) }, gui)
-	local scale = new("UIScale", { Scale = userScale }, root)
-	new("ImageLabel", {
-		BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 70, 1, 70), Image = "rbxassetid://6014261993", ImageColor3 = Color3.new(0, 0, 0),
-		ImageTransparency = 0.4, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = 0,
-	}, root)
-	local win = new("Frame", { Name = "Window", BackgroundColor3 = C.bg, BackgroundTransparency = opa, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 1 }, root)
-	corner(win, 16)
+		return block;
+	end;
 
-	-- background art + veil + aurora glow + animated border
-	do
-		local bgId = asset(BG, "bg3")
-		if bgId ~= "" then
-			new("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = bgId, ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.25, ZIndex = 1 }, win)
-		end
-		local veil = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bg, BackgroundTransparency = 0.2, ZIndex = 2 }, win)
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.1) }) }, veil)
-		local glow = new("Frame", { Size = UDim2.new(1, 0, 0, 170), BackgroundColor3 = theme.a, ZIndex = 3 }, win)
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 1) }) }, glow)
-		onTheme(glow, function(a) glow.BackgroundColor3 = a end)
-		local ws = stroke(win, C.white, 1.5, 0.05)
-		local wg = new("UIGradient", {}, ws)
-		onTheme(wg, function(a, b)
-			wg.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(38, 50, 80)),
-				ColorSequenceKeypoint.new(0.5, b), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(38, 50, 80)),
-				ColorSequenceKeypoint.new(1, a),
+	getgenv().readfile = function(path)
+		local path : StringValue = __get_path(path);
+
+		return path.Value;
+	end;
+
+	getgenv().isfile = function(path)
+		local success , message = pcall(function()
+			return __get_path(path);
+		end);
+
+		if success and not message:IsA("Folder") then
+			return true;
+		end;
+
+		return false;
+	end;
+
+	getgenv().isfolder = function(path)
+		local success , message = pcall(function()
+			return __get_path(path);
+		end);
+
+		if success and message:IsA("Folder") then
+			return true;
+		end;
+
+		return false;
+	end;
+
+	getgenv().writefile = function(path,content)
+		local main = __get_path_c(path);
+
+		local block = BaseWorkspace;
+
+		for i,v in next , main do
+			local item = block:FindFirstChild(v);
+			if not item then
+				local c = Instance.new('StringValue',block);
+
+				c.Name = tostring(v);
+				c.Value = content;
+			else
+				if item:IsA('StringValue') and tostring(item) == v then
+					item.Name = tostring(v);
+					item.Value = content;
+				end;
+
+				block = item;
+			end;
+		end;
+	end;
+
+	getgenv().listfiles = function(path)
+		local fold = __get_path(path);
+		local pa = {};
+
+		for i,v in next , fold:GetChildren() do
+			if v:IsA('StringValue') then
+				table.insert(pa,path..'/'..tostring(v));
+			end;
+		end;
+
+		return pa;
+	end;
+
+	getgenv().makefolder = function(path)
+		local main = __get_path_c(path);
+
+		local block = BaseWorkspace;
+
+		for i,v in next , main do
+			local item = block:FindFirstChild(v);
+			if not item then
+				local c = Instance.new('Folder',block);
+
+				c.Name = tostring(v);
+			else
+				block = item;
+			end;
+		end;
+	end;
+
+	getgenv().delfile = function(path)
+		local main = __get_path_c(path);
+
+		local block = BaseWorkspace;
+
+		for i,v in next , main do
+			local item = block:FindFirstChild(v);
+			if item and item:IsA('StringValue') then
+				item:Destroy();
+			else
+				block = item;
+			end;
+		end;
+	end;
+end;
+
+--- Local Variables ---
+local cloneref: cloneref = cloneref or function(f) return f end;
+local TweenService: TweenService = cloneref(game:GetService('TweenService'));
+local UserInputService: UserInputService = cloneref(game:GetService('UserInputService'));
+local TextService: TextService = cloneref(game:GetService('TextService'));
+local RunService: RunService = cloneref(game:GetService('RunService'));
+local Players: Players = cloneref(game:GetService('Players'));
+local HttpService: HttpService = cloneref(game:GetService('HttpService'));
+local LocalPlayer: Player = Players.LocalPlayer;
+local CoreGui: PlayerGui = (gethui and gethui()) or cloneref(game:FindFirstChild('CoreGui')) or LocalPlayer.PlayerGui;
+local Mouse = LocalPlayer:GetMouse();
+local CurrentCamera = workspace.CurrentCamera;
+
+local Compkiller = {
+	Version = '1.6',
+	Logo = "rbxassetid://120245531583106",
+	Windows = {},
+	Scale = {
+		Window = UDim2.new(0, 456,0, 499),
+		Mobile = UDim2.new(0, 450,0, 375),
+		TabOpen = 185,
+		TabClose = 85,
+	},
+	ArcylicParent = workspace.CurrentCamera
+};
+
+Compkiller.Colors = {
+	Highlight = Color3.fromRGB(17, 238, 253),
+	Toggle = Color3.fromRGB(14, 203, 213),
+	Risky = Color3.fromRGB(251, 255, 39),
+	BGDBColor = Color3.fromRGB(22, 24, 29),
+	BlockColor = Color3.fromRGB(28, 29, 34),
+	StrokeColor = Color3.fromRGB(37, 38, 43),
+	SwitchColor = Color3.fromRGB(255, 255, 255),
+	DropColor = Color3.fromRGB(33, 35, 39),
+	MouseEnter = Color3.fromRGB(55, 58, 65),
+	BlockBackground = Color3.fromRGB(39, 40, 47),
+	LineColor = Color3.fromRGB(65, 65, 65),
+	HighStrokeColor = Color3.fromRGB(55, 56, 63),
+};
+
+Compkiller.Elements = {
+	Highlight = {},
+	DropHighlight = {},
+	Risky = {},
+	BGDBColor = {},
+	BlockColor = {},
+	StrokeColor = {},
+	SwitchColor = {},
+	DropColor = {},
+	BlockBackground = {},
+	LineColor = {},
+	HighStrokeColor = {},
+};
+
+Compkiller.DragBlacklist = {};
+Compkiller.IaDrag = false;
+Compkiller.LastDrag = tick();
+Compkiller.Flags = {};
+
+Compkiller.Lucide = {
+	['lucide-mouse-2'] = "rbxassetid://10088146939",
+	['lucide-internet'] = "rbxassetid://12785195438",
+	['lucide-earth'] = "rbxassetid://115986292591138",
+	['lucide-settings-3'] = "rbxassetid://14007344336",
+	["lucide-accessibility"] = "rbxassetid://10709751939",
+	["lucide-activity"] = "rbxassetid://10709752035",
+	["lucide-air-vent"] = "rbxassetid://10709752131",
+	["lucide-airplay"] = "rbxassetid://10709752254",
+	["lucide-alarm-check"] = "rbxassetid://10709752405",
+	["lucide-alarm-clock"] = "rbxassetid://10709752630",
+	["lucide-alarm-clock-off"] = "rbxassetid://10709752508",
+	["lucide-alarm-minus"] = "rbxassetid://10709752732",
+	["lucide-alarm-plus"] = "rbxassetid://10709752825",
+	["lucide-album"] = "rbxassetid://10709752906",
+	["lucide-alert-circle"] = "rbxassetid://10709752996",
+	["lucide-alert-octagon"] = "rbxassetid://10709753064",
+	["lucide-alert-triangle"] = "rbxassetid://10709753149",
+	["lucide-align-center"] = "rbxassetid://10709753570",
+	["lucide-align-center-horizontal"] = "rbxassetid://10709753272",
+	["lucide-align-center-vertical"] = "rbxassetid://10709753421",
+	["lucide-align-end-horizontal"] = "rbxassetid://10709753692",
+	["lucide-align-end-vertical"] = "rbxassetid://10709753808",
+	["lucide-align-horizontal-distribute-center"] = "rbxassetid://10747779791",
+	["lucide-align-horizontal-distribute-end"] = "rbxassetid://10747784534",
+	["lucide-align-horizontal-distribute-start"] = "rbxassetid://10709754118",
+	["lucide-align-horizontal-justify-center"] = "rbxassetid://10709754204",
+	["lucide-align-horizontal-justify-end"] = "rbxassetid://10709754317",
+	["lucide-align-horizontal-justify-start"] = "rbxassetid://10709754436",
+	["lucide-align-horizontal-space-around"] = "rbxassetid://10709754590",
+	["lucide-align-horizontal-space-between"] = "rbxassetid://10709754749",
+	["lucide-align-justify"] = "rbxassetid://10709759610",
+	["lucide-align-left"] = "rbxassetid://10709759764",
+	["lucide-align-right"] = "rbxassetid://10709759895",
+	["lucide-align-start-horizontal"] = "rbxassetid://10709760051",
+	["lucide-align-start-vertical"] = "rbxassetid://10709760244",
+	["lucide-align-vertical-distribute-center"] = "rbxassetid://10709760351",
+	["lucide-align-vertical-distribute-end"] = "rbxassetid://10709760434",
+	["lucide-align-vertical-distribute-start"] = "rbxassetid://10709760612",
+	["lucide-align-vertical-justify-center"] = "rbxassetid://10709760814",
+	["lucide-align-vertical-justify-end"] = "rbxassetid://10709761003",
+	["lucide-align-vertical-justify-start"] = "rbxassetid://10709761176",
+	["lucide-align-vertical-space-around"] = "rbxassetid://10709761324",
+	["lucide-align-vertical-space-between"] = "rbxassetid://10709761434",
+	["lucide-anchor"] = "rbxassetid://10709761530",
+	["lucide-angry"] = "rbxassetid://10709761629",
+	["lucide-annoyed"] = "rbxassetid://10709761722",
+	["lucide-aperture"] = "rbxassetid://10709761813",
+	["lucide-apple"] = "rbxassetid://10709761889",
+	["lucide-archive"] = "rbxassetid://10709762233",
+	["lucide-archive-restore"] = "rbxassetid://10709762058",
+	["lucide-armchair"] = "rbxassetid://10709762327",
+	["lucide-arrow-big-down"] = "rbxassetid://10747796644",
+	["lucide-arrow-big-left"] = "rbxassetid://10709762574",
+	["lucide-arrow-big-right"] = "rbxassetid://10709762727",
+	["lucide-arrow-big-up"] = "rbxassetid://10709762879",
+	["lucide-arrow-down"] = "rbxassetid://10709767827",
+	["lucide-arrow-down-circle"] = "rbxassetid://10709763034",
+	["lucide-arrow-down-left"] = "rbxassetid://10709767656",
+	["lucide-arrow-down-right"] = "rbxassetid://10709767750",
+	["lucide-arrow-left"] = "rbxassetid://10709768114",
+	["lucide-arrow-left-circle"] = "rbxassetid://10709767936",
+	["lucide-arrow-left-right"] = "rbxassetid://10709768019",
+	["lucide-arrow-right"] = "rbxassetid://10709768347",
+	["lucide-arrow-right-circle"] = "rbxassetid://10709768226",
+	["lucide-arrow-up"] = "rbxassetid://10709768939",
+	["lucide-arrow-up-circle"] = "rbxassetid://10709768432",
+	["lucide-arrow-up-down"] = "rbxassetid://10709768538",
+	["lucide-arrow-up-left"] = "rbxassetid://10709768661",
+	["lucide-arrow-up-right"] = "rbxassetid://10709768787",
+	["lucide-asterisk"] = "rbxassetid://10709769095",
+	["lucide-at-sign"] = "rbxassetid://10709769286",
+	["lucide-award"] = "rbxassetid://10709769406",
+	["lucide-axe"] = "rbxassetid://10709769508",
+	["lucide-axis-3d"] = "rbxassetid://10709769598",
+	["lucide-baby"] = "rbxassetid://10709769732",
+	["lucide-backpack"] = "rbxassetid://10709769841",
+	["lucide-baggage-claim"] = "rbxassetid://10709769935",
+	["lucide-banana"] = "rbxassetid://10709770005",
+	["lucide-banknote"] = "rbxassetid://10709770178",
+	["lucide-bar-chart"] = "rbxassetid://10709773755",
+	["lucide-bar-chart-2"] = "rbxassetid://10709770317",
+	["lucide-bar-chart-3"] = "rbxassetid://10709770431",
+	["lucide-bar-chart-4"] = "rbxassetid://10709770560",
+	["lucide-bar-chart-horizontal"] = "rbxassetid://10709773669",
+	["lucide-barcode"] = "rbxassetid://10747360675",
+	["lucide-baseline"] = "rbxassetid://10709773863",
+	["lucide-bath"] = "rbxassetid://10709773963",
+	["lucide-battery"] = "rbxassetid://10709774640",
+	["lucide-battery-charging"] = "rbxassetid://10709774068",
+	["lucide-battery-full"] = "rbxassetid://10709774206",
+	["lucide-battery-low"] = "rbxassetid://10709774370",
+	["lucide-battery-medium"] = "rbxassetid://10709774513",
+	["lucide-beaker"] = "rbxassetid://10709774756",
+	["lucide-bed"] = "rbxassetid://10709775036",
+	["lucide-bed-double"] = "rbxassetid://10709774864",
+	["lucide-bed-single"] = "rbxassetid://10709774968",
+	["lucide-beer"] = "rbxassetid://10709775167",
+	["lucide-bell"] = "rbxassetid://10709775704",
+	["lucide-bell-minus"] = "rbxassetid://10709775241",
+	["lucide-bell-off"] = "rbxassetid://10709775320",
+	["lucide-bell-plus"] = "rbxassetid://10709775448",
+	["lucide-bell-ring"] = "rbxassetid://10709775560",
+	["lucide-bike"] = "rbxassetid://10709775894",
+	["lucide-binary"] = "rbxassetid://10709776050",
+	["lucide-bitcoin"] = "rbxassetid://10709776126",
+	["lucide-bluetooth"] = "rbxassetid://10709776655",
+	["lucide-bluetooth-connected"] = "rbxassetid://10709776240",
+	["lucide-bluetooth-off"] = "rbxassetid://10709776344",
+	["lucide-bluetooth-searching"] = "rbxassetid://10709776501",
+	["lucide-bold"] = "rbxassetid://10747813908",
+	["lucide-bomb"] = "rbxassetid://10709781460",
+	["lucide-bone"] = "rbxassetid://10709781605",
+	["lucide-book"] = "rbxassetid://10709781824",
+	["lucide-book-open"] = "rbxassetid://10709781717",
+	["lucide-bookmark"] = "rbxassetid://10709782154",
+	["lucide-bookmark-minus"] = "rbxassetid://10709781919",
+	["lucide-bookmark-plus"] = "rbxassetid://10709782044",
+	["lucide-bot"] = "rbxassetid://10709782230",
+	["lucide-box"] = "rbxassetid://10709782497",
+	["lucide-box-select"] = "rbxassetid://10709782342",
+	["lucide-boxes"] = "rbxassetid://10709782582",
+	["lucide-briefcase"] = "rbxassetid://10709782662",
+	["lucide-brush"] = "rbxassetid://10709782758",
+	["lucide-bug"] = "rbxassetid://10709782845",
+	["lucide-building"] = "rbxassetid://10709783051",
+	["lucide-building-2"] = "rbxassetid://10709782939",
+	["lucide-bus"] = "rbxassetid://10709783137",
+	["lucide-cake"] = "rbxassetid://10709783217",
+	["lucide-calculator"] = "rbxassetid://10709783311",
+	["lucide-calendar"] = "rbxassetid://10709789505",
+	["lucide-calendar-check"] = "rbxassetid://10709783474",
+	["lucide-calendar-check-2"] = "rbxassetid://10709783392",
+	["lucide-calendar-clock"] = "rbxassetid://10709783577",
+	["lucide-calendar-days"] = "rbxassetid://10709783673",
+	["lucide-calendar-heart"] = "rbxassetid://10709783835",
+	["lucide-calendar-minus"] = "rbxassetid://10709783959",
+	["lucide-calendar-off"] = "rbxassetid://10709788784",
+	["lucide-calendar-plus"] = "rbxassetid://10709788937",
+	["lucide-calendar-range"] = "rbxassetid://10709789053",
+	["lucide-calendar-search"] = "rbxassetid://10709789200",
+	["lucide-calendar-x"] = "rbxassetid://10709789407",
+	["lucide-calendar-x-2"] = "rbxassetid://10709789329",
+	["lucide-camera"] = "rbxassetid://10709789686",
+	["lucide-camera-off"] = "rbxassetid://10747822677",
+	["lucide-car"] = "rbxassetid://10709789810",
+	["lucide-carrot"] = "rbxassetid://10709789960",
+	["lucide-cast"] = "rbxassetid://10709790097",
+	["lucide-charge"] = "rbxassetid://10709790202",
+	["lucide-check"] = "rbxassetid://10709790644",
+	["lucide-check-circle"] = "rbxassetid://10709790387",
+	["lucide-check-circle-2"] = "rbxassetid://10709790298",
+	["lucide-check-square"] = "rbxassetid://10709790537",
+	["lucide-chef-hat"] = "rbxassetid://10709790757",
+	["lucide-cherry"] = "rbxassetid://10709790875",
+	["lucide-chevron-down"] = "rbxassetid://10709790948",
+	["lucide-chevron-first"] = "rbxassetid://10709791015",
+	["lucide-chevron-last"] = "rbxassetid://10709791130",
+	["lucide-chevron-left"] = "rbxassetid://10709791281",
+	["lucide-chevron-right"] = "rbxassetid://10709791437",
+	["lucide-chevron-up"] = "rbxassetid://10709791523",
+	["lucide-chevrons-down"] = "rbxassetid://10709796864",
+	["lucide-chevrons-down-up"] = "rbxassetid://10709791632",
+	["lucide-chevrons-left"] = "rbxassetid://10709797151",
+	["lucide-chevrons-left-right"] = "rbxassetid://10709797006",
+	["lucide-chevrons-right"] = "rbxassetid://10709797382",
+	["lucide-chevrons-right-left"] = "rbxassetid://10709797274",
+	["lucide-chevrons-up"] = "rbxassetid://10709797622",
+	["lucide-chevrons-up-down"] = "rbxassetid://10709797508",
+	["lucide-chrome"] = "rbxassetid://10709797725",
+	["lucide-circle"] = "rbxassetid://10709798174",
+	["lucide-circle-dot"] = "rbxassetid://10709797837",
+	["lucide-circle-ellipsis"] = "rbxassetid://10709797985",
+	["lucide-circle-slashed"] = "rbxassetid://10709798100",
+	["lucide-citrus"] = "rbxassetid://10709798276",
+	["lucide-clapperboard"] = "rbxassetid://10709798350",
+	["lucide-clipboard"] = "rbxassetid://10709799288",
+	["lucide-clipboard-check"] = "rbxassetid://10709798443",
+	["lucide-clipboard-copy"] = "rbxassetid://10709798574",
+	["lucide-clipboard-edit"] = "rbxassetid://10709798682",
+	["lucide-clipboard-list"] = "rbxassetid://10709798792",
+	["lucide-clipboard-signature"] = "rbxassetid://10709798890",
+	["lucide-clipboard-type"] = "rbxassetid://10709798999",
+	["lucide-clipboard-x"] = "rbxassetid://10709799124",
+	["lucide-clock"] = "rbxassetid://10709805144",
+	["lucide-clock-1"] = "rbxassetid://10709799535",
+	["lucide-clock-10"] = "rbxassetid://10709799718",
+	["lucide-clock-11"] = "rbxassetid://10709799818",
+	["lucide-clock-12"] = "rbxassetid://10709799962",
+	["lucide-clock-2"] = "rbxassetid://10709803876",
+	["lucide-clock-3"] = "rbxassetid://10709803989",
+	["lucide-clock-4"] = "rbxassetid://10709804164",
+	["lucide-clock-5"] = "rbxassetid://10709804291",
+	["lucide-clock-6"] = "rbxassetid://10709804435",
+	["lucide-clock-7"] = "rbxassetid://10709804599",
+	["lucide-clock-8"] = "rbxassetid://10709804784",
+	["lucide-clock-9"] = "rbxassetid://10709804996",
+	["lucide-cloud"] = "rbxassetid://10709806740",
+	["lucide-cloud-cog"] = "rbxassetid://10709805262",
+	["lucide-cloud-drizzle"] = "rbxassetid://10709805371",
+	["lucide-cloud-fog"] = "rbxassetid://10709805477",
+	["lucide-cloud-hail"] = "rbxassetid://10709805596",
+	["lucide-cloud-lightning"] = "rbxassetid://10709805727",
+	["lucide-cloud-moon"] = "rbxassetid://10709805942",
+	["lucide-cloud-moon-rain"] = "rbxassetid://10709805838",
+	["lucide-cloud-off"] = "rbxassetid://10709806060",
+	["lucide-cloud-rain"] = "rbxassetid://10709806277",
+	["lucide-cloud-rain-wind"] = "rbxassetid://10709806166",
+	["lucide-cloud-snow"] = "rbxassetid://10709806374",
+	["lucide-cloud-sun"] = "rbxassetid://10709806631",
+	["lucide-cloud-sun-rain"] = "rbxassetid://10709806475",
+	["lucide-cloudy"] = "rbxassetid://10709806859",
+	["lucide-clover"] = "rbxassetid://10709806995",
+	["lucide-code"] = "rbxassetid://10709810463",
+	["lucide-code-2"] = "rbxassetid://10709807111",
+	["lucide-codepen"] = "rbxassetid://10709810534",
+	["lucide-codesandbox"] = "rbxassetid://10709810676",
+	["lucide-coffee"] = "rbxassetid://10709810814",
+	["lucide-cog"] = "rbxassetid://10709810948",
+	["lucide-coins"] = "rbxassetid://10709811110",
+	["lucide-columns"] = "rbxassetid://10709811261",
+	["lucide-command"] = "rbxassetid://10709811365",
+	["lucide-compass"] = "rbxassetid://10709811445",
+	["lucide-component"] = "rbxassetid://10709811595",
+	["lucide-concierge-bell"] = "rbxassetid://10709811706",
+	["lucide-connection"] = "rbxassetid://10747361219",
+	["lucide-contact"] = "rbxassetid://10709811834",
+	["lucide-contrast"] = "rbxassetid://10709811939",
+	["lucide-cookie"] = "rbxassetid://10709812067",
+	["lucide-copy"] = "rbxassetid://10709812159",
+	["lucide-copyleft"] = "rbxassetid://10709812251",
+	["lucide-copyright"] = "rbxassetid://10709812311",
+	["lucide-corner-down-left"] = "rbxassetid://10709812396",
+	["lucide-corner-down-right"] = "rbxassetid://10709812485",
+	["lucide-corner-left-down"] = "rbxassetid://10709812632",
+	["lucide-corner-left-up"] = "rbxassetid://10709812784",
+	["lucide-corner-right-down"] = "rbxassetid://10709812939",
+	["lucide-corner-right-up"] = "rbxassetid://10709813094",
+	["lucide-corner-up-left"] = "rbxassetid://10709813185",
+	["lucide-corner-up-right"] = "rbxassetid://10709813281",
+	["lucide-cpu"] = "rbxassetid://10709813383",
+	["lucide-croissant"] = "rbxassetid://10709818125",
+	["lucide-crop"] = "rbxassetid://10709818245",
+	["lucide-cross"] = "rbxassetid://10709818399",
+	["lucide-crosshair"] = "rbxassetid://10709818534",
+	["lucide-crown"] = "rbxassetid://10709818626",
+	["lucide-cup-soda"] = "rbxassetid://10709818763",
+	["lucide-curly-braces"] = "rbxassetid://10709818847",
+	["lucide-currency"] = "rbxassetid://10709818931",
+	["lucide-database"] = "rbxassetid://10709818996",
+	["lucide-delete"] = "rbxassetid://10709819059",
+	["lucide-diamond"] = "rbxassetid://10709819149",
+	["lucide-dice-1"] = "rbxassetid://10709819266",
+	["lucide-dice-2"] = "rbxassetid://10709819361",
+	["lucide-dice-3"] = "rbxassetid://10709819508",
+	["lucide-dice-4"] = "rbxassetid://10709819670",
+	["lucide-dice-5"] = "rbxassetid://10709819801",
+	["lucide-dice-6"] = "rbxassetid://10709819896",
+	["lucide-dices"] = "rbxassetid://10723343321",
+	["lucide-diff"] = "rbxassetid://10723343416",
+	["lucide-disc"] = "rbxassetid://10723343537",
+	["lucide-divide"] = "rbxassetid://10723343805",
+	["lucide-divide-circle"] = "rbxassetid://10723343636",
+	["lucide-divide-square"] = "rbxassetid://10723343737",
+	["lucide-dollar-sign"] = "rbxassetid://10723343958",
+	["lucide-download"] = "rbxassetid://10723344270",
+	["lucide-download-cloud"] = "rbxassetid://10723344088",
+	["lucide-droplet"] = "rbxassetid://10723344432",
+	["lucide-droplets"] = "rbxassetid://10734883356",
+	["lucide-drumstick"] = "rbxassetid://10723344737",
+	["lucide-edit"] = "rbxassetid://10734883598",
+	["lucide-edit-2"] = "rbxassetid://10723344885",
+	["lucide-edit-3"] = "rbxassetid://10723345088",
+	["lucide-egg"] = "rbxassetid://10723345518",
+	["lucide-egg-fried"] = "rbxassetid://10723345347",
+	["lucide-electricity"] = "rbxassetid://10723345749",
+	["lucide-electricity-off"] = "rbxassetid://10723345643",
+	["lucide-equal"] = "rbxassetid://10723345990",
+	["lucide-equal-not"] = "rbxassetid://10723345866",
+	["lucide-eraser"] = "rbxassetid://10723346158",
+	["lucide-euro"] = "rbxassetid://10723346372",
+	["lucide-expand"] = "rbxassetid://10723346553",
+	["lucide-external-link"] = "rbxassetid://10723346684",
+	["lucide-eye"] = "rbxassetid://10723346959",
+	["lucide-eye-off"] = "rbxassetid://10723346871",
+	["lucide-factory"] = "rbxassetid://10723347051",
+	["lucide-fan"] = "rbxassetid://10723354359",
+	["lucide-fast-forward"] = "rbxassetid://10723354521",
+	["lucide-feather"] = "rbxassetid://10723354671",
+	["lucide-figma"] = "rbxassetid://10723354801",
+	["lucide-file"] = "rbxassetid://10723374641",
+	["lucide-file-archive"] = "rbxassetid://10723354921",
+	["lucide-file-audio"] = "rbxassetid://10723355148",
+	["lucide-file-audio-2"] = "rbxassetid://10723355026",
+	["lucide-file-axis-3d"] = "rbxassetid://10723355272",
+	["lucide-file-badge"] = "rbxassetid://10723355622",
+	["lucide-file-badge-2"] = "rbxassetid://10723355451",
+	["lucide-file-bar-chart"] = "rbxassetid://10723355887",
+	["lucide-file-bar-chart-2"] = "rbxassetid://10723355746",
+	["lucide-file-box"] = "rbxassetid://10723355989",
+	["lucide-file-check"] = "rbxassetid://10723356210",
+	["lucide-file-check-2"] = "rbxassetid://10723356100",
+	["lucide-file-clock"] = "rbxassetid://10723356329",
+	["lucide-file-code"] = "rbxassetid://10723356507",
+	["lucide-file-cog"] = "rbxassetid://10723356830",
+	["lucide-file-cog-2"] = "rbxassetid://10723356676",
+	["lucide-file-diff"] = "rbxassetid://10723357039",
+	["lucide-file-digit"] = "rbxassetid://10723357151",
+	["lucide-file-down"] = "rbxassetid://10723357322",
+	["lucide-file-edit"] = "rbxassetid://10723357495",
+	["lucide-file-heart"] = "rbxassetid://10723357637",
+	["lucide-file-image"] = "rbxassetid://10723357790",
+	["lucide-file-input"] = "rbxassetid://10723357933",
+	["lucide-file-json"] = "rbxassetid://10723364435",
+	["lucide-file-json-2"] = "rbxassetid://10723364361",
+	["lucide-file-key"] = "rbxassetid://10723364605",
+	["lucide-file-key-2"] = "rbxassetid://10723364515",
+	["lucide-file-line-chart"] = "rbxassetid://10723364725",
+	["lucide-file-lock"] = "rbxassetid://10723364957",
+	["lucide-file-lock-2"] = "rbxassetid://10723364861",
+	["lucide-file-minus"] = "rbxassetid://10723365254",
+	["lucide-file-minus-2"] = "rbxassetid://10723365086",
+	["lucide-file-output"] = "rbxassetid://10723365457",
+	["lucide-file-pie-chart"] = "rbxassetid://10723365598",
+	["lucide-file-plus"] = "rbxassetid://10723365877",
+	["lucide-file-plus-2"] = "rbxassetid://10723365766",
+	["lucide-file-question"] = "rbxassetid://10723365987",
+	["lucide-file-scan"] = "rbxassetid://10723366167",
+	["lucide-file-search"] = "rbxassetid://10723366550",
+	["lucide-file-search-2"] = "rbxassetid://10723366340",
+	["lucide-file-signature"] = "rbxassetid://10723366741",
+	["lucide-file-spreadsheet"] = "rbxassetid://10723366962",
+	["lucide-file-symlink"] = "rbxassetid://10723367098",
+	["lucide-file-terminal"] = "rbxassetid://10723367244",
+	["lucide-file-text"] = "rbxassetid://10723367380",
+	["lucide-file-type"] = "rbxassetid://10723367606",
+	["lucide-file-type-2"] = "rbxassetid://10723367509",
+	["lucide-file-up"] = "rbxassetid://10723367734",
+	["lucide-file-video"] = "rbxassetid://10723373884",
+	["lucide-file-video-2"] = "rbxassetid://10723367834",
+	["lucide-file-volume"] = "rbxassetid://10723374172",
+	["lucide-file-volume-2"] = "rbxassetid://10723374030",
+	["lucide-file-warning"] = "rbxassetid://10723374276",
+	["lucide-file-x"] = "rbxassetid://10723374544",
+	["lucide-file-x-2"] = "rbxassetid://10723374378",
+	["lucide-files"] = "rbxassetid://10723374759",
+	["lucide-film"] = "rbxassetid://10723374981",
+	["lucide-filter"] = "rbxassetid://10723375128",
+	["lucide-fingerprint"] = "rbxassetid://10723375250",
+	["lucide-flag"] = "rbxassetid://10723375890",
+	["lucide-flag-off"] = "rbxassetid://10723375443",
+	["lucide-flag-triangle-left"] = "rbxassetid://10723375608",
+	["lucide-flag-triangle-right"] = "rbxassetid://10723375727",
+	["lucide-flame"] = "rbxassetid://10723376114",
+	["lucide-flashlight"] = "rbxassetid://10723376471",
+	["lucide-flashlight-off"] = "rbxassetid://10723376365",
+	["lucide-flask-conical"] = "rbxassetid://10734883986",
+	["lucide-flask-round"] = "rbxassetid://10723376614",
+	["lucide-flip-horizontal"] = "rbxassetid://10723376884",
+	["lucide-flip-horizontal-2"] = "rbxassetid://10723376745",
+	["lucide-flip-vertical"] = "rbxassetid://10723377138",
+	["lucide-flip-vertical-2"] = "rbxassetid://10723377026",
+	["lucide-flower"] = "rbxassetid://10747830374",
+	["lucide-flower-2"] = "rbxassetid://10723377305",
+	["lucide-focus"] = "rbxassetid://10723377537",
+	["lucide-folder"] = "rbxassetid://10723387563",
+	["lucide-folder-archive"] = "rbxassetid://10723384478",
+	["lucide-folder-check"] = "rbxassetid://10723384605",
+	["lucide-folder-clock"] = "rbxassetid://10723384731",
+	["lucide-folder-closed"] = "rbxassetid://10723384893",
+	["lucide-folder-cog"] = "rbxassetid://10723385213",
+	["lucide-folder-cog-2"] = "rbxassetid://10723385036",
+	["lucide-folder-down"] = "rbxassetid://10723385338",
+	["lucide-folder-edit"] = "rbxassetid://10723385445",
+	["lucide-folder-heart"] = "rbxassetid://10723385545",
+	["lucide-folder-input"] = "rbxassetid://10723385721",
+	["lucide-folder-key"] = "rbxassetid://10723385848",
+	["lucide-folder-lock"] = "rbxassetid://10723386005",
+	["lucide-folder-minus"] = "rbxassetid://10723386127",
+	["lucide-folder-open"] = "rbxassetid://10723386277",
+	["lucide-folder-output"] = "rbxassetid://10723386386",
+	["lucide-folder-plus"] = "rbxassetid://10723386531",
+	["lucide-folder-search"] = "rbxassetid://10723386787",
+	["lucide-folder-search-2"] = "rbxassetid://10723386674",
+	["lucide-folder-symlink"] = "rbxassetid://10723386930",
+	["lucide-folder-tree"] = "rbxassetid://10723387085",
+	["lucide-folder-up"] = "rbxassetid://10723387265",
+	["lucide-folder-x"] = "rbxassetid://10723387448",
+	["lucide-folders"] = "rbxassetid://10723387721",
+	["lucide-form-input"] = "rbxassetid://10723387841",
+	["lucide-forward"] = "rbxassetid://10723388016",
+	["lucide-frame"] = "rbxassetid://10723394389",
+	["lucide-framer"] = "rbxassetid://10723394565",
+	["lucide-frown"] = "rbxassetid://10723394681",
+	["lucide-fuel"] = "rbxassetid://10723394846",
+	["lucide-function-square"] = "rbxassetid://10723395041",
+	["lucide-gamepad"] = "rbxassetid://10723395457",
+	["lucide-gamepad-2"] = "rbxassetid://10723395215",
+	["lucide-gauge"] = "rbxassetid://10723395708",
+	["lucide-gavel"] = "rbxassetid://10723395896",
+	["lucide-gem"] = "rbxassetid://10723396000",
+	["lucide-ghost"] = "rbxassetid://10723396107",
+	["lucide-gift"] = "rbxassetid://10723396402",
+	["lucide-gift-card"] = "rbxassetid://10723396225",
+	["lucide-git-branch"] = "rbxassetid://10723396676",
+	["lucide-git-branch-plus"] = "rbxassetid://10723396542",
+	["lucide-git-commit"] = "rbxassetid://10723396812",
+	["lucide-git-compare"] = "rbxassetid://10723396954",
+	["lucide-git-fork"] = "rbxassetid://10723397049",
+	["lucide-git-merge"] = "rbxassetid://10723397165",
+	["lucide-git-pull-request"] = "rbxassetid://10723397431",
+	["lucide-git-pull-request-closed"] = "rbxassetid://10723397268",
+	["lucide-git-pull-request-draft"] = "rbxassetid://10734884302",
+	["lucide-glass"] = "rbxassetid://10723397788",
+	["lucide-glass-2"] = "rbxassetid://10723397529",
+	["lucide-glass-water"] = "rbxassetid://10723397678",
+	["lucide-glasses"] = "rbxassetid://10723397895",
+	["lucide-globe"] = "rbxassetid://10723404337",
+	["lucide-globe-2"] = "rbxassetid://10723398002",
+	["lucide-grab"] = "rbxassetid://10723404472",
+	["lucide-graduation-cap"] = "rbxassetid://10723404691",
+	["lucide-grape"] = "rbxassetid://10723404822",
+	["lucide-grid"] = "rbxassetid://10723404936",
+	["lucide-grip-horizontal"] = "rbxassetid://10723405089",
+	["lucide-grip-vertical"] = "rbxassetid://10723405236",
+	["lucide-hammer"] = "rbxassetid://10723405360",
+	["lucide-hand"] = "rbxassetid://10723405649",
+	["lucide-hand-metal"] = "rbxassetid://10723405508",
+	["lucide-hard-drive"] = "rbxassetid://10723405749",
+	["lucide-hard-hat"] = "rbxassetid://10723405859",
+	["lucide-hash"] = "rbxassetid://10723405975",
+	["lucide-haze"] = "rbxassetid://10723406078",
+	["lucide-headphones"] = "rbxassetid://10723406165",
+	["lucide-heart"] = "rbxassetid://10723406885",
+	["lucide-heart-crack"] = "rbxassetid://10723406299",
+	["lucide-heart-handshake"] = "rbxassetid://10723406480",
+	["lucide-heart-off"] = "rbxassetid://10723406662",
+	["lucide-heart-pulse"] = "rbxassetid://10723406795",
+	["lucide-help-circle"] = "rbxassetid://10723406988",
+	["lucide-hexagon"] = "rbxassetid://10723407092",
+	["lucide-highlighter"] = "rbxassetid://10723407192",
+	["lucide-history"] = "rbxassetid://10723407335",
+	["lucide-home"] = "rbxassetid://10723407389",
+	["lucide-hourglass"] = "rbxassetid://10723407498",
+	["lucide-ice-cream"] = "rbxassetid://10723414308",
+	["lucide-image"] = "rbxassetid://10723415040",
+	["lucide-image-minus"] = "rbxassetid://10723414487",
+	["lucide-image-off"] = "rbxassetid://10723414677",
+	["lucide-image-plus"] = "rbxassetid://10723414827",
+	["lucide-import"] = "rbxassetid://10723415205",
+	["lucide-inbox"] = "rbxassetid://10723415335",
+	["lucide-indent"] = "rbxassetid://10723415494",
+	["lucide-indian-rupee"] = "rbxassetid://10723415642",
+	["lucide-infinity"] = "rbxassetid://10723415766",
+	["lucide-info"] = "rbxassetid://10723415903",
+	["lucide-inspect"] = "rbxassetid://10723416057",
+	["lucide-italic"] = "rbxassetid://10723416195",
+	["lucide-japanese-yen"] = "rbxassetid://10723416363",
+	["lucide-joystick"] = "rbxassetid://10723416527",
+	["lucide-key"] = "rbxassetid://10723416652",
+	["lucide-keyboard"] = "rbxassetid://10723416765",
+	["lucide-lamp"] = "rbxassetid://10723417513",
+	["lucide-lamp-ceiling"] = "rbxassetid://10723416922",
+	["lucide-lamp-desk"] = "rbxassetid://10723417016",
+	["lucide-lamp-floor"] = "rbxassetid://10723417131",
+	["lucide-lamp-wall-down"] = "rbxassetid://10723417240",
+	["lucide-lamp-wall-up"] = "rbxassetid://10723417356",
+	["lucide-landmark"] = "rbxassetid://10723417608",
+	["lucide-languages"] = "rbxassetid://10723417703",
+	["lucide-laptop"] = "rbxassetid://10723423881",
+	["lucide-laptop-2"] = "rbxassetid://10723417797",
+	["lucide-lasso"] = "rbxassetid://10723424235",
+	["lucide-lasso-select"] = "rbxassetid://10723424058",
+	["lucide-laugh"] = "rbxassetid://10723424372",
+	["lucide-layers"] = "rbxassetid://10723424505",
+	["lucide-layout"] = "rbxassetid://10723425376",
+	["lucide-layout-dashboard"] = "rbxassetid://10723424646",
+	["lucide-layout-grid"] = "rbxassetid://10723424838",
+	["lucide-layout-list"] = "rbxassetid://10723424963",
+	["lucide-layout-template"] = "rbxassetid://10723425187",
+	["lucide-leaf"] = "rbxassetid://10723425539",
+	["lucide-library"] = "rbxassetid://10723425615",
+	["lucide-life-buoy"] = "rbxassetid://10723425685",
+	["lucide-lightbulb"] = "rbxassetid://10723425852",
+	["lucide-lightbulb-off"] = "rbxassetid://10723425762",
+	["lucide-line-chart"] = "rbxassetid://10723426393",
+	["lucide-link"] = "rbxassetid://10723426722",
+	["lucide-link-2"] = "rbxassetid://10723426595",
+	["lucide-link-2-off"] = "rbxassetid://10723426513",
+	["lucide-list"] = "rbxassetid://10723433811",
+	["lucide-list-checks"] = "rbxassetid://10734884548",
+	["lucide-list-end"] = "rbxassetid://10723426886",
+	["lucide-list-minus"] = "rbxassetid://10723426986",
+	["lucide-list-music"] = "rbxassetid://10723427081",
+	["lucide-list-ordered"] = "rbxassetid://10723427199",
+	["lucide-list-plus"] = "rbxassetid://10723427334",
+	["lucide-list-start"] = "rbxassetid://10723427494",
+	["lucide-list-video"] = "rbxassetid://10723427619",
+	["lucide-list-x"] = "rbxassetid://10723433655",
+	["lucide-loader"] = "rbxassetid://10723434070",
+	["lucide-loader-2"] = "rbxassetid://10723433935",
+	["lucide-locate"] = "rbxassetid://10723434557",
+	["lucide-locate-fixed"] = "rbxassetid://10723434236",
+	["lucide-locate-off"] = "rbxassetid://10723434379",
+	["lucide-lock"] = "rbxassetid://10723434711",
+	["lucide-log-in"] = "rbxassetid://10723434830",
+	["lucide-log-out"] = "rbxassetid://10723434906",
+	["lucide-luggage"] = "rbxassetid://10723434993",
+	["lucide-magnet"] = "rbxassetid://10723435069",
+	["lucide-mail"] = "rbxassetid://10734885430",
+	["lucide-mail-check"] = "rbxassetid://10723435182",
+	["lucide-mail-minus"] = "rbxassetid://10723435261",
+	["lucide-mail-open"] = "rbxassetid://10723435342",
+	["lucide-mail-plus"] = "rbxassetid://10723435443",
+	["lucide-mail-question"] = "rbxassetid://10723435515",
+	["lucide-mail-search"] = "rbxassetid://10734884739",
+	["lucide-mail-warning"] = "rbxassetid://10734885015",
+	["lucide-mail-x"] = "rbxassetid://10734885247",
+	["lucide-mails"] = "rbxassetid://10734885614",
+	["lucide-map"] = "rbxassetid://10734886202",
+	["lucide-map-pin"] = "rbxassetid://10734886004",
+	["lucide-map-pin-off"] = "rbxassetid://10734885803",
+	["lucide-maximize"] = "rbxassetid://10734886735",
+	["lucide-maximize-2"] = "rbxassetid://10734886496",
+	["lucide-medal"] = "rbxassetid://10734887072",
+	["lucide-megaphone"] = "rbxassetid://10734887454",
+	["lucide-megaphone-off"] = "rbxassetid://10734887311",
+	["lucide-meh"] = "rbxassetid://10734887603",
+	["lucide-menu"] = "rbxassetid://10734887784",
+	["lucide-message-circle"] = "rbxassetid://10734888000",
+	["lucide-message-square"] = "rbxassetid://10734888228",
+	["lucide-mic"] = "rbxassetid://10734888864",
+	["lucide-mic-2"] = "rbxassetid://10734888430",
+	["lucide-mic-off"] = "rbxassetid://10734888646",
+	["lucide-microscope"] = "rbxassetid://10734889106",
+	["lucide-microwave"] = "rbxassetid://10734895076",
+	["lucide-milestone"] = "rbxassetid://10734895310",
+	["lucide-minimize"] = "rbxassetid://10734895698",
+	["lucide-minimize-2"] = "rbxassetid://10734895530",
+	["lucide-minus"] = "rbxassetid://10734896206",
+	["lucide-minus-circle"] = "rbxassetid://10734895856",
+	["lucide-minus-square"] = "rbxassetid://10734896029",
+	["lucide-monitor"] = "rbxassetid://10734896881",
+	["lucide-monitor-off"] = "rbxassetid://10734896360",
+	["lucide-monitor-speaker"] = "rbxassetid://10734896512",
+	["lucide-moon"] = "rbxassetid://10734897102",
+	["lucide-more-horizontal"] = "rbxassetid://10734897250",
+	["lucide-more-vertical"] = "rbxassetid://10734897387",
+	["lucide-mountain"] = "rbxassetid://10734897956",
+	["lucide-mountain-snow"] = "rbxassetid://10734897665",
+	["lucide-mouse"] = "rbxassetid://10734898592",
+	["lucide-mouse-pointer"] = "rbxassetid://10734898476",
+	["lucide-mouse-pointer-2"] = "rbxassetid://10734898194",
+	["lucide-mouse-pointer-click"] = "rbxassetid://10734898355",
+	["lucide-move"] = "rbxassetid://10734900011",
+	["lucide-move-3d"] = "rbxassetid://10734898756",
+	["lucide-move-diagonal"] = "rbxassetid://10734899164",
+	["lucide-move-diagonal-2"] = "rbxassetid://10734898934",
+	["lucide-move-horizontal"] = "rbxassetid://10734899414",
+	["lucide-move-vertical"] = "rbxassetid://10734899821",
+	["lucide-music"] = "rbxassetid://10734905958",
+	["lucide-music-2"] = "rbxassetid://10734900215",
+	["lucide-music-3"] = "rbxassetid://10734905665",
+	["lucide-music-4"] = "rbxassetid://10734905823",
+	["lucide-navigation"] = "rbxassetid://10734906744",
+	["lucide-navigation-2"] = "rbxassetid://10734906332",
+	["lucide-navigation-2-off"] = "rbxassetid://10734906144",
+	["lucide-navigation-off"] = "rbxassetid://10734906580",
+	["lucide-network"] = "rbxassetid://10734906975",
+	["lucide-newspaper"] = "rbxassetid://10734907168",
+	["lucide-octagon"] = "rbxassetid://10734907361",
+	["lucide-option"] = "rbxassetid://10734907649",
+	["lucide-outdent"] = "rbxassetid://10734907933",
+	["lucide-package"] = "rbxassetid://10734909540",
+	["lucide-package-2"] = "rbxassetid://10734908151",
+	["lucide-package-check"] = "rbxassetid://10734908384",
+	["lucide-package-minus"] = "rbxassetid://10734908626",
+	["lucide-package-open"] = "rbxassetid://10734908793",
+	["lucide-package-plus"] = "rbxassetid://10734909016",
+	["lucide-package-search"] = "rbxassetid://10734909196",
+	["lucide-package-x"] = "rbxassetid://10734909375",
+	["lucide-paint-bucket"] = "rbxassetid://10734909847",
+	["lucide-paintbrush"] = "rbxassetid://10734910187",
+	["lucide-paintbrush-2"] = "rbxassetid://10734910030",
+	["lucide-palette"] = "rbxassetid://10734910430",
+	["lucide-palmtree"] = "rbxassetid://10734910680",
+	["lucide-paperclip"] = "rbxassetid://10734910927",
+	["lucide-party-popper"] = "rbxassetid://10734918735",
+	["lucide-pause"] = "rbxassetid://10734919336",
+	["lucide-pause-circle"] = "rbxassetid://10735024209",
+	["lucide-pause-octagon"] = "rbxassetid://10734919143",
+	["lucide-pen-tool"] = "rbxassetid://10734919503",
+	["lucide-pencil"] = "rbxassetid://10734919691",
+	["lucide-percent"] = "rbxassetid://10734919919",
+	["lucide-person-standing"] = "rbxassetid://10734920149",
+	["lucide-phone"] = "rbxassetid://10734921524",
+	["lucide-phone-call"] = "rbxassetid://10734920305",
+	["lucide-phone-forwarded"] = "rbxassetid://10734920508",
+	["lucide-phone-incoming"] = "rbxassetid://10734920694",
+	["lucide-phone-missed"] = "rbxassetid://10734920845",
+	["lucide-phone-off"] = "rbxassetid://10734921077",
+	["lucide-phone-outgoing"] = "rbxassetid://10734921288",
+	["lucide-pie-chart"] = "rbxassetid://10734921727",
+	["lucide-piggy-bank"] = "rbxassetid://10734921935",
+	["lucide-pin"] = "rbxassetid://10734922324",
+	["lucide-pin-off"] = "rbxassetid://10734922180",
+	["lucide-pipette"] = "rbxassetid://10734922497",
+	["lucide-pizza"] = "rbxassetid://10734922774",
+	["lucide-plane"] = "rbxassetid://10734922971",
+	["lucide-play"] = "rbxassetid://10734923549",
+	["lucide-play-circle"] = "rbxassetid://10734923214",
+	["lucide-plus"] = "rbxassetid://10734924532",
+	["lucide-plus-circle"] = "rbxassetid://10734923868",
+	["lucide-plus-square"] = "rbxassetid://10734924219",
+	["lucide-podcast"] = "rbxassetid://10734929553",
+	["lucide-pointer"] = "rbxassetid://10734929723",
+	["lucide-pound-sterling"] = "rbxassetid://10734929981",
+	["lucide-power"] = "rbxassetid://10734930466",
+	["lucide-power-off"] = "rbxassetid://10734930257",
+	["lucide-printer"] = "rbxassetid://10734930632",
+	["lucide-puzzle"] = "rbxassetid://10734930886",
+	["lucide-quote"] = "rbxassetid://10734931234",
+	["lucide-radio"] = "rbxassetid://10734931596",
+	["lucide-radio-receiver"] = "rbxassetid://10734931402",
+	["lucide-rectangle-horizontal"] = "rbxassetid://10734931777",
+	["lucide-rectangle-vertical"] = "rbxassetid://10734932081",
+	["lucide-recycle"] = "rbxassetid://10734932295",
+	["lucide-redo"] = "rbxassetid://10734932822",
+	["lucide-redo-2"] = "rbxassetid://10734932586",
+	["lucide-refresh-ccw"] = "rbxassetid://10734933056",
+	["lucide-refresh-cw"] = "rbxassetid://10734933222",
+	["lucide-refrigerator"] = "rbxassetid://10734933465",
+	["lucide-regex"] = "rbxassetid://10734933655",
+	["lucide-repeat"] = "rbxassetid://10734933966",
+	["lucide-repeat-1"] = "rbxassetid://10734933826",
+	["lucide-reply"] = "rbxassetid://10734934252",
+	["lucide-reply-all"] = "rbxassetid://10734934132",
+	["lucide-rewind"] = "rbxassetid://10734934347",
+	["lucide-rocket"] = "rbxassetid://10734934585",
+	["lucide-rocking-chair"] = "rbxassetid://10734939942",
+	["lucide-rotate-3d"] = "rbxassetid://10734940107",
+	["lucide-rotate-ccw"] = "rbxassetid://10734940376",
+	["lucide-rotate-cw"] = "rbxassetid://10734940654",
+	["lucide-rss"] = "rbxassetid://10734940825",
+	["lucide-ruler"] = "rbxassetid://10734941018",
+	["lucide-russian-ruble"] = "rbxassetid://10734941199",
+	["lucide-sailboat"] = "rbxassetid://10734941354",
+	["lucide-save"] = "rbxassetid://10734941499",
+	["lucide-scale"] = "rbxassetid://10734941912",
+	["lucide-scale-3d"] = "rbxassetid://10734941739",
+	["lucide-scaling"] = "rbxassetid://10734942072",
+	["lucide-scan"] = "rbxassetid://10734942565",
+	["lucide-scan-face"] = "rbxassetid://10734942198",
+	["lucide-scan-line"] = "rbxassetid://10734942351",
+	["lucide-scissors"] = "rbxassetid://10734942778",
+	["lucide-screen-share"] = "rbxassetid://10734943193",
+	["lucide-screen-share-off"] = "rbxassetid://10734942967",
+	["lucide-scroll"] = "rbxassetid://10734943448",
+	["lucide-search"] = "rbxassetid://10734943674",
+	["lucide-send"] = "rbxassetid://10734943902",
+	["lucide-separator-horizontal"] = "rbxassetid://10734944115",
+	["lucide-separator-vertical"] = "rbxassetid://10734944326",
+	["lucide-server"] = "rbxassetid://10734949856",
+	["lucide-server-cog"] = "rbxassetid://10734944444",
+	["lucide-server-crash"] = "rbxassetid://10734944554",
+	["lucide-server-off"] = "rbxassetid://10734944668",
+	["lucide-settings"] = "rbxassetid://10734950309",
+	["lucide-settings-2"] = "rbxassetid://10734950020",
+	["lucide-share"] = "rbxassetid://10734950813",
+	["lucide-share-2"] = "rbxassetid://10734950553",
+	["lucide-sheet"] = "rbxassetid://10734951038",
+	["lucide-shield"] = "rbxassetid://10734951847",
+	["lucide-shield-alert"] = "rbxassetid://10734951173",
+	["lucide-shield-check"] = "rbxassetid://10734951367",
+	["lucide-shield-close"] = "rbxassetid://10734951535",
+	["lucide-shield-off"] = "rbxassetid://10734951684",
+	["lucide-shirt"] = "rbxassetid://10734952036",
+	["lucide-shopping-bag"] = "rbxassetid://10734952273",
+	["lucide-shopping-cart"] = "rbxassetid://10734952479",
+	["lucide-shovel"] = "rbxassetid://10734952773",
+	["lucide-shower-head"] = "rbxassetid://10734952942",
+	["lucide-shrink"] = "rbxassetid://10734953073",
+	["lucide-shrub"] = "rbxassetid://10734953241",
+	["lucide-shuffle"] = "rbxassetid://10734953451",
+	["lucide-sidebar"] = "rbxassetid://10734954301",
+	["lucide-sidebar-close"] = "rbxassetid://10734953715",
+	["lucide-sidebar-open"] = "rbxassetid://10734954000",
+	["lucide-sigma"] = "rbxassetid://10734954538",
+	["lucide-signal"] = "rbxassetid://10734961133",
+	["lucide-signal-high"] = "rbxassetid://10734954807",
+	["lucide-signal-low"] = "rbxassetid://10734955080",
+	["lucide-signal-medium"] = "rbxassetid://10734955336",
+	["lucide-signal-zero"] = "rbxassetid://10734960878",
+	["lucide-siren"] = "rbxassetid://10734961284",
+	["lucide-skip-back"] = "rbxassetid://10734961526",
+	["lucide-skip-forward"] = "rbxassetid://10734961809",
+	["lucide-skull"] = "rbxassetid://10734962068",
+	["lucide-slack"] = "rbxassetid://10734962339",
+	["lucide-slash"] = "rbxassetid://10734962600",
+	["lucide-slice"] = "rbxassetid://10734963024",
+	["lucide-sliders"] = "rbxassetid://10734963400",
+	["lucide-sliders-horizontal"] = "rbxassetid://10734963191",
+	["lucide-smartphone"] = "rbxassetid://10734963940",
+	["lucide-smartphone-charging"] = "rbxassetid://10734963671",
+	["lucide-smile"] = "rbxassetid://10734964441",
+	["lucide-smile-plus"] = "rbxassetid://10734964188",
+	["lucide-snowflake"] = "rbxassetid://10734964600",
+	["lucide-sofa"] = "rbxassetid://10734964852",
+	["lucide-sort-asc"] = "rbxassetid://10734965115",
+	["lucide-sort-desc"] = "rbxassetid://10734965287",
+	["lucide-speaker"] = "rbxassetid://10734965419",
+	["lucide-sprout"] = "rbxassetid://10734965572",
+	["lucide-square"] = "rbxassetid://10734965702",
+	["lucide-star"] = "rbxassetid://10734966248",
+	["lucide-star-half"] = "rbxassetid://10734965897",
+	["lucide-star-off"] = "rbxassetid://10734966097",
+	["lucide-stethoscope"] = "rbxassetid://10734966384",
+	["lucide-sticker"] = "rbxassetid://10734972234",
+	["lucide-sticky-note"] = "rbxassetid://10734972463",
+	["lucide-stop-circle"] = "rbxassetid://10734972621",
+	["lucide-stretch-horizontal"] = "rbxassetid://10734972862",
+	["lucide-stretch-vertical"] = "rbxassetid://10734973130",
+	["lucide-strikethrough"] = "rbxassetid://10734973290",
+	["lucide-subscript"] = "rbxassetid://10734973457",
+	["lucide-sun"] = "rbxassetid://10734974297",
+	["lucide-sun-dim"] = "rbxassetid://10734973645",
+	["lucide-sun-medium"] = "rbxassetid://10734973778",
+	["lucide-sun-moon"] = "rbxassetid://10734973999",
+	["lucide-sun-snow"] = "rbxassetid://10734974130",
+	["lucide-sunrise"] = "rbxassetid://10734974522",
+	["lucide-sunset"] = "rbxassetid://10734974689",
+	["lucide-superscript"] = "rbxassetid://10734974850",
+	["lucide-swiss-franc"] = "rbxassetid://10734975024",
+	["lucide-switch-camera"] = "rbxassetid://10734975214",
+	["lucide-sword"] = "rbxassetid://10734975486",
+	["lucide-swords"] = "rbxassetid://10734975692",
+	["lucide-syringe"] = "rbxassetid://10734975932",
+	["lucide-table"] = "rbxassetid://10734976230",
+	["lucide-table-2"] = "rbxassetid://10734976097",
+	["lucide-tablet"] = "rbxassetid://10734976394",
+	["lucide-tag"] = "rbxassetid://10734976528",
+	["lucide-tags"] = "rbxassetid://10734976739",
+	["lucide-target"] = "rbxassetid://10734977012",
+	["lucide-tent"] = "rbxassetid://10734981750",
+	["lucide-terminal"] = "rbxassetid://10734982144",
+	["lucide-terminal-square"] = "rbxassetid://10734981995",
+	["lucide-text-cursor"] = "rbxassetid://10734982395",
+	["lucide-text-cursor-input"] = "rbxassetid://10734982297",
+	["lucide-thermometer"] = "rbxassetid://10734983134",
+	["lucide-thermometer-snowflake"] = "rbxassetid://10734982571",
+	["lucide-thermometer-sun"] = "rbxassetid://10734982771",
+	["lucide-thumbs-down"] = "rbxassetid://10734983359",
+	["lucide-thumbs-up"] = "rbxassetid://10734983629",
+	["lucide-ticket"] = "rbxassetid://10734983868",
+	["lucide-timer"] = "rbxassetid://10734984606",
+	["lucide-timer-off"] = "rbxassetid://10734984138",
+	["lucide-timer-reset"] = "rbxassetid://10734984355",
+	["lucide-toggle-left"] = "rbxassetid://10734984834",
+	["lucide-toggle-right"] = "rbxassetid://10734985040",
+	["lucide-tornado"] = "rbxassetid://10734985247",
+	["lucide-toy-brick"] = "rbxassetid://10747361919",
+	["lucide-train"] = "rbxassetid://10747362105",
+	["lucide-trash"] = "rbxassetid://10747362393",
+	["lucide-trash-2"] = "rbxassetid://10747362241",
+	["lucide-tree-deciduous"] = "rbxassetid://10747362534",
+	["lucide-tree-pine"] = "rbxassetid://10747362748",
+	["lucide-trees"] = "rbxassetid://10747363016",
+	["lucide-trending-down"] = "rbxassetid://10747363205",
+	["lucide-trending-up"] = "rbxassetid://10747363465",
+	["lucide-triangle"] = "rbxassetid://10747363621",
+	["lucide-trophy"] = "rbxassetid://10747363809",
+	["lucide-truck"] = "rbxassetid://10747364031",
+	["lucide-tv"] = "rbxassetid://10747364593",
+	["lucide-tv-2"] = "rbxassetid://10747364302",
+	["lucide-type"] = "rbxassetid://10747364761",
+	["lucide-umbrella"] = "rbxassetid://10747364971",
+	["lucide-underline"] = "rbxassetid://10747365191",
+	["lucide-undo"] = "rbxassetid://10747365484",
+	["lucide-undo-2"] = "rbxassetid://10747365359",
+	["lucide-unlink"] = "rbxassetid://10747365771",
+	["lucide-unlink-2"] = "rbxassetid://10747397871",
+	["lucide-unlock"] = "rbxassetid://10747366027",
+	["lucide-upload"] = "rbxassetid://10747366434",
+	["lucide-upload-cloud"] = "rbxassetid://10747366266",
+	["lucide-usb"] = "rbxassetid://10747366606",
+	["lucide-user"] = "rbxassetid://10747373176",
+	["lucide-user-check"] = "rbxassetid://10747371901",
+	["lucide-user-cog"] = "rbxassetid://10747372167",
+	["lucide-user-minus"] = "rbxassetid://10747372346",
+	["lucide-user-plus"] = "rbxassetid://10747372702",
+	["lucide-user-x"] = "rbxassetid://10747372992",
+	["lucide-users"] = "rbxassetid://10747373426",
+	["lucide-utensils"] = "rbxassetid://10747373821",
+	["lucide-utensils-crossed"] = "rbxassetid://10747373629",
+	["lucide-venetian-mask"] = "rbxassetid://10747374003",
+	["lucide-verified"] = "rbxassetid://10747374131",
+	["lucide-vibrate"] = "rbxassetid://10747374489",
+	["lucide-vibrate-off"] = "rbxassetid://10747374269",
+	["lucide-video"] = "rbxassetid://10747374938",
+	["lucide-video-off"] = "rbxassetid://10747374721",
+	["lucide-view"] = "rbxassetid://10747375132",
+	["lucide-voicemail"] = "rbxassetid://10747375281",
+	["lucide-volume"] = "rbxassetid://10747376008",
+	["lucide-volume-1"] = "rbxassetid://10747375450",
+	["lucide-volume-2"] = "rbxassetid://10747375679",
+	["lucide-volume-x"] = "rbxassetid://10747375880",
+	["lucide-wallet"] = "rbxassetid://10747376205",
+	["lucide-wand"] = "rbxassetid://10747376565",
+	["lucide-wand-2"] = "rbxassetid://10747376349",
+	["lucide-watch"] = "rbxassetid://10747376722",
+	["lucide-waves"] = "rbxassetid://10747376931",
+	["lucide-webcam"] = "rbxassetid://10747381992",
+	["lucide-wifi"] = "rbxassetid://10747382504",
+	["lucide-wifi-off"] = "rbxassetid://10747382268",
+	["lucide-wind"] = "rbxassetid://10747382750",
+	["lucide-wrap-text"] = "rbxassetid://10747383065",
+	["lucide-wrench"] = "rbxassetid://10747383470",
+	["lucide-x"] = "rbxassetid://10747384394",
+	["lucide-x-circle"] = "rbxassetid://10747383819",
+	["lucide-x-octagon"] = "rbxassetid://10747384037",
+	["lucide-x-square"] = "rbxassetid://10747384217",
+	["lucide-zoom-in"] = "rbxassetid://10747384552",
+	["lucide-zoom-out"] = "rbxassetid://10747384679",
+};
+
+function Compkiller:_GetIcon(name : string) : string
+	return Compkiller.Lucide['lucide-'..tostring(name)] or Compkiller.Lucide[name] or Compkiller.Lucide[tostring(name)] or name;
+end;
+
+function Compkiller:_RandomString() : string
+	return string.char(math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102),math.random(64,102));	
+end;
+
+function Compkiller:_IsMouseOverFrame(Frame : Frame) : boolean
+	if not Frame then
+		return;
+	end;
+
+	local AbsPos: Vector2, AbsSize: Vector2 = Frame.AbsolutePosition, Frame.AbsoluteSize;
+
+	if Mouse.X >= AbsPos.X and Mouse.X <= AbsPos.X + AbsSize.X and Mouse.Y >= AbsPos.Y and Mouse.Y <= AbsPos.Y + AbsSize.Y then
+		return true;
+	end;
+end;
+
+function Compkiller:_Rounding(num: number, numDecimalPlaces: number) : number
+	local mult: number = 10 ^ (numDecimalPlaces or 0);
+	return math.floor(num * mult + 0.5) / mult;
+end;
+
+function Compkiller:_Animation(Self: Instance , Info: TweenInfo , Property :{[K] : V})
+	local Tween = TweenService:Create(Self , Info or TweenInfo.new(0.25) , Property);
+
+	Tween:Play();
+
+	return Tween;
+end;
+
+function Compkiller:_Input(Frame : Frame , Callback : () -> ()) : TextButton
+	local Button = Instance.new('TextButton',Frame);
+
+	Button.ZIndex = Frame.ZIndex + 10;
+	Button.Size = UDim2.fromScale(1,1);
+	Button.BackgroundTransparency = 1;
+	Button.TextTransparency = 1;
+
+	if Callback then
+		Button.MouseButton1Click:Connect(Callback);
+	end;
+
+	return Button;
+end;
+
+function Compkiller:GetCalculatePosition(planePos: number, planeNormal: number, rayOrigin: number, rayDirection: number) : number
+	local n = planeNormal;
+	local d = rayDirection;
+	local v = rayOrigin - planePos;
+
+	local num = (n.x * v.x) + (n.y * v.y) + (n.z * v.z);
+	local den = (n.x * d.x) + (n.y * d.y) + (n.z * d.z);
+	local a = -num / den;
+
+	return rayOrigin + (a * rayDirection);
+end;
+
+function Compkiller:_Blur(element : Frame , WindowRemote) : RBXScriptSignal
+	local Part = Instance.new('Part',Compkiller.ArcylicParent);
+	local DepthOfField = Instance.new('DepthOfFieldEffect',cloneref(game:GetService('Lighting')));
+	local BlockMesh = Instance.new("BlockMesh");
+	local userSettings = UserSettings():GetService("UserGameSettings");
+
+	BlockMesh.Parent = Part;
+
+	Part.Material = Enum.Material.Glass;
+	Part.Transparency = 1;
+	Part.Reflectance = 1;
+	Part.CastShadow = false;
+	Part.Anchored = true;
+	Part.CanCollide = false;
+	Part.CanQuery = false;
+	Part.CollisionGroup = Compkiller:_RandomString();
+	Part.Size = Vector3.new(1, 1, 1) * 0.01;
+	Part.Color = Color3.fromRGB(0,0,0);
+
+	DepthOfField.Enabled = true;
+	DepthOfField.FarIntensity = 0;
+	DepthOfField.FocusDistance = 0;
+	DepthOfField.InFocusRadius = 1000;
+	DepthOfField.NearIntensity = 1;
+	DepthOfField.Name = Compkiller:_RandomString();
+
+	Part.Name = Compkiller:_RandomString();
+
+	local UpdateFunction = function()
+		local IsWindowActive = WindowRemote:GetValue();
+
+		if IsWindowActive then
+
+			Compkiller:_Animation(DepthOfField,TweenInfo.new(0.1),{
+				NearIntensity = 1
 			})
-		end)
-		winSpin[#winSpin + 1] = { g = wg, sp = 45 }
-		-- drifting particles
-		local pf = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, ClipsDescendants = true }, win)
-		for n = 1, (mobile and 10 or 18) do
-			local sz = math.random(2, 4)
-			local f = new("Frame", { Size = UDim2.fromOffset(sz, sz), BackgroundColor3 = (n % 2 == 0) and theme.a or theme.b, BackgroundTransparency = 0.45 + math.random() * 0.4, ZIndex = 4 }, pf)
-			corner(f, 4)
-			onTheme(f, function(a, b) f.BackgroundColor3 = (n % 2 == 0) and a or b end)
-			parts[#parts + 1] = { f = f, x = math.random(), y = math.random(), sp = 0.02 + math.random() * 0.04, w = 0.6 + math.random(), ph = math.random() * 6 }
+
+			Compkiller:_Animation(Part,TweenInfo.new(0.1),{
+				Transparency = 0.97,
+				Size = Vector3.new(1, 1, 1) * 0.01;
+			})
+		else
+			Compkiller:_Animation(DepthOfField,TweenInfo.new(0.1),{
+				NearIntensity = 0
+			})
+
+			Compkiller:_Animation(Part,TweenInfo.new(0.1),{
+				Size = Vector3.zero,
+				Transparency = 1.5,
+			})
+
+			return false;
+		end;
+
+		if IsWindowActive then
+			local corner0 = element.AbsolutePosition;
+			local corner1 = corner0 + element.AbsoluteSize;
+
+			local ray0 = CurrentCamera.ScreenPointToRay(CurrentCamera,corner0.X, corner0.Y, 1);
+			local ray1 = CurrentCamera.ScreenPointToRay(CurrentCamera,corner1.X, corner1.Y, 1);
+
+			local planeOrigin = CurrentCamera.CFrame.Position + CurrentCamera.CFrame.LookVector * (0.05 - CurrentCamera.NearPlaneZ);
+
+			local planeNormal = CurrentCamera.CFrame.LookVector;
+
+			local pos0 = Compkiller:GetCalculatePosition(planeOrigin, planeNormal, ray0.Origin, ray0.Direction);
+			local pos1 = Compkiller:GetCalculatePosition(planeOrigin, planeNormal, ray1.Origin, ray1.Direction);
+
+			pos0 = CurrentCamera.CFrame:PointToObjectSpace(pos0);
+			pos1 = CurrentCamera.CFrame:PointToObjectSpace(pos1);
+
+			local size   = pos1 - pos0;
+			local center = (pos0 + pos1) / 2;
+
+			BlockMesh.Offset = center
+			BlockMesh.Scale  = size / 0.0101;
+			Part.CFrame = CurrentCamera.CFrame;
+		end;
+	end;
+
+	local rbxsignal = CurrentCamera:GetPropertyChangedSignal('CFrame'):Connect(UpdateFunction)
+	local loopThread = UserInputService.InputChanged:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
+			pcall(UpdateFunction);
+		end;
+	end);
+
+	local THREAD = task.spawn(function()
+		while true do task.wait(0.1)
+			pcall(UpdateFunction);
+		end;
+	end);
+
+	element.Destroying:Connect(function()
+		rbxsignal:Disconnect();
+		loopThread:Disconnect();
+		task.cancel(THREAD);
+		Part:Destroy();
+		DepthOfField:Destroy();
+	end);
+
+	return rbxsignal;
+end;
+
+function Compkiller:_AddDragBlacklist(Frame: Frame)
+	local IsAdded = false;
+	local BASE_TIME = 0.01;
+
+	local SET_BLACKLIST = function(value)
+		local index = table.find(Compkiller.DragBlacklist , Frame);
+
+		if value and not Compkiller.IS_DRAG_MOVE then
+			if not index then
+				table.insert(Compkiller.DragBlacklist,Frame);
+			end;
+		else
+			if index then
+				table.remove(Compkiller.DragBlacklist,index);
+			end;
+		end;
+	end;
+
+	Frame.InputBegan:Connect(function(input)
+		if Compkiller:_IsMouseOverFrame(Frame) then
+			SET_BLACKLIST(true)
+		end;
+	end);
+
+	Frame.InputEnded:Connect(function(input)
+		SET_BLACKLIST(false);
+	end);
+
+	UserInputService.InputChanged:Connect(function()
+		if not Compkiller:_IsMouseOverFrame(Frame) then
+			SET_BLACKLIST(false);
 		end
-	end
+	end);
+end;
 
-	-- ===== Top bar =====
-	local top = new("Frame", { Name = "Top", Size = UDim2.new(1, 0, 0, TOP), BackgroundColor3 = C.panel, BackgroundTransparency = 0.3, ZIndex = 8 }, win)
-	new("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.white, BackgroundTransparency = 0.9, ZIndex = 9 }, top)
+function Compkiller:_GetWindowFromElement(Element)
+	for i,v : ScreenGui in next , Compkiller.Windows do
+		if v and Element:IsDescendantOf(v) then
+			return v;
+		end;
+	end;
+end;
+
+function Compkiller.__SIGNAL(default)
+	local Bindable = Instance.new('BindableEvent');
+
+	Bindable.Name = string.sub(tostring({}),7);
+
+	Bindable:SetAttribute('Value',default);
+
+	local Binds = {
+		__signals = {}	
+	};
+
+	function Binds:Connect(event)
+		event(Bindable:GetAttribute("Value"));
+
+		local signal = Bindable.Event:Connect(event);
+
+		table.insert(Binds.__signals,signal);
+
+		return signal;
+	end;
+
+	function Binds:Fire(value)
+		local IsSame = Bindable:GetAttribute("Value") == value;
+
+		Bindable:SetAttribute('Value',value);
+
+		if not IsSame then
+			Bindable:Fire(value);
+		end;
+	end;
+
+	function Binds:GetValue()
+		return Bindable:GetAttribute("Value");
+	end;
+
+	return Binds;
+end;
+
+function Compkiller:_Hover(Frame: Frame , OnHover: () -> any?, Release: () -> any?)
+	Frame.MouseEnter:Connect(OnHover);
+
+	Frame.MouseLeave:Connect(Release);
+end;
+
+function Compkiller.__CONFIG(config , default)
+	config = config or {};
+
+	for i,v in next , default do
+		if config[i] == nil then
+			config[i] = v;
+		end;
+	end;
+
+	return config;
+end;
+
+function Compkiller:Drag(InputFrame: Frame, MoveFrame: Frame, Speed : number)
+	local dragToggle: boolean = false;
+	local dragStart: Vector3 = nil;
+	local startPos: UDim2 = nil;
+	local Tween = TweenInfo.new(Speed);
+
+	local function updateInput(input)
+		local delta = input.Position - dragStart;
+		local position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y);
+
+		Compkiller:_Animation(MoveFrame,Tween,{
+			Position = position
+		});
+	end;
+
+	InputFrame.InputBegan:Connect(function(input)
+		if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and #Compkiller.DragBlacklist <= 0 then 
+			dragToggle = true
+			dragStart = input.Position
+			startPos = MoveFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragToggle = false;
+					Compkiller.IS_DRAG_MOVE = false;
+				end
+			end)
+		end
+
+		if not Compkiller.IsDrage and dragToggle then
+			Compkiller.LastDrag = tick();
+		end;
+
+		Compkiller.IaDrag = dragToggle;
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch and #Compkiller.DragBlacklist <= 0 then
+			if dragToggle then
+				Compkiller.IS_DRAG_MOVE = true;
+				updateInput(input)
+			else
+				Compkiller.IS_DRAG_MOVE = false;
+			end
+		else
+			if #Compkiller.DragBlacklist > 0 then
+				dragToggle = false
+				Compkiller.IS_DRAG_MOVE = false;
+			end
+		end
+
+		Compkiller.IaDrag = dragToggle;
+	end);
+end;
+
+function Compkiller:_IsMobile()
+	return UserInputService.TouchEnabled;
+end;
+
+function Compkiller:_AddLinkValue(Name , Default , GlobalBlock , LinkValues , rep , Signal)
+	if Name == "Toggle" then
+		local Toggle = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+		local UIStroke = Instance.new("UIStroke")
+		local ToggleValue = Instance.new("Frame")
+		local UICorner_2 = Instance.new("UICorner")
+
+		Toggle.Name = "Toggle"
+		Toggle.Parent = LinkValues
+		Toggle.BackgroundColor3 = Compkiller.Colors.DropColor
+		Toggle.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Toggle.BorderSizePixel = 0
+		Toggle.Size = UDim2.new(0, 30, 0, 16)
+		Toggle.ZIndex = GlobalBlock.ZIndex + 1
+		Toggle.LayoutOrder = -#LinkValues:GetChildren();
+
+		table.insert(Compkiller.Elements.DropColor , {
+			Element = Toggle,
+			Property = "BackgroundColor3"
+		})
+
+		UICorner.CornerRadius = UDim.new(1, 0)
+		UICorner.Parent = Toggle
+
+		UIStroke.Color = Compkiller.Colors.HighStrokeColor
+		UIStroke.Parent = Toggle
+
+		table.insert(Compkiller.Elements.HighStrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		})
+
+		ToggleValue.Name = "ToggleValue"
+		ToggleValue.Parent = Toggle
+		ToggleValue.AnchorPoint = Vector2.new(0.5, 0.5)
+		ToggleValue.BackgroundColor3 = Compkiller.Colors.SwitchColor
+		ToggleValue.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ToggleValue.BorderSizePixel = 0
+		ToggleValue.Position = UDim2.new(0.25, 0, 0.5, 0)
+		ToggleValue.Size = UDim2.new(0.550000012, 0, 0.550000012, 0)
+		ToggleValue.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		ToggleValue.ZIndex = GlobalBlock.ZIndex + 2
+
+		UICorner_2.CornerRadius = UDim.new(1, 0)
+		UICorner_2.Parent = ToggleValue;
+
+		local ToggleElement = function(bool,noChange)
+			if not noChange then
+				Default = bool;
+			end;
+
+			if bool then
+				Toggle:SetAttribute('Enabled',true);
+
+				Compkiller:_Animation(ToggleValue,rep.Tween,{
+					Position = UDim2.new(0.75, 0, 0.5, 0)
+				})
+
+				Compkiller:_Animation(Toggle,rep.Tween,{
+					BackgroundColor3 = Compkiller.Colors.Toggle
+				})
+			else
+				Toggle:SetAttribute('Enabled',false);
+
+				Compkiller:_Animation(ToggleValue,rep.Tween,{
+					Position = UDim2.new(0.25, 0, 0.5, 0)
+				})
+
+				Compkiller:_Animation(Toggle,rep.Tween,{
+					BackgroundColor3 = Compkiller.Colors.DropColor
+				})
+			end;
+		end;
+
+		local Input = Compkiller:_Input(Toggle);
+
+		Compkiller:_Hover(Input , function()
+			if not Default then
+				Compkiller:_Animation(ToggleValue,rep.Tween,{
+					Size = UDim2.new(0.6, 0, 0.6, 0)
+				})
+			end;
+		end , function()
+			Compkiller:_Animation(ToggleValue,rep.Tween,{
+				Size = UDim2.new(0.550000012, 0, 0.550000012, 0)
+			})
+		end);
+
+		local ToggleUI = function(bool)
+			if bool then
+				ToggleElement(Default,true);
+
+				Compkiller:_Animation(ToggleValue,rep.Tween,{
+					BackgroundTransparency = 0
+				})
+
+				Compkiller:_Animation(Toggle,rep.Tween,{
+					BackgroundTransparency = 0
+				})
+
+				Compkiller:_Animation(UIStroke,rep.Tween,{
+					Transparency = 0
+				})
+			else
+				ToggleElement(false,true);
+
+				Compkiller:_Animation(ToggleValue,rep.Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(Toggle,rep.Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(UIStroke,rep.Tween,{
+					Transparency = 1
+				})
+			end;
+		end;
+
+		ToggleElement(Default);
+
+		Signal:Connect(ToggleUI)
+
+		return {
+			Root = Toggle,
+			ChangeValue = ToggleElement,
+			Input = Input,
+			ToggleUI = ToggleUI,
+		};
+	elseif Name == "ColorPicker" then
+		local ColorPicker = Instance.new("Frame")
+		local ColorFrame = Instance.new("Frame")
+		local UIScale = Instance.new("UIScale")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+
+		ColorPicker.Name = "ColorPicker"
+		ColorPicker.Parent = LinkValues
+		ColorPicker.BackgroundTransparency = 1.000
+		ColorPicker.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ColorPicker.BorderSizePixel = 0
+		ColorPicker.Size = UDim2.new(0, 16, 0, 16)
+		ColorPicker.ZIndex = GlobalBlock.ZIndex + 1
+		ColorPicker.LayoutOrder = -#LinkValues:GetChildren();
+
+		ColorFrame.Name = "ColorFrame"
+		ColorFrame.Parent = ColorPicker
+		ColorFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		ColorFrame.BackgroundColor3 = Color3.fromRGB(15, 255, 207)
+		ColorFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ColorFrame.BorderSizePixel = 0
+		ColorFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+		ColorFrame.Size = UDim2.new(1, -1, 1, -1)
+		ColorFrame.ZIndex = GlobalBlock.ZIndex + 1
+
+		UIScale.Parent = ColorFrame
+
+		UIStroke.Color = Compkiller.Colors.HighStrokeColor
+		UIStroke.Parent = ColorFrame
+
+		table.insert(Compkiller.Elements.HighStrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		})
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = ColorFrame
+
+		Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(ColorFrame,TweenInfo.new(0.15),{
+					BackgroundTransparency = 0,
+				})
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.15),{
+					Transparency = 0,
+				})
+			else
+				Compkiller:_Animation(ColorFrame,TweenInfo.new(0.15),{
+					BackgroundTransparency = 1,
+				})
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.15),{
+					Transparency = 1,
+				})
+			end;
+		end)
+
+		Compkiller:_Hover(ColorPicker, function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(UIScale,TweenInfo.new(0.35),{
+					Scale = 1.2
+				})
+			end;
+		end , function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(UIScale,TweenInfo.new(0.35),{
+					Scale = 1
+				})
+			end;
+		end)
+
+		return ColorPicker , ColorFrame;
+	elseif Name == "Keybind" then
+		local Keys = {
+			One = '1',
+			Two = '2',
+			Three = '3',
+			Four = '4',
+			Five = '5',
+			Six = '6',
+			Seven = '7',
+			Eight = '8',
+			Nine = '9',
+			Zero = '0',
+			['Minus'] = "-",
+			['Plus'] = "+",
+			BackSlash = "\\",
+			Slash = "/",
+			Period = '.',
+			Semicolon = ';',
+			Colon = ":",
+			LeftControl = "LCtrl",
+			RightControl = "RCtrl",
+			LeftShift = "LShift",
+			RightShift = "RShift",
+			Return = "Enter",
+			LeftBracket = "[",
+			RightBracket = "]",
+			Quote = "'",
+			Comma = ",",
+			Equals = "=",
+			LeftSuper = "Super",
+			RightSuper = "Super",
+			LeftAlt = "LAlt",
+			RightAlt = "RAlt",
+			Escape = "Esc",
+		};
+
+		local GetItem = function(item)
+			if item then
+				if typeof(item) == 'EnumItem' then
+					return Keys[item.Name] or item.Name;
+				else
+					return Keys[tostring(item)] or tostring(item);
+				end;
+			else
+				return 'None';
+			end;
+		end;
+
+		local Keybind = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+		local UIStroke = Instance.new("UIStroke")
+		local TextLabel = Instance.new("TextLabel")
+
+		Keybind.Name = "Keybind"
+		Keybind.Parent = LinkValues
+		Keybind.BackgroundColor3 = Compkiller.Colors.DropColor
+		Keybind.BackgroundTransparency = 0.8
+		Keybind.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Keybind.BorderSizePixel = 0
+		Keybind.Size = UDim2.new(0, 45, 0, 16)
+		Keybind.ZIndex = GlobalBlock.ZIndex + 2
+		Keybind.ClipsDescendants = true
+		Keybind.LayoutOrder = -#LinkValues:GetChildren();
+
+
+		table.insert(Compkiller.Elements.DropColor , {
+			Element = Keybind,
+			Property = "BackgroundColor3"
+		})
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = Keybind
+
+		UIStroke.Color = Compkiller.Colors.HighStrokeColor
+		UIStroke.Parent = Keybind
+
+		table.insert(Compkiller.Elements.HighStrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		})
+
+		TextLabel.Parent = Keybind
+		TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextLabel.BackgroundTransparency = 1.000
+		TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextLabel.BorderSizePixel = 0
+		TextLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextLabel.Size = UDim2.new(1, -5, 1, -5)
+		TextLabel.ZIndex = GlobalBlock.ZIndex + 3
+		TextLabel.Font = Enum.Font.Gotham
+		TextLabel.Text = GetItem(Default or "None");
+		TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+		TextLabel.TextSize = 12.000
+		TextLabel.TextTransparency = 0.200
+
+		table.insert(Compkiller.Elements.SwitchColor,{
+			Element = TextLabel,
+			Property = "TextColor3"
+		});
+
+		local Update = function()
+			local size = TextService:GetTextSize(TextLabel.Text,TextLabel.TextSize,TextLabel.Font,Vector2.new(math.huge,math.huge));
+
+			Compkiller:_Animation(Keybind,TweenInfo.new(0.1),{
+				Size = UDim2.new(0, size.X + 5, 0, 16)
+			});
+		end;
+
+		Update();
+
+		local ToggleUI = function(bool)
+			if bool then
+				Compkiller:_Animation(Keybind,rep.Tween,{
+					BackgroundTransparency = 0.8
+				})
+
+				Compkiller:_Animation(UIStroke,rep.Tween,{
+					Transparency = 0
+				})
+
+				Compkiller:_Animation(TextLabel,rep.Tween,{
+					TextTransparency = 0.200
+				})
+			else
+				Compkiller:_Animation(Keybind,rep.Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(UIStroke,rep.Tween,{
+					Transparency = 1
+				})
+
+				Compkiller:_Animation(TextLabel,rep.Tween,{
+					TextTransparency = 1
+				})
+			end;
+		end;
+
+		Signal:Connect(ToggleUI);
+
+		return {
+			SetValue = function(text)
+				TextLabel.Text = GetItem(text or "None");
+
+				Update();
+			end,
+			Root = Keybind,
+		};
+	elseif Name == "Helper" then
+		local InfoButton = Instance.new("ImageButton")
+		local UICorner = Instance.new("UICorner")
+		local BlockText = Instance.new("TextLabel")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner_2 = Instance.new("UICorner")
+
+		InfoButton.Name = "InfoButton"
+		InfoButton.Parent = LinkValues
+		InfoButton.BackgroundTransparency = 1.000
+		InfoButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		InfoButton.BorderSizePixel = 0
+		InfoButton.LayoutOrder = -#LinkValues:GetChildren();
+		InfoButton.Size = UDim2.new(0, 15, 0, 15)
+		InfoButton.ZIndex = GlobalBlock.ZIndex + 25
+		InfoButton.Image = "rbxassetid://10723415903"
+		InfoButton.ImageTransparency = 0.500
+
+		UICorner.CornerRadius = UDim.new(1, 0)
+		UICorner.Parent = InfoButton
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = InfoButton
+		BlockText.AnchorPoint = Vector2.new(0, 0)
+		BlockText.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+		table.insert(Compkiller.Elements.BlockColor , {
+			Element = BlockText,
+			Property = "BackgroundColor3"
+		});
+
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 5, 0, 0)
+		BlockText.Size = UDim2.new(0, 250, 0, 15)
+		BlockText.ZIndex = GlobalBlock.ZIndex + 26
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = " "
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 13.000
+		BlockText.TextTransparency = 0.300
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor,{
+			Element = BlockText,
+			Property = "TextColor3"
+		});
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		UIStroke.Parent = BlockText
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		UICorner_2.CornerRadius = UDim.new(0, 3)
+		UICorner_2.Parent = BlockText
+
+		Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(InfoButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.500
+				})
+			else
+				Compkiller:_Animation(InfoButton,TweenInfo.new(0.15),{
+					ImageTransparency = 1
+				})
+			end;
+		end)
+
+		Compkiller:_Hover(InfoButton, function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(InfoButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.1
+				})
+			end;
+		end , function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(InfoButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.500
+				})
+			end;
+		end)
+
+		return {
+			Text = BlockText,
+			UIStroke = UIStroke,
+			InfoButton = InfoButton,
+		};
+	elseif Name == "Option" then
+		local OptionButton = Instance.new("ImageButton")
+		local UICorner = Instance.new("UICorner")
+
+		OptionButton.Name = "OptionButton"
+		OptionButton.Parent = LinkValues
+		OptionButton.BackgroundTransparency = 1.000
+		OptionButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		OptionButton.BorderSizePixel = 0
+		OptionButton.Size = UDim2.new(0, 15, 0, 15)
+		OptionButton.ZIndex = GlobalBlock.ZIndex + 2
+		OptionButton.Image = "rbxassetid://14007344336"
+		OptionButton.ImageTransparency = 0.500
+		OptionButton.LayoutOrder = -#LinkValues:GetChildren();
+
+		UICorner.CornerRadius = UDim.new(1, 0)
+		UICorner.Parent = OptionButton
+
+		Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(OptionButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.500
+				})
+			else
+				Compkiller:_Animation(OptionButton,TweenInfo.new(0.15),{
+					ImageTransparency = 1
+				})
+			end;
+		end)
+
+		Compkiller:_Hover(OptionButton, function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(OptionButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.1
+				})
+			end;
+		end , function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(OptionButton,TweenInfo.new(0.15),{
+					ImageTransparency = 0.500
+				})
+			end;
+		end)
+
+		return OptionButton;
+	end;
+end;
+
+function Compkiller:_CreateBlock(Signal)
+	local GlobalBlock = Instance.new("Frame")
+	local BlockText = Instance.new("TextLabel")
+	local LinkValues = Instance.new("Frame")
+	local UIListLayout = Instance.new("UIListLayout")
+	local BlockLine = Instance.new("Frame")
+
+	if Compkiller:_IsMobile() then
+		Compkiller:_AddDragBlacklist(GlobalBlock);
+	end;
+
+	GlobalBlock.Name = "GlobalBlock"
+	GlobalBlock.BackgroundTransparency = 1.000
+	GlobalBlock.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	GlobalBlock.BorderSizePixel = 0
+	GlobalBlock.Size = UDim2.new(1, -1, 0, 30)
+	GlobalBlock.ZIndex = 10
+
+	BlockText.Name = "BlockText"
+	BlockText.Parent = GlobalBlock
+	BlockText.AnchorPoint = Vector2.new(0, 0.5)
+	BlockText.BackgroundTransparency = 1.000
+	BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	BlockText.BorderSizePixel = 0
+	BlockText.Position = UDim2.new(0, 12, 0.5, 0)
+	BlockText.Size = UDim2.new(1, -20, 0, 25)
+	BlockText.ZIndex = 10
+	BlockText.Font = Enum.Font.GothamMedium
+	BlockText.Text = "Block"
+	BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+	BlockText.TextSize = 14.000
+	BlockText.TextTransparency = 0.300
+	BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+	table.insert(Compkiller.Elements.SwitchColor , {
+		Element = BlockText,
+		Property = 'TextColor3'
+	});
+
+	LinkValues.Name = "LinkValues"
+	LinkValues.Parent = GlobalBlock
+	LinkValues.AnchorPoint = Vector2.new(1, 0.540000021)
+	LinkValues.BackgroundTransparency = 1.000
+	LinkValues.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	LinkValues.BorderSizePixel = 0
+	LinkValues.Position = UDim2.new(1, -12, 0.5, 0)
+	LinkValues.Size = UDim2.new(1, 0, 0, 18)
+	LinkValues.ZIndex = 11
+
+	UIListLayout.Parent = LinkValues
+	UIListLayout.FillDirection = Enum.FillDirection.Horizontal
+	UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	UIListLayout.Padding = UDim.new(0, 8)
+
+	BlockLine.Name = "BlockLine"
+	BlockLine.Parent = GlobalBlock
+	BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+	BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+	BlockLine.BackgroundTransparency = 0.500
+	BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	BlockLine.BorderSizePixel = 0
+	BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+	BlockLine.Size = UDim2.new(1, -26, 0, 1)
+	BlockLine.ZIndex = 12
+
+	table.insert(Compkiller.Elements.LineColor,{
+		Element = BlockLine,
+		Property = "BackgroundColor3"
+	});
+
+	local rep = {
+		TextTransparency = 0.300,
+		Root = GlobalBlock,
+		Tween = TweenInfo.new(0.25),
+	};
+
+	function rep:SetText(Text)
+		BlockText.Text = Text;
+	end;
+
+	function rep:SetTextColor(Color)
+		local oldIndex = table.find(Compkiller.Elements.SwitchColor , BlockText);
+
+		table.remove(Compkiller.Elements.SwitchColor , oldIndex);
+
+		BlockText.TextColor3 = Color;
+
+		table.insert(Compkiller.Elements.Risky , {
+			Element = BlockText,
+			Property = 'TextColor3'
+		});
+
+	end;
+
+	function rep:SetLine(visible)
+		BlockLine.Visible = visible;
+	end;
+
+	function rep:SetTransparency(num)
+		rep.TextTransparency = num;
+
+		Compkiller:_Animation(BlockText,TweenInfo.new(0.3),{
+			TextTransparency = rep.TextTransparency
+		});
+	end;
+
+	function rep:SetParent(parent: Frame)
+		GlobalBlock.Parent = parent;
+
+		local ZINDEX = parent.ZIndex;
+
+		GlobalBlock.ZIndex = ZINDEX + 1;
+		BlockText.ZIndex = ZINDEX + 2;
+		LinkValues.ZIndex = ZINDEX + 2;
+		BlockLine.ZIndex = ZINDEX + 2;
+	end;
+
+	function rep:SetVisible(bool)
+		if bool then
+			Compkiller:_Animation(BlockText,rep.Tween,{
+				TextTransparency = rep.TextTransparency
+			});
+
+			Compkiller:_Animation(BlockLine,rep.Tween,{
+				BackgroundTransparency = 0.500
+			});
+		else
+			Compkiller:_Animation(BlockText,rep.Tween,{
+				TextTransparency = 1
+			});
+
+			Compkiller:_Animation(BlockLine,rep.Tween,{
+				BackgroundTransparency = 1
+			});
+		end;
+	end;
+
+	function rep:AddLink(Name , Default)
+		return Compkiller:_AddLinkValue(Name , Default , GlobalBlock , LinkValues , rep , Signal);
+	end;
+
+	return rep;
+end;
+
+function Compkiller:_AddColorPickerPanel(Button: ImageButton , Callback: (Color: Color3) -> any?)
+	local Window = Compkiller:_GetWindowFromElement(Button);
+	local BaseZ_Index = math.random(1,15) * 100;
+
+	local ColorPickerWindow = Instance.new("Frame")
+	local UIStroke = Instance.new("UIStroke")
+	local UICorner = Instance.new("UICorner")
+	local ColorPickBox = Instance.new("ImageLabel")
+	local MouseMovement = Instance.new("ImageLabel")
+	local UICorner_2 = Instance.new("UICorner")
+	local UIStroke_2 = Instance.new("UIStroke")
+	local ColorRedGreenBlue = Instance.new("Frame")
+	local UIGradient = Instance.new("UIGradient")
+	local UICorner_3 = Instance.new("UICorner")
+	local ColorRGBSlide = Instance.new("Frame")
+	local Left = Instance.new("Frame")
+	local UIStroke_3 = Instance.new("UIStroke")
+	local Right = Instance.new("Frame")
+	local UIStroke_4 = Instance.new("UIStroke")
+	local ColorOpc = Instance.new("Frame")
+	local UICorner_4 = Instance.new("UICorner")
+	local ColorOptSlide = Instance.new("Frame")
+	local Left_2 = Instance.new("Frame")
+	local UIStroke_5 = Instance.new("UIStroke")
+	local Right_2 = Instance.new("Frame")
+	local UIStroke_6 = Instance.new("UIStroke")
+	local UIGradient_2 = Instance.new("UIGradient")
+	local UIStroke_7 = Instance.new("UIStroke")
+	local TransparentImage = Instance.new("ImageLabel")
+	local UICorner_5 = Instance.new("UICorner")
+	local HexFrame = Instance.new("Frame")
+	local UICorner_6 = Instance.new("UICorner")
+	local UIStroke_8 = Instance.new("UIStroke")
+	local TextLabel = Instance.new("TextLabel")
+
+	ColorPickerWindow.Name = "ColorPickerWindow"
+	ColorPickerWindow.Parent = Window
+	ColorPickerWindow.BackgroundColor3 = Compkiller.Colors.BlockBackground
+	ColorPickerWindow.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorPickerWindow.BorderSizePixel = 0
+	ColorPickerWindow.Position = UDim2.new(123, 0, 123, 0)
+	ColorPickerWindow.Size = UDim2.new(0, 175, 0, 200)
+	ColorPickerWindow.ZIndex = BaseZ_Index
+	ColorPickerWindow.AnchorPoint = Vector2.new(0.5,0)
+	ColorPickerWindow.Active = true;
+
+	table.insert(Compkiller.Elements.BlockBackground,{
+		Element = ColorPickerWindow,
+		Property = "BackgroundColor3"
+	});
+
+	Compkiller:_AddDragBlacklist(ColorPickerWindow)
+
+	UIStroke.Color = Compkiller.Colors.HighStrokeColor
+	UIStroke.Parent = ColorPickerWindow
+	table.insert(Compkiller.Elements.HighStrokeColor , {
+		Element = UIStroke,
+		Property = "Color"
+	})
+	UICorner.CornerRadius = UDim.new(0, 6)
+	UICorner.Parent = ColorPickerWindow
+
+	ColorPickBox.Name = "ColorPickBox"
+	ColorPickBox.Parent = ColorPickerWindow
+	ColorPickBox.BackgroundColor3 = Color3.fromRGB(39, 255, 35)
+	ColorPickBox.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorPickBox.BorderSizePixel = 0
+	ColorPickBox.Position = UDim2.new(0, 7, 0, 7)
+	ColorPickBox.Size = UDim2.new(0, 145, 0, 145)
+	ColorPickBox.ZIndex = BaseZ_Index + 1
+	ColorPickBox.Image = "http://www.roblox.com/asset/?id=112554223509763"
+
+	MouseMovement.Name = "MouseMovement"
+	MouseMovement.Parent = ColorPickBox
+	MouseMovement.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	MouseMovement.BackgroundTransparency = 1.000
+	MouseMovement.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	MouseMovement.BorderSizePixel = 0
+	MouseMovement.Position = UDim2.new(0.822222233, 0, 0.0592592582, 0)
+	MouseMovement.Size = UDim2.new(0, 12, 0, 12)
+	MouseMovement.ZIndex = BaseZ_Index + 5
+	MouseMovement.AnchorPoint = Vector2.new(0.5,0.5)
+	MouseMovement.Image = "rbxassetid://4805639000"
+
+	UICorner_2.CornerRadius = UDim.new(0, 2)
+	UICorner_2.Parent = ColorPickBox
+
+	UIStroke_2.Color = Color3.fromRGB(29, 29, 29)
+	UIStroke_2.Parent = ColorPickBox
+
+	ColorRedGreenBlue.Name = "ColorRedGreenBlue"
+	ColorRedGreenBlue.Parent = ColorPickerWindow
+	ColorRedGreenBlue.AnchorPoint = Vector2.new(1, 0)
+	ColorRedGreenBlue.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	ColorRedGreenBlue.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorRedGreenBlue.BorderSizePixel = 0
+	ColorRedGreenBlue.ClipsDescendants = true
+	ColorRedGreenBlue.Position = UDim2.new(1, -7, 0, 7)
+	ColorRedGreenBlue.Size = UDim2.new(0, 10, 0, 145)
+	ColorRedGreenBlue.ZIndex = BaseZ_Index + 6
+
+	UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)), ColorSequenceKeypoint.new(0.10, Color3.fromRGB(255, 153, 0)), ColorSequenceKeypoint.new(0.20, Color3.fromRGB(203, 255, 0)), ColorSequenceKeypoint.new(0.30, Color3.fromRGB(50, 255, 0)), ColorSequenceKeypoint.new(0.40, Color3.fromRGB(0, 255, 102)), ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)), ColorSequenceKeypoint.new(0.60, Color3.fromRGB(0, 101, 255)), ColorSequenceKeypoint.new(0.70, Color3.fromRGB(50, 0, 255)), ColorSequenceKeypoint.new(0.80, Color3.fromRGB(204, 0, 255)), ColorSequenceKeypoint.new(0.90, Color3.fromRGB(255, 0, 153)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0))}
+	UIGradient.Rotation = 90
+	UIGradient.Parent = ColorRedGreenBlue
+
+	UICorner_3.CornerRadius = UDim.new(1, 0)
+	UICorner_3.Parent = ColorRedGreenBlue
+
+	ColorRGBSlide.Name = "ColorRGBSlide"
+	ColorRGBSlide.Parent = ColorRedGreenBlue
+	ColorRGBSlide.AnchorPoint = Vector2.new(0.5, 0)
+	ColorRGBSlide.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	ColorRGBSlide.BackgroundTransparency = 1.000
+	ColorRGBSlide.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorRGBSlide.BorderSizePixel = 0
+	ColorRGBSlide.Position = UDim2.new(0.5, 0, 0.5, 0)
+	ColorRGBSlide.Size = UDim2.new(1, 0, 0, 2)
+	ColorRGBSlide.ZIndex = BaseZ_Index + 7
+
+	Left.Name = "Left"
+	Left.Parent = ColorRGBSlide
+	Left.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Left.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Left.BorderSizePixel = 0
+	Left.Size = UDim2.new(0, 2, 1, 0)
+	Left.ZIndex = BaseZ_Index + 100
+
+	UIStroke_3.Parent = Left
+
+	Right.Name = "Right"
+	Right.Parent = ColorRGBSlide
+	Right.AnchorPoint = Vector2.new(1, 0)
+	Right.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Right.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Right.BorderSizePixel = 0
+	Right.Position = UDim2.new(1, 0, 0, 0)
+	Right.Size = UDim2.new(0, 2, 1, 0)
+	Right.ZIndex = BaseZ_Index + 100
+
+	UIStroke_4.Parent = Right
+
+	ColorOpc.Name = "ColorOpc"
+	ColorOpc.Parent = ColorPickerWindow
+	ColorOpc.BackgroundColor3 = Color3.fromRGB(102, 255, 0)
+	ColorOpc.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorOpc.BorderSizePixel = 0
+	ColorOpc.Position = UDim2.new(0, 7, 0, 160)
+	ColorOpc.Size = UDim2.new(1, -30, 0, 9)
+	ColorOpc.ZIndex = BaseZ_Index + 6
+
+	UICorner_4.CornerRadius = UDim.new(1, 0)
+	UICorner_4.Parent = ColorOpc
+
+	ColorOptSlide.Name = "ColorOptSlide"
+	ColorOptSlide.Parent = ColorOpc
+	ColorOptSlide.AnchorPoint = Vector2.new(0, 0.5)
+	ColorOptSlide.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	ColorOptSlide.BackgroundTransparency = 1.000
+	ColorOptSlide.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ColorOptSlide.BorderSizePixel = 0
+	ColorOptSlide.Position = UDim2.new(0.5, 0, 0.5, 0)
+	ColorOptSlide.Size = UDim2.new(0, 2, 1, 0)
+	ColorOptSlide.ZIndex = BaseZ_Index + 7
+
+	Left_2.Name = "Left"
+	Left_2.Parent = ColorOptSlide
+	Left_2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Left_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Left_2.BorderSizePixel = 0
+	Left_2.Size = UDim2.new(1, 0, 0, 2)
+	Left_2.ZIndex = BaseZ_Index + 100
+
+	UIStroke_5.Parent = Left_2
+
+	Right_2.Name = "Right"
+	Right_2.Parent = ColorOptSlide
+	Right_2.AnchorPoint = Vector2.new(0, 1)
+	Right_2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Right_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Right_2.BorderSizePixel = 0
+	Right_2.Position = UDim2.new(0, 0, 1, 0)
+	Right_2.Size = UDim2.new(1, 0, 0, 2)
+	Right_2.ZIndex = BaseZ_Index + 100
+
+	UIStroke_6.Parent = Right_2
+
+	UIGradient_2.Transparency = NumberSequence.new{NumberSequenceKeypoint.new(0.00, 0.00), NumberSequenceKeypoint.new(1.00, 1.00)}
+	UIGradient_2.Parent = ColorOpc
+
+	UIStroke_7.Transparency = 0.500
+	UIStroke_7.Color = Color3.fromRGB(29, 29, 29)
+	UIStroke_7.Parent = ColorOpc
+
+	TransparentImage.Name = "TransparentImage"
+	TransparentImage.Parent = ColorOpc
+	TransparentImage.BackgroundTransparency = 1.000
+	TransparentImage.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TransparentImage.BorderSizePixel = 0
+	TransparentImage.Size = UDim2.new(1, 0, 1, 0)
+	TransparentImage.ZIndex = BaseZ_Index + 5
+	TransparentImage.Image = "rbxassetid://6198493000"
+	TransparentImage.ImageColor3 = Color3.fromRGB(206, 206, 206)
+	TransparentImage.ScaleType = Enum.ScaleType.Crop
+
+	UICorner_5.CornerRadius = UDim.new(1, 0)
+	UICorner_5.Parent = TransparentImage
+
+	HexFrame.Name = "HexFrame"
+	HexFrame.Parent = ColorPickerWindow
+	HexFrame.AnchorPoint = Vector2.new(0.5, 1)
+	HexFrame.BackgroundColor3 = Compkiller.Colors.BlockColor
+	HexFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	HexFrame.BorderSizePixel = 0
+	HexFrame.Position = UDim2.new(0.5, 0, 1, -5)
+	HexFrame.Size = UDim2.new(1, -16, 0, 20)
+	HexFrame.ZIndex = BaseZ_Index + 205
+
+	table.insert(Compkiller.Elements.BlockColor,{
+		Element = HexFrame,
+		Property = "BackgroundColor3"
+	});
+
+	UICorner_6.CornerRadius = UDim.new(0, 4)
+	UICorner_6.Parent = HexFrame
+
+	UIStroke_8.Color = Compkiller.Colors.HighStrokeColor
+	UIStroke_8.Parent = HexFrame
+
+	table.insert(Compkiller.Elements.HighStrokeColor,{
+		Element = UIStroke_8,
+		Property = "Color"
+	});
+
+	TextLabel.Parent = HexFrame
+	TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	TextLabel.BackgroundTransparency = 1.000
+	TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TextLabel.BorderSizePixel = 0
+	TextLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+	TextLabel.Size = UDim2.new(1, -10, 1, -5)
+	TextLabel.ZIndex = BaseZ_Index + 206
+	TextLabel.Font = Enum.Font.Gotham
+	TextLabel.Text = "#FFFFFFF"
+	TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+	TextLabel.TextSize = 13.000
+	TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	table.insert(Compkiller.Elements.SwitchColor , {
+		Element = TextLabel,
+		Property = 'TextColor3'
+	});
+
+	local Args = {
+		IsHold = false,
+		IsVisible = false,
+	};
+
+	local Tween = TweenInfo.new(0.2 , Enum.EasingStyle.Quad);
+	local Tween2 = TweenInfo.new(0.275 , Enum.EasingStyle.Quad);
+
+	Compkiller:_AddPropertyEvent(ColorPickerWindow,function(v)
+		ColorPickerWindow.Visible = v;
+	end)
+
+	local ToggleUI = function(bool)
+		local IsSame = Args.IsVisible == bool;
+
+		Args.IsVisible = bool;
+
+		local MainPosition = UDim2.new(0,Button.AbsolutePosition.X + 95,0,Button.AbsolutePosition.Y + 65);
+		local DropPosition = UDim2.new(0,MainPosition.X.Offset,0,MainPosition.Y.Offset + 15);
+
+		local MUL = Window.AbsoluteSize.Y / 2;
+
+		if MainPosition.Y.Offset > MUL then -- go up
+			MainPosition = UDim2.fromOffset(Button.AbsolutePosition.X,Button.AbsolutePosition.Y + 45);
+			DropPosition = UDim2.fromOffset(MainPosition.X.Offset,MainPosition.Y.Offset - 25);
+
+			ColorPickerWindow.AnchorPoint = Vector2.new(0.5,1)
+		else
+			ColorPickerWindow.AnchorPoint = Vector2.new(0.5,0)
+		end;
+
+		if bool then
+
+			if not IsSame then
+				ColorPickerWindow.Position = DropPosition
+			end;
+
+			Compkiller:_Animation(ColorPickerWindow,Tween2,{
+				BackgroundTransparency = 0,
+				Size = UDim2.new(0, 175, 0, 200)
+			});
+
+			Compkiller:_Animation(ColorPickerWindow,Tween,{
+				Position = MainPosition,
+			});
+
+			Compkiller:_Animation(UIStroke_8,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke_7,Tween,{
+				Transparency = 0.5
+			});
+
+			Compkiller:_Animation(UIStroke_6,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke_5,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke_4,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke_3,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke_2,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(UIStroke,Tween,{
+				Transparency = 0
+			});
+
+			Compkiller:_Animation(ColorPickBox,Tween,{
+				BackgroundTransparency = 0,
+				ImageTransparency = 0
+			});
+
+			Compkiller:_Animation(MouseMovement,Tween,{
+				ImageTransparency = 0
+			});
+
+			Compkiller:_Animation(ColorOpc,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(TransparentImage,Tween,{
+				ImageTransparency = 0
+			});
+
+			Compkiller:_Animation(Left,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(Left_2,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(Right,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(Right_2,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(ColorRedGreenBlue,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(HexFrame,Tween,{
+				BackgroundTransparency = 0
+			});
+
+			Compkiller:_Animation(TextLabel,Tween,{
+				TextTransparency = 0
+			});
+		else
+			Compkiller:_Animation(UIStroke_8,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_7,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_6,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_5,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_4,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_3,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke_2,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(UIStroke,Tween,{
+				Transparency = 1
+			});
+
+			Compkiller:_Animation(ColorPickerWindow,Tween2,{
+				BackgroundTransparency = 1,
+			});
+
+			Compkiller:_Animation(ColorPickerWindow,Tween,{
+				Position = DropPosition,
+			});
+
+			Compkiller:_Animation(ColorPickBox,Tween,{
+				BackgroundTransparency = 1,
+				ImageTransparency = 1
+			});
+
+			Compkiller:_Animation(MouseMovement,Tween,{
+				ImageTransparency = 1
+			});
+
+			Compkiller:_Animation(ColorOpc,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(TransparentImage,Tween,{
+				ImageTransparency = 1
+			});
+
+			Compkiller:_Animation(Left,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(Left_2,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(Right,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(Right_2,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(ColorRedGreenBlue,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(HexFrame,Tween,{
+				BackgroundTransparency = 1
+			});
+
+			Compkiller:_Animation(TextLabel,Tween,{
+				TextTransparency = 1
+			});
+		end;
+	end;
+
+	Button.MouseButton1Click:Connect(function()
+		ToggleUI(true);
+	end)
+
+	local H , S , V = 0,0,0;
+	local Transparency = 0;
+
+	function Args:SetColor(Color: Color3 , TransparencyValue: number)
+		H , S , V = Color:ToHSV();
+		Transparency = TransparencyValue;
+	end;
+
+	function Args:Update()
+		local MainColor = Color3.fromHSV(H , S , 1);
+		local RealColor = Color3.fromHSV(H , S , V);
+
+		Compkiller:_Animation(ColorPickBox,TweenInfo.new(0.2),{
+			BackgroundColor3 = Color3.fromHSV(H , 1 , 1)
+		});
+
+		Compkiller:_Animation(ColorOpc,TweenInfo.new(0.2),{
+			BackgroundColor3 = RealColor
+		});
+
+		Compkiller:_Animation(MouseMovement,TweenInfo.new(0.2),{
+			Position = UDim2.fromScale(S , 1 - V)
+		});
+
+		Compkiller:_Animation(ColorOptSlide,TweenInfo.new(0.2),{
+			Position = UDim2.new(Transparency ,0 , 0.5 ,0)
+		});
+
+		Compkiller:_Animation(ColorRGBSlide,TweenInfo.new(0.2),{
+			Position = UDim2.new(0.5 ,0 , H ,0)
+		});
+
+		TextLabel.Text = "#" .. tostring(RealColor:ToHex())
+
+		Callback(RealColor , Transparency);
+	end;
+
+	local SPAWN_THREAD;
+
+	ColorPickerWindow.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Args.IsHold = true;
+
+			if SPAWN_THREAD then
+				task.cancel(SPAWN_THREAD);
+				SPAWN_THREAD = nil;
+			end;
+
+			SPAWN_THREAD = task.spawn(function()
+				while true do task.wait(0.00001)
+					if not Args.IsHold then
+						break;	
+					end;
+
+					Callback(Color3.fromHSV(H , S , V),Transparency);
+				end;
+			end);
+		end;
+	end)
+
+	ColorPickerWindow.InputEnded:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Args.IsHold = false;
+
+			if SPAWN_THREAD then
+				task.cancel(SPAWN_THREAD);
+				SPAWN_THREAD = nil;
+			end;
+		end;
+	end)
+
+	UserInputService.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			if not Compkiller:_IsMouseOverFrame(ColorPickerWindow) then
+				ToggleUI(false);
+			end;
+		end;
+	end)
+
+	ColorRedGreenBlue.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Args.IsHold = true;
+
+			while (UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or Args.IsHold) do task.wait()
+				local ColorY = ColorRedGreenBlue.AbsolutePosition.Y
+				local ColorYM = ColorY + ColorRedGreenBlue.AbsoluteSize.Y;
+				local Value = math.clamp(Mouse.Y, ColorY, ColorYM)
+				local Code = ((Value - ColorY) / (ColorYM - ColorY));
+
+				H = Code;
+
+				Args:Update();
+			end;
+		end;
+	end);
+
+	ColorOpc.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Args.IsHold = true;
+
+			while (UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or Args.IsHold) do task.wait()
+				local transparency = math.clamp((((Mouse.X) - ColorOpc.AbsolutePosition.X) / ColorOpc.AbsoluteSize.X), 0, 1);
+				local RealColor = Color3.fromHSV(H , S , V);
+
+				TextLabel.Text = "#" .. tostring(RealColor:ToHex())
+
+				Transparency = transparency;
+
+				Args:Update();
+			end;
+		end;
+	end);
+
+	ColorPickBox.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			Args.IsHold = true;
+
+			while (UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or Args.IsHold) do task.wait();
+				local PosX = ColorPickBox.AbsolutePosition.X
+				local ScaleX = PosX + ColorPickBox.AbsoluteSize.X
+				local Value, PosY = math.clamp(Mouse.X, PosX, ScaleX), ColorPickBox.AbsolutePosition.Y
+				local ScaleY = PosY + ColorPickBox.AbsoluteSize.Y
+				local Vals = math.clamp(Mouse.Y, PosY, ScaleY)
+				local RealColor = Color3.fromHSV(H , S , V);
+
+				S = (Value - PosX) / (ScaleX - PosX);
+				V = (1 - ((Vals - PosY) / (ScaleY - PosY)));
+
+				TextLabel.Text = "#" .. tostring(RealColor:ToHex())
+
+				Args:Update();
+			end
+		end
+	end)
+
+	return Args;
+end;
+
+function Compkiller:_AddPropertyEvent(Target: Frame , Callback: (boolean) -> any)
+	Target:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+		Callback(Target.BackgroundTransparency <= 0.9)
+	end)
+end;
+
+function Compkiller:_LoadOption(Value , TabSignal)
+	local Args = {};
+	local Window = Compkiller:_GetWindowFromElement(Value.Root);
+	local Tween = TweenInfo.new(0.3,Enum.EasingStyle.Quint);
+
+	function Args:AddKeybind(Config: MiniKeybind)
+		Config = Compkiller.__CONFIG(Config,{
+			Name = "Keybind",
+			Default = nil,
+			Flag = nil,
+			Callback = function() end;
+			Blacklist = {}
+		});
+
+		local Keybind = Value:AddLink('Keybind' , Config.Default);
+
+		local IsBinding = false;
+
+		local IsBlacklist = function(v)
+			return Config.Blacklist and (Config.Blacklist[v] or table.find(Config.Blacklist,v))
+		end;
+
+		Compkiller:_Input(Keybind.Root,function()
+			if IsBinding then
+				return;
+			end;
+
+			Keybind.SetValue("...");
+
+			local Selected = nil;
+
+			while not Selected do
+				local Key = UserInputService.InputBegan:Wait();
+
+				if Key.KeyCode ~= Enum.KeyCode.Unknown and not IsBlacklist(Key.KeyCode) and not IsBlacklist(Key.KeyCode.Name) then
+					Selected = Key.KeyCode;
+				else
+					if Key.UserInputType == Enum.UserInputType.MouseButton1 and not IsBlacklist(Enum.UserInputType.MouseButton1) and not IsBlacklist("MouseLeft") then
+						Selected = "MouseLeft";
+					elseif Key.UserInputType == Enum.UserInputType.MouseButton2 and not IsBlacklist(Enum.UserInputType.MouseButton2) and not IsBlacklist("MouseRight") then
+						Selected = "MouseRight";
+					end;
+				end;
+			end;
+
+			local KeyName = (typeof(Selected) == "string" and Selected) or Selected.Name;
+
+			Config.Default = KeyName;
+
+			Keybind.SetValue(Selected);
+
+			IsBinding = false;
+
+			Config.Callback(KeyName);
+		end);
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(value)
+			Config.Default = value;
+
+			Keybind.SetValue(Config.Default);
+
+			Config.Callback(Config.Default);
+		end;
+
+		function Args:GetValue()
+			return (typeof(Config.Default) == "string" and Config.Default) or Config.Default.Name;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddHelper(Config: Helper)
+		Config = Compkiller.__CONFIG(Config,{
+			Text = "Information."
+		});
+
+		local Helper = Value:AddLink("Helper" , Config.Default);
+		local Button: ImageButton = Helper.InfoButton;
+
+		Helper.Text.Parent = Window;
+
+		Helper.UIStroke:GetPropertyChangedSignal('Transparency'):Connect(function()
+			if Helper.UIStroke.Transparency > 0.9 then
+				Helper.Text.Visible = false;
+			else
+				Helper.Text.Visible = true;
+			end;
+		end)
+
+		local Update = function()
+			local mainText = " "..Config.Text;
+
+			mainText = string.gsub(mainText,'\n','\n ')
+
+			Helper.Text.Text = mainText;
+
+			local scale = TextService:GetTextSize(Helper.Text.Text,Helper.Text.TextSize,Helper.Text.Font,Vector2.new(math.huge,math.huge));
+
+			Compkiller:_Animation(Helper.Text , TweenInfo.new(0.15), {
+				Size = UDim2.fromOffset(scale.X + 50, scale.Y + 5)
+			})
+
+			return scale;
+		end;
+
+		local Release = function()
+			local scale = Update()
+
+			Compkiller:_Animation(Helper.Text,TweenInfo.new(0.15),{
+				TextTransparency = 1,
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(Button.AbsolutePosition.X,Button.AbsolutePosition.Y + (45))
+			});
+
+			Compkiller:_Animation(Helper.UIStroke,TweenInfo.new(0.15),{
+				Transparency = 1
+			});
+		end;
+
+		local Hold = function()
+			local scale = Update()
+
+			if not Helper.Text.Visible then
+				Helper.Text.Position = UDim2.fromOffset(Button.AbsolutePosition.X,Button.AbsolutePosition.Y + (45))
+			end;
+
+			Compkiller:_Animation(Helper.Text,TweenInfo.new(0.15),{
+				TextTransparency = 0.35,
+				BackgroundTransparency = 0,
+				Position = UDim2.fromOffset(Button.AbsolutePosition.X,Button.AbsolutePosition.Y + (40 - (scale.Y / 2)))
+			});
+
+			Compkiller:_Animation(Helper.UIStroke,TweenInfo.new(0.15),{
+				Transparency = 0
+			});
+
+		end;
+
+		Compkiller:_Hover(Button,  Hold, Release);
+
+		Release();
+
+		local Args = {};
+
+		function Args:SetValue(value)
+			Config.Text = value;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddColorPicker(Config: MiniColorPicker)
+		Config = Compkiller.__CONFIG(Config,{
+			Default = Color3.fromRGB(255,255,255),
+			Transparency = 0,
+			Callback = function() end
+		});
+
+		local ColorPicker:Frame , ColorFrame: Frame = Value:AddLink('ColorPicker' , Config.Default);
+
+		local Button = Compkiller:_Input(ColorPicker);
+
+		local ColorPicker = Compkiller:_AddColorPickerPanel(Button,function(color,opc)
+			Config.Default = color;
+			Config.Transparency = opc;
+
+			ColorFrame.BackgroundColor3 = color;
+			ColorFrame.BackgroundTransparency = opc;
+
+			Config.Callback(Config.Default , Config.Transparency);
+		end);
+
+		ColorPicker:SetColor(Config.Default,Config.Transparency);
+		ColorPicker:Update()
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(value,opc)
+			Config.Default = value;
+			Config.Transparency = opc;
+
+			ColorPicker:SetColor(value,opc)
+
+			ColorPicker:Update()
+
+			Config.Callback(value,opc);
+		end;
+
+		function Args:GetValue()
+			return {
+				ColorPicker = {
+					Color = Config.Default,
+					Transparency = Config.Transparency
+				}
+			};
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddToggle(Config : MiniToggle)
+		Config = Compkiller.__CONFIG(Config,{
+			Flag = nil,
+			Default = false,
+			Callback = function() end;
+		});
+
+		local Toggle = Value:AddLink("Toggle" , Config.Default);
+
+		Toggle.Input.MouseButton1Click:Connect(function()
+			Config.Default = not Config.Default;
+
+			Toggle.ChangeValue(Config.Default);
+
+			Config.Callback(Config.Default);
+		end);
+
+		local Args = {};
+
+		Args.Flag = Config.Flag
+
+		function Args:SetValue(value)
+			Config.Default = value;
+
+			Toggle.ChangeValue(Config.Default);
+
+			Config.Callback(Config.Default);
+		end;
+
+		function Args:GetValue()
+			return Config.Default;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddOption()
+		local Element: ImageButton = Value:AddLink("Option");
+		local BaseZ_Index = math.random(1,15) * 100;
+
+		local Signal = Compkiller.__SIGNAL(false);
+
+		local ExtractElement = Instance.new("Frame")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+		local Elements = Instance.new("Frame")
+		local UIListLayout = Instance.new("UIListLayout")
+		local Toggl = false;
+
+		local ToggleUI = function(bool)
+			local IsSameValue = bool == Toggl;
+
+			Toggl = bool;
+
+			local MainPosition = UDim2.fromOffset(Element.AbsolutePosition.X,Element.AbsolutePosition.Y + 80);
+			local DropPosition = UDim2.fromOffset(MainPosition.X.Offset,MainPosition.Y.Offset + 15);
+			local MUL = Window.AbsoluteSize.Y / 2;
+
+			if MainPosition.Y.Offset > MUL then -- go up
+				MainPosition = UDim2.fromOffset(Element.AbsolutePosition.X,Element.AbsolutePosition.Y + 45);
+				DropPosition = UDim2.fromOffset(MainPosition.X.Offset,MainPosition.Y.Offset - 25);
+				ExtractElement.AnchorPoint = Vector2.new(0,1)
+			else
+				ExtractElement.AnchorPoint = Vector2.new(0,0)
+			end;
+
+			if bool then
+				Signal:Fire(true);
+
+				if not IsSameValue then
+					ExtractElement.Position = DropPosition
+				end;
+
+				Compkiller:_Animation(ExtractElement , Tween , {
+					Position = MainPosition,
+					BackgroundTransparency = 0,
+					Size = UDim2.new(0, 225, 0, UIListLayout.AbsoluteContentSize.Y)
+				});
+
+				Compkiller:_Animation(UIStroke , Tween , {
+					Transparency = 0
+				});
+
+			else
+				Signal:Fire(false);
+
+				Compkiller:_Animation(ExtractElement , Tween , {
+					Position = DropPosition,
+					BackgroundTransparency = 1,
+					Size = UDim2.new(0, 225, 0, UIListLayout.AbsoluteContentSize.Y - 10)
+				});
+
+				Compkiller:_Animation(UIStroke , Tween , {
+					Transparency = 1
+				});
+			end;
+		end;
+
+		Compkiller:_AddPropertyEvent(ExtractElement,function(bool)
+			ExtractElement.Visible = bool;
+		end);
+
+		Compkiller:_AddDragBlacklist(ExtractElement);
+
+		ExtractElement.Name = "ExtractElement"
+		ExtractElement.Parent = Window
+		ExtractElement.BackgroundColor3 = Compkiller.Colors.BlockBackground
+		ExtractElement.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ExtractElement.BorderSizePixel = 0
+		ExtractElement.ClipsDescendants = true
+		ExtractElement.Position = UDim2.new(123, 0, 123, 0)
+		ExtractElement.Size = UDim2.new(0, 225, 0, 35)
+		ExtractElement.ZIndex = BaseZ_Index
+		ExtractElement.Visible = false
+		ExtractElement.ClipsDescendants = true
+
+		table.insert(Compkiller.Elements.BlockBackground,{
+			Element = ExtractElement,
+			Property = "BackgroundColor3"
+		});
+
+		UIStroke.Color = Compkiller.Colors.HighStrokeColor
+		UIStroke.Parent = ExtractElement
+
+		table.insert(Compkiller.Elements.HighStrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		UICorner.CornerRadius = UDim.new(0, 6)
+		UICorner.Parent = ExtractElement
+
+		Elements.Name = "Elements"
+		Elements.Parent = ExtractElement
+		Elements.AnchorPoint = Vector2.new(0.5, 0.5)
+		Elements.BackgroundTransparency = 1.000
+		Elements.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Elements.BorderSizePixel = 0
+		Elements.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Elements.Size = UDim2.new(1, -5, 1,-1)
+		Elements.ZIndex = BaseZ_Index + 20
+
+		UIListLayout.Parent = Elements
+		UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		UIListLayout.Padding = UDim.new(0, 0)
+
+		ToggleUI(false);
+
+		Element.MouseButton1Click:Connect(function()
+			ToggleUI(true);
+		end);
+
+		UserInputService.InputBegan:Connect(function(Input)
+			if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+				if Toggl and not Compkiller:_IsMouseOverFrame(ExtractElement) and not Compkiller:_IsMouseOverFrame(Element) then
+					ToggleUI(false);
+				end;
+			end
+		end)		
+
+		return Compkiller:_LoadElement(Elements , true , Signal)
+	end;
+
+	return Args;
+end;
+
+function Compkiller:_LoadDropdown(BaseParent: TextButton , Callback: () -> any)
+	local Window = Compkiller:_GetWindowFromElement(BaseParent);
+	local BaseZ_Index = BaseParent.ZIndex + (math.random(1,15) * 100);
+
+	local DropdownWindow = Instance.new("Frame")
+	local UIStroke = Instance.new("UIStroke")
+	local UICorner = Instance.new("UICorner")
+	local ScrollingFrame = Instance.new("ScrollingFrame")
+	local UIListLayout = Instance.new("UIListLayout")
+	local ToggleDb = Compkiller.__SIGNAL(false);
+	local EventOut = Compkiller.__SIGNAL(0);
+
+	DropdownWindow.Name = "DropdownWindow"
+	DropdownWindow.Parent = Window
+	DropdownWindow.BackgroundColor3 = Compkiller.Colors.BlockBackground
+	DropdownWindow.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	DropdownWindow.BorderSizePixel = 0
+	DropdownWindow.Position = UDim2.new(123, 0, 123, 0)
+	DropdownWindow.Size = UDim2.new(0, 190, 0, 200)
+	DropdownWindow.ZIndex = BaseZ_Index
+
+	table.insert(Compkiller.Elements.BlockBackground,{
+		Element = DropdownWindow,
+		Property = "BackgroundColor3"
+	});
+
+	Compkiller:_AddDragBlacklist(DropdownWindow);
+	Compkiller:_AddPropertyEvent(DropdownWindow,function(v)
+		DropdownWindow.Visible = v;
+	end)
+
+	UIStroke.Color = Compkiller.Colors.HighStrokeColor
+	UIStroke.Parent = DropdownWindow
+
+	table.insert(Compkiller.Elements.HighStrokeColor , {
+		Element = UIStroke,
+		Property = "Color"
+	})
+
+	UICorner.CornerRadius = UDim.new(0, 6)
+	UICorner.Parent = DropdownWindow
+
+	ScrollingFrame.Parent = DropdownWindow
+	ScrollingFrame.Active = true
+	ScrollingFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	ScrollingFrame.BackgroundTransparency = 1.000
+	ScrollingFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ScrollingFrame.BorderSizePixel = 0
+	ScrollingFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	ScrollingFrame.Size = UDim2.new(1, -5, 1, -5)
+	ScrollingFrame.ZIndex = BaseZ_Index + 5
+	ScrollingFrame.BottomImage = ""
+	ScrollingFrame.ScrollBarThickness = 0
+	ScrollingFrame.TopImage = ""
+
+	UIListLayout.Parent = ScrollingFrame
+	UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	UIListLayout.Padding = UDim.new(0, 10)
+
+	UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+		ScrollingFrame.CanvasSize = UDim2.fromOffset(UIListLayout.AbsoluteContentSize.X,UIListLayout.AbsoluteContentSize.Y)
+	end);
+
+	local ToggleUI = function(bool)
+		local IsSame = ToggleDb:GetValue() == bool;
+
+		EventOut:Fire(bool);
+		ToggleDb:Fire(bool);
+
+		local MUL = Window.AbsoluteSize.Y / 2;
+
+		local MainPosition = UDim2.fromOffset(BaseParent.AbsolutePosition.X + 1,BaseParent.AbsolutePosition.Y + 80);
+		local DropPosition = UDim2.fromOffset(MainPosition.X.Offset,MainPosition.Y.Offset + 25);
+
+		if MainPosition.Y.Offset > MUL then -- go up
+			MainPosition = UDim2.fromOffset(BaseParent.AbsolutePosition.X + 1,BaseParent.AbsolutePosition.Y + 55);
+			DropPosition = UDim2.fromOffset(MainPosition.X.Offset,MainPosition.Y.Offset - 25);
+
+			DropdownWindow.AnchorPoint = Vector2.new(0,1);
+		else
+			DropdownWindow.AnchorPoint = Vector2.zero;
+		end;
+
+		if bool then
+			if not IsSame then
+				DropdownWindow.Position = DropPosition;
+			end;
+
+			Compkiller:_Animation(DropdownWindow,TweenInfo.new(0.2),{
+				BackgroundTransparency = 0,
+				Position = MainPosition,
+				Size = UDim2.new(0, BaseParent.AbsoluteSize.X - 1, 0, math.clamp(UIListLayout.AbsoluteContentSize.Y + 10,10 , 200))
+			})
+
+			Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+				Transparency = 0
+			})
+		else
+			Compkiller:_Animation(DropdownWindow,TweenInfo.new(0.2),{
+				BackgroundTransparency = 1,
+				Position = DropPosition,
+				Size = UDim2.new(0, BaseParent.AbsoluteSize.X - 1, 0, math.clamp(UIListLayout.AbsoluteContentSize.Y / 1.5, 10 , 200))
+			})
+
+			Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+				Transparency = 1
+			})
+		end;
+	end;
+
+	ToggleUI(false)
+
+	local SpamUpdate,_Delay = false , tick();
+	local __signals = {};
+	local Default = nil;
+	local Values = nil;
+	local IsMulti = false;
+
+	local DrawButton = function()
+		local DropdownItem = Instance.new("Frame")
+		local BlockText = Instance.new("TextLabel")
+		local BlockLine = Instance.new("Frame")
+
+		DropdownItem.Name = "DropdownItem"
+		DropdownItem.BackgroundTransparency = 1.000
+		DropdownItem.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		DropdownItem.BorderSizePixel = 0
+		DropdownItem.Size = UDim2.new(1, -1, 0, 20)
+		DropdownItem.ZIndex = BaseZ_Index + 6
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = DropdownItem
+		BlockText.AnchorPoint = Vector2.new(0, 0.5)
+		BlockText.BackgroundTransparency = 1.000
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 5, 0.5, 0)
+		BlockText.Size = UDim2.new(1, -10, 0, 25)
+		BlockText.ZIndex = BaseZ_Index + 6
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = ""
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 13.000
+		BlockText.TextTransparency = 0.500
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = BlockText,
+			Property = 'TextColor3'
+		});
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = DropdownItem
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -6, 0, 1)
+		BlockLine.ZIndex = BaseZ_Index + 7
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		return {
+			BlockText = BlockText,
+			DropdownItem = DropdownItem,
+			BlockLine = BlockLine,
+		};
+	end;
+
+	local ClearDropdown = function()
+		for i,v in next , ScrollingFrame:GetChildren() do
+			if v:IsA('Frame') then
+				v:Destroy();
+			end;
+		end;
+
+		for i,v in next,  __signals do
+			v:Disconnect();
+		end;
+	end;
+
+	local IsDefault = function(v)
+		return (typeof(Default) == 'table' and (Default[v] or table.find(Default,v))) or Default == v;
+	end;
+
+	local MatchDefault = function(v,DataFrame)
+		return (typeof(DataFrame) == 'table' and (DataFrame[v] or table.find(DataFrame,v))) or DataFrame == v;
+	end;
+
+	local UpdateDropdown = function()
+		local DataFrame;
+
+		if IsMulti then
+			DataFrame = {};
+		end;
+
+		for i,v in next , Values do
+			local bth = DrawButton();
+
+			bth.BlockText.Text = tostring(v);
+
+			bth.DropdownItem.Parent = ScrollingFrame;
+
+			bth.Value = v;
+
+			table.insert(__signals , ToggleDb:Connect(function(bool)
+				if bool then
+					Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+						TextTransparency = ((IsDefault(v) or MatchDefault(v,DataFrame)) and 0) or 0.5
+					});
+
+					Compkiller:_Animation(bth.BlockLine,TweenInfo.new(0.2),{
+						BackgroundTransparency = 0
+					});
+				else
+					Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+						TextTransparency = 1
+					});
+
+					Compkiller:_Animation(bth.BlockLine,TweenInfo.new(0.2),{
+						BackgroundTransparency = 1
+					});
+				end;
+			end));
+
+			if ToggleDb:GetValue() then
+				Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+					TextTransparency = ((IsDefault(v) or MatchDefault(v,DataFrame)) and 0) or 0.5
+				});
+			end;
+
+			if IsDefault(v) and not IsMulti then
+				DataFrame = bth;
+			end;
+
+			if IsMulti then
+				if IsDefault(v) or MatchDefault(v,DataFrame) then
+					DataFrame[v] = true;
+				else
+					DataFrame[v] = false;
+				end;
+				
+				Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+					TextTransparency = ((MatchDefault(v,DataFrame)) and 0) or 0.5
+				});
+				
+				Compkiller:_Input(bth.DropdownItem,function()
+					DataFrame[v] = not DataFrame[v];
+
+					Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+						TextTransparency = ((MatchDefault(v,DataFrame)) and 0) or 0.5
+					});
+
+					Callback(DataFrame)
+				end);
+			else
+				Compkiller:_Input(bth.DropdownItem,function()
+					if DataFrame then
+						Compkiller:_Animation(DataFrame.BlockText,TweenInfo.new(0.2),{
+							TextTransparency = ((IsDefault(v) or MatchDefault(v,DataFrame)) and 0) or 0.5
+						});
+					end;
+
+					Default = v;
+
+					DataFrame = bth;
+
+					Compkiller:_Animation(bth.BlockText,TweenInfo.new(0.2),{
+						TextTransparency = ((IsDefault(v) or MatchDefault(v,DataFrame)) and 0) or 0.5
+					});
+
+					Callback(DataFrame.Value)
+				end);
+			end;
+		end;
+	end;
+
+	BaseParent.MouseButton1Click:Connect(function()
+		if SpamUpdate then
+			ClearDropdown();
+			UpdateDropdown();
+		end;
+
+		ToggleUI(true);
+
+		if not ToggleDb:GetValue() then
+			ToggleUI(false);
+		end
+	end);
+
+	UserInputService.InputBegan:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+			if not Compkiller:_IsMouseOverFrame(DropdownWindow) then
+				ToggleUI(false);
+			end;
+		end;
+	end);
+
+	local Args = {};
+
+	function Args:SetDefault(v)
+		Default = v;
+	end;
+
+	function Args:SetData(Def,Val,Multi,Vis)
+		if Vis and ((tick() - _Delay) <= 0.5 or #Val > 10) then
+			_Delay = tick();
+			SpamUpdate = true;
+		else
+			SpamUpdate = false;	
+		end;
+
+		IsMulti = Multi;
+		Default = Def;
+		Values = Val;
+
+		if Vis and not SpamUpdate then
+			ClearDropdown();
+			UpdateDropdown();
+		end;
+	end;
+
+	function Args:Refersh()
+		ClearDropdown();
+		UpdateDropdown();
+	end;
+
+	Args.EventOut = EventOut;
+
+	return Args;
+end;
+
+function Compkiller:_LoadElement(Parent: Frame , EnabledLine: boolean , Signal)
+	local Zindex = Parent.ZIndex + 1;
+	local Tween = TweenInfo.new(0.25,Enum.EasingStyle.Quint);
+
+	local Args = {};
+
+	function Args:AddToggle(Config : Toggle)
+		Config = Compkiller.__CONFIG(Config,{
+			Name = "Toggle",
+			Default = false,
+			Flag = nil,
+			Risky = false,
+			Callback = function() end;
+		});
+
+		local Block = Compkiller:_CreateBlock(Signal);
+
+		Block:SetParent(Parent);
+
+		Block:SetText(Config.Name);
+
+		if Config.Risky then
+			Block:SetTextColor(Compkiller.Colors.Risky);
+		end;
+
+		Block:SetLine(EnabledLine);
+
+		Block:SetVisible(Signal:GetValue());
+
+		local Toggle = Block:AddLink('Toggle' , Config.Default);
+
+		Toggle.Input.MouseButton1Click:Connect(function()
+			Config.Default = not Config.Default;
+
+			Toggle.ChangeValue(Config.Default);
+
+			Block:SetTransparency((Config.Default and 0.1) or 0.3);
+
+			Config.Callback(Config.Default);
+		end);
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(value)
+			Config.Default = value;
+
+			Toggle.ChangeValue(Config.Default);
+
+			Block:SetTransparency((Config.Default and 0.1) or 0.3);
+
+			Config.Callback(Config.Default);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			Block:SetVisible(bool);
+
+		end);
+
+		Args.Link = Compkiller:_LoadOption(Block);
+
+		function Args:GetValue()
+			return Config.Default;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddKeybind(Config : Keybind)
+		Config = Compkiller.__CONFIG(Config,{
+			Name = "Keybind",
+			Default = nil,
+			Flag = nil,
+			Callback = function() end;
+			Blacklist = {}
+		});
+
+		local Block = Compkiller:_CreateBlock(Signal);
+
+		Block:SetParent(Parent);
+
+		Block:SetText(Config.Name);
+
+		Block:SetLine(EnabledLine);
+
+		Block:SetVisible(Signal:GetValue());
+
+		local Keybind = Block:AddLink('Keybind' , Config.Default);
+
+		local IsBinding = false;
+
+		local IsBlacklist = function(v)
+			return Config.Blacklist and (Config.Blacklist[v] or table.find(Config.Blacklist,v))
+		end;
+
+		Compkiller:_Input(Keybind.Root,function()
+			if IsBinding then
+				return;
+			end;
+
+			Keybind.SetValue("...");
+
+			local Selected = nil;
+
+			while not Selected do
+				local Key = UserInputService.InputBegan:Wait();
+
+				if Key.KeyCode ~= Enum.KeyCode.Unknown and not IsBlacklist(Key.KeyCode) and not IsBlacklist(Key.KeyCode.Name) then
+					Selected = Key.KeyCode;
+				else
+					if Key.UserInputType == Enum.UserInputType.MouseButton1 and not IsBlacklist(Enum.UserInputType.MouseButton1) and not IsBlacklist("MouseLeft") then
+						Selected = "MouseLeft";
+					elseif Key.UserInputType == Enum.UserInputType.MouseButton2 and not IsBlacklist(Enum.UserInputType.MouseButton2) and not IsBlacklist("MouseRight") then
+						Selected = "MouseRight";
+					end;
+				end;
+			end;
+
+			local KeyName = typeof(Selected) == "string" and Selected or Selected.Name;
+
+			Config.Default = KeyName;
+
+			Keybind.SetValue(Selected);
+
+			IsBinding = false;
+
+			Config.Callback(KeyName);
+		end);
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(value)
+			Config.Default = value;
+
+			Keybind.SetValue(Config.Default);
+
+			Config.Callback(Config.Default);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			Block:SetVisible(bool);
+		end);
+
+		Args.Link = Compkiller:_LoadOption(Block);
+
+		function Args:GetValue()
+			return (typeof(Config.Default) == "string" and Config.Default) or Config.Default.Name;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddColorPicker(Config: ColorPicker)
+		Config = Compkiller.__CONFIG(Config,{
+			Name = "ColorPicker",
+			Default = Color3.fromRGB(255,255,255),
+			Flag = nil,
+			Transparency = 0,
+			Callback = function() end;
+		});
+
+		local Block = Compkiller:_CreateBlock(Signal);
+
+		Block:SetParent(Parent);
+
+		Block:SetText(Config.Name);
+
+		Block:SetLine(EnabledLine);
+
+		Block:SetVisible(Signal:GetValue());
+
+		local ColorPicker:Frame , ColorFrame: Frame = Block:AddLink('ColorPicker' , Config.Default);
+
+		local Button = Compkiller:_Input(ColorPicker);
+
+		local ColorPicker = Compkiller:_AddColorPickerPanel(Button,function(color,opc)
+			Config.Default = color;
+			Config.Transparency = opc;
+
+			ColorFrame.BackgroundColor3 = color;
+			ColorFrame.BackgroundTransparency = opc;
+
+			Config.Callback(Config.Default , Config.Transparency);
+		end);
+
+		ColorPicker:SetColor(Config.Default,Config.Transparency);
+		ColorPicker:Update()
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(value,opc)
+			Config.Default = value;
+			Config.Transparency = opc;
+
+			ColorPicker:SetColor(value,opc);
+			ColorPicker:Update();
+
+			Config.Callback(value,opc);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			Block:SetVisible(bool);
+		end);
+
+		Args.Link = Compkiller:_LoadOption(Block);
+
+		function Args:GetValue()
+			return {
+				ColorPicker = {
+					Color = Config.Default,
+					Transparency = Config.Transparency
+				}
+			};
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddButton(Config: Button)
+		Config = Compkiller.__CONFIG(Config , {
+			Name = 'Button',
+			Callback = function() end
+		});
+
+		local Button = Instance.new("Frame")
+		local BlockLine = Instance.new("Frame")
+		local Frame = Instance.new("Frame")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+		local TextLabel = Instance.new("TextLabel")
+
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(Button);
+		end;
+
+		Button.Name = "Button"
+		Button.Parent = Parent
+		Button.BackgroundTransparency = 1.000
+		Button.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Button.BorderSizePixel = 0
+		Button.Size = UDim2.new(1, -1, 0, 30)
+		Button.ZIndex = Zindex + 5
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = Button
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = Zindex + 6
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		Frame.Parent = Button
+		Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		Frame.BackgroundColor3 = Compkiller.Colors.Highlight
+		Frame.BackgroundTransparency = 0.100
+		Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Frame.BorderSizePixel = 0
+		Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Frame.Size = UDim2.new(1, -15, 1, -5)
+		Frame.ZIndex = Zindex + 7;
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = Frame,
+			Property = "BackgroundColor3"
+		});
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.Parent = Frame
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = Frame
+
+		TextLabel.Parent = Frame
+		TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextLabel.BackgroundTransparency = 1.000
+		TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextLabel.BorderSizePixel = 0
+		TextLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextLabel.Size = UDim2.new(1, 0, 1, 0)
+		TextLabel.ZIndex = Zindex + 8
+		TextLabel.Font = Enum.Font.GothamMedium
+		TextLabel.Text = Config.Name;
+		TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+		TextLabel.TextSize = 12.000
+		TextLabel.TextStrokeTransparency = 0.900
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = TextLabel,
+			Property = 'TextColor3'
+		});
+
+		Compkiller:_Hover(Frame,function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(Frame,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0
+				})
+			end;
+		end,function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(Frame,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0.1
+				})
+			end;
+		end);
+
+		Compkiller:_Input(Frame,function()
+			Config.Callback();
+		end);
+
+		local Args = {};
+
+		Args.Signal = Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(BlockLine, TweenInfo.new(0.35),{
+					BackgroundTransparency = 0.500
+				});
+
+				Compkiller:_Animation(Frame, TweenInfo.new(0.35),{
+					BackgroundTransparency = 0.1
+				});
+
+				Compkiller:_Animation(UIStroke, TweenInfo.new(0.35),{
+					Transparency = 0
+				});
+
+				Compkiller:_Animation(TextLabel, TweenInfo.new(0.35),{
+					TextStrokeTransparency = 0.900,
+					TextTransparency = 0
+				});
+
+			else
+				Compkiller:_Animation(BlockLine, TweenInfo.new(0.35),{
+					BackgroundTransparency = 1
+				});
+
+				Compkiller:_Animation(Frame, TweenInfo.new(0.35),{
+					BackgroundTransparency = 1
+				});
+
+				Compkiller:_Animation(UIStroke, TweenInfo.new(0.35),{
+					Transparency = 1
+				});
+
+				Compkiller:_Animation(TextLabel, TweenInfo.new(0.35),{
+					TextStrokeTransparency = 1,
+					TextTransparency = 1
+				});
+			end;
+		end);
+
+		function Args:SetText(t)
+			Config.Name = t;
+			TextLabel.Text = Config.Name;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddSlider(Config: Slider)
+		Config = Compkiller.__CONFIG(Config , {
+			Name = 'Slider',
+			Default = 50,
+			Min = 0,
+			Max = 100,
+			Type = "",
+			Round = 0,
+			Callback = function() end
+		});
+
+		local Slider = Instance.new("Frame")
+		local BlockText = Instance.new("TextLabel")
+		local BlockLine = Instance.new("Frame")
+		local SliderBar = Instance.new("Frame")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+		local SliderInput = Instance.new("Frame")
+		local UICorner_2 = Instance.new("UICorner")
+		local Frame = Instance.new("Frame")
+		local UICorner_3 = Instance.new("UICorner")
+		local UIScale = Instance.new("UIScale")
+		local ValueText = Instance.new("TextLabel")
+
+		Compkiller:_AddDragBlacklist(Slider);
+
+		Slider.Name = "Slider"
+		Slider.Parent = Parent
+		Slider.BackgroundTransparency = 1.000
+		Slider.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Slider.BorderSizePixel = 0
+		Slider.Size = UDim2.new(1, -1, 0, 45)
+		Slider.ZIndex = Zindex + 1
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = Slider
+		BlockText.BackgroundTransparency = 1.000
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 12, 0, 1)
+		BlockText.Size = UDim2.new(1, -20, 0, 25)
+		BlockText.ZIndex = Zindex + 2
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = Config.Name
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 14.000
+		BlockText.TextTransparency = 0.100
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = BlockText,
+			Property = 'TextColor3'
+		});
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = Slider
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = Zindex + 2
+		BlockLine.Visible = EnabledLine or false;
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		SliderBar.Name = "SliderBar"
+		SliderBar.Parent = Slider
+		SliderBar.AnchorPoint = Vector2.new(0.5, 1)
+		SliderBar.BackgroundColor3 = Compkiller.Colors.DropColor
+		SliderBar.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SliderBar.BorderSizePixel = 0
+		SliderBar.ClipsDescendants = true
+		SliderBar.Position = UDim2.new(0.5, 0, 1, -9)
+		SliderBar.Size = UDim2.new(1, -25, 0, 10)
+		SliderBar.ZIndex = Zindex + 3
+
+		table.insert(Compkiller.Elements.DropColor , {
+			Element = SliderBar,
+			Property = "BackgroundColor3"
+		})
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.Parent = SliderBar
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		UICorner.CornerRadius = UDim.new(0, 6)
+		UICorner.Parent = SliderBar
+
+		SliderInput.Name = "SliderInput"
+		SliderInput.Parent = SliderBar
+		SliderInput.AnchorPoint = Vector2.new(0, 0.5)
+		SliderInput.BackgroundColor3 = Compkiller.Colors.Highlight
+		SliderInput.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SliderInput.BorderSizePixel = 0
+		SliderInput.Position = UDim2.new(0, 0, 0.5, 0)
+		SliderInput.Size = UDim2.new((Config.Default - Config.Min) / (Config.Max - Config.Min), 0, 1, 0)
+		SliderInput.ZIndex = Zindex + 4
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = SliderInput,
+			Property = "BackgroundColor3"
+		});
+
+		UICorner_2.CornerRadius = UDim.new(0, 6)
+		UICorner_2.Parent = SliderInput
+
+		Frame.Parent = SliderInput
+		Frame.AnchorPoint = Vector2.new(1, 0.5)
+		Frame.BackgroundColor3 = Compkiller.Colors.SwitchColor
+		Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Frame.BorderSizePixel = 0
+		Frame.Position = UDim2.new(1, 5, 0.5, 0)
+		Frame.Rotation = 45.000
+		Frame.Size = UDim2.new(1, 0, 1, 0)
+		Frame.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		Frame.ZIndex = Zindex + 6
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = Frame,
+			Property = 'BackgroundColor3'
+		});
+
+		UICorner_3.CornerRadius = UDim.new(3, 0)
+		UICorner_3.Parent = Frame
+
+		UIScale.Parent = Frame
+		UIScale.Scale = 1.300
+
+		ValueText.Name = "ValueText"
+		ValueText.Parent = Slider
+		ValueText.BackgroundTransparency = 1.000
+		ValueText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ValueText.BorderSizePixel = 0
+		ValueText.Position = UDim2.new(0, 12, 0, 1)
+		ValueText.Size = UDim2.new(1, -20, 0, 25)
+		ValueText.ZIndex = Zindex + 4
+		ValueText.Font = Enum.Font.GothamMedium
+		ValueText.Text = tostring(Config.Default)..tostring(Config.Type)
+		ValueText.TextColor3 = Compkiller.Colors.SwitchColor
+		ValueText.TextSize = 12.000
+		ValueText.TextTransparency = 0.750
+		ValueText.TextXAlignment = Enum.TextXAlignment.Right
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = ValueText,
+			Property = 'TextColor3'
+		});
+
+		Compkiller:_Hover(SliderBar,function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(ValueText,TweenInfo.new(0.2),{
+					TextTransparency = 0.2
+				})
+			end;
+		end,function()
+			if Signal:GetValue() then
+				Compkiller:_Animation(ValueText,TweenInfo.new(0.2),{
+					TextTransparency = 0.750
+				})
+			end;
+		end)	
+
+		local IsHold = false;
+
+		local Update = function(Input)
+			local SizeScale = math.clamp((((Input.Position.X) - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X), 0, 1);
+
+			local Main = ((Config.Max - Config.Min) * SizeScale) + Config.Min;
+
+			local Value = Compkiller:_Rounding(Main,Config.Round);
+
+			local PositionX = UDim2.fromScale(SizeScale, 1);
+
+			local Size = (Value - Config.Min) / (Config.Max - Config.Min);
+
+			TweenService:Create(SliderInput , TweenInfo.new(0.2),{
+				Size = UDim2.new(Size, 0, 1, 0)
+			}):Play();
+
+			Config.Default = Value;
+
+			ValueText.Text = tostring(Config.Default)..tostring(Config.Type)
+
+			Config.Callback(Value)
+		end;
+
+		do
+			SliderBar.InputBegan:Connect(function(Input)
+				if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+					IsHold = true
+					Update(Input)
+				end
+			end)
+
+			SliderBar.InputEnded:Connect(function(Input)
+				if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+					if UserInputService.TouchEnabled then
+						if not Compkiller:_IsMouseOverFrame(SliderBar) then
+							IsHold = false
+						end;
+					else
+						IsHold = false
+					end;
+				end
+			end)
+
+			UserInputService.InputChanged:Connect(function(Input)
+				if IsHold then
+					if (Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch)  then
+						if UserInputService.TouchEnabled then
+							if not Compkiller:_IsMouseOverFrame(SliderBar) then
+								IsHold = false
+							else
+								Update(Input)
+							end;
+						else
+							Update(Input)
+						end;
+					end;
+				end;
+			end);
+		end;
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(Value)
+			Config.Default = Value;
+
+			ValueText.Text = tostring(Config.Default)..tostring(Config.Type)
+
+			Compkiller:_Animation(SliderInput, TweenInfo.new(0.35),{
+				Size = UDim2.new((Config.Default - Config.Min) / (Config.Max - Config.Min), 0, 1, 0)
+			});
+
+			Config.Callback(Value);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(SliderInput, TweenInfo.new(0.35),{
+					Size = UDim2.new((Config.Default - Config.Min) / (Config.Max - Config.Min), 0, 1, 0)
+				});
+
+				Compkiller:_Animation(ValueText,Tween,{
+					TextTransparency = 0.750
+				})
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 0
+				})
+
+				Compkiller:_Animation(SliderInput,Tween,{
+					BackgroundTransparency = 0
+				})
+
+				Compkiller:_Animation(UIStroke,Tween,{
+					Transparency = 0
+				})
+
+				Compkiller:_Animation(SliderBar,Tween,{
+					BackgroundTransparency = 0
+				})
+
+				Compkiller:_Animation(BlockLine,Tween,{
+					BackgroundTransparency = 0.5
+				})
+
+				Compkiller:_Animation(BlockText,Tween,{
+					TextTransparency = 0.1
+				})
+			else
+				Compkiller:_Animation(SliderInput, TweenInfo.new(0.35),{
+					Size = UDim2.new(0, 0, 1, 0)
+				});
+
+				Compkiller:_Animation(ValueText,Tween,{
+					TextTransparency = 1
+				})
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(SliderInput,Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(UIStroke,Tween,{
+					Transparency = 1
+				})
+
+				Compkiller:_Animation(SliderBar,Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(BlockLine,Tween,{
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(BlockText,Tween,{
+					TextTransparency = 1
+				})
+			end;
+		end);
+
+		function Args:GetValue()
+			return Config.Default;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddParagraph(Config: Paragraph) -- request by Neptune
+		Config = Compkiller.__CONFIG(Config, {
+			Title = "Paragraph",
+			Content = ""
+		});
+
+		local Paragraph = Instance.new("Frame")
+		local BlockText = Instance.new("TextLabel")
+		local BlockLine = Instance.new("Frame")
+		local DescriptionText = Instance.new("TextLabel")
+
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(Paragraph);
+		end;
+
+		Paragraph.Name = "Paragraph"
+		Paragraph.Parent = Parent
+		Paragraph.BackgroundTransparency = 1.000
+		Paragraph.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Paragraph.BorderSizePixel = 0
+		Paragraph.Size = UDim2.new(1, -1, 0, 40)
+		Paragraph.ZIndex = Zindex + 2
+		Paragraph.ClipsDescendants = true
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = Paragraph
+		BlockText.AnchorPoint = Vector2.new(0, 0.5)
+		BlockText.BackgroundTransparency = 1.000
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 12, 0, 12)
+		BlockText.Size = UDim2.new(1, -20, 0, 25)
+		BlockText.ZIndex = Zindex + 3
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = Config.Title
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 14.000
+		BlockText.TextTransparency = 0.300
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+		BlockText.RichText = true
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = BlockText,
+			Property = 'TextColor3'
+		});
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = Paragraph
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = Zindex + 4
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		DescriptionText.RichText = true
+		DescriptionText.Name = "DescriptionText"
+		DescriptionText.Parent = Paragraph
+		DescriptionText.BackgroundTransparency = 1.000
+		DescriptionText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		DescriptionText.BorderSizePixel = 0
+		DescriptionText.Position = UDim2.new(0, 12, 0, 22)
+		DescriptionText.Size = UDim2.new(1, -20, 1, -25)
+		DescriptionText.ZIndex = Zindex + 5
+		DescriptionText.Font = Enum.Font.GothamMedium
+		DescriptionText.Text = Config.Content
+		DescriptionText.TextColor3 = Compkiller.Colors.SwitchColor
+		DescriptionText.TextSize = 13.000
+		DescriptionText.TextTransparency = 0.500
+		DescriptionText.TextXAlignment = Enum.TextXAlignment.Left
+		DescriptionText.TextYAlignment = Enum.TextYAlignment.Top
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = DescriptionText,
+			Property = 'TextColor3'
+		});
+
+		local Base = 15;
+
+		local UpdateScale = function()
+
+			if not DescriptionText.Text:byte() then
+				local TitleScale = TextService:GetTextSize(BlockText.Text,BlockText.TextSize,BlockText.Font,Vector2.new(math.huge,math.huge));
+
+				Compkiller:_Animation(Paragraph,TweenInfo.new(0.15),{
+					Size = UDim2.new(1, -1, 0, TitleScale.Y + Base)
+				});
+			else
+				local TitleScale = TextService:GetTextSize(BlockText.Text,BlockText.TextSize,BlockText.Font,Vector2.new(math.huge,math.huge));
+				local ContentScale = TextService:GetTextSize(DescriptionText.Text,DescriptionText.TextSize,DescriptionText.Font,Vector2.new(math.huge,math.huge));
+
+				Compkiller:_Animation(Paragraph,TweenInfo.new(0.15),{
+					Size = UDim2.new(1, -1, 0, (TitleScale.Y + ContentScale.Y) + Base)
+				});
+			end;
+		end;
+
+		UpdateScale();
+
+		local Args = {};
+
+		function Args:SetTitle(title)
+			BlockText.Text = title;
+			UpdateScale();
+		end;
+
+		function Args:SetContent(content)
+			DescriptionText.Text = content;
+			UpdateScale();
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 0.300
+				});
+
+				Compkiller:_Animation(DescriptionText,TweenInfo.new(0.2),{
+					TextTransparency = 0.500
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0.500
+				});
+			else
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(DescriptionText,TweenInfo.new(0.2),{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 1
+				});
+			end;
+		end);
+
+		return Args;
+	end;
+
+	function Args:AddTextBox(Config: TextBoxConfig)
+		Config = Compkiller.__CONFIG(Config , {
+			Name = "TextBox",
+			Default = "",
+			Placeholder = "Placeholder",
+			Numberic = false,
+			Callback = function() end,
+		});
+
+		local TextBox = Instance.new("Frame")
+		local BlockText = Instance.new("TextLabel")
+		local LinkValues = Instance.new("Frame")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+		local TextBox_2 = Instance.new("TextBox")
+		local BlockLine = Instance.new("Frame")
+
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(TextBox);
+		end;
+
+		TextBox.Name = "TextBox"
+		TextBox.Parent = Parent
+		TextBox.BackgroundTransparency = 1.000
+		TextBox.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextBox.BorderSizePixel = 0
+		TextBox.Size = UDim2.new(1, -1, 0, 30)
+		TextBox.ZIndex = Zindex + 1
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = TextBox
+		BlockText.AnchorPoint = Vector2.new(0, 0.5)
+		BlockText.BackgroundTransparency = 1.000
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 12, 0.5, 0)
+		BlockText.Size = UDim2.new(1, -20, 0, 25)
+		BlockText.ZIndex = Zindex + 2
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = Config.Name
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 14.000
+		BlockText.TextTransparency = 0.300
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor,{
+			Element = BlockText,
+			Property = "TextColor3"
+		})
+
+		LinkValues.Name = "LinkValues"
+		LinkValues.Parent = TextBox
+		LinkValues.AnchorPoint = Vector2.new(1, 0.540000021)
+		LinkValues.BackgroundColor3 = Compkiller.Colors.DropColor
+		LinkValues.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		LinkValues.BorderSizePixel = 0
+		LinkValues.Position = UDim2.new(1, -12, 0.5, 0)
+		LinkValues.Size = UDim2.new(0, 95, 0, 16)
+		LinkValues.ZIndex = Zindex + 3
+
+		table.insert(Compkiller.Elements.DropColor,{
+			Element = LinkValues,
+			Property = "BackgroundColor3"
+		})
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.Parent = LinkValues
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		})
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = LinkValues
+
+		TextBox_2.Parent = LinkValues
+		TextBox_2.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextBox_2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		TextBox_2.BackgroundTransparency = 1.000
+		TextBox_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextBox_2.BorderSizePixel = 0
+		TextBox_2.ClipsDescendants = true
+		TextBox_2.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextBox_2.Size = UDim2.new(1, -5, 1, 0)
+		TextBox_2.ZIndex = Zindex + 5
+		TextBox_2.ClearTextOnFocus = false
+		TextBox_2.Font = Enum.Font.GothamMedium
+		TextBox_2.PlaceholderText = Config.Placeholder
+		TextBox_2.Text = Config.Default
+		TextBox_2.TextColor3 = Compkiller.Colors.SwitchColor
+		TextBox_2.TextSize = 11.000
+
+		table.insert(Compkiller.Elements.SwitchColor,{
+			Element = TextBox_2,
+			Property = "TextColor3"
+		})
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = TextBox
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = Zindex + 3;
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		})
+
+		local Update = function()
+			local scale = TextService:GetTextSize(TextBox_2.Text,TextBox_2.TextSize,TextBox_2.Font,Vector2.new(math.huge,math.huge));
+			local Base = TextService:GetTextSize(TextBox_2.PlaceholderText,TextBox_2.TextSize,TextBox_2.Font,Vector2.new(math.huge,math.huge));
+
+			local MainScale = ((scale.X > Base.X) and scale.X) or Base.X;
+
+			Compkiller:_Animation(LinkValues,TweenInfo.new(0.25),{
+				Size = UDim2.fromOffset(math.clamp(MainScale + 7 , Base.X , TextBox.AbsoluteSize.X / 2) , 16)
+			})
+		end;
+
+		local parse = function(text)
+			if not text then
+				return "";	
+			end;
+
+			if Config.Numeric then
+				local out = string.gsub(tostring(text), '[^0-9.]', '')
+
+				if tonumber(out) then
+					return tonumber(out);
+				end;
+
+				return nil;
+			end;
+
+			return text;
+		end;
+
+		Update();
+
+		TextBox_2:GetPropertyChangedSignal('Text'):Connect(Update);
+
+		TextBox_2:GetPropertyChangedSignal('Text'):Connect(function()
+			local value = parse(TextBox_2.Text);
+
+			if value then
+
+				TextBox_2.Text = tostring(value);
+
+				task.spawn(Config.Callback,value);
+
+				Config.Default = value;
+			else
+				TextBox_2.Text = string.gsub(TextBox_2.Text, '[^0-9.]', '');
+
+				Config.Default = TextBox_2.Text;
+			end;
+		end);
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(Value)
+			Config.Default = Value;
+
+			TextBox_2.Text = tostring(Config.Default);
+
+			Config.Callback(Value);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 0.3
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0.5
+				});
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+					Transparency = 0
+				});
+
+				Compkiller:_Animation(LinkValues,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0
+				});
+
+			else
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 1
+				});
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+					Transparency = 1
+				});
+
+				Compkiller:_Animation(LinkValues,TweenInfo.new(0.2),{
+					BackgroundTransparency = 1
+				});
+
+			end;
+		end);
+
+		function Args:GetValue()
+			return Config.Default;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	function Args:AddDropdown(Config : Dropdown)
+		Config = Compkiller.__CONFIG(Config,{
+			Name = "Dropdown",
+			Default = nil,
+			Values = {"Item 1","Item 2","Item 3"},
+			Multi = false,
+			Callback = function() end;
+		});
+
+		local DaTabarser = function(value)
+			if not value then return ''; end;
+
+			local Out;
+
+			if typeof(value) == 'table' then
+				if #value > 0 then
+					local x = {};
+
+					for i,v in next , value do
+						table.insert(x , tostring(v))
+					end;
+
+					Out = table.concat(x,' , ');
+				else
+					local x = {};
+
+					for i,v in next , value do
+						if v == true then
+							table.insert(x , tostring(i));
+						end			
+					end;
+
+					Out = table.concat(x,' , ');
+				end;
+			else
+				Out = tostring(value);
+			end;
+
+			return Out;
+		end;
+
+		local Dropdown = Instance.new("Frame")
+		local BlockText = Instance.new("TextLabel")
+		local BlockLine = Instance.new("Frame")
+		local LinkValues = Instance.new("Frame")
+		local UIListLayout = Instance.new("UIListLayout")
+		local ValueItems = Instance.new("Frame")
+		local UIStroke = Instance.new("UIStroke")
+		local UICorner = Instance.new("UICorner")
+		local ValueText = Instance.new("TextLabel")
+		local MainButton = Instance.new("ImageButton")
+
+		Dropdown.Name = "Dropdown"
+		Dropdown.Parent = Parent
+		Dropdown.BackgroundTransparency = 1.000
+		Dropdown.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Dropdown.BorderSizePixel = 0
+		Dropdown.Size = UDim2.new(1, -1, 0, 55)
+		Dropdown.ZIndex = Zindex + 2
+
+		BlockText.Name = "BlockText"
+		BlockText.Parent = Dropdown
+		BlockText.BackgroundTransparency = 1.000
+		BlockText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockText.BorderSizePixel = 0
+		BlockText.Position = UDim2.new(0, 12, 0, 1)
+		BlockText.Size = UDim2.new(1, -20, 0, 25)
+		BlockText.ZIndex = Zindex + 3
+		BlockText.Font = Enum.Font.GothamMedium
+		BlockText.Text = Config.Name
+		BlockText.TextColor3 = Compkiller.Colors.SwitchColor
+		BlockText.TextSize = 14.000
+		BlockText.TextTransparency = 0.100
+		BlockText.TextXAlignment = Enum.TextXAlignment.Left
+
+		if not BlockText.Text:byte() then
+			Dropdown.Size = UDim2.new(1, -1, 0, 25)
+		end;
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = BlockText,
+			Property = 'TextColor3'
+		});
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = Dropdown
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 1, 0)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = Zindex + 3
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		LinkValues.Name = "LinkValues"
+		LinkValues.Parent = Dropdown
+		LinkValues.AnchorPoint = Vector2.new(1, 0.540000021)
+		LinkValues.BackgroundTransparency = 1.000
+		LinkValues.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		LinkValues.BorderSizePixel = 0
+		LinkValues.Position = UDim2.new(1, -12, 0, 15)
+		LinkValues.Size = UDim2.new(1, 0, 0, 18)
+		LinkValues.ZIndex = Zindex + 3
+
+		UIListLayout.Parent = LinkValues
+		UIListLayout.FillDirection = Enum.FillDirection.Horizontal
+		UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		UIListLayout.Padding = UDim.new(0, 8)
+
+		ValueItems.Name = "ValueItems"
+		ValueItems.Parent = Dropdown
+		ValueItems.AnchorPoint = Vector2.new(0.5, 1)
+		ValueItems.BackgroundColor3 = Compkiller.Colors.DropColor
+		ValueItems.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ValueItems.BorderSizePixel = 0
+		ValueItems.ClipsDescendants = true
+		ValueItems.Position = UDim2.new(0.5, 0, 1, -7)
+		ValueItems.Size = UDim2.new(1, -25, 0, 18)
+		ValueItems.ZIndex = Zindex + 5
+
+		table.insert(Compkiller.Elements.DropColor , {
+			Element = ValueItems,
+			Property = "BackgroundColor3"
+		})
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.Parent = ValueItems
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = ValueItems
+
+		ValueText.Name = "ValueText"
+		ValueText.Parent = ValueItems
+		ValueText.AnchorPoint = Vector2.new(0.5, 0.5)
+		ValueText.BackgroundTransparency = 1.000
+		ValueText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ValueText.BorderSizePixel = 0
+		ValueText.Position = UDim2.new(0.5, 0, 0.5, 0)
+		ValueText.Size = UDim2.new(1, -10, 0, 15)
+		ValueText.ZIndex = Zindex + 8
+		ValueText.Font = Enum.Font.Gotham
+		ValueText.Text = DaTabarser(Config.Default)
+		ValueText.TextColor3 = Compkiller.Colors.SwitchColor
+		ValueText.TextSize = 11.000
+		ValueText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = ValueText,
+			Property = 'TextColor3'
+		});
+
+		MainButton.Name = "MainButton"
+		MainButton.Parent = ValueItems
+		MainButton.AnchorPoint = Vector2.new(1, 0.5)
+		MainButton.BackgroundTransparency = 1.000
+		MainButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		MainButton.BorderSizePixel = 0
+		MainButton.Position = UDim2.new(1, -5, 0.5, 0)
+		MainButton.Size = UDim2.new(0, 13, 0, 13)
+		MainButton.ZIndex = Zindex + 5
+		MainButton.Image = "rbxassetid://10709790948"
+
+		Compkiller:_Hover(ValueItems,function()
+			Compkiller:_Animation(ValueItems,TweenInfo.new(0.3),{
+				BackgroundColor3 = Compkiller.Colors.MouseEnter
+			});
+		end,function()
+			Compkiller:_Animation(ValueItems,TweenInfo.new(0.3),{
+				BackgroundColor3 = Compkiller.Colors.DropColor
+			});
+		end);
+
+		local repi;
+		local Button = Compkiller:_Input(ValueItems);
+
+		repi = Compkiller:_LoadDropdown(Button,function(value)
+			Config.Default = value;
+
+			repi:SetData(Config.Default,Config.Values,Config.Multi,false);
+			repi:SetDefault(Config.Default);
+
+			ValueText.Text = DaTabarser(Config.Default);
+
+			Config.Callback(Config.Default);
+		end);
+
+		repi.EventOut:Connect(function(v)
+			if v then
+				Compkiller:_Animation(MainButton,TweenInfo.new(0.2),{
+					Rotation = -180
+				})
+			else
+				Compkiller:_Animation(MainButton,TweenInfo.new(0.2),{
+					Rotation = 0
+				})
+			end;
+		end)
+
+		repi:SetData(Config.Default,Config.Values,Config.Multi,false);
+		repi:Refersh();
+
+		local Args = {};
+
+		Args.Flag = Config.Flag;
+
+		function Args:SetValue(Value)
+			Config.Default = Value;
+
+			ValueText.Text = DaTabarser(Config.Default);
+
+			repi:SetData(Config.Default,Config.Values,Config.Multi,true);
+
+			Config.Callback(Value);
+		end;
+
+		function Args:SetValues(v)
+			Config.Values = v;
+
+			repi:SetData(Config.Default,Config.Values,Config.Multi,true);
+		end;
+
+		Args.Signal = Signal:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 0.100
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0.100
+				});
+
+				Compkiller:_Animation(ValueItems,TweenInfo.new(0.2),{
+					BackgroundTransparency = 0
+				});
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+					Transparency = 0
+				});
+
+				Compkiller:_Animation(ValueText,TweenInfo.new(0.32),{
+					TextTransparency = 0
+				});
+
+				Compkiller:_Animation(MainButton,TweenInfo.new(0.2),{
+					ImageTransparency = 0
+				});
+			else
+				Compkiller:_Animation(BlockText,TweenInfo.new(0.2),{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(BlockLine,TweenInfo.new(0.2),{
+					BackgroundTransparency = 1 
+				});
+
+				Compkiller:_Animation(ValueItems,TweenInfo.new(0.2),{
+					BackgroundTransparency = 1
+				});
+
+				Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+					Transparency = 1
+				});
+
+				Compkiller:_Animation(ValueText,TweenInfo.new(0.2),{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(MainButton,TweenInfo.new(0.2),{
+					ImageTransparency = 1
+				});
+			end;
+		end);
+
+		Args.Link = Compkiller:_LoadOption({
+			AddLink = function(self ,Name , Default)
+				return Compkiller:_AddLinkValue(Name , Default , LinkValues , LinkValues , {
+					Tween = TweenInfo.new(0.2)	
+				} , Signal);
+			end,
+			Root = Dropdown
+		});
+
+		function Args:GetValue()
+			return Config.Default;
+		end;
+
+		if Config.Flag then
+			Compkiller.Flags[Config.Flag] = Args;
+		end;
+
+		return Args;
+	end;
+
+	return Args;
+end;
+
+function Compkiller:GetTheme()
+	return Compkiller.Colors;
+end;
+
+function Compkiller:SetTheme(name)
+	if name == "Dark Green" then
+		Compkiller.Colors = {
+			["BGDBColor"] = Color3.new(0.0429964, 0.110345, 0.0727226),
+			["BlockBackground"] = Color3.new(0.159287, 0.234483, 0.201811),
+			["BlockColor"] = Color3.new(0, 0.137931, 0.0951249),
+			["DropColor"] = Color3.new(0, 0.227586, 0.100452),
+			["Highlight"] = Color3.new(0.0666667, 0.992157, 0.628343),
+			["LineColor"] = Color3.new(0.263258, 0.372414, 0.329504),
+			["MouseEnter"] = Color3.new(0, 0.841379, 0.51063),
+			["Risky"] = Color3.new(1, 0.398296, 0.152941),
+			["StrokeColor"] = Color3.new(0.132342, 0.241379, 0.198517),
+			["SwitchColor"] = Color3.new(0.927586, 1, 0.980523),
+			["Toggle"] = Color3.new(0, 0.613793, 0.220119),
+			HighStrokeColor = Color3.new(0, 0.241379, 0.186445),
+		};
+	elseif name == "Default" then
+		Compkiller.Colors = {
+			Highlight = Color3.fromRGB(17, 238, 253),
+			Toggle = Color3.fromRGB(14, 203, 213),
+			Risky = Color3.fromRGB(251, 255, 39),
+			BGDBColor = Color3.fromRGB(22, 24, 29),
+			BlockColor = Color3.fromRGB(28, 29, 34),
+			StrokeColor = Color3.fromRGB(37, 38, 43),
+			SwitchColor = Color3.fromRGB(255, 255, 255),
+			DropColor = Color3.fromRGB(33, 35, 39),
+			MouseEnter = Color3.fromRGB(55, 58, 65),
+			BlockBackground = Color3.fromRGB(39, 40, 47),
+			LineColor = Color3.fromRGB(65, 65, 65),
+			HighStrokeColor = Color3.fromRGB(55, 56, 63),
+		};
+	elseif name == "Dark Blue" then
+		Compkiller.Colors = {
+			["BGDBColor"] = Color3.new(0.0393817, 0.0754204, 0.165517),
+			["BlockBackground"] = Color3.new(0, 0.0618311, 0.172414),
+			["BlockColor"] = Color3.new(0, 0.0172414, 0.103448),
+			["DropColor"] = Color3.new(0, 0.0965518, 0.289655),
+			["HighStrokeColor"] = Color3.new(0, 0.132604, 0.234483),
+			["Highlight"] = Color3.new(0.0666667, 0.781528, 0.992157),
+			["LineColor"] = Color3.new(0, 0.110345, 0.275862),
+			["MouseEnter"] = Color3.new(0, 0.606896, 1),
+			["Risky"] = Color3.new(0.0310345, 0.819572, 1),
+			["StrokeColor"] = Color3.new(0, 0.119857, 0.248276),
+			["SwitchColor"] = Color3.new(1, 1, 1),
+			["Toggle"] = Color3.new(0.054902, 0.463935, 0.835294)
+		}
+	elseif name == "Purple Rose" then
+		Compkiller.Colors = {
+			["BGDBColor"] = Color3.new(0.0459068, 0.030321, 0.117241),
+			["BlockBackground"] = Color3.new(0.156272, 0.119596, 0.324138),
+			["BlockColor"] = Color3.new(0.0948428, 0.0576457, 0.165517),
+			["DropColor"] = Color3.new(0.131034, 0, 0.0813317),
+			["HighStrokeColor"] = Color3.new(0.136259, 0.101237, 0.296552),
+			["Highlight"] = Color3.new(0.992157, 0.0666667, 0.33474),
+			["LineColor"] = Color3.new(0.20872, 0.137408, 0.372414),
+			["MouseEnter"] = Color3.new(0.365517, 0, 0.120999),
+			["Risky"] = Color3.new(1, 0.6086, 0.152941),
+			["StrokeColor"] = Color3.new(0.148499, 0.137836, 0.248276),
+			["SwitchColor"] = Color3.new(1, 1, 1),
+			["Toggle"] = Color3.new(0.835294, 0.054902, 0.248654)
+		}
+	elseif name == "Skeet" then		
+		Compkiller.Colors = {
+			["BGDBColor"] = Color3.new(0.114578, 0.125191, 0.151724),
+			["BlockBackground"] = Color3.new(0.128181, 0.131124, 0.151724),
+			["BlockColor"] = Color3.new(0.0732699, 0.0760008, 0.0896552),
+			["DropColor"] = Color3.new(0.0809037, 0.0861197, 0.0965517),
+			["HighStrokeColor"] = Color3.new(0.119382, 0.1217, 0.137931),
+			["Highlight"] = Color3.new(0, 0.634483, 0.0700119),
+			["LineColor"] = Color3.new(0.151724, 0.151724, 0.151724),
+			["MouseEnter"] = Color3.new(0.134007, 0.141391, 0.158621),
+			["Risky"] = Color3.new(0.984314, 1, 0.152941),
+			["StrokeColor"] = Color3.new(0.0769798, 0.0790924, 0.0896552),
+			["SwitchColor"] = Color3.new(1, 1, 1),
+			["Toggle"] = Color3.new(0, 0.324138, 0.10283)
+		}
+	end;
+
+	Compkiller:RefreshCurrentColor()
+end;
+
+function Compkiller:RefreshCurrentColor()
+	for i,v in next , Compkiller.Elements.Highlight do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.Highlight;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements do
+		if v.Element and v.Property and v.Element:GetAttribute('Enabled') then
+			v.Element[v.Property] = Compkiller.Colors.Highlight;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.Risky do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.Risky;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.BlockColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.BlockColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.BGDBColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.BGDBColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.StrokeColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.StrokeColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.SwitchColor do
+		if v.Element and v.Property and v.Element[v.Property] ~= Compkiller.Colors.MouseEnter then
+			v.Element[v.Property] = Compkiller.Colors.SwitchColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.BlockBackground do
+		if v.Element and v.Property and v.Element[v.Property] then
+			v.Element[v.Property] = Compkiller.Colors.BlockBackground;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.DropColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.DropColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.LineColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.LineColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements.HighStrokeColor do
+		if v.Element and v.Property then
+			v.Element[v.Property] = Compkiller.Colors.HighStrokeColor;
+		end;
+	end;
+end;
+
+function Compkiller:ChangeHighlightColor(NewColor: Color3)
+	local H,S,V = NewColor:ToHSV();
+
+	Compkiller.Colors.Highlight = NewColor;
+	Compkiller.Colors.Toggle = Color3.fromHSV(H,S,V - 0.2);
+
+	for i,v in next , Compkiller.Elements.Highlight do
+		if v.Element and v.Property then
+			v.Element[v.Property] = NewColor;
+		end;
+	end;
+
+	for i,v in next , Compkiller.Elements do
+		if v.Element and v.Property and v.Element:GetAttribute('Enabled') then
+			v.Element[v.Property] = NewColor;
+		end;
+	end;
+end;
+
+function Compkiller.new(Config : Window)
+
+	if not Config.Scale then
+		if Compkiller:_IsMobile() then
+			Config.Scale = Compkiller.Scale.Mobile;
+		else
+			Config.Scale = Compkiller.Scale.Window;
+		end;
+	end;
+
+	Config = Compkiller.__CONFIG(Config , {
+		Name = "COMPKILLER",
+		Keybind = "Insert",
+		Logo = Compkiller.Logo;
+		Scale = Compkiller.Scale.Window,
+		TextSize = 15
+	});
+
+	local TabHover = Compkiller.__SIGNAL(false);
+	local WindowOpen = Compkiller.__SIGNAL(true);
+	local WindowArgs = {
+		SelectedTab = nil,
+		Tabs = {},
+		LastTab = nil,
+		IsOpen = true,
+		AlwayShowTab = false,
+		THREADS = {},
+		PerformanceMode = false,
+	};
+
+	WindowArgs.Username = LocalPlayer.Name;
+
+	if Compkiller:_IsMobile() then
+		WindowArgs.AlwayShowTab = true;
+	end;
+
+	local CompKiller = Instance.new("ScreenGui")
+	local MainFrame = Instance.new("Frame")
+	local UICorner = Instance.new("UICorner")
+	local TabFrame = Instance.new("Frame")
+	local UICorner_2 = Instance.new("UICorner")
+	local LineFrame1 = Instance.new("Frame")
+	local CompLogo = Instance.new("ImageLabel")
+	local WindowLabel = Instance.new("TextLabel")
+	local TabButtons = Instance.new("Frame")
+	local SelectionFrame = Instance.new("Frame")
+	local UICorner_3 = Instance.new("UICorner")
+	local TabButtonScrollingFrame = Instance.new("ScrollingFrame")
+	local UIListLayout = Instance.new("UIListLayout")
+	local Userinfo = Instance.new("Frame")
+	local UserProfile = Instance.new("ImageLabel")
+	local UICorner_4 = Instance.new("UICorner")
+	local UserText = Instance.new("TextLabel")
+	local ExpireText = Instance.new("TextLabel")
+	local TabMainFrame = Instance.new("Frame")
+
+	UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+		TabButtonScrollingFrame.CanvasSize = UDim2.fromOffset(0,UIListLayout.AbsoluteContentSize.Y)
+	end);
+
+	CompKiller.Name = "MistycHubUI";
+	CompKiller.Parent = CoreGui;
+	CompKiller.ResetOnSpawn = false
+	CompKiller.IgnoreGuiInset = true;
+	CompKiller.ZIndexBehavior = Enum.ZIndexBehavior.Global;
+
+	table.insert(Compkiller.Windows , CompKiller);
+
+	MainFrame.Active = true;
+	MainFrame.Name = "MainFrame"
+	MainFrame.Parent = CompKiller
+	MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	MainFrame.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+	table.insert(Compkiller.Elements.BGDBColor,{
+		Element = MainFrame,
+		Property = 'BackgroundColor3'
+	});
+
+	MainFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	MainFrame.BorderSizePixel = 0
+	MainFrame.Position = UDim2.fromScale(0.5,0.5);
+	MainFrame.Size = Compkiller.Scale.Window
+	MainFrame.ZIndex = 4
+
+	MainFrame:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+		if MainFrame.BackgroundTransparency > 0.9 then
+			MainFrame.Visible = false;
+		else
+			MainFrame.Visible = true;
+		end;
+	end)
+
+	Compkiller:_Animation(MainFrame,TweenInfo.new(1,Enum.EasingStyle.Quint,Enum.EasingDirection.InOut),{
+		Size = Config.Scale
+	});
+
+	UICorner.Parent = MainFrame
+
+	local TabFrameBaseTrans = 0.25;
+
+	TabFrame.Active = true
+	TabFrame.Name = "TabFrame"
+	TabFrame.Parent = MainFrame
+	TabFrame.AnchorPoint = Vector2.new(1, 0)
+	TabFrame.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+	table.insert(Compkiller.Elements.BGDBColor,{
+		Element = TabFrame,
+		Property = 'BackgroundColor3'
+	});
+
+	TabFrame.BackgroundTransparency = TabFrameBaseTrans
+	TabFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TabFrame.BorderSizePixel = 0
+	TabFrame.ClipsDescendants = true
+	TabFrame.Position = UDim2.new(0, 25, 0, 0)
+	TabFrame.Size = UDim2.new(0, 85, 1, 0)
+
+	UICorner_2.Parent = TabFrame
+
+	LineFrame1.Name = "LineFrame1"
+	LineFrame1.Parent = TabFrame
+	LineFrame1.AnchorPoint = Vector2.new(1, 0)
+	LineFrame1.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+	table.insert(Compkiller.Elements.BGDBColor,{
+		Element = LineFrame1,
+		Property = 'BackgroundColor3'
+	});
+
+	LineFrame1.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	LineFrame1.BorderSizePixel = 0
+	LineFrame1.Position = UDim2.new(1, -5, 0, 0)
+	LineFrame1.Size = UDim2.new(0, 20, 1, 0)
+
+	CompLogo.Name = "CompLogo"
+	CompLogo.Parent = TabFrame
+	CompLogo.BackgroundTransparency = 1.000
+	CompLogo.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	CompLogo.BorderSizePixel = 0
+	CompLogo.Position = UDim2.new(0, 9, 0, 7)
+	CompLogo.Size = UDim2.new(0, 45, 0, 45)
+	CompLogo.Image = Config.Logo
+
+	WindowLabel.Name = "WindowLabel"
+	WindowLabel.Parent = TabFrame
+	WindowLabel.BackgroundTransparency = 1.000
+	WindowLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	WindowLabel.BorderSizePixel = 0
+	WindowLabel.Position = UDim2.new(0, 60, 0, 17)
+	WindowLabel.Size = UDim2.new(0, 200, 0, 25)
+	WindowLabel.Font = Enum.Font.GothamBold
+	WindowLabel.Text = Config.Name
+	WindowLabel.TextColor3 = Compkiller.Colors.SwitchColor
+	WindowLabel.TextSize = Config.TextSize
+	WindowLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	table.insert(Compkiller.Elements.SwitchColor , {
+		Element = WindowLabel,
+		Property = 'TextColor3'
+	});
+
+	TabButtons.Name = "TabButtons"
+	TabButtons.Parent = TabFrame
+	TabButtons.BackgroundTransparency = 1.000
+	TabButtons.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TabButtons.BorderSizePixel = 0
+	TabButtons.Position = UDim2.new(0, 0, 0, 60)
+	TabButtons.Size = UDim2.new(1, -25, 1, -125)
+
+	SelectionFrame.Name = "SelectionFrame"
+	SelectionFrame.Parent = TabButtons
+	SelectionFrame.AnchorPoint = Vector2.new(1, 0)
+	SelectionFrame.BackgroundColor3 = Compkiller.Colors.Highlight
+	SelectionFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	SelectionFrame.BorderSizePixel = 0
+	SelectionFrame.Position = UDim2.new(1, 5, 0, 28)
+	SelectionFrame.Size = UDim2.new(0, 8, 0, 32)
+
+	table.insert(Compkiller.Elements.Highlight,{
+		Element = SelectionFrame,
+		Property = "BackgroundColor3"
+	});
+
+	UICorner_3.CornerRadius = UDim.new(1, 0)
+	UICorner_3.Parent = SelectionFrame
+
+	TabButtonScrollingFrame.Name = "TabButtonScrollingFrame"
+	TabButtonScrollingFrame.Parent = TabButtons
+	TabButtonScrollingFrame.Active = true
+	TabButtonScrollingFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	TabButtonScrollingFrame.BackgroundTransparency = 1.000
+	TabButtonScrollingFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TabButtonScrollingFrame.BorderSizePixel = 0
+	TabButtonScrollingFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	TabButtonScrollingFrame.Size = UDim2.new(1, -5, 1, -5)
+	TabButtonScrollingFrame.BottomImage = ""
+	TabButtonScrollingFrame.ScrollBarThickness = 0
+	TabButtonScrollingFrame.TopImage = ""
+
+	UIListLayout.Parent = TabButtonScrollingFrame
+	UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	UIListLayout.Padding = UDim.new(0, 4)
+
+	Userinfo.Name = "Userinfo"
+	Userinfo.Parent = TabFrame
+	Userinfo.AnchorPoint = Vector2.new(0, 1)
+	Userinfo.BackgroundTransparency = 1.000
+	Userinfo.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Userinfo.BorderSizePixel = 0
+	Userinfo.Position = UDim2.new(0, 0, 1, 0)
+	Userinfo.Size = UDim2.new(1, -25, 0, 60)
+
+	UserProfile.Name = "UserProfile"
+	UserProfile.Parent = Userinfo
+	UserProfile.BackgroundTransparency = 1.000
+	UserProfile.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	UserProfile.BorderSizePixel = 0
+	UserProfile.Position = UDim2.new(0, 13, 0, 9)
+	UserProfile.Size = UDim2.new(0, 35, 0, 35)
+	UserProfile.ZIndex = 2
+	UserProfile.Image = "rbxassetid://18518299306"
+
+	UICorner_4.CornerRadius = UDim.new(1, 0)
+	UICorner_4.Parent = UserProfile
+
+	UserText.Name = "UserText"
+	UserText.Parent = Userinfo
+	UserText.BackgroundTransparency = 1.000
+	UserText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	UserText.BorderSizePixel = 0
+	UserText.Position = UDim2.new(0, 55, 0, 8)
+	UserText.Size = UDim2.new(0, 200, 0, 20)
+	UserText.ZIndex = 2
+	UserText.Font = Enum.Font.GothamMedium
+	UserText.Text = "Username"
+	UserText.TextColor3 = Compkiller.Colors.SwitchColor
+	UserText.TextSize = 13.000
+	UserText.TextXAlignment = Enum.TextXAlignment.Left
+
+	table.insert(Compkiller.Elements.SwitchColor , {
+		Element = UserText,
+		Property = 'TextColor3'
+	});
+
+	ExpireText.Name = "ExpireText"
+	ExpireText.Parent = Userinfo
+	ExpireText.BackgroundTransparency = 1.000
+	ExpireText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	ExpireText.BorderSizePixel = 0
+	ExpireText.Position = UDim2.new(0, 55, 0, 25)
+	ExpireText.Size = UDim2.new(0, 200, 0, 20)
+	ExpireText.ZIndex = 2
+	ExpireText.Font = Enum.Font.GothamMedium
+	ExpireText.Text = "0/0/0"
+	ExpireText.TextColor3 = Compkiller.Colors.SwitchColor
+	ExpireText.TextSize = 13.000
+	ExpireText.TextTransparency = 0.500
+	ExpireText.TextXAlignment = Enum.TextXAlignment.Left
+
+	table.insert(Compkiller.Elements.SwitchColor , {
+		Element = ExpireText,
+		Property = 'TextColor3'
+	});
+
+	TabMainFrame.Name = "TabMainFrame"
+	TabMainFrame.Parent = MainFrame
+	TabMainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	TabMainFrame.BackgroundTransparency = 1.000
+	TabMainFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	TabMainFrame.BorderSizePixel = 0
+	TabMainFrame.ClipsDescendants = true
+	TabMainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+	TabMainFrame.Size = UDim2.new(1, 0, 1, 0)
+	TabMainFrame.ZIndex = 5
+
+	if Compkiller:_IsMobile() then
+		Compkiller:_AddDragBlacklist(TabButtons);
+	end;
+
+	WindowOpen:Connect(function(v)
+		if WindowArgs.PerformanceMode then
+			MainFrame.BackgroundTransparency = (v and 0) or 1;
+			return;	
+		end;
+
+		if v then
+			Compkiller:_Animation(MainFrame,TweenInfo.new(0.2),{
+				Size = Config.Scale
+			})
+
+			Compkiller:_Animation(TabButtonScrollingFrame,TweenInfo.new(0.35),{
+				Position = UDim2.new(0.5, 0, 0.5, 0)
+			})
+
+			Compkiller:_Animation(CompLogo,TweenInfo.new(0.2),{
+				ImageTransparency = 0
+			})
+
+			Compkiller:_Animation(WindowLabel,TweenInfo.new(0.2),{
+				TextTransparency = 0
+			})
+
+			Compkiller:_Animation(UserProfile,TweenInfo.new(0.2),{
+				ImageTransparency = 0
+			})
+
+			Compkiller:_Animation(UserText,TweenInfo.new(0.2),{
+				TextTransparency = 0
+			})
+
+			Compkiller:_Animation(ExpireText,TweenInfo.new(0.2),{
+				TextTransparency = 0.5
+			})
+
+			Compkiller:_Animation(MainFrame,TweenInfo.new(0.2),{
+				BackgroundTransparency = 0
+			})
+
+			Compkiller:_Animation(LineFrame1,TweenInfo.new(0.3),{
+				BackgroundTransparency = 0,
+				Size = UDim2.new(0, 20, 1, 0)
+			})
+
+			Compkiller:_Animation(TabFrame,TweenInfo.new(0.2),{
+				BackgroundTransparency = TabFrameBaseTrans
+			})
+		else
+			Compkiller:_Animation(MainFrame,TweenInfo.new(0.2),{
+				Size = UDim2.new(math.max(Config.Scale.X.Scale - 0.05,0) , Config.Scale.X.Offset - 10 , math.max(Config.Scale.Y.Scale - 0.05,0) , Config.Scale.Y.Offset - 10)
+			})
+
+			Compkiller:_Animation(TabButtonScrollingFrame,TweenInfo.new(0.35),{
+				Position = UDim2.new(1.5, 100, 0.5, 0)
+			})
+
+			Compkiller:_Animation(LineFrame1,TweenInfo.new(0.1),{
+				BackgroundTransparency = 1,
+				Size = UDim2.new(0, 1, 1, 0)
+			})
+
+			Compkiller:_Animation(CompLogo,TweenInfo.new(0.2),{
+				ImageTransparency = 1
+			})
+
+			Compkiller:_Animation(WindowLabel,TweenInfo.new(0.2),{
+				TextTransparency = 1
+			})
+
+			Compkiller:_Animation(UserProfile,TweenInfo.new(0.2),{
+				ImageTransparency = 1
+			})
+
+			Compkiller:_Animation(UserText,TweenInfo.new(0.2),{
+				TextTransparency = 1
+			})
+
+			Compkiller:_Animation(ExpireText,TweenInfo.new(0.2),{
+				TextTransparency = 1
+			})
+
+			Compkiller:_Animation(MainFrame,TweenInfo.new(0.2),{
+				BackgroundTransparency = 1
+			})
+
+			Compkiller:_Animation(TabFrame,TweenInfo.new(0.1),{
+				BackgroundTransparency = 1
+			})
+		end;
+	end);
+
+	TabHover:Connect(function(value)
+		local Style = TweenInfo.new(0.45,Enum.EasingStyle.Quint);
+
+		if value then
+			Compkiller:_Animation(TabFrame , Style , {
+				Size = UDim2.new(0, 185,1, 0)
+			});
+
+			Compkiller:_Animation(WindowLabel , Style , {
+				Position = UDim2.new(0, 60,0, 17),
+				TextTransparency = 0
+			});
+
+			Compkiller:_Animation(UserText , Style , {
+				Position = UDim2.new(0, 55,0, 8),
+				TextTransparency = 0.1
+			});
+
+			Compkiller:_Animation(ExpireText , Style , {
+				Position = UDim2.new(0, 55,0, 25),
+				TextTransparency = 0.5
+			});
+		else
+			Compkiller:_Animation(TabFrame , Style , {
+				Size = UDim2.new(0, 85,1, 0)
+			});
+
+			Compkiller:_Animation(WindowLabel , Style , {
+				Position = UDim2.new(0, 60 + 25,0, 17),
+				TextTransparency = 1
+			});
+
+			Compkiller:_Animation(UserText , Style , {
+				Position = UDim2.new(0, 55 + 25,0, 8),
+				TextTransparency = 1
+			});
+
+			Compkiller:_Animation(ExpireText , Style , {
+				Position = UDim2.new(0, 55 + 25,0, 25),
+				TextTransparency = 1
+			});
+		end;
+	end);
+
+	function WindowArgs:DrawCategory(config : Category)
+		config = config or {};
+		config.Name = config.Name or "Category";
+
+		local Category = Instance.new("Frame")
+		local CategoryText = Instance.new("TextLabel")
+		local Frame = Instance.new("Frame")
+		local UIGradient = Instance.new("UIGradient")
+
+		Category.Name = "Category"
+		Category.Parent = TabButtonScrollingFrame
+		Category.BackgroundTransparency = 1.000
+		Category.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Category.BorderSizePixel = 0
+		Category.ClipsDescendants = true
+		Category.Size = UDim2.new(1, -10, 0, 22)
+		
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(Category);
+		end;
+		
+		CategoryText.Name = "CategoryText"
+		CategoryText.Parent = Category
+		CategoryText.BackgroundTransparency = 1.000
+		CategoryText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		CategoryText.BorderSizePixel = 0
+		CategoryText.Position = UDim2.new(0, 5, 0, 8)
+		CategoryText.Size = UDim2.new(1, 200, 0, 10)
+		CategoryText.Font = Enum.Font.Gotham
+		CategoryText.Text = config.Name
+		CategoryText.TextColor3 = Compkiller.Colors.SwitchColor
+		CategoryText.TextSize = 16.000
+		CategoryText.TextTransparency = 0.500
+		CategoryText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = CategoryText,
+			Property = 'TextColor3'
+		});
+
+		Frame.Parent = Category
+		Frame.AnchorPoint = Vector2.new(0.5, 1)
+		Frame.BackgroundColor3 = Compkiller.Colors.Highlight
+		Frame.BackgroundTransparency = 0.750
+		Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Frame.BorderSizePixel = 0
+		Frame.Position = UDim2.new(0.5, 0, 1, 0)
+		Frame.Size = UDim2.new(1, 0, 0, 1)
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = Frame,
+			Property = "BackgroundColor3"
+		});
+
+		UIGradient.Transparency = NumberSequence.new{NumberSequenceKeypoint.new(0.00, 1.00), NumberSequenceKeypoint.new(0.05, 0.21), NumberSequenceKeypoint.new(0.50, 0.00), NumberSequenceKeypoint.new(0.96, 0.17), NumberSequenceKeypoint.new(1.00, 1.00)}
+		UIGradient.Parent = Frame
+
+		local Tween = TweenInfo.new(0.35,Enum.EasingStyle.Quint);
+
+		TabHover:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(CategoryText,Tween,{
+					TextTransparency = 0.500
+				});
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 0.750
+				});
+			else
+				Compkiller:_Animation(CategoryText,Tween,{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 1
+				});
+			end;
+		end);
+	end;
+
+	function WindowArgs:DrawContainerTab(TabConfig : ContainerTab)
+		TabConfig = Compkiller.__CONFIG(TabConfig,{
+			Name = "Tab",
+			Icon = "eye",
+		});
+
+		local Tween = TweenInfo.new(0.35,Enum.EasingStyle.Quint);
+		local TabOpenSignal = Compkiller.__SIGNAL(false);
+
+		local TabArgs = {
+			__Current = nil,
+			Tabs = {}
+		};
+
+		-- Creating Button --
+
+		local TabButton = Instance.new("Frame")
+		local Icon = Instance.new("ImageLabel")
+		local TabNameLabel = Instance.new("TextLabel")
+		local Highlight = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+
+		TabButton.Name = "TabButton"
+		TabButton.Parent = TabButtonScrollingFrame
+		TabButton.BackgroundTransparency = 1.000
+		TabButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TabButton.BorderSizePixel = 0
+		TabButton.ClipsDescendants = true
+		TabButton.Size = UDim2.new(1, -10, 0, 32)
+		TabButton.ZIndex = 3
+
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(TabButton);
+		end;
+
+		Icon.Name = "Icon"
+		Icon.Parent = TabButton
+		Icon.AnchorPoint = Vector2.new(0, 0.5)
+		Icon.BackgroundColor3 = Compkiller.Colors.Highlight
+		Icon.BackgroundTransparency = 1.000
+		Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Icon.BorderSizePixel = 0
+		Icon.Position = UDim2.new(0, 15, 0.5, 0)
+		Icon.Size = UDim2.new(0, 22, 0, 22)
+		Icon.ZIndex = 3
+		Icon.Image = Compkiller:_GetIcon(TabConfig.Icon);
+		Icon.ImageColor3 = Compkiller.Colors.Highlight
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = Icon,
+			Property = "ImageColor3"
+		});
+
+		TabNameLabel.Name = "TabNameLabel"
+		TabNameLabel.Parent = TabButton
+		TabNameLabel.AnchorPoint = Vector2.new(0, 0.5)
+		TabNameLabel.BackgroundTransparency = 1.000
+		TabNameLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TabNameLabel.BorderSizePixel = 0
+		TabNameLabel.Position = UDim2.new(0, 43, 0.5, 0)
+		TabNameLabel.Size = UDim2.new(0, 200, 0, 25)
+		TabNameLabel.ZIndex = 3
+		TabNameLabel.Font = Enum.Font.GothamMedium
+		TabNameLabel.Text = TabConfig.Name;
+		TabNameLabel.TextColor3 = Compkiller.Colors.SwitchColor
+		TabNameLabel.TextSize = 15.000
+		TabNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = TabNameLabel,
+			Property = 'TextColor3'
+		});
+
+		Highlight.Name = "Highlight"
+		Highlight.Parent = TabButton
+		Highlight.AnchorPoint = Vector2.new(0.5, 0.5)
+		Highlight.BackgroundColor3 = Color3.fromRGB(161, 161, 161)
+		Highlight.BackgroundTransparency = 0.925
+		Highlight.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Highlight.BorderSizePixel = 0
+		Highlight.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Highlight.Size = UDim2.new(1, -17, 1, 0)
+		Highlight.ZIndex = 2
+
+		UICorner.CornerRadius = UDim.new(0, 4)
+		UICorner.Parent = Highlight
+
+		-- Creating Container --
+
+		local ContainerTab = Instance.new("Frame")
+		local MainFrame = Instance.new("Frame")
+		local Top = Instance.new("Frame")
+		local UIListLayout = Instance.new("UIListLayout")
+
+		ContainerTab.Name = "ContainerTab"
+		ContainerTab.Parent = TabMainFrame
+		ContainerTab.AnchorPoint = Vector2.new(0.5, 0.5)
+		ContainerTab.BackgroundTransparency = 1.000
+		ContainerTab.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ContainerTab.BorderSizePixel = 0
+		ContainerTab.Position = UDim2.new(0.5, 0, 0.5, 0)
+		ContainerTab.Size = UDim2.new(1, -15, 1, -15)
+		ContainerTab.ZIndex = 6
+
+		MainFrame.Name = "MainFrame"
+		MainFrame.Parent = ContainerTab
+		MainFrame.AnchorPoint = Vector2.new(0.5, 1)
+		MainFrame.BackgroundTransparency = 1.000
+		MainFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		MainFrame.BorderSizePixel = 0
+		MainFrame.Position = UDim2.new(0.5, 0, 1, -5)
+		MainFrame.Size = UDim2.new(1, 0, 1, -35)
+		MainFrame.ZIndex = 6
+		MainFrame.ClipsDescendants = true
+
+		Top.Name = "Top"
+		Top.Parent = ContainerTab
+		Top.BackgroundTransparency = 1.000
+		Top.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Top.BorderSizePixel = 0
+		Top.Size = UDim2.new(1, 0, 0, 25)
+		Top.ZIndex = 7
+
+		UIListLayout.Parent = Top
+		UIListLayout.FillDirection = Enum.FillDirection.Horizontal
+		UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		UIListLayout.Padding = UDim.new(0, 10)
+
+		-- Functions --
+		Highlight:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+			if Highlight.BackgroundTransparency <= 0.99 then
+				ContainerTab.Visible = true;
+			else
+				ContainerTab.Visible = false;
+			end;
+		end);
+
+		local TabOpen = function(bool)
+			if bool then
+				WindowArgs.SelectedTab = TabButton;
+
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0,
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					BackgroundTransparency = 0.925
+				});
+
+				for i,v in next , TabArgs.Tabs do
+					if v.Root == TabArgs.__Current.Root then
+						v.Remote:Fire(true);
+					end;
+				end;
+			else
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.5
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					BackgroundTransparency = 1
+				});
+
+				for i,v in next , TabArgs.Tabs do
+					v.Remote:Fire(false);
+				end;
+			end;
+		end;
+
+		if not WindowArgs.Tabs[1] then
+			TabOpenSignal:Fire(true);
+			TabOpen(true);
+		else
+			TabOpen(false);
+		end;
+
+		table.insert(WindowArgs.Tabs , {
+			Root = TabButton,
+			Remote = TabOpenSignal
+		});
+
+		Compkiller:_Hover(TabButton,function()
+			if WindowArgs.SelectedTab ~= TabButton then
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.1
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.1
+				});
+			end;
+		end , function()
+			if WindowArgs.SelectedTab ~= TabButton then
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.5
+				});
+			end;
+		end)
+
+		TabOpenSignal:Connect(TabOpen);
+
+		TabHover:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(TabButton,Tween,{
+					Size = UDim2.new(1, -10, 0, 32)
+				});
+
+				Compkiller:_Animation(Icon,Tween,{
+					Position = UDim2.new(0, 15, 0.5, 0),
+					Size = UDim2.new(0, 22, 0, 22),
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					Size = UDim2.new(0, 200, 0, 25),
+					Position = UDim2.new(0, 43, 0.5, 0)
+				});
+
+				Compkiller:_Animation(UICorner,Tween,{
+					CornerRadius = UDim.new(0, 4)
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					Size = UDim2.new(1, -17, 1, 0),
+					Position = UDim2.new(0.5, 0, 0.5, 0)
+				});
+			else
+				Compkiller:_Animation(UICorner,Tween,{
+					CornerRadius = UDim.new(0, 10)
+				});
+
+				Compkiller:_Animation(TabButton,Tween,{
+					Size = UDim2.new(1, -10, 0, 32)
+				});
+
+				Compkiller:_Animation(Icon,Tween,{
+					Position = UDim2.new(0, 12, 0.5, 0),
+					Size = UDim2.new(0, 20, 0, 20),
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					Size = UDim2.new(0, 200, 0, 25),
+					Position = UDim2.new(0, 80, 0.5, 0)
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					Size = UDim2.new(1, -10,1, 5),
+					Position = UDim2.new(0.5, 0, 0.5, 0)
+				});
+			end;
+		end);
+
+		Compkiller:_Input(TabButton,function()
+			for i,v in next, WindowArgs.Tabs do
+				if v.Root == TabButton then
+					v.Remote:Fire(true);
+				else
+					v.Remote:Fire(false);
+				end;
+			end;
+		end);
+
+		function TabArgs:DrawTab(TabConfig : TabConfig) -- Internal Tab
+			TabConfig = Compkiller.__CONFIG(TabConfig,{
+				Name = "Tab",
+				Type = "Double",
+				EnableScrolling = false,
+			});
+
+			local InternalSignal = Compkiller.__SIGNAL(false);
+			local Frame = Instance.new("Frame")
+			local UICorner = Instance.new("UICorner")
+			local UIStroke = Instance.new("UIStroke")
+			local Highlight = Instance.new("Frame")
+			local UICorner_2 = Instance.new("UICorner")
+			local TextLabel = Instance.new("TextLabel")
+
+			Frame.Parent = Top
+			Frame.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+			table.insert(Compkiller.Elements.BlockColor , {
+				Element = Frame,
+				Property = "BackgroundColor3"
+			});
+
+			Frame.BackgroundTransparency = 1.000
+			Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Frame.BorderSizePixel = 0
+			Frame.ClipsDescendants = true
+			Frame.Size = UDim2.new(0, 75, 0, 26)
+			Frame.ZIndex = 10
+
+			UICorner.CornerRadius = UDim.new(0, 3)
+			UICorner.Parent = Frame
+
+			UIStroke.Transparency = 1.000
+			UIStroke.Color = Compkiller.Colors.StrokeColor
+			UIStroke.Parent = Frame
+
+			table.insert(Compkiller.Elements.StrokeColor,{
+				Element = UIStroke,
+				Property = "Color"
+			});
+
+			Highlight.Name = "Highlight"
+			Highlight.Parent = Frame
+			Highlight.AnchorPoint = Vector2.new(1, 0.5)
+			Highlight.BackgroundColor3 = Compkiller.Colors.Highlight
+			Highlight.BackgroundTransparency = 1.000
+			Highlight.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Highlight.BorderSizePixel = 0
+			Highlight.Position = UDim2.new(0, 3, 0.5, 0)
+			Highlight.Size = UDim2.new(0, 5, 0, 10)
+			Highlight.ZIndex = 11
+
+			table.insert(Compkiller.Elements.Highlight,{
+				Element = Highlight,
+				Property = "BackgroundColor3"
+			});
+
+			UICorner_2.CornerRadius = UDim.new(1, 0)
+			UICorner_2.Parent = Highlight
+
+			TextLabel.Parent = Frame
+			TextLabel.AnchorPoint = Vector2.new(0, 0.5)
+			TextLabel.BackgroundTransparency = 1.000
+			TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TextLabel.BorderSizePixel = 0
+			TextLabel.Position = UDim2.new(0, 10, 0.5, 0)
+			TextLabel.Size = UDim2.new(0, 200, 0, 20)
+			TextLabel.ZIndex = 12
+			TextLabel.Font = Enum.Font.GothamMedium
+			TextLabel.Text = TabConfig.Name
+			TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+			TextLabel.TextSize = 13.000
+			TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = TextLabel,
+				Property = 'TextColor3'
+			});
+
+			local UpdateScale = function()
+				local scale = TextService:GetTextSize(TextLabel.Text,TextLabel.TextSize,TextLabel.Font,Vector2.new(math.huge,math.huge));
+
+				Frame.Size = UDim2.new(0, scale.X + 19, 0, 26)
+			end;
+
+			UpdateScale()
+
+			local ToggleUI = function(bool)
+
+				UpdateScale();
+
+				if bool then
+
+					Compkiller:_Animation(Highlight,TweenInfo.new(0.2),{
+						BackgroundTransparency = 0,
+						Size = UDim2.new(0, 5, 0, 10)
+					})
+
+					Compkiller:_Animation(Frame,TweenInfo.new(0.2),{
+						BackgroundTransparency = 0
+					})
+
+					Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+						Transparency = 0
+					})
+
+					Compkiller:_Animation(TextLabel,TweenInfo.new(0.2),{
+						TextTransparency = 0
+					})
+				else
+
+					Compkiller:_Animation(Highlight,TweenInfo.new(0.2),{
+						BackgroundTransparency = 1,
+						Size = UDim2.new(0, 5, 0, 2)
+					})
+
+					Compkiller:_Animation(Frame,TweenInfo.new(0.2),{
+						BackgroundTransparency = 1
+					})
+
+					Compkiller:_Animation(UIStroke,TweenInfo.new(0.2),{
+						Transparency = 1
+					})
+
+					Compkiller:_Animation(TextLabel,TweenInfo.new(0.2),{
+						TextTransparency = 0.5
+					})
+				end;
+			end;
+
+
+			local Id = {
+				Root = Frame,
+				Remote = InternalSignal
+			};
+
+			InternalSignal:Connect(ToggleUI)
+
+
+			if not TabArgs.Tabs[1] then
+				TabArgs.__Current = Id;
+
+				InternalSignal:Fire(true)
+			end;
+
+			table.insert(TabArgs.Tabs,Id)
+
+			Compkiller:_Input(Frame,function()
+				for i,v in next , TabArgs.Tabs do
+					if v.Root == Frame then
+						TabArgs.__Current = v;
+
+						v.Remote:Fire(true);
+					else
+						v.Remote:Fire(false);
+					end;
+				end;
+			end);
+
+			return WindowArgs:DrawTab(TabConfig , {
+				ID = Id,
+				Highlight = Highlight,
+				Signal = InternalSignal,
+				Parent = MainFrame
+			});
+		end;
+
+		return TabArgs;
+	end;
+
+	function WindowArgs:AddUnbind(UilistLayout: UIListLayout , Scrolling)
+
+		UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+			Scrolling.ScrollingEnabled = true
+			UilistLayout.VerticalFlex = Enum.UIFlexAlignment.None;
+			Scrolling.CanvasSize = UDim2.fromOffset(0,UilistLayout.AbsoluteContentSize.Y + 5)
+		end)
+
+		--[[local Parent: ScrollingFrame = UilistLayout.Parent;
+
+		Parent = Parent or Scrolling;
+
+		local Detection = function()
+			local Target = (UilistLayout.AbsoluteContentSize.Y);
+
+			for i,v in next , Parent:GetChildren() do task.wait(0.1)
+				local UIList = v:FindFirstChildWhichIsA('UIListLayout');
+				if v:IsA('Frame') and UIList then
+					if (UIList.AbsoluteContentSize.Y >= Target) or (v.AbsoluteSize.Y >= Target) or (UilistLayout.AbsoluteContentSize.Y > Parent.AbsoluteSize.Y) then
+						UilistLayout.VerticalFlex = Enum.UIFlexAlignment.None;
+						Parent.ScrollingEnabled = true;
+					else
+						Parent.ScrollingEnabled = false;
+						UilistLayout.VerticalFlex = Enum.UIFlexAlignment.None;
+					end;
+				end
+			end;
+		end;
+
+		local Executable = function()
+			while true do task.wait(0.15);
+				pcall(Detection);
+			end;
+		end;
+
+		table.insert(WindowArgs.THREADS,task.spawn(Executable))]]
+	end;
+
+	function WindowArgs:DrawConfig(Configuration : TabConfigManager , Internal)
+		Configuration = Compkiller.__CONFIG(Configuration,{
+			Name = "Config",
+			Icon = "folder",
+			Config = nil
+		});
+
+		local TabOpenSignal = Compkiller.__SIGNAL(false);
+		local TabArgs = {};
+
+		-- Button --
+		local TabButton = Instance.new("Frame")
+		local Icon = Instance.new("ImageLabel")
+		local TabNameLabel = Instance.new("TextLabel")
+		local Highlight = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+
+		if Compkiller:_IsMobile() then
+			Compkiller:_AddDragBlacklist(TabButton);
+		end;
+
+		TabButton.Name = "TabButton"
+		TabButton.Parent = TabButtonScrollingFrame
+		TabButton.BackgroundTransparency = 1.000
+		TabButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TabButton.BorderSizePixel = 0
+		TabButton.ClipsDescendants = true
+		TabButton.Size = UDim2.new(1, -10, 0, 32)
+		TabButton.ZIndex = 3
+
+		Icon.Name = "Icon"
+		Icon.Parent = TabButton
+		Icon.AnchorPoint = Vector2.new(0, 0.5)
+		Icon.BackgroundColor3 = Compkiller.Colors.Highlight
+		Icon.BackgroundTransparency = 1.000
+		Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Icon.BorderSizePixel = 0
+		Icon.Position = UDim2.new(0, 15, 0.5, 0)
+		Icon.Size = UDim2.new(0, 22, 0, 22)
+		Icon.ZIndex = 3
+		Icon.Image = Compkiller:_GetIcon(Configuration.Icon);
+		Icon.ImageColor3 = Compkiller.Colors.Highlight
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = Icon,
+			Property = "ImageColor3"
+		});
+
+		TabNameLabel.Name = "TabNameLabel"
+		TabNameLabel.Parent = TabButton
+		TabNameLabel.AnchorPoint = Vector2.new(0, 0.5)
+		TabNameLabel.BackgroundTransparency = 1.000
+		TabNameLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TabNameLabel.BorderSizePixel = 0
+		TabNameLabel.Position = UDim2.new(0, 43, 0.5, 0)
+		TabNameLabel.Size = UDim2.new(0, 200, 0, 25)
+		TabNameLabel.ZIndex = 3
+		TabNameLabel.Font = Enum.Font.GothamMedium
+		TabNameLabel.Text = Configuration.Name;
+		TabNameLabel.TextColor3 = Compkiller.Colors.SwitchColor
+		TabNameLabel.TextSize = 15.000
+		TabNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = TabNameLabel,
+			Property = 'TextColor3'
+		});
+
+		Highlight.Name = "Highlight"
+		Highlight.Parent = TabButton
+		Highlight.AnchorPoint = Vector2.new(0.5, 0.5)
+		Highlight.BackgroundColor3 = Color3.fromRGB(161, 161, 161)
+		Highlight.BackgroundTransparency = 0.925
+		Highlight.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Highlight.BorderSizePixel = 0
+		Highlight.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Highlight.Size = UDim2.new(1, -17, 1, 0)
+		Highlight.ZIndex = 2
+
+		UICorner.CornerRadius = UDim.new(0, 4)
+		UICorner.Parent = Highlight
+
+		local TabConfig = Instance.new("Frame")
+		local ConfigList = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+		local UIStroke = Instance.new("UIStroke")
+		local Header = Instance.new("Frame")
+		local SectionText = Instance.new("TextLabel")
+		local SectionClose = Instance.new("ImageLabel")
+		local ScrollingFrame = Instance.new("ScrollingFrame")
+		local UIListLayout = Instance.new("UIListLayout")
+		local Space = Instance.new("Frame")
+		local AddConfig = Instance.new("Frame")
+		local UICorner_2 = Instance.new("UICorner")
+		local UIStroke_2 = Instance.new("UIStroke")
+		local Header_2 = Instance.new("Frame")
+		local SectionText_2 = Instance.new("TextLabel")
+		local SectionClose_2 = Instance.new("ImageLabel")
+		local Frame = Instance.new("Frame")
+		local UIStroke_3 = Instance.new("UIStroke")
+		local UICorner_3 = Instance.new("UICorner")
+		local TextBox = Instance.new("TextBox")
+		local Button = Instance.new("Frame")
+		local BlockLine = Instance.new("Frame")
+		local Frame_2 = Instance.new("Frame")
+		local UIStroke_4 = Instance.new("UIStroke")
+		local UICorner_4 = Instance.new("UICorner")
+		local TextLabel = Instance.new("TextLabel")
+
+		TabConfig.Name = "TabConfig"
+		TabConfig.Parent = TabMainFrame
+		TabConfig.AnchorPoint = Vector2.new(0.5, 0.5)
+		TabConfig.BackgroundTransparency = 1.000
+		TabConfig.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TabConfig.BorderSizePixel = 0
+		TabConfig.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TabConfig.Size = UDim2.new(1, 0, 1, 0)
+		TabConfig.ZIndex = 6
+
+		ConfigList.Name = "ConfigList"
+		ConfigList.Parent = TabConfig
+		ConfigList.AnchorPoint = Vector2.new(0.5, 0)
+		ConfigList.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+		table.insert(Compkiller.Elements.BlockColor , {
+			Element = ConfigList,
+			Property = "BackgroundColor3"
+		});
+
+		ConfigList.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ConfigList.BorderSizePixel = 0
+		ConfigList.Position = UDim2.new(0.5, 0, 0, 5)
+		ConfigList.Size = UDim2.new(1, -10, 1, -110)
+		ConfigList.ZIndex = 9
+
+		UICorner.CornerRadius = UDim.new(0, 6)
+		UICorner.Parent = ConfigList
+
+		UIStroke.Color = Compkiller.Colors.StrokeColor
+		UIStroke.Parent = ConfigList
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke,
+			Property = "Color"
+		});
+
+		Header.Name = "Header"
+		Header.Parent = ConfigList
+		Header.BackgroundTransparency = 1.000
+		Header.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Header.BorderSizePixel = 0
+		Header.Size = UDim2.new(1, 0, 0, 35)
+		Header.ZIndex = 9
+
+		SectionText.Name = "SectionText"
+		SectionText.Parent = Header
+		SectionText.AnchorPoint = Vector2.new(0, 0.5)
+		SectionText.BackgroundTransparency = 1.000
+		SectionText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SectionText.BorderSizePixel = 0
+		SectionText.Position = UDim2.new(0, 12, 0.5, 0)
+		SectionText.Size = UDim2.new(0, 200, 0, 25)
+		SectionText.ZIndex = 10
+		SectionText.Font = Enum.Font.GothamMedium
+		SectionText.Text = "Config List"
+		SectionText.TextColor3 = Compkiller.Colors.SwitchColor
+		SectionText.TextSize = 14.000
+		SectionText.TextTransparency = 0.500
+		SectionText.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = SectionText,
+			Property = 'TextColor3'
+		});
+
+		SectionClose.Name = "SectionClose"
+		SectionClose.Parent = Header
+		SectionClose.AnchorPoint = Vector2.new(1, 0.5)
+		SectionClose.BackgroundTransparency = 1.000
+		SectionClose.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SectionClose.BorderSizePixel = 0
+		SectionClose.Position = UDim2.new(1, -12, 0.5, 0)
+		SectionClose.Size = UDim2.new(0, 17, 0, 17)
+		SectionClose.ZIndex = 10
+		SectionClose.Image = "rbxassetid://10709790948"
+		SectionClose.ImageTransparency = 0.500
+
+		ScrollingFrame.Parent = ConfigList
+		ScrollingFrame.Active = true
+		ScrollingFrame.AnchorPoint = Vector2.new(0.5, 0)
+		ScrollingFrame.BackgroundTransparency = 1.000
+		ScrollingFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ScrollingFrame.BorderSizePixel = 0
+		ScrollingFrame.Position = UDim2.new(0.5, 0, 0, 35)
+		ScrollingFrame.Size = UDim2.new(1, -10, 1, -45)
+		ScrollingFrame.ZIndex = 12
+		ScrollingFrame.ScrollBarThickness = 0
+
+		UIListLayout.Parent = ScrollingFrame
+		UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		UIListLayout.Padding = UDim.new(0, 7)
+
+		Space.Name = "Space"
+		Space.Parent = ScrollingFrame
+		Space.BackgroundTransparency = 1.000
+		Space.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Space.BorderSizePixel = 0
+
+		AddConfig.Name = "AddConfig"
+		AddConfig.Parent = TabConfig
+		AddConfig.AnchorPoint = Vector2.new(0.5, 1)
+		AddConfig.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+		table.insert(Compkiller.Elements.BlockColor , {
+			Element = AddConfig,
+			Property = "BackgroundColor3"
+		});
+
+		AddConfig.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		AddConfig.BorderSizePixel = 0
+		AddConfig.Position = UDim2.new(0.5, 0, 1, -5)
+		AddConfig.Size = UDim2.new(1, -10, 0, 95)
+		AddConfig.ZIndex = 9
+
+		UICorner_2.CornerRadius = UDim.new(0, 6)
+		UICorner_2.Parent = AddConfig
+
+		UIStroke_2.Color = Compkiller.Colors.StrokeColor
+		UIStroke_2.Parent = AddConfig
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke_2,
+			Property = "Color"
+		});
+
+		Header_2.Name = "Header"
+		Header_2.Parent = AddConfig
+		Header_2.BackgroundTransparency = 1.000
+		Header_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Header_2.BorderSizePixel = 0
+		Header_2.Size = UDim2.new(1, 0, 0, 35)
+		Header_2.ZIndex = 9
+
+		SectionText_2.Name = "SectionText"
+		SectionText_2.Parent = Header_2
+		SectionText_2.AnchorPoint = Vector2.new(0, 0.5)
+		SectionText_2.BackgroundTransparency = 1.000
+		SectionText_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SectionText_2.BorderSizePixel = 0
+		SectionText_2.Position = UDim2.new(0, 12, 0.5, 0)
+		SectionText_2.Size = UDim2.new(0, 200, 0, 25)
+		SectionText_2.ZIndex = 10
+		SectionText_2.Font = Enum.Font.GothamMedium
+		SectionText_2.Text = "Add Config"
+		SectionText_2.TextColor3 = Compkiller.Colors.SwitchColor
+		SectionText_2.TextSize = 14.000
+		SectionText_2.TextTransparency = 0.500
+		SectionText_2.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = SectionText_2,
+			Property = 'TextColor3'
+		});
+
+		SectionClose_2.Name = "SectionClose"
+		SectionClose_2.Parent = Header_2
+		SectionClose_2.AnchorPoint = Vector2.new(1, 0.5)
+		SectionClose_2.BackgroundTransparency = 1.000
+		SectionClose_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		SectionClose_2.BorderSizePixel = 0
+		SectionClose_2.Position = UDim2.new(1, -12, 0.5, 0)
+		SectionClose_2.Size = UDim2.new(0, 17, 0, 17)
+		SectionClose_2.ZIndex = 10
+		SectionClose_2.Image = "rbxassetid://10709790948"
+		SectionClose_2.ImageTransparency = 0.500
+
+		Frame.Parent = AddConfig
+		Frame.AnchorPoint = Vector2.new(0.5, 0)
+		Frame.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+		table.insert(Compkiller.Elements.BlockColor , {
+			Element = Frame,
+			Property = "BackgroundColor3"
+		});
+
+		Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Frame.BorderSizePixel = 0
+		Frame.Position = UDim2.new(0.5, 0, 0, 35)
+		Frame.Size = UDim2.new(1, -20, 0, 20)
+		Frame.ZIndex = 15
+
+		UIStroke_3.Color = Compkiller.Colors.StrokeColor
+		UIStroke_3.Parent = Frame
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke_3,
+			Property = "Color"
+		});
+
+		UICorner_3.CornerRadius = UDim.new(0, 4)
+		UICorner_3.Parent = Frame
+
+		TextBox.Parent = Frame
+		TextBox.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextBox.BackgroundTransparency = 1.000
+		TextBox.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextBox.BorderSizePixel = 0
+		TextBox.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextBox.Size = UDim2.new(1, -15, 1, -2)
+		TextBox.ZIndex = 15
+		TextBox.ClearTextOnFocus = false
+		TextBox.Font = Enum.Font.GothamMedium
+		TextBox.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+		TextBox.PlaceholderText = "Config Name..."
+		TextBox.Text = ""
+		TextBox.TextColor3 = Compkiller.Colors.SwitchColor
+		TextBox.TextSize = 12.000
+		TextBox.TextXAlignment = Enum.TextXAlignment.Left
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = TextBox,
+			Property = 'TextColor3'
+		});
+
+		Button.Name = "Button"
+		Button.Parent = AddConfig
+		Button.AnchorPoint = Vector2.new(0.5, 1)
+		Button.BackgroundColor3 = Compkiller.Colors.SwitchColor
+		Button.BackgroundTransparency = 1.000
+		Button.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Button.BorderSizePixel = 0
+		Button.Position = UDim2.new(0.5, 0, 1, -10)
+		Button.Size = UDim2.new(1, -7, 0, 25)
+		Button.ZIndex = 10
+
+		BlockLine.Name = "BlockLine"
+		BlockLine.Parent = AddConfig
+		BlockLine.AnchorPoint = Vector2.new(0.5, 1)
+		BlockLine.BackgroundColor3 = Compkiller.Colors.LineColor
+		BlockLine.BackgroundTransparency = 0.500
+		BlockLine.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlockLine.BorderSizePixel = 0
+		BlockLine.Position = UDim2.new(0.5, 0, 0.5, 12)
+		BlockLine.Size = UDim2.new(1, -26, 0, 1)
+		BlockLine.ZIndex = 12
+
+		table.insert(Compkiller.Elements.LineColor,{
+			Element = BlockLine,
+			Property = "BackgroundColor3"
+		});
+
+		Frame_2.Parent = Button
+		Frame_2.AnchorPoint = Vector2.new(0.5, 0.5)
+		Frame_2.BackgroundColor3 = Compkiller.Colors.Highlight
+		Frame_2.BackgroundTransparency = 0.100
+		Frame_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		Frame_2.BorderSizePixel = 0
+		Frame_2.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Frame_2.Size = UDim2.new(1, -15, 1, -5)
+		Frame_2.ZIndex = 9
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = Frame_2,
+			Property = "BackgroundColor3"
+		});
+
+		UIStroke_4.Color = Compkiller.Colors.StrokeColor
+		UIStroke_4.Parent = Frame_2
+
+		table.insert(Compkiller.Elements.StrokeColor,{
+			Element = UIStroke_4,
+			Property = "Color"
+		});
+
+		UICorner_4.CornerRadius = UDim.new(0, 3)
+		UICorner_4.Parent = Frame_2
+
+		TextLabel.Parent = Frame_2
+		TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		TextLabel.BackgroundTransparency = 1.000
+		TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		TextLabel.BorderSizePixel = 0
+		TextLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		TextLabel.Size = UDim2.new(1, 0, 1, 0)
+		TextLabel.ZIndex = 10
+		TextLabel.Font = Enum.Font.GothamMedium
+		TextLabel.Text = "Add Config"
+		TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+		TextLabel.TextSize = 12.000
+		TextLabel.TextStrokeTransparency = 0.900
+
+		table.insert(Compkiller.Elements.SwitchColor , {
+			Element = TextLabel,
+			Property = 'TextColor3'
+		});
+
+		local Tween = TweenInfo.new(0.35,Enum.EasingStyle.Quint);
+
+		Highlight:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+			if Highlight.BackgroundTransparency <= 0.99 then
+				TabConfig.Visible = true;
+			else
+				TabConfig.Visible = false;
+			end;
+		end)
+
+		local TabOpen = function(bool)
+			if bool then
+
+				WindowArgs.SelectedTab = TabButton;
+
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0,
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					BackgroundTransparency = 0.925
+				});
+
+				--
+
+				Compkiller:_Animation(ConfigList,Tween,{
+					BackgroundTransparency = 0,
+				});
+
+				Compkiller:_Animation(AddConfig,Tween,{
+					BackgroundTransparency = 0,
+				});
+
+				Compkiller:_Animation(UIStroke_4,Tween,{
+					Transparency = 0,
+				});
+
+				Compkiller:_Animation(UIStroke_3,Tween,{
+					Transparency = 0,
+				});
+
+				Compkiller:_Animation(UIStroke_2,Tween,{
+					Transparency = 0,
+				});
+
+				Compkiller:_Animation(UIStroke,Tween,{
+					Transparency = 0,
+				});
+
+				Compkiller:_Animation(SectionText,Tween,{
+					TextTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TextLabel,Tween,{
+					TextTransparency = 0,
+					TextStrokeTransparency = 0.9
+				});
+
+				Compkiller:_Animation(Frame_2,Tween,{
+					BackgroundTransparency = 0.1,
+				});
+
+				Compkiller:_Animation(BlockLine,Tween,{
+					BackgroundTransparency = 0.5,
+				});
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 0,
+				});
+
+				Compkiller:_Animation(SectionText_2,Tween,{
+					TextTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TextBox,Tween,{
+					TextTransparency = 0
+				});
+
+				Compkiller:_Animation(SectionClose,Tween,{
+					ImageTransparency = 0.5,
+				});
+
+				Compkiller:_Animation(SectionClose_2,Tween,{
+					ImageTransparency = 0.5,
+				});
+			else
+
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.5
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					BackgroundTransparency = 1
+				});
+
+				Compkiller:_Animation(ConfigList,Tween,{
+					BackgroundTransparency = 1,
+				});
+
+				Compkiller:_Animation(AddConfig,Tween,{
+					BackgroundTransparency = 1,
+				});
+
+				Compkiller:_Animation(UIStroke_4,Tween,{
+					Transparency = 1,
+				});
+
+				Compkiller:_Animation(UIStroke_3,Tween,{
+					Transparency = 1,
+				});
+
+				Compkiller:_Animation(UIStroke_2,Tween,{
+					Transparency = 1,
+				});
+
+				Compkiller:_Animation(UIStroke,Tween,{
+					Transparency = 1,
+				});
+
+				Compkiller:_Animation(SectionText,Tween,{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(TextLabel,Tween,{
+					TextTransparency = 1,
+					TextStrokeTransparency = 1
+				});
+
+				Compkiller:_Animation(Frame_2,Tween,{
+					BackgroundTransparency = 1,
+				});
+
+				Compkiller:_Animation(BlockLine,Tween,{
+					BackgroundTransparency = 1,
+				});
+
+				Compkiller:_Animation(Frame,Tween,{
+					BackgroundTransparency = 1,
+				});
+
+				Compkiller:_Animation(SectionText_2,Tween,{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(TextBox,Tween,{
+					TextTransparency = 1
+				});
+
+				Compkiller:_Animation(SectionClose,Tween,{
+					ImageTransparency = 1,
+				});
+
+				Compkiller:_Animation(SectionClose_2,Tween,{
+					ImageTransparency = 1,
+				});
+			end;
+		end;
+
+		if not WindowArgs.Tabs[1] then
+			TabOpenSignal:Fire(true);
+			TabOpen(true);
+		else
+			TabOpen(false);
+		end;
+
+		table.insert(WindowArgs.Tabs , {
+			Root = TabButton,
+			Remote = TabOpenSignal
+		});
+
+		Compkiller:_Hover(TabButton,function()
+			if WindowArgs.SelectedTab ~= TabButton then
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.1
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.1
+				});
+			end;
+		end , function()
+			if WindowArgs.SelectedTab ~= TabButton then
+				Compkiller:_Animation(Icon,Tween,{
+					ImageTransparency = 0.5
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					TextTransparency = 0.5
+				});
+			end;
+		end)
+
+		TabOpenSignal:Connect(TabOpen);
+
+		TabHover:Connect(function(bool)
+			if bool then
+				Compkiller:_Animation(TabButton,Tween,{
+					Size = UDim2.new(1, -10, 0, 32)
+				});
+
+				Compkiller:_Animation(Icon,Tween,{
+					Position = UDim2.new(0, 15, 0.5, 0),
+					Size = UDim2.new(0, 22, 0, 22),
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					Size = UDim2.new(0, 200, 0, 25),
+					Position = UDim2.new(0, 43, 0.5, 0)
+				});
+
+				Compkiller:_Animation(UICorner,Tween,{
+					CornerRadius = UDim.new(0, 4)
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					Size = UDim2.new(1, -17, 1, 0),
+					Position = UDim2.new(0.5, 0, 0.5, 0)
+				});
+			else
+				Compkiller:_Animation(UICorner,Tween,{
+					CornerRadius = UDim.new(0, 10)
+				});
+
+				Compkiller:_Animation(TabButton,Tween,{
+					Size = UDim2.new(1, -10, 0, 32)
+				});
+
+				Compkiller:_Animation(Icon,Tween,{
+					Position = UDim2.new(0, 12, 0.5, 0),
+					Size = UDim2.new(0, 20, 0, 20),
+				});
+
+				Compkiller:_Animation(TabNameLabel,Tween,{
+					Size = UDim2.new(0, 200, 0, 25),
+					Position = UDim2.new(0, 80, 0.5, 0)
+				});
+
+				Compkiller:_Animation(Highlight,Tween,{
+					Size = UDim2.new(1, -10,1, 5),
+					Position = UDim2.new(0.5, 0, 0.5, 0)
+				});
+			end;
+		end);
+
+		Compkiller:_Input(TabButton,function()
+			for i,v in next, WindowArgs.Tabs do
+				if v.Root == TabButton then
+					v.Remote:Fire(true);
+				else
+					v.Remote:Fire(false);
+				end;
+			end;
+		end);
+
+		function TabArgs:_DrawConfig()
+			local ConfigButton = {};
+
+			local ConfigBlock = Instance.new("Frame")
+			local ConfigText = Instance.new("TextLabel")
+			local LinkValues = Instance.new("Frame")
+			local UIListLayout = Instance.new("UIListLayout")
+			local SaveButton = Instance.new("Frame")
+			local Frame = Instance.new("Frame")
+			local UIStroke = Instance.new("UIStroke")
+			local UICorner = Instance.new("UICorner")
+			local TextLabel = Instance.new("TextLabel")
+			local Icon = Instance.new("ImageLabel")
+			local LoadButton = Instance.new("Frame")
+			local Frame_2 = Instance.new("Frame")
+			local UIStroke_2 = Instance.new("UIStroke")
+			local UICorner_2 = Instance.new("UICorner")
+			local TextLabel_2 = Instance.new("TextLabel")
+			local Icon_2 = Instance.new("ImageLabel")
+			local UIStroke_3 = Instance.new("UIStroke")
+			local UICorner_3 = Instance.new("UICorner")
+			local AuthorText = Instance.new("TextLabel")
+			local DelButton = Instance.new("ImageButton")
+			local UICorner = Instance.new("UICorner")
+			local UIGradient = Instance.new("UIGradient")
+
+			DelButton.Name = "DelButton"
+			DelButton.Parent = LinkValues
+			DelButton.BackgroundTransparency = 1.000
+			DelButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			DelButton.BorderSizePixel = 0
+			DelButton.LayoutOrder = -9999
+			DelButton.Size = UDim2.new(0, 35, 0, 15)
+			DelButton.ZIndex = 14
+			DelButton.Image = "rbxassetid://10747362393"
+			DelButton.ImageColor3 = Color3.fromRGB(255, 107, 107)
+			DelButton.ImageTransparency = 0.500
+			DelButton.ScaleType = Enum.ScaleType.Fit
+
+			UICorner.CornerRadius = UDim.new(1, 0)
+			UICorner.Parent = DelButton
+			ConfigBlock.Name = "ConfigBlock"
+			ConfigBlock.Parent = ScrollingFrame
+			ConfigBlock.BackgroundColor3 = Color3.fromRGB(33, 34, 40)
+			ConfigBlock.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			ConfigBlock.BorderSizePixel = 0
+			ConfigBlock.BackgroundTransparency = 1
+			ConfigBlock.Size = UDim2.new(1, -1, 0, 40)
+			ConfigBlock.ZIndex = 10
+
+			if Compkiller:_IsMobile() then
+				Compkiller:_AddDragBlacklist(ConfigBlock);
+			end;
+
+			ConfigText.Name = "ConfigText"
+			ConfigText.Parent = ConfigBlock
+			ConfigText.AnchorPoint = Vector2.new(0, 0.5)
+			ConfigText.BackgroundTransparency = 1.000
+			ConfigText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			ConfigText.BorderSizePixel = 0
+			ConfigText.Position = UDim2.new(0, 12, 0.5, 15)
+			ConfigText.Size = UDim2.new(1, -20, 0, 25)
+			ConfigText.ZIndex = 10
+			ConfigText.Font = Enum.Font.GothamMedium
+			ConfigText.RichText = true;
+			ConfigText.Text = "Config"
+			ConfigText.TextColor3 = Compkiller.Colors.SwitchColor
+			ConfigText.TextSize = 13.000
+			ConfigText.TextTransparency = 1
+			ConfigText.TextXAlignment = Enum.TextXAlignment.Left
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = ConfigText,
+				Property = 'TextColor3'
+			});
+
+			UIGradient.Transparency = NumberSequence.new{NumberSequenceKeypoint.new(0.00, 0.00), NumberSequenceKeypoint.new(0.29, 0.00), NumberSequenceKeypoint.new(0.33, 1.00), NumberSequenceKeypoint.new(1.00, 1.00)}
+			UIGradient.Parent = ConfigText
+
+			LinkValues.Name = "LinkValues"
+			LinkValues.Parent = ConfigBlock
+			LinkValues.AnchorPoint = Vector2.new(1, 0.540000021)
+			LinkValues.BackgroundTransparency = 1.000
+			LinkValues.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			LinkValues.BorderSizePixel = 0
+			LinkValues.Position = UDim2.new(1, -12, 0.5, 15)
+			LinkValues.Size = UDim2.new(1, 0, 0, 18)
+			LinkValues.ZIndex = 11
+
+			UIListLayout.Parent = LinkValues
+			UIListLayout.FillDirection = Enum.FillDirection.Horizontal
+			UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			UIListLayout.Padding = UDim.new(0, -10)
+
+			SaveButton.Name = "SaveButton"
+			SaveButton.Parent = LinkValues
+			SaveButton.BackgroundTransparency = 1.000
+			SaveButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			SaveButton.BorderSizePixel = 0
+			SaveButton.Size = UDim2.new(0, 77, 0, 30)
+			SaveButton.ZIndex = 14
+
+			Frame.Parent = SaveButton
+			Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+			Frame.BackgroundColor3 = Compkiller.Colors.Highlight
+			Frame.BackgroundTransparency = 1
+			Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Frame.BorderSizePixel = 0
+			Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+			Frame.Size = UDim2.new(1, -15, 1, -5)
+			Frame.ZIndex = 14
+
+			table.insert(Compkiller.Elements.Highlight,{
+				Element = Frame,
+				Property = "BackgroundColor3"
+			});
+
+			UIStroke.Transparency = 1
+			UIStroke.Color = Compkiller.Colors.StrokeColor
+			UIStroke.Parent = Frame
+
+			table.insert(Compkiller.Elements.StrokeColor,{
+				Element = UIStroke,
+				Property = "Color"
+			});
+
+			UICorner.CornerRadius = UDim.new(0, 3)
+			UICorner.Parent = Frame
+
+			TextLabel.Parent = Frame
+			TextLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+			TextLabel.BackgroundTransparency = 1.000
+			TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TextLabel.BorderSizePixel = 0
+			TextLabel.Position = UDim2.new(0.5, 27, 0.5, 0)
+			TextLabel.Size = UDim2.new(1, 0, 1, 0)
+			TextLabel.ZIndex = 14
+			TextLabel.Font = Enum.Font.GothamMedium
+			TextLabel.Text = "Save"
+			TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+			TextLabel.TextSize = 12.000
+			TextLabel.TextStrokeTransparency = 1
+			TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+			TextLabel.TextTransparency = 1
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = TextLabel,
+				Property = 'TextColor3'
+			});
+
+			Icon.Name = "Icon"
+			Icon.Parent = Frame
+			Icon.AnchorPoint = Vector2.new(0, 0.5)
+			Icon.BackgroundTransparency = 1.000
+			Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Icon.BorderSizePixel = 0
+			Icon.Position = UDim2.new(0, 5, 0.5, 0)
+			Icon.Size = UDim2.new(0.699999988, 0, 0.699999988, 0)
+			Icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			Icon.ZIndex = 15
+			Icon.Image = "rbxassetid://10734941499"
+			Icon.ImageTransparency = 1;
+
+			LoadButton.Name = "LoadButton"
+			LoadButton.Parent = LinkValues
+			LoadButton.BackgroundTransparency = 1.000
+			LoadButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			LoadButton.BorderSizePixel = 0
+			LoadButton.Size = UDim2.new(0, 77, 0, 30)
+			LoadButton.ZIndex = 14
+
+			Frame_2.Parent = LoadButton
+			Frame_2.AnchorPoint = Vector2.new(0.5, 0.5)
+			Frame_2.BackgroundColor3 = Compkiller.Colors.Highlight
+			Frame_2.BackgroundTransparency = 1
+			Frame_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Frame_2.BorderSizePixel = 0
+			Frame_2.Position = UDim2.new(0.5, 0, 0.5, 0)
+			Frame_2.Size = UDim2.new(1, -15, 1, -5)
+			Frame_2.ZIndex = 14
+
+			table.insert(Compkiller.Elements.Highlight,{
+				Element = Frame_2,
+				Property = "BackgroundColor3"
+			});
+
+			UIStroke_2.Transparency = 1
+			UIStroke_2.Color = Compkiller.Colors.StrokeColor
+			UIStroke_2.Parent = Frame_2
+
+			table.insert(Compkiller.Elements.StrokeColor,{
+				Element = UIStroke_2,
+				Property = "Color"
+			});
+
+			UICorner_2.CornerRadius = UDim.new(0, 3)
+			UICorner_2.Parent = Frame_2
+
+			TextLabel_2.Parent = Frame_2
+			TextLabel_2.AnchorPoint = Vector2.new(0.5, 0.5)
+			TextLabel_2.BackgroundTransparency = 1.000
+			TextLabel_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TextLabel_2.BorderSizePixel = 0
+			TextLabel_2.Position = UDim2.new(0.5, 27, 0.5, 0)
+			TextLabel_2.Size = UDim2.new(1, 0, 1, 0)
+			TextLabel_2.ZIndex = 14
+			TextLabel_2.Font = Enum.Font.GothamMedium
+			TextLabel_2.Text = "Load"
+			TextLabel_2.TextColor3 = Compkiller.Colors.SwitchColor
+			TextLabel_2.TextSize = 12.000
+			TextLabel_2.TextStrokeTransparency = 1
+			TextLabel_2.TextXAlignment = Enum.TextXAlignment.Left
+			TextLabel_2.TextTransparency = 1
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = TextLabel_2,
+				Property = 'TextColor3'
+			});
+
+			Icon_2.Name = "Icon"
+			Icon_2.Parent = Frame_2
+			Icon_2.AnchorPoint = Vector2.new(0, 0.5)
+			Icon_2.BackgroundTransparency = 1.000
+			Icon_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Icon_2.BorderSizePixel = 0
+			Icon_2.Position = UDim2.new(0, 5, 0.5, 0)
+			Icon_2.Size = UDim2.new(0.699999988, 0, 0.699999988, 0)
+			Icon_2.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			Icon_2.ZIndex = 15
+			Icon_2.Image = "rbxassetid://10723344270"
+			Icon_2.ImageTransparency = 1
+			UIStroke_3.Transparency = 1
+
+			UIStroke_3.Color = Compkiller.Colors.StrokeColor
+			UIStroke_3.Parent = ConfigBlock
+
+			table.insert(Compkiller.Elements.StrokeColor,{
+				Element = UIStroke_3,
+				Property = "Color"
+			});
+
+			UICorner_3.CornerRadius = UDim.new(0, 6)
+			UICorner_3.Parent = ConfigBlock
+
+			AuthorText.Name = "AuthorText"
+			AuthorText.Parent = ConfigBlock
+			AuthorText.AnchorPoint = Vector2.new(0, 0.5)
+			AuthorText.BackgroundTransparency = 1.000
+			AuthorText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			AuthorText.BorderSizePixel = 0
+			AuthorText.Position = UDim2.new(0.5, -65, 0.5, 15)
+			AuthorText.Size = UDim2.new(1, -20, 0, 25)
+			AuthorText.ZIndex = 10
+			AuthorText.Font = Enum.Font.GothamMedium
+			AuthorText.RichText = true;
+			AuthorText.Text = "Author: <font color=\"rgb(17, 238, 253)\">NoFi</font>"
+			AuthorText.TextColor3 = Compkiller.Colors.SwitchColor
+			AuthorText.TextSize = 13.000
+			AuthorText.TextTransparency = 1
+			AuthorText.TextXAlignment = Enum.TextXAlignment.Left
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = TabNameLabel,
+				Property = 'TextColor3'
+			});
+
+			function ConfigButton:SetInfo(Author , ConfigName)
+				local R,G,B = tostring(math.floor(Compkiller.Colors.Highlight.R * 255)) , tostring(math.floor(Compkiller.Colors.Highlight.G * 255)) , tostring(math.floor(Compkiller.Colors.Highlight.B * 255));
+
+				AuthorText.Text = string.format("Author: <font color=\"rgb(%s, %s, %s)\">%s</font>" ,R,G,B , tostring(Author));
+				ConfigText.Text = ConfigName;
+
+				if ConfigBlock.BackgroundTransparency >= 0.7 then
+					ConfigButton:Update();
+				end;
+			end;
+
+			function ConfigButton:Toggle(v)
+				if v then
+					Compkiller:_Animation(ConfigBlock,Tween,{
+						BackgroundTransparency = 0
+					});
+
+					Compkiller:_Animation(LinkValues,Tween,{
+						Position = UDim2.new(1, -12, 0.5, 0)
+					});
+
+					Compkiller:_Animation(ConfigText,Tween,{
+						TextTransparency = 0.3,
+						Position = UDim2.new(0, 12, 0.5, 0)
+					});
+
+					Compkiller:_Animation(Frame,Tween,{
+						BackgroundTransparency = 0.100
+					});
+
+					Compkiller:_Animation(UIStroke,Tween,{
+						Transparency = 0
+					});
+
+					Compkiller:_Animation(AuthorText,Tween,{
+						TextTransparency = 0.5,
+						Position = UDim2.new(0,AuthorText:GetAttribute('SPC'), 0.5, 0)
+					});
+
+					Compkiller:_Animation(Icon_2,Tween,{
+						ImageTransparency = 0
+					});
+
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 0
+					});
+
+					Compkiller:_Animation(Frame_2,Tween,{
+						BackgroundTransparency = 0.100
+					});
+
+					Compkiller:_Animation(UIStroke_2,Tween,{
+						Transparency = 0
+					});
+
+					Compkiller:_Animation(TextLabel,Tween,{
+						TextStrokeTransparency = 0.900,
+						TextTransparency = 0
+					});
+
+					Compkiller:_Animation(TextLabel_2,Tween,{
+						TextStrokeTransparency = 0.900,
+						TextTransparency = 0
+					});
+				else
+					Compkiller:_Animation(AuthorText,Tween,{
+						TextTransparency = 1,
+						Position = UDim2.new(0.5, -65, 0.5, 15)
+					});
+
+					Compkiller:_Animation(Icon_2,Tween,{
+						ImageTransparency = 1
+					});
+
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 1
+					});
+
+					Compkiller:_Animation(LinkValues,Tween,{
+						Position = UDim2.new(1, -12, 0.5, 15)
+					});
+
+					Compkiller:_Animation(ConfigBlock,Tween,{
+						BackgroundTransparency = 1
+					});
+
+					Compkiller:_Animation(ConfigText,Tween,{
+						TextTransparency = 1,
+						Position = UDim2.new(0, 12, 0.5, 15)
+					});
+
+					Compkiller:_Animation(Frame,Tween,{
+						BackgroundTransparency = 1
+					});
+
+					Compkiller:_Animation(UIStroke,Tween,{
+						Transparency = 1
+					});
+
+					Compkiller:_Animation(Frame_2,Tween,{
+						BackgroundTransparency = 1
+					});
+
+					Compkiller:_Animation(UIStroke_2,Tween,{
+						Transparency = 1
+					});
+
+					Compkiller:_Animation(TextLabel,Tween,{
+						TextStrokeTransparency = 1,
+						TextTransparency = 1
+					});
+
+					Compkiller:_Animation(TextLabel_2,Tween,{
+						TextStrokeTransparency = 1,
+						TextTransparency = 1
+					});
+				end;
+			end;
+
+			function ConfigButton:Update()
+				local nameScale = TextService:GetTextSize(ConfigText.Text,ConfigText.TextSize,ConfigText.Font,Vector2.new(math.huge,math.huge));
+
+				AuthorText:SetAttribute('SPC',math.clamp(nameScale.X + 20 , 100,150));
+
+				AuthorText.Position = UDim2.new(0, AuthorText:GetAttribute('SPC'), 0.5, 15)
+			end;
+
+			ConfigButton:Update();
+
+			Compkiller:_Input(LoadButton,function()
+				task.spawn(ConfigButton.OnLoad);
+			end);
+
+			Compkiller:_Input(SaveButton,function()
+				task.spawn(ConfigButton.OnSave);
+			end);
+
+			DelButton.MouseButton1Click:Connect(function()
+				task.spawn(ConfigButton.OnDelete);
+			end)
+
+			ConfigButton.OnLoad = nil;
+			ConfigButton.OnSave = nil;
+			ConfigButton.OnDelete = nil;
+
+			return ConfigButton;
+		end;
+
+		function TabArgs:Init()
+			local __signals = {};
+			local Init = {};
+
+			Compkiller:_Input(Button,function()
+				if TextBox.Text:byte() then
+					Configuration.Config:WriteConfig({
+						Name = TextBox.Text,
+						Author = WindowArgs.Username,
+					});
+				end;
+			end);
+
+			local Refresh = function()
+				local FullConfig = Configuration.Config:GetFullConfigs();
+
+				for i,v in next, ScrollingFrame:GetChildren() do
+					if v:IsA('Frame') and v.Name ~= "Space" then
+						v:Destroy();
+					end;
+				end;
+
+				for i,v in next , __signals do
+					v:Disconnect();
+				end;
+
+				for i,v in next , FullConfig do
+					local Button = TabArgs:_DrawConfig();
+
+					Button:SetInfo(v.Info.Author,v.Name);
+
+					table.insert(__signals,TabOpenSignal:Connect(function(v)
+						Button:Toggle(v);
+					end));
+
+					Button.OnLoad = function()
+						Configuration.Config:LoadConfig(v.Name);
+					end;
+
+					Button.OnSave = function()
+						local NewAuthorText = ((v.Info.Author == WindowArgs.Username) and  WindowArgs.Username) or v.Info.Author .. " [EDIT]";
+
+						Button:SetInfo(NewAuthorText,v.Name);
+
+						Configuration.Config:WriteConfig({
+							Name = v.Name,
+							Author = NewAuthorText;
+						});
+					end
+
+					Button.OnDelete = function()
+						Configuration.Config:DeleteConfig(v.Name)
+					end
+				end;
+			end;
+
+			Refresh();
+
+			Init.THREAD = task.spawn(function()
+				local OldIndex = Configuration.Config:GetConfigCount();
+
+				while true do task.wait(0.125);
+					local CountInDirectory = Configuration.Config:GetConfigCount();
+
+					if OldIndex ~= CountInDirectory then
+						OldIndex = CountInDirectory;
+
+						Refresh();
+					end;
+				end;
+			end);
+
+			return Init;
+		end;
+
+		return TabArgs;
+	end;
+
+	function WindowArgs:DrawTab(TabConfig : TabConfig , Internal)
+		TabConfig = Compkiller.__CONFIG(TabConfig,{
+			Name = "Tab",
+			Icon = "eye",
+			Type = "Double"
+		});
+
+		local TabOpenSignal = Compkiller.__SIGNAL(false);
+		local TabArgs = {};
+		local Upvalue = {};
+		local BASE_PADDING = 10;
+		
+		if Internal then
+
+			local TabContent = Instance.new("Frame")
+			local Left = Instance.new("ScrollingFrame")
+			local UIListLayout = Instance.new("UIListLayout")
+			local Right = Instance.new("ScrollingFrame")
+			local UIListLayout_2 = Instance.new("UIListLayout")
+
+			TabContent.Name = "TabContent"
+			TabContent.Parent = Internal.Parent;
+			TabContent.AnchorPoint = Vector2.new(0.5, 0.5)
+			TabContent.BackgroundTransparency = 1.000
+			TabContent.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TabContent.BorderSizePixel = 0
+			TabContent.Position = UDim2.new(0.5, 0, 0.5, 0)
+			TabContent.Size = UDim2.new(1, -5,1, -5)
+			TabContent.ZIndex = 6
+
+			Left.Name = "Left"
+			Left.Parent = TabContent
+			Left.Active = true
+			Left.AnchorPoint = Vector2.new(0.5, 0.5)
+			Left.BackgroundTransparency = 1.000
+			Left.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Left.BorderSizePixel = 0
+			Left.ClipsDescendants = false
+			Left.ScrollingEnabled = false;
+			Left.Position = UDim2.new(0.25, -3, 0.5, 0)
+			Left.Size = UDim2.new(0.5, -3, 1, 0)
+			Left.ZIndex = 8
+			Left.BottomImage = ""
+			Left.ScrollBarThickness = 0
+			Left.TopImage = ""
+			--Left.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+			Left.CanvasSize = UDim2.new(0, 0, 0, 0)
+			
+			UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+				Left.CanvasSize = UDim2.fromOffset(0,UIListLayout.AbsoluteContentSize.Y)
+			end)
+
+			UIListLayout.Parent = Left
+			UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout.VerticalFlex = Enum.UIFlexAlignment.None
+			UIListLayout.Padding = UDim.new(0, BASE_PADDING)
+
+			Right.Name = "Right"
+			Right.Parent = TabContent
+			Right.Active = true
+			Right.AnchorPoint = Vector2.new(0.5, 0.5)
+			Right.BackgroundTransparency = 1.000
+			Right.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Right.BorderSizePixel = 0
+			Right.ClipsDescendants = false
+			Right.Position = UDim2.new(0.75, 3, 0.5, 0)
+			Right.Size = UDim2.new(0.5, -3, 1, 0)
+			Right.ZIndex = 8
+			Right.ScrollingEnabled = false
+			Right.BottomImage = ""
+			--Right.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+			Right.CanvasSize = UDim2.new(0, 0, 0, 0)
+			Right.ScrollBarThickness = 0
+			Right.TopImage = ""
+
+			Upvalue.Left = Left;
+			Upvalue.Right = Right;
+			Upvalue.LeftLayout = UIListLayout;
+			Upvalue.RightLayout = UIListLayout_2;
+			
+			UIListLayout_2:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+				Right.CanvasSize = UDim2.fromOffset(0,UIListLayout_2.AbsoluteContentSize.Y)
+			end)
+
+			UIListLayout_2.Parent = Right
+			UIListLayout_2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			UIListLayout_2.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout_2.Padding = UDim.new(0, BASE_PADDING)
+			UIListLayout_2.VerticalFlex = Enum.UIFlexAlignment.None
+
+			WindowArgs:AddUnbind(UIListLayout_2 , Right);
+			WindowArgs:AddUnbind(UIListLayout , Left);
+
+			if TabConfig.Type == "Single" then
+				Right.Visible = false;
+				Left.Position = UDim2.new(0.5, 0, 0.5, 0)
+				Left.Size = UDim2.new(1,0,1,0)
+			end;
+
+			local Tween = TweenInfo.new(0.35,Enum.EasingStyle.Quint);
+
+			Internal.Highlight:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+				if Internal.Highlight.BackgroundTransparency <= 0.99 then
+					TabContent.Visible = true;
+				else
+					TabContent.Visible = false;
+				end;
+			end);
+
+			Upvalue.Left = Left;
+			Upvalue.Right = Right;
+
+			if Compkiller:_IsMobile() then
+				Compkiller:_AddDragBlacklist(Left);
+				Compkiller:_AddDragBlacklist(Right);
+			end;
+
+			TabOpenSignal = Internal.Signal;
+
+			if not TabOpenSignal:GetValue() then
+				TabContent.Visible = false;
+			else
+				TabContent.Visible = true;
+			end;
+		else
+			-- Button --
+			local TabButton = Instance.new("Frame")
+			local Icon = Instance.new("ImageLabel")
+			local TabNameLabel = Instance.new("TextLabel")
+			local Highlight = Instance.new("Frame")
+			local UICorner = Instance.new("UICorner")
+
+			TabButton.Name = "TabButton"
+			TabButton.Parent = TabButtonScrollingFrame
+			TabButton.BackgroundTransparency = 1.000
+			TabButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TabButton.BorderSizePixel = 0
+			TabButton.ClipsDescendants = true
+			TabButton.Size = UDim2.new(1, -10, 0, 32)
+			TabButton.ZIndex = 3
+
+			Icon.Name = "Icon"
+			Icon.Parent = TabButton
+			Icon.AnchorPoint = Vector2.new(0, 0.5)
+			Icon.BackgroundColor3 = Compkiller.Colors.Highlight
+			Icon.BackgroundTransparency = 1.000
+			Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Icon.BorderSizePixel = 0
+			Icon.Position = UDim2.new(0, 15, 0.5, 0)
+			Icon.Size = UDim2.new(0, 22, 0, 22)
+			Icon.ZIndex = 3
+			Icon.Image = Compkiller:_GetIcon(TabConfig.Icon);
+			Icon.ImageColor3 = Compkiller.Colors.Highlight
+
+			table.insert(Compkiller.Elements.Highlight,{
+				Element = Icon,
+				Property = "ImageColor3"
+			});
+
+			TabNameLabel.Name = "TabNameLabel"
+			TabNameLabel.Parent = TabButton
+			TabNameLabel.AnchorPoint = Vector2.new(0, 0.5)
+			TabNameLabel.BackgroundTransparency = 1.000
+			TabNameLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TabNameLabel.BorderSizePixel = 0
+			TabNameLabel.Position = UDim2.new(0, 43, 0.5, 0)
+			TabNameLabel.Size = UDim2.new(0, 200, 0, 25)
+			TabNameLabel.ZIndex = 3
+			TabNameLabel.Font = Enum.Font.GothamMedium
+			TabNameLabel.Text = TabConfig.Name;
+			TabNameLabel.TextColor3 = Compkiller.Colors.SwitchColor
+			TabNameLabel.TextSize = 15.000
+			TabNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = TabNameLabel,
+				Property = 'TextColor3'
+			});
+
+			Highlight.Name = "Highlight"
+			Highlight.Parent = TabButton
+			Highlight.AnchorPoint = Vector2.new(0.5, 0.5)
+			Highlight.BackgroundColor3 = Color3.fromRGB(161, 161, 161)
+			Highlight.BackgroundTransparency = 0.925
+			Highlight.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Highlight.BorderSizePixel = 0
+			Highlight.Position = UDim2.new(0.5, 0, 0.5, 0)
+			Highlight.Size = UDim2.new(1, -17, 1, 0)
+			Highlight.ZIndex = 2
+
+			UICorner.CornerRadius = UDim.new(0, 4)
+			UICorner.Parent = Highlight
+
+			local TabContent = Instance.new("Frame")
+			local Left = Instance.new("ScrollingFrame")
+			local UIListLayout = Instance.new("UIListLayout")
+			local Right = Instance.new("ScrollingFrame")
+			local UIListLayout_2 = Instance.new("UIListLayout")
+
+			TabContent.Name = "TabContent"
+			TabContent.Parent = TabMainFrame;
+			TabContent.AnchorPoint = Vector2.new(0.5, 0.5)
+			TabContent.BackgroundTransparency = 1.000
+			TabContent.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TabContent.BorderSizePixel = 0
+			TabContent.Position = UDim2.new(0.5, 0, 0.5, 0)
+			TabContent.Size = UDim2.new(1, -15, 1, -15)
+			TabContent.ZIndex = 6
+
+			Left.Name = "Left"
+			Left.Parent = TabContent
+			Left.Active = true
+			Left.AnchorPoint = Vector2.new(0.5, 0.5)
+			Left.BackgroundTransparency = 1.000
+			Left.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Left.BorderSizePixel = 0
+			Left.ClipsDescendants = false
+			Left.ScrollingEnabled = false;
+			Left.Position = UDim2.new(0.25, -3, 0.5, 0)
+			Left.Size = UDim2.new(0.5, -3, 1, 0)
+			Left.ZIndex = 8
+			Left.BottomImage = ""
+			Left.ScrollBarThickness = 0
+			Left.TopImage = ""
+			--Left.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+			Left.CanvasSize = UDim2.new(0, 0, 0, 0)
+			
+			
+			UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+				Left.CanvasSize = UDim2.fromOffset(0,UIListLayout.AbsoluteContentSize.Y)
+			end);
+
+			UIListLayout.Parent = Left
+			UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout.VerticalFlex = Enum.UIFlexAlignment.None
+			UIListLayout.Padding = UDim.new(0, BASE_PADDING)
+
+			Right.Name = "Right"
+			Right.Parent = TabContent
+			Right.Active = true
+			Right.AnchorPoint = Vector2.new(0.5, 0.5)
+			Right.BackgroundTransparency = 1.000
+			Right.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Right.BorderSizePixel = 0
+			Right.ClipsDescendants = false
+			Right.Position = UDim2.new(0.75, 3, 0.5, 0)
+			Right.Size = UDim2.new(0.5, -3, 1, 0)
+			Right.ZIndex = 8
+			Right.ScrollingEnabled = false
+			Right.BottomImage = ""
+			Right.ScrollBarThickness = 0
+			Right.TopImage = ""
+			--Right.AutomaticCanvasSize = Enum.AutomaticSize.Y;
+			Right.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+			Upvalue.Left = Left;
+			Upvalue.Right = Right;
+			Upvalue.LeftLayout = UIListLayout;
+			Upvalue.RightLayout = UIListLayout_2;
+			
+			UIListLayout_2:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+				Right.CanvasSize = UDim2.fromOffset(0,UIListLayout_2.AbsoluteContentSize.Y)
+			end)
+
+			UIListLayout_2.Parent = Right
+			UIListLayout_2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			UIListLayout_2.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout_2.Padding = UDim.new(0, BASE_PADDING)
+			UIListLayout_2.VerticalFlex = Enum.UIFlexAlignment.None
+
+			WindowArgs:AddUnbind(UIListLayout_2 , Right);
+			WindowArgs:AddUnbind(UIListLayout , Left);
+
+			if Compkiller:_IsMobile() then
+				Compkiller:_AddDragBlacklist(Left);
+				Compkiller:_AddDragBlacklist(Right);
+			end;
+
+			if TabConfig.Type == "Single" then
+				Right.Visible = false;
+				Left.Position = UDim2.new(0.5, 0, 0.5, 0)
+				Left.Size = UDim2.new(1, -1, 1, -1)
+			end;
+
+			local Tween = TweenInfo.new(0.35,Enum.EasingStyle.Quint);
+
+			Highlight:GetPropertyChangedSignal('BackgroundTransparency'):Connect(function()
+				if Highlight.BackgroundTransparency <= 0.99 then
+					TabContent.Visible = true;
+				else
+					TabContent.Visible = false;
+				end;
+			end)
+
+			local TabOpen = function(bool)
+				if bool then
+
+					WindowArgs.SelectedTab = TabButton;
+
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 0,
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						TextTransparency = 0
+					});
+
+					Compkiller:_Animation(Highlight,Tween,{
+						BackgroundTransparency = 0.925
+					});
+				else
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 0.5
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						TextTransparency = 0.5
+					});
+
+					Compkiller:_Animation(Highlight,Tween,{
+						BackgroundTransparency = 1
+					});
+				end;
+			end;
+
+			if not WindowArgs.Tabs[1] then
+				TabOpenSignal:Fire(true);
+				TabOpen(true);
+			else
+				TabOpen(false);
+			end;
+
+			table.insert(WindowArgs.Tabs , {
+				Root = TabButton,
+				Remote = TabOpenSignal
+			});
+
+			Compkiller:_Hover(TabButton,function()
+				if WindowArgs.SelectedTab ~= TabButton then
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 0.1
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						TextTransparency = 0.1
+					});
+				end;
+			end , function()
+				if WindowArgs.SelectedTab ~= TabButton then
+					Compkiller:_Animation(Icon,Tween,{
+						ImageTransparency = 0.5
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						TextTransparency = 0.5
+					});
+				end;
+			end)
+
+			TabOpenSignal:Connect(TabOpen);
+
+			TabHover:Connect(function(bool)
+				if bool then
+					Compkiller:_Animation(TabButton,Tween,{
+						Size = UDim2.new(1, -10, 0, 32)
+					});
+
+					Compkiller:_Animation(Icon,Tween,{
+						Position = UDim2.new(0, 15, 0.5, 0),
+						Size = UDim2.new(0, 22, 0, 22),
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						Size = UDim2.new(0, 200, 0, 25),
+						Position = UDim2.new(0, 43, 0.5, 0)
+					});
+
+					Compkiller:_Animation(UICorner,Tween,{
+						CornerRadius = UDim.new(0, 4)
+					});
+
+					Compkiller:_Animation(Highlight,Tween,{
+						Size = UDim2.new(1, -17, 1, 0),
+						Position = UDim2.new(0.5, 0, 0.5, 0)
+					});
+				else
+					Compkiller:_Animation(UICorner,Tween,{
+						CornerRadius = UDim.new(0, 10)
+					});
+
+					Compkiller:_Animation(TabButton,Tween,{
+						Size = UDim2.new(1, -10, 0, 32)
+					});
+
+					Compkiller:_Animation(Icon,Tween,{
+						Position = UDim2.new(0, 12, 0.5, 0),
+						Size = UDim2.new(0, 20, 0, 20),
+					});
+
+					Compkiller:_Animation(TabNameLabel,Tween,{
+						Size = UDim2.new(0, 200, 0, 25),
+						Position = UDim2.new(0, 80, 0.5, 0)
+					});
+
+					Compkiller:_Animation(Highlight,Tween,{
+						Size = UDim2.new(1, -10,1, 5),
+						Position = UDim2.new(0.5, 0, 0.5, 0)
+					});
+				end;
+			end);
+
+			Compkiller:_Input(TabButton,function()
+				for i,v in next, WindowArgs.Tabs do
+					if v.Root == TabButton then
+						v.Remote:Fire(true);
+					else
+						v.Remote:Fire(false);
+					end;
+				end;
+			end);
+		end;
+		
+		function TabArgs:_UpdateScrolling(Frame: ScrollingFrame , ListLayout: UIListLayout)
+			local frame;
+			
+			local last = 0;
+			local scale = 0;
+			
+			local Offset = ListLayout.Padding.Offset;
+			local Childrens = Frame:GetChildren();
+			
+			for i,v in next ,Childrens do task.wait();
+				if v:IsA('Frame') then
+					if v.LayoutOrder > last then
+						scale += v.AbsoluteSize.Y + Offset;
+						
+						last = v.LayoutOrder;
+						frame = v;
+					end;
+				end;
+			end;
+			
+			task.wait();
+			
+			if frame then
+				local originalScale = frame:GetAttribute('OrigninalScale');
+				
+				if originalScale then
+					task.wait();
+
+					local Maximum = Frame.AbsoluteSize.Y;
+
+					local remainingHeight = Maximum - ((scale) - (frame.AbsoluteSize.Y));
+
+					if originalScale >= Frame.AbsoluteSize.Y then
+						Frame:SetAttribute('LayoutStacks',originalScale + 5);
+					else
+						Frame:SetAttribute('LayoutStacks',((remainingHeight) + 5));
+					end
+
+					task.wait();
+
+					local caller = WindowArgs.THREADS[frame];
+
+					if caller then
+						caller(true);
+					end;
+				end;
+			end;
+
+			task.wait();
+		end;
+		
+		TabArgs.SectionInfo = {};
+		
+		TabArgs.SectionClose = {
+			[Upvalue.Left] = {},
+			[Upvalue.Right] = {},
+		};
+		
+		TabArgs.LeftThread = coroutine.wrap(function()
+			task.wait();
+
+			while true do task.wait(0.01)
+				TabArgs:_UpdateScrolling(Upvalue.Left , Upvalue.LeftLayout);
+			end;
+		end);
+		
+		TabArgs.RightThread = coroutine.wrap(function()
+			task.wait(0.1);
+			
+			while true do task.wait(0.01)
+				TabArgs:_UpdateScrolling(Upvalue.Right , Upvalue.RightLayout);
+			end;
+		end);
+		
+		TabArgs.LeftThread();
+		TabArgs.RightThread();
+
+		function TabArgs:DrawSection(config: Section)
+			config = Compkiller.__CONFIG(config,{
+				Name = "Section",
+				Position = "left"
+			});
+			
+			local Parent = (TabConfig.Type == "Double" and ((string.lower(config.Position) == "left" and Upvalue.Left) or Upvalue.Right)) or Upvalue.Left;
+			local ParentLayout = (TabConfig.Type == "Double" and ((string.lower(config.Position) == "left" and Upvalue.LeftLayout) or Upvalue.RightLayout)) or Upvalue.LeftLayout;
+			
+			local IsOpen = true;
+			
+			local Section = Instance.new("Frame")
+			local UICorner = Instance.new("UICorner")
+			local UIStroke = Instance.new("UIStroke")
+			local UIListLayout = Instance.new("UIListLayout")
+			local Header = Instance.new("Frame")
+			local SectionText = Instance.new("TextLabel")
+			local SectionClose = Instance.new("ImageLabel")
+
+			Section.Name = "Section"
+			Section.Parent = Parent;
+
+			if TabConfig.Type == "Single" then
+				Section.Parent = Upvalue.Left;
+			end;
+
+			Section.BackgroundColor3 = Compkiller.Colors.BlockColor
+
+			table.insert(Compkiller.Elements.BlockColor , {
+				Element = Section,
+				Property = "BackgroundColor3"
+			});
+
+			if Compkiller:_IsMobile() then
+				Compkiller:_AddDragBlacklist(Section);
+			end;
+			
+			Section.LayoutOrder = #Parent:GetChildren() + 3;
+			Section.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Section.BorderSizePixel = 0
+			Section.Size = UDim2.new(1, 0, 0, 0)
+			Section.ZIndex = 9
+			Section.ClipsDescendants = true;
+
+			UICorner.CornerRadius = UDim.new(0, 6)
+			UICorner.Parent = Section
+
+			UIStroke.Color = Compkiller.Colors.StrokeColor
+			UIStroke.Parent = Section
+
+			table.insert(Compkiller.Elements.StrokeColor,{
+				Element = UIStroke,
+				Property = "Color"
+			});
+
+			UIListLayout.Parent = Section
+			UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout.Padding = UDim.new(0, 5)
+
+			Header.Name = "Header"
+			Header.Parent = Section
+			Header.BackgroundTransparency = 1.000
+			Header.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Header.BorderSizePixel = 0
+			Header.LayoutOrder = -100
+			Header.Size = UDim2.new(1, 0, 0, 35)
+			Header.ZIndex = 9
+
+			SectionText.Name = "SectionText"
+			SectionText.Parent = Header
+			SectionText.AnchorPoint = Vector2.new(0, 0.5)
+			SectionText.BackgroundTransparency = 1.000
+			SectionText.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			SectionText.BorderSizePixel = 0
+			SectionText.Position = UDim2.new(0, 12, 0.5, 0)
+			SectionText.Size = UDim2.new(0, 200, 0, 25)
+			SectionText.ZIndex = 10
+			SectionText.Font = Enum.Font.GothamMedium
+			SectionText.Text = config.Name;
+			SectionText.TextColor3 = Compkiller.Colors.SwitchColor
+			SectionText.TextSize = 14.000
+			SectionText.TextTransparency = 0.500
+			SectionText.TextXAlignment = Enum.TextXAlignment.Left
+
+			table.insert(Compkiller.Elements.SwitchColor , {
+				Element = SectionText,
+				Property = 'TextColor3'
+			});
+
+			SectionClose.Name = "SectionClose"
+			SectionClose.Parent = Header
+			SectionClose.AnchorPoint = Vector2.new(1, 0.5)
+			SectionClose.BackgroundTransparency = 1.000
+			SectionClose.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			SectionClose.BorderSizePixel = 0
+			SectionClose.Position = UDim2.new(1, -12, 0.5, 0)
+			SectionClose.Size = UDim2.new(0, 17, 0, 17)
+			SectionClose.ZIndex = 10
+			SectionClose.Image = "rbxassetid://10709790948"
+			SectionClose.ImageTransparency = 0.500
+
+			if not SectionText.Text:byte() then
+				Header.Visible = false;
+			else
+				Header.Visible = true;
+			end;
+			
+			TabArgs.SectionInfo[Section] = {
+				UIListLayout = UIListLayout,
+			};
+
+			local refresh = function(Upvalue)
+				if not SectionText.Text:byte() then
+					Header.Visible = false;
+				else
+					Header.Visible = true;
+				end;
+				
+				Section:SetAttribute('OrigninalScale',UIListLayout.AbsoluteContentSize.Y);
+				
+				if IsOpen then
+					if Upvalue == true then
+						local Dist = math.abs(Parent:GetAttribute('LayoutStacks') - Section.AbsoluteSize.Y);
+						local Size = UDim2.new(1, 0, 0, (Parent:GetAttribute('LayoutStacks') or UIListLayout.AbsoluteContentSize.Y));
+			
+						if Dist >= 99 then
+							Compkiller:_Animation(Section,TweenInfo.new(0.2,Enum.EasingStyle.Quad),{
+								Size = Size
+							});
+						else
+							Compkiller:_Animation(Section,TweenInfo.new(0.05),{
+								Size = Size
+							});
+						end;
+					else
+						Compkiller:_Animation(Section,TweenInfo.new(0.4,Enum.EasingStyle.Quint),{
+							Size = UDim2.new(1, 0, 0, UIListLayout.AbsoluteContentSize.Y - 1)
+						});
+					end;
+					
+					TabArgs.SectionClose[Parent][Section] = nil;
+				else
+					TabArgs.SectionClose[Parent][Section] = Section;
+					
+					Compkiller:_Animation(Section,TweenInfo.new(0.4,Enum.EasingStyle.Quint),{
+						Size = UDim2.new(1, 0, 0, 35)
+					});
+				end;
+			end;
+			
+			WindowArgs.THREADS[Section] = refresh;
+			
+			UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(refresh);
+
+			TabOpenSignal:Connect(function(bool)
+				if bool then
+					Compkiller:_Animation(Section,TweenInfo.new(0.21),{
+						BackgroundTransparency = 0
+					})
+
+					Compkiller:_Animation(SectionText,TweenInfo.new(0.21),{
+						TextTransparency = 0.500
+					})
+
+					Compkiller:_Animation(SectionClose,TweenInfo.new(0.21),{
+						ImageTransparency = 0.500
+					})
+				else
+					Compkiller:_Animation(Section,TweenInfo.new(0.21),{
+						BackgroundTransparency = 1
+					})
+
+					Compkiller:_Animation(SectionText,TweenInfo.new(0.21),{
+						TextTransparency = 1
+					})
+
+					Compkiller:_Animation(SectionClose,TweenInfo.new(0.21),{
+						ImageTransparency = 1
+					})
+				end;
+			end);
+			
+			Compkiller:_Input(Header,function()
+				IsOpen = not IsOpen;
+				
+				if IsOpen then
+					Compkiller:_Animation(SectionClose,TweenInfo.new(0.35),{
+						Rotation = 0
+					});
+				else
+					Compkiller:_Animation(SectionClose,TweenInfo.new(0.35),{
+						Rotation = -180
+					});
+				end;
+				
+				refresh();
+			end);
+
+			return Compkiller:_LoadElement(Section , true , TabOpenSignal)
+		end;
+
+		return TabArgs;
+	end;
+
 	do
-		local sweep = new("Frame", { Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.white, ZIndex = 10 }, top)
-		local sg = new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, sweep)
-		onTheme(sg, function(a, b) sg.Color = seq(a, b) end)
-		H.sweep = sg
+		local CloseWindow = Instance.new("Frame")
+		local UICorner = Instance.new("UICorner")
+		local ImageLabel = Instance.new("ImageLabel")
+
+		CloseWindow.Name = "CloseWindow"
+		CloseWindow.Parent = CompKiller
+		CloseWindow.AnchorPoint = Vector2.new(1, 0)
+		CloseWindow.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+		table.insert(Compkiller.Elements.BGDBColor,{
+			Element = CloseWindow,
+			Property = 'BackgroundColor3'
+		});
+
+		CloseWindow.BackgroundTransparency = 1
+		CloseWindow.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		CloseWindow.BorderSizePixel = 0
+		CloseWindow.Position = UDim2.new(1, -10, 0, 10)
+		CloseWindow.Size = UDim2.new(0, 0, 0, 23)
+		CloseWindow.ZIndex = 150
+		CloseWindow.ClipsDescendants = true;
+
+		UICorner.CornerRadius = UDim.new(0, 3)
+		UICorner.Parent = CloseWindow
+
+		ImageLabel.Parent = CloseWindow
+		ImageLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		ImageLabel.BackgroundTransparency = 1.000
+		ImageLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		ImageLabel.BorderSizePixel = 0
+		ImageLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+		ImageLabel.Size = UDim2.new(0.800000012, 0, 0.800000012, 0)
+		ImageLabel.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		ImageLabel.ZIndex = 151
+		ImageLabel.Image = Config.Logo
+		ImageLabel.ImageTransparency = 1
+		ImageLabel.ClipsDescendants = false;
+
+		local ToggleCloseUI = function(v)
+			ImageLabel.Image = Config.Logo;
+
+			if v then
+				ImageLabel.ClipsDescendants = true;
+
+				Compkiller:_Animation(CloseWindow,TweenInfo.new(0.2),{
+					Size = UDim2.new(0, 45, 0, 23),
+					BackgroundTransparency = 0.025
+				})
+
+				Compkiller:_Animation(ImageLabel,TweenInfo.new(0.2),{
+					ImageTransparency = (ImageLabel:GetAttribute('Hover') and 0.1) or 0.35
+				})
+			else
+				ImageLabel.ClipsDescendants = false;
+
+				Compkiller:_Animation(CloseWindow,TweenInfo.new(0.2),{
+					Size = UDim2.new(0, 0, 0, 23),
+					BackgroundTransparency = 1
+				})
+
+				Compkiller:_Animation(ImageLabel,TweenInfo.new(0.2),{
+					ImageTransparency = 1
+				})
+			end;
+		end;
+
+		function WindowArgs:Watermark()
+			local Watermark = Instance.new("Frame")
+			local UICorner = Instance.new("UICorner")
+			local Logo = Instance.new("Frame")
+			local UICorner_2 = Instance.new("UICorner")
+			local Frame = Instance.new("Frame")
+			local CompLogo = Instance.new("ImageLabel")
+			local WaternarkList = Instance.new("Frame")
+			local UIListLayout = Instance.new("UIListLayout")
+
+			Watermark.Name = "Watermark"
+			Watermark.Parent = CompKiller
+			Watermark.AnchorPoint = Vector2.new(1, 0)
+			Watermark.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+			table.insert(Compkiller.Elements.BGDBColor,{
+				Element = Watermark,
+				Property = 'BackgroundColor3'
+			});
+
+			Watermark.BackgroundTransparency = 0.025
+			Watermark.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Watermark.BorderSizePixel = 0
+			Watermark.Position = UDim2.new(1, -10, 0, 10)
+			Watermark.Size = UDim2.new(0, 45, 0, 23)
+			Watermark.ZIndex = 150
+
+			ImageLabel:GetPropertyChangedSignal('ClipsDescendants'):Connect(function()
+				if ImageLabel.ClipsDescendants then
+					Compkiller:_Animation(Watermark , TweenInfo.new(0.2),{
+						Position = UDim2.new(1, -60, 0, 10)
+					})
+				else
+					Compkiller:_Animation(Watermark , TweenInfo.new(0.2),{
+						Position = UDim2.new(1, -10, 0, 10)
+					})
+				end;
+			end)
+
+			UICorner.CornerRadius = UDim.new(0, 3)
+			UICorner.Parent = Watermark
+
+			Logo.Name = "Logo"
+			Logo.Parent = Watermark
+			Logo.AnchorPoint = Vector2.new(1, 0.5)
+			Logo.BackgroundColor3 = Compkiller.Colors.BGDBColor
+
+			table.insert(Compkiller.Elements.BGDBColor,{
+				Element = Logo,
+				Property = 'BackgroundColor3'
+			});
+
+			Logo.BackgroundTransparency = 0.300
+			Logo.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Logo.BorderSizePixel = 0
+			Logo.Position = UDim2.new(0, 5, 0.5, 0)
+			Logo.Size = UDim2.new(1, 10, 1, 0)
+			Logo.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			Logo.ZIndex = 149
+
+			UICorner_2.CornerRadius = UDim.new(0, 3)
+			UICorner_2.Parent = Logo
+
+			Frame.Parent = Logo
+			Frame.AnchorPoint = Vector2.new(0, 0.5)
+			Frame.BackgroundColor3 = Compkiller.Colors.Highlight
+			Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Frame.BorderSizePixel = 0
+			Frame.Position = UDim2.new(1, -5, 0.5, 0)
+			Frame.Size = UDim2.new(0, 2, 1, 0)
+			Frame.ZIndex = 151
+
+			table.insert(Compkiller.Elements.Highlight,{
+				Element = Frame,
+				Property = "BackgroundColor3"
+			});
+
+			CompLogo.Name = "CompLogo"
+			CompLogo.Parent = Logo
+			CompLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+			CompLogo.BackgroundTransparency = 1.000
+			CompLogo.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			CompLogo.BorderSizePixel = 0
+			CompLogo.Position = UDim2.new(0.5, -2, 0.5, 0)
+			CompLogo.Size = UDim2.new(0.800000012, 0, 0.800000012, 0)
+			CompLogo.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			CompLogo.ZIndex = 159
+			CompLogo.Image = Config.Logo
+
+			WaternarkList.Name = "WaternarkList"
+			WaternarkList.Parent = Watermark
+			WaternarkList.AnchorPoint = Vector2.new(0.5, 0)
+			WaternarkList.BackgroundTransparency = 1.000
+			WaternarkList.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			WaternarkList.BorderSizePixel = 0
+			WaternarkList.Position = UDim2.new(0.5, 0, 0, 0)
+			WaternarkList.Size = UDim2.new(1, -10, 1, 0)
+			WaternarkList.ZIndex = 155
+			WaternarkList.ClipsDescendants = true
+
+			UIListLayout.Parent = WaternarkList
+			UIListLayout.FillDirection = Enum.FillDirection.Horizontal
+			UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+			UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			UIListLayout.Padding = UDim.new(0, 3)
+
+			local BackFrame = Instance.new("Frame")
+
+			BackFrame.Name = "BackFrame"
+			BackFrame.Parent = Watermark
+			BackFrame.AnchorPoint = Vector2.new(1, 0.5)
+			BackFrame.BackgroundTransparency = 1.000
+			BackFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			BackFrame.BorderSizePixel = 0
+			BackFrame.Position = UDim2.new(1, 0, 0.5, 0)
+			BackFrame.Size = UDim2.new(1, 30, 1, 0)
+
+			Compkiller:_Blur(BackFrame,WindowOpen);
+
+			UIListLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
+				Compkiller:_Animation(Watermark,TweenInfo.new(0.4),{
+					Size = UDim2.new(0, UIListLayout.AbsoluteContentSize.X + 8, 0, 23)
+				});
+			end)
+
+			local Args = {};
+
+			function Args:AddText(Watermark : Watermark)
+				Watermark = Compkiller.__CONFIG(Watermark, {
+					Text = "Watermark",
+					Icon = "info"
+				});
+
+				local Icon = Instance.new("ImageLabel")
+				local TextLabel = Instance.new("TextLabel")
+
+				Icon.Name = "Icon"
+				Icon.Parent = WaternarkList
+				Icon.BackgroundTransparency = 1.000
+				Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+				Icon.BorderSizePixel = 0
+				Icon.Size = UDim2.fromOffset(15,15)
+				Icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				Icon.ZIndex = 156
+				Icon.Image = Compkiller:_GetIcon(Watermark.Icon);
+
+				TextLabel.Parent = WaternarkList
+				TextLabel.BackgroundTransparency = 1.000
+				TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
+				TextLabel.BorderSizePixel = 0
+				TextLabel.Size = UDim2.new(0, 50, 0.699999988, 0)
+				TextLabel.ZIndex = 156
+				TextLabel.Font = Enum.Font.GothamMedium
+				TextLabel.Text = Watermark.Text
+				TextLabel.TextColor3 = Compkiller.Colors.SwitchColor
+				TextLabel.TextSize = 10.000
+				TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+				table.insert(Compkiller.Elements.SwitchColor , {
+					Element = TextLabel,
+					Property = 'TextColor3'
+				});
+
+				local Update = function()
+					local scale = TextService:GetTextSize(TextLabel.Text,TextLabel.TextSize,TextLabel.Font,Vector2.new(math.huge,math.huge));
+
+					TextLabel.Size = UDim2.new(0, scale.X + 2, 0.7, 0)
+				end;
+
+				Update()
+
+				local Arg = {};
+
+				function Arg:SetText(text)
+					TextLabel.Text = text;
+					Update();
+				end;
+
+				function Arg:Visible(v)
+					Icon.Visible = v;
+					TextLabel.Visible = v;
+				end;
+
+				return Arg;
+			end;
+
+			return Args;
+		end;
+
+		function WindowArgs:Toggle(Value: boolean)
+			if WindowArgs.PerformanceMode then
+				MainFrame.Visible = Value;
+			end;
+
+			WindowOpen:Fire(Value);
+
+			if Value then
+				for i,v in next , WindowArgs.Tabs do
+					if v.Root == WindowArgs.SelectedTab then
+						v.Remote:Fire(true);
+					end;
+				end;
+			else
+				for i,v in next , WindowArgs.Tabs do
+					v.Remote:Fire(false);
+				end;
+			end;
+		end;
+
+		function WindowArgs:_ToggleUI()
+			WindowArgs.IsOpen = not WindowArgs.IsOpen;
+
+			WindowArgs:Toggle(WindowArgs.IsOpen)
+		end;
+
+		local Button = Compkiller:_Input(CloseWindow,function()
+			WindowArgs:_ToggleUI()
+		end)
+
+		if not Compkiller:_IsMobile() then
+
+			Compkiller:_Hover(Button,function()
+				ImageLabel:SetAttribute("Hover",true);
+			end , function()
+				ImageLabel:SetAttribute("Hover",false);
+			end);
+		end;
+
+		table.insert(WindowArgs.THREADS,task.spawn(function()
+			while true do task.wait(0.15)
+				if Compkiller:_IsMobile() then
+					ToggleCloseUI(true);
+
+					if WindowArgs.IsOpen then
+						Compkiller:_Animation(ImageLabel,TweenInfo.new(0.2),{
+							ImageTransparency = 0.35
+						});
+
+						ImageLabel:GetAttribute("Hover",false);
+					else
+						ImageLabel:GetAttribute("Hover",true);
+
+						Compkiller:_Animation(ImageLabel,TweenInfo.new(0.2),{
+							ImageTransparency = 0.1
+						});
+					end;
+				else
+					if not WindowArgs.IsOpen then
+						ToggleCloseUI(true);
+					else
+						ToggleCloseUI(false);
+					end
+				end;
+			end
+		end));
+
+		UserInputService.InputBegan:Connect(function(Input,Typing)
+			if not Typing and (Input.KeyCode == Config.Keybind or Input.KeyCode.Name == Config.Keybind) then
+				WindowArgs:_ToggleUI()
+			end;
+		end);
+	end;
+
+	function WindowArgs:Update(config: WindowUpdate)
+		config = config or {};
+		config.Logo = config.Logo or Config.Logo;
+		config.Username = config.Username or LocalPlayer.DisplayName;
+		config.ExpireDate = config.ExpireDate or "NEVER";
+		config.WindowName = config.WindowName or Config.Name;
+		config.UserProfile = config.UserProfile or string.format("rbxthumb://type=AvatarHeadShot&id=%s&w=150&h=150",tostring(LocalPlayer.UserId));
+
+		UserText.Text = config.Username;
+		CompLogo.Image = config.Logo;
+		ExpireText.Text = config.ExpireDate;
+		WindowLabel.Text = config.WindowName;
+		UserProfile.Image = config.UserProfile;
+		WindowArgs.Username = config.Username;
+
+		Config.Logo = config.Logo or Config.Logo;
+		WindowArgs.Username = config.Username or WindowArgs.Username;
+		WindowArgs.ExipreDate = config.ExpireDate or WindowArgs.ExipreDate;
+		Config.Name = config.WindowName or Config.Name;
+		WindowArgs.Profile = config.UserProfile or WindowArgs.Profile;
+	end;
+
+	WindowArgs.LOOP_THREAD = task.spawn(function()
+		local TimeTic = tick();
+
+		local BlurElement = Instance.new("Frame")
+
+		BlurElement.Name = "BlurElement"
+		BlurElement.Parent = MainFrame
+		BlurElement.AnchorPoint = Vector2.new(1, 0.5)
+		BlurElement.BackgroundTransparency = 1.000
+		BlurElement.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		BlurElement.BorderSizePixel = 0
+		BlurElement.Position = UDim2.new(1, -5, 0.5, 0)
+		BlurElement.Size = UDim2.new(1, 0, 1, 0)
+		BlurElement.ZIndex = -100
+		BlurElement.Active = true
+
+		Compkiller:_Blur(BlurElement , WindowOpen);
+
+		local MovementFrame = Instance.new("Frame")
+
+		MovementFrame.Name = "MovementFrame"
+		MovementFrame.Parent = MainFrame
+		MovementFrame.AnchorPoint = Vector2.new(1, 0.5)
+		MovementFrame.BackgroundTransparency = 1.000
+		MovementFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		MovementFrame.BorderSizePixel = 0
+		MovementFrame.Position = UDim2.new(1, 0, 0.5, 0)
+		MovementFrame.Size = UDim2.new(1, 0, 1, 0)
+		MovementFrame.ZIndex = 9
+
+		Compkiller:Drag(MovementFrame,MainFrame,0.1)
+
+		table.insert(Compkiller.Elements.Highlight,{
+			Element = SelectionFrame,
+			Property = "BackgroundColor3"
+		});
+
+		while true do task.wait(0.01);
+			BlurElement.Size = UDim2.new(1, TabFrame.AbsoluteSize.X - 35, 1, 0);
+			MovementFrame.Size = UDim2.new(1, TabFrame.AbsoluteSize.X - 35, 1, 0);
+
+			SelectionFrame.BackgroundColor3 = Compkiller.Colors.Highlight;
+
+			if WindowArgs.SelectedTab and WindowArgs.IsOpen then
+				local vili = -(TabButtons.AbsolutePosition.Y - WindowArgs.SelectedTab.AbsolutePosition.Y) + 2;
+				local distance = (SelectionFrame.Position.Y.Offset - vili);
+
+				if vili < 0 or vili > TabButtons.AbsoluteSize.Y then
+					Compkiller:_Animation(SelectionFrame , TweenInfo.new(0.1) , {
+						BackgroundTransparency = 1
+					});
+				else
+					if math.abs(distance) <= 10 then
+						Compkiller:_Animation(SelectionFrame , TweenInfo.new(0.1) , {
+							BackgroundTransparency = 0
+						});
+
+						SelectionFrame.Position = UDim2.new(1,5,0,math.ceil(vili));
+					else
+						Compkiller:_Animation(SelectionFrame , TweenInfo.new(0.15) , {
+							BackgroundTransparency = 0,
+							Position = UDim2.new(1,5,0,math.ceil(vili))
+						});
+					end;
+				end;
+			else
+				Compkiller:_Animation(SelectionFrame , TweenInfo.new(0.15) , {
+					BackgroundTransparency = 1
+				});
+			end;
+
+			if WindowArgs.AlwayShowTab then
+				TabHover:Fire(true);
+			end;
+		end;
+	end);
+
+	WindowArgs:Update();
+
+	local OldDelayThread;
+	local DurationTime = tick();
+
+	Compkiller:_Hover(TabFrame , function()
+		if OldDelayThread then
+			task.cancel(OldDelayThread);
+			OldDelayThread = nil;
+		end;
+
+		if WindowArgs.AlwayShowTab then
+			return;
+		end;
+
+		DurationTime = tick();
+
+		TabHover:Fire(true);
+	end , function()
+		if OldDelayThread then
+			task.cancel(OldDelayThread);
+			OldDelayThread = nil;
+		end;
+
+		if WindowArgs.AlwayShowTab then
+			return;
+		end;
+
+		OldDelayThread = task.delay(math.clamp((tick() - DurationTime) , 0.01,5),function()
+			if TabHover:GetValue() then
+				TabHover:Fire(false);
+			end
+		end);
+	end);
+
+	return WindowArgs;
+end;
+
+function Compkiller:GetDate(Time)
+	Time = Time or tick();
+
+	local val = os.date('*t',Time);
+
+	return string.format("%s/%s/%s",val.day,val.month,val.year);
+end;
+
+function Compkiller:GetTimeNow(Time)
+	Time = Time or tick();
+
+	local val = os.date('*t',Time);
+
+	return string.format("%s:%s:%s",val.hour,val.min,val.sec);
+end;
+
+function Compkiller:GetConfig(Type: string)
+	local ConfigFlags = {};
+
+	for i,v in next , Compkiller.Flags do
+		local Value = v:GetValue();
+		local Suf = {};
+
+		if typeof(Value) == "table" and Value.ColorPicker and typeof(Value.ColorPicker) == 'table' then
+			Suf.Color3 = {
+				R = Value.ColorPicker.Color.R,
+				G = Value.ColorPicker.Color.G,
+				B = Value.ColorPicker.Color.B
+			};
+
+			Suf.Transparency = Value.ColorPicker.Transparency;
+
+			Suf.Type = "ColorPicker";
+		else
+			Suf.Value = Value;
+			Suf.Type = "NormalElement";
+		end;
+
+		if Type == "KV" then
+			ConfigFlags[v.Flag] = {
+				Flag = v.Flag,
+				Value = Suf,
+				Functions = v,
+			}
+		elseif Type == "MK" then
+			ConfigFlags[v.Flag] = {
+				Flag = v.Flag,
+				Value = Suf,
+			}
+		else
+			table.insert(ConfigFlags , {
+				Flag = v.Flag,
+				Value = Suf
+			})
+		end;
+	end;
+
+	return ConfigFlags;
+end;
+
+function Compkiller:_Path(...)
+	local args = {...};
+
+	return table.concat(args, "/");
+end;
+
+function Compkiller:ConfigManager(ConfigManager: ConfigManager) : ConfigFunctions
+	ConfigManager = Compkiller.__CONFIG(ConfigManager , {
+		Directory = "Compkiller",
+		Config = "Software"
+	});
+
+	if not isfolder(ConfigManager.Directory) then
+		makefolder(ConfigManager.Directory);
+	end;
+
+	if not isfolder(Compkiller:_Path(ConfigManager.Directory , ConfigManager.Config)) then
+		makefolder(Compkiller:_Path(ConfigManager.Directory , ConfigManager.Config));
+	end;
+
+	local Args = {
+		Directory = Compkiller:_Path(ConfigManager.Directory , ConfigManager.Config);	
+	};
+
+	function Args:WriteConfig(Config: WriteConfig)
+		Config = Compkiller.__CONFIG(Config , {
+			Name = "Config",
+			Author = LocalPlayer.Name,
+		});
+
+		local Flags = Compkiller:GetConfig("MK");
+
+		Flags["__INFORMATION"] = {
+			Type = "Information",
+			Author = Config.Author,
+			Name = Config.Name,
+			CreatedDate = Compkiller:GetDate()
+		};
+
+		writefile(Compkiller:_Path(Args.Directory , Config.Name) , HttpService:JSONEncode(Flags));
+	end;
+
+	function Args:LoadConfigFromString(str: string)
+		local decoded = HttpService:JSONDecode(str);
+
+		local Flags = Compkiller:GetConfig("KV");
+
+		for i,v in next , decoded do
+			if v and v.Flag then
+
+				local Value = Flags[v.Flag];
+
+				if Value then
+
+					if v.Value.Type == "NormalElement" then
+						Value.Functions:SetValue(v.Value.Value);
+
+					elseif v.Value.Type == "ColorPicker" then
+
+						local Color = Color3.new(v.Value.Color3.R,v.Value.Color3.G,v.Value.Color3.B);
+
+						local Transparency = v.Value.Transparency;
+
+						Value.Functions:SetValue(Color , Transparency);
+					end;
+				end;
+			end
+		end;
+	end;
+
+	function Args:GetCurrentConfig()
+		return Compkiller:GetConfig("MK")
+	end;
+
+	function Args:ReadInfo(ConfigName: string)
+		local _path = Compkiller:_Path(Args.Directory , ConfigName);
+
+		if isfile(_path) then
+			local info = readfile(_path);
+
+			local decoded = HttpService:JSONDecode(info);
+
+			return decoded.__INFORMATION;
+		end;
+
+		return false;
+	end;
+
+	function Args:GetConfigs()
+		local names = {};
+
+		for i,v in next , listfiles(Args.Directory) do
+			local Name = string.sub(v , #Args.Directory + 2);
+
+			table.insert(names , Name);
+		end;
+
+		return names;
+	end;
+
+	function Args:GetFullConfigs()
+		local names = {};
+
+		for i,v in next , listfiles(Args.Directory) do
+			local Name = string.sub(v , #Args.Directory + 2);
+			local Info = Args:ReadInfo(Name);
+
+			table.insert(names , {
+				Name = Name,
+				Info = Info,
+			});
+		end;
+
+		return names;
+	end;
+
+	function Args:DeleteConfig(ConfigName)
+		local _path = Compkiller:_Path(Args.Directory,ConfigName);
+
+		if isfile(_path) then
+			delfile(_path);
+		end;
+	end;
+
+	function Args:GetConfigCount()
+		return #listfiles(Args.Directory);
+	end;
+
+	function Args:LoadConfig(ConfigName: string)
+		local _path = Compkiller:_Path(Args.Directory,ConfigName);
+
+		if isfile(_path) then
+			local info = readfile(_path);
+
+			local decoded = HttpService:JSONDecode(info);
+
+			local Flags = Compkiller:GetConfig("KV");
+
+			for i,v in next , decoded do
+				if v and v.Flag then
+
+					local Value = Flags[v.Flag];
+
+					if Value then
+
+						if v.Value.Type == "NormalElement" then
+							Value.Functions:SetValue(v.Value.Value);
+
+						elseif v.Value.Type == "ColorPicker" then
+
+							local Color = Color3.new(v.Value.Color3.R,v.Value.Color3.G,v.Value.Color3.B);
+
+							local Transparency = v.Value.Transparency;
+
+							Value.Functions:SetValue(Color , Transparency);
+						end;
+					end;
+				end
+			end;
+		end;
+	end;
+
+	return Args;
+end;
+
+function Compkiller:Loader(IconId,Duration)
+	local CompKiller = Instance.new("ScreenGui")
+
+	CompKiller.Name = "Loader"
+	CompKiller.Parent = CoreGui
+	CompKiller.Enabled = true
+	CompKiller.ResetOnSpawn = false
+	CompKiller.IgnoreGuiInset = true
+	CompKiller.ZIndexBehavior = Enum.ZIndexBehavior.Global
+
+	local Loader = Instance.new("Frame")
+	local Icon = Instance.new("ImageLabel")
+	local Vignette = Instance.new("ImageLabel")
+
+	Loader.Name = "Loader"
+	Loader.Parent = CompKiller
+	Loader.AnchorPoint = Vector2.new(0.5, 0.5)
+	Loader.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	Loader.BackgroundTransparency = 1
+	Loader.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Loader.BorderSizePixel = 0
+	Loader.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Loader.Size = UDim2.new(1, 0, 1, 0)
+
+	Icon.Name = "Icon"
+	Icon.Parent = Loader
+	Icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	Icon.BackgroundTransparency = 1.000
+	Icon.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	Icon.BorderSizePixel = 0
+	Icon.Position = UDim2.new(0.5, 0, 0.5, 0)
+	Icon.Size = UDim2.new(0, 750, 0, 750)
+	Icon.ZIndex = 100
+	Icon.Image = IconId or "rbxassetid://120245531583106"
+	Icon.ImageTransparency = 1
+
+	Vignette.Name = "Vignette"
+	Vignette.Parent = Loader
+	Vignette.BackgroundTransparency = 1.000
+	Vignette.BorderColor3 = Color3.fromRGB(27, 42, 53)
+	Vignette.BorderSizePixel = 0
+	Vignette.Size = UDim2.new(1, 0, 1, 0)
+	Vignette.Image = "rbxassetid://18720640102"
+	Vignette.ImageColor3 = Compkiller.Colors.Highlight
+	Vignette.ImageTransparency = 1
+	Vignette.AnchorPoint = Vector2.new(0.5,0.5)
+	Vignette.Position = UDim2.fromScale(0.5,0.5)
+
+	Compkiller:_Animation(Loader,TweenInfo.new(0.55,Enum.EasingStyle.Quint),{
+		BackgroundTransparency = 0.5
+	});
+
+	local Event = Instance.new('BindableEvent');
+
+	task.delay(0.5,function()
+		Compkiller:_Animation(Icon,TweenInfo.new(0.75,Enum.EasingStyle.Quint),{
+			ImageTransparency = 0.01,
+			Size = UDim2.new(0, 200, 0, 200)
+		});
+
+		task.delay(0.25,function()
+			Compkiller:_Animation(Vignette,TweenInfo.new(5),{
+				ImageTransparency = 0.2
+			});
+
+			task.wait(Duration or 4.5)
+
+			Compkiller:_Animation(Vignette,TweenInfo.new(3,Enum.EasingStyle.Quint,Enum.EasingDirection.InOut),{
+				Size = UDim2.new(2, 0, 2, 0)
+			});
+
+			Compkiller:_Animation(Icon,TweenInfo.new(0.75,Enum.EasingStyle.Quint,Enum.EasingDirection.InOut),{
+				ImageTransparency = 1,
+			});
+
+			Compkiller:_Animation(Loader,TweenInfo.new(1.5,Enum.EasingStyle.Quint,Enum.EasingDirection.InOut),{
+				BackgroundTransparency = 1
+			});
+
+			task.delay(0.1,function()
+				Compkiller:_Animation(Vignette,TweenInfo.new(1,Enum.EasingStyle.Quint,Enum.EasingDirection.InOut),{
+					ImageTransparency = 1
+				});
+
+				task.wait(0.2)
+
+				task.delay(3,function()
+					CompKiller:Destroy();
+				end)
+			end)
+
+			task.delay(0.6,function()
+				Event:Fire();
+			end)
+		end)
+	end);
+
+	return {
+		yield = function()
+			return Event.Event:Wait();
+		end	
+	};
+end;
+
+function Compkiller.newNotify()
+	local Notification = Instance.new("ScreenGui")
+	local NotifyContainer = Instance.new("Frame")
+	local UIListLayout = Instance.new("UIListLayout")
+
+	Notification.Name = "Notification"
+	Notification.Parent = CoreGui
+	Notification.ResetOnSpawn = false
+	Notification.ZIndexBehavior = Enum.ZIndexBehavior.Global
+
+	NotifyContainer.Name = "NotifyContainer"
+	NotifyContainer.Parent = Notification
+	NotifyContainer.AnchorPoint = Vector2.new(1, 0)
+	NotifyContainer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	NotifyContainer.BackgroundTransparency = 1.000
+	NotifyContainer.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	NotifyContainer.BorderSizePixel = 0
+	NotifyContainer.Position = UDim2.new(1, -10, 0, 1)
+	NotifyContainer.Size = UDim2.new(0, 100, 0, 100)
+
+	UIListLayout.Parent = NotifyContainer
+	UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	UIListLayout.Padding = UDim.new(0, 3)
+
+	local LayoutREF = 0;
+
+	return {
+		new = function(Notify: Notify) : NotifyPayback
+			Notify = Compkiller.__CONFIG(Notify, {
+				Icon = Compkiller.Logo,
+				Title = "Notification",
+				Content = "Content",
+				Duration = 5,
+			});
+
+			LayoutREF -= 5;
+
+			local BlockFrame = Instance.new("Frame")
+			local NotifyFrame = Instance.new("Frame")
+			local UICorner = Instance.new("UICorner")
+			local CompLogo = Instance.new("ImageLabel")
+			local Header = Instance.new("TextLabel")
+			local Body = Instance.new("TextLabel")
+			local TimeLeftFrame = Instance.new("Frame")
+			local UICorner_2 = Instance.new("UICorner")
+			local TimeLeft = Instance.new("Frame")
+			local UICorner_3 = Instance.new("UICorner")
+
+			BlockFrame.Name = "BlockFrame"
+			BlockFrame.Parent = NotifyContainer
+			BlockFrame.AnchorPoint = Vector2.new(1, 0)
+			BlockFrame.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+			BlockFrame.BackgroundTransparency = 1.000
+			BlockFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			BlockFrame.BorderSizePixel = 0
+			BlockFrame.ClipsDescendants = false
+			BlockFrame.Size = UDim2.new(0, 200, 0, 0)
+			BlockFrame.LayoutOrder = LayoutREF;
+
+			NotifyFrame.Name = "NotifyFrame"
+			NotifyFrame.Parent = BlockFrame
+			NotifyFrame.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+			NotifyFrame.BackgroundTransparency = 0.100
+			NotifyFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			NotifyFrame.BorderSizePixel = 0
+			NotifyFrame.ClipsDescendants = false
+			NotifyFrame.Size = UDim2.new(1, 0, 1, -5)
+			NotifyFrame.ZIndex = 2
+			NotifyFrame.Position = UDim2.new(1,200,0,0)
+
+			UICorner.CornerRadius = UDim.new(0, 4)
+			UICorner.Parent = NotifyFrame
+
+			CompLogo.Name = "CompLogo"
+			CompLogo.Parent = NotifyFrame
+			CompLogo.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			CompLogo.BackgroundTransparency = 1.000
+			CompLogo.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			CompLogo.BorderSizePixel = 0
+			CompLogo.Position = UDim2.new(0, 6, 0, 6)
+			CompLogo.Size = UDim2.new(0, 25, 0, 25)
+			CompLogo.ZIndex = 4
+			CompLogo.Image = Compkiller:_GetIcon(Notify.Icon);
+
+			Header.Name = "Header"
+			Header.Parent = NotifyFrame
+			Header.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			Header.BackgroundTransparency = 1.000
+			Header.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Header.BorderSizePixel = 0
+			Header.Position = UDim2.new(0, 40, 0, 10)
+			Header.Size = UDim2.new(1, -50, 0, 15)
+			Header.ZIndex = 3
+			Header.Font = Enum.Font.GothamBold
+			Header.Text = Notify.Title
+			Header.TextColor3 = Compkiller.Colors.SwitchColor
+			Header.TextSize = 14.000
+			Header.TextXAlignment = Enum.TextXAlignment.Left
+
+			Body.Name = "Body"
+			Body.Parent = NotifyFrame
+			Body.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			Body.BackgroundTransparency = 1.000
+			Body.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			Body.BorderSizePixel = 0
+			Body.Position = UDim2.new(0, 10, 0, 33)
+			Body.Size = UDim2.new(1, -15, 0, 30)
+			Body.ZIndex = 3
+			Body.Font = Enum.Font.GothamMedium
+			Body.Text = Notify.Content
+			Body.TextColor3 = Compkiller.Colors.SwitchColor
+			Body.TextSize = 12.000
+			Body.TextTransparency = 0.500
+			Body.TextXAlignment = Enum.TextXAlignment.Left
+			Body.TextYAlignment = Enum.TextYAlignment.Top
+
+			TimeLeftFrame.Name = "TimeLeftFrame"
+			TimeLeftFrame.Parent = NotifyFrame
+			TimeLeftFrame.AnchorPoint = Vector2.new(0, 1)
+			TimeLeftFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			TimeLeftFrame.BackgroundTransparency = 1.000
+			TimeLeftFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TimeLeftFrame.BorderSizePixel = 0
+			TimeLeftFrame.Position = UDim2.new(0, 0, 1, 1)
+			TimeLeftFrame.Size = UDim2.new(1, 0, 0, 5)
+			TimeLeftFrame.ZIndex = 5
+
+			UICorner_2.CornerRadius = UDim.new(0, 4)
+			UICorner_2.Parent = TimeLeftFrame
+
+			TimeLeft.Name = "TimeLeft"
+			TimeLeft.Parent = TimeLeftFrame
+			TimeLeft.BackgroundColor3 = Compkiller.Colors.Highlight
+			TimeLeft.BorderColor3 = Color3.fromRGB(0, 0, 0)
+			TimeLeft.BorderSizePixel = 0
+			TimeLeft.Size = UDim2.new(0, 0, 1, 0)
+			TimeLeft.ZIndex = 5
+
+			UICorner_3.CornerRadius = UDim.new(0, 1)
+			UICorner_3.Parent = TimeLeft
+
+			local UpdateText = function()
+				local TitleScale = TextService:GetTextSize(Header.Text,Header.TextSize,Header.Font,Vector2.new(math.huge,math.huge));
+				local BodyScale = TextService:GetTextSize(Body.Text,Body.TextSize,Body.Font,Vector2.new(math.huge,math.huge));
+
+				local MainX = (TitleScale.X >= BodyScale.X and TitleScale.X) or BodyScale.X;
+				local MainY = TitleScale.Y + ((Body.Text:byte() and BodyScale.Y) or 1);
+
+				if BlockFrame:GetAttribute('Already') then
+					Compkiller:_Animation(BlockFrame,TweenInfo.new(0.3),{
+						Size = UDim2.new(0,MainX + 75,0,MainY + 35)
+					});
+				else
+					BlockFrame:SetAttribute('Already',true)
+					BlockFrame.Size = UDim2.new(0, MainX + 45, 0, 0);
+
+					Compkiller:_Animation(BlockFrame,TweenInfo.new(0.3),{
+						Size = UDim2.new(0,MainX + 75,0,MainY + 35)
+					});
+				end;
+			end;
+
+			UpdateText();
+
+			local Close = function()
+				Compkiller:_Animation(NotifyFrame,TweenInfo.new(0.65,Enum.EasingStyle.Quint),{
+					Position = UDim2.new(1,200,0,0)
+				});
+
+				task.wait(0.3);
+
+				Compkiller:_Animation(BlockFrame,TweenInfo.new(0.3),{
+					Size = UDim2.new(1,0,0,0)
+				});
+
+				task.wait(0.35)
+				BlockFrame:Destroy();
+
+			end;
+
+			local Show = function()
+				Compkiller:_Animation(NotifyFrame,TweenInfo.new(0.5,Enum.EasingStyle.Quint),{
+					Position = UDim2.new(0,0,0,0)
+				});
+			end;
+
+			if typeof(Notify.Duration) == 'number' and Notify.Duration ~= math.huge then
+				Compkiller:_Animation(TimeLeft,TweenInfo.new(Notify.Duration + 0.2,Enum.EasingStyle.Linear),{
+					Size = UDim2.new(1, 0, 1, 0)
+				});
+
+				return task.delay(0.25,function()
+					Show();
+
+					task.delay(Notify.Duration + 0.2,Close)
+				end);
+			end;
+
+			Show();
+
+			return {
+				Title = function(self , new)
+					Header.Text = new;
+					UpdateText();
+				end,
+
+				Content = function(self , new)
+					Body.Text = new;
+					UpdateText();
+				end,
+
+				SetProgress = function(self , new , Time)
+					if Time and Time <= 0 then
+						TimeLeft.Size = UDim2.new(new, 0, 1, 0);
+
+						UpdateText();
+						return;
+					end;
+
+					if new > 1 then
+						new = (new / 100);	
+					end;
+
+					Compkiller:_Animation(TimeLeft,TweenInfo.new(Time or 0.85,(Time and Enum.EasingStyle.Linear) or Enum.EasingStyle.Quint),{
+						Size = UDim2.new(new, 0, 1, 0)
+					});
+
+					UpdateText();
+				end,
+
+				Close = Close,
+			}
+		end,
+	};
+end;
+
+
+-- ============================================================================
+-- MISTYC HUB  -  camada da biblioteca (base: Vxeze Hub UI / Compkiller)
+-- Expoe a mesma API que o Banana Cat Hub usava:
+--   A.CreateMain({Title, Desc})  ->  Main.CreatePage({Page_Name, Page_Title})
+--   Page.CreateSection(titulo)   ->  Section.CreateToggle / CreateSlider / CreateDropdown /
+--                                    CreateLabel / CreateButton / CreateBox / CreateBind
+--   A.CreateNoti({Title, Desc, ShowTime}), A.Options, A.RestoreSavedToggles()
+-- ============================================================================
+local Mistyc = {
+	Name = "Mistyc Hub",
+	Version = "1.0",
+	Options = {},
+	Logo = (getgenv and getgenv().MistycLogo) or Compkiller.Logo,
+}
+
+local HUB_NAME = Mistyc.Name
+local InputService = game:GetService("UserInputService")
+local LocalPlr = game:GetService("Players").LocalPlayer
+
+-- ---------------------------------------------------------------- utilidades
+local function brandTitle(s)
+	s = tostring(s == nil and "" or s)
+	s = s:gsub("Banana Cat Hub", HUB_NAME)
+	s = s:gsub("BananaCat", "Mistyc")
+	return s
+end
+
+local function brandText(s)
+	s = tostring(s == nil and "" or s)
+	s = s:gsub("Banana Cat Hub", HUB_NAME)
+	return s
+end
+
+-- executa o callback numa thread propria (a UI nunca trava) e mostra o erro se houver
+local function fire(f, ...)
+	if type(f) ~= "function" then
+		return
 	end
-	local iconId = asset(ICON, "icon")
-	local tx = 14
-	if iconId ~= "" then
-		new("ImageLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 12, 0.5, -16), Size = UDim2.fromOffset(32, 32), Image = iconId, ZIndex = 10 }, top)
-		tx = 52
+	task.spawn(function(...)
+		local ok, err = pcall(f, ...)
+		if not ok then
+			warn("[Mistyc Hub] " .. tostring(err))
+		end
+	end, ...)
+end
+
+local function isArray(t)
+	if type(t) ~= "table" then
+		return false
+	end
+	local n = 0
+	for _ in pairs(t) do
+		n += 1
+	end
+	return n == #t
+end
+
+local function keysOf(list)
+	local out = {}
+	if type(list) ~= "table" then
+		return out
+	end
+	if isArray(list) then
+		for _, v in ipairs(list) do
+			out[#out + 1] = tostring(v)
+		end
 	else
-		local chip = new("Frame", { Position = UDim2.new(0, 12, 0.5, -16), Size = UDim2.fromOffset(32, 32), BackgroundColor3 = C.white, ZIndex = 10 }, top)
-		corner(chip, 10)
-		local cg = new("UIGradient", { Rotation = 45 }, chip)
-		onTheme(cg, function(a, b) cg.Color = seq(a, b) end)
-		mkText(chip, { Size = UDim2.fromScale(1, 1), Text = "M", Font = GB, TextSize = 17, TextColor3 = C.bg, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 11 })
-		tx = 52
+		for k in pairs(list) do
+			out[#out + 1] = tostring(k)
+		end
+		table.sort(out)
 	end
-	local sub = tostring(cfg.Desc or "")
-	sub = sub:gsub("^%s*%-%s*", "")
-	local titleLbl = mkText(top, { Position = UDim2.new(0, tx, 0, 8), Size = UDim2.new(1, -(tx + 290), 0, 20), Text = tostring(cfg.Title or "Mistyc Hub"), Font = GB, TextSize = 16, ZIndex = 10 })
-	local tg = new("UIGradient", {}, titleLbl)
-	onTheme(tg, function(a) tg.Color = seq(C.white, a:Lerp(C.white, 0.35)) end)
-	local subLbl = mkText(top, { Position = UDim2.new(0, tx, 0, 29), Size = UDim2.new(1, -(tx + 290), 0, 14), Text = sub, TextColor3 = C.dim, TextSize = 11, ZIndex = 10 })
+	return out
+end
 
-	local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, TOP), Size = UDim2.new(1, 0, 1, -TOP), ZIndex = 6 }, win)
+local function keyName(k)
+	if typeof(k) == "EnumItem" then
+		return k.Name
+	end
+	if type(k) == "string" and k ~= "" then
+		return k
+	end
+	return nil
+end
 
-	local function tbtn(drawer, xo, hoverCol, cb)
-		local b = new("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, xo, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = C.white, BackgroundTransparency = 0.92, AutoButtonColor = false, ZIndex = 10 }, top)
-		corner(b, 9)
-		drawer(b)
-		b.MouseEnter:Connect(function() tw(b, 0.15, { BackgroundColor3 = hoverCol, BackgroundTransparency = 0.7 }) end)
-		b.MouseLeave:Connect(function() tw(b, 0.2, { BackgroundColor3 = C.white, BackgroundTransparency = 0.92 }) end)
-		b.MouseButton1Click:Connect(cb)
+-- chamada com ponto (Obj.Fn(v)) ou com dois pontos (Obj:Fn(v)): devolve sempre o valor
+local function argOf(selfRef, a, b)
+	if a == selfRef then
 		return b
 	end
+	return a
+end
 
-	-- search
-	local searchWrap = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -120, 0.5, 0), Size = UDim2.fromOffset(mobile and 110 or 150, 28), BackgroundColor3 = C.bg, BackgroundTransparency = 0.35, ZIndex = 10 }, top)
-	corner(searchWrap, 9)
-	local sst = stroke(searchWrap, C.white, 1, 0.9)
-	local sico = new("Frame", { Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, ZIndex = 11 }, searchWrap)
-	drawSearch(sico)
-	local searchBox = new("TextBox", { Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -34, 1, 0), BackgroundTransparency = 1, PlaceholderText = "Search...", PlaceholderColor3 = C.dim, Text = "", ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 }, searchWrap)
-	searchBox.Focused:Connect(function() tw(sst, 0.2, { Transparency = 0.2, Color = theme.a }) end)
-	searchBox.FocusLost:Connect(function() tw(sst, 0.25, { Transparency = 0.9, Color = C.white }) end)
+-- ------------------------------------------------------------- notificacoes
+local Notifier = Compkiller.newNotify()
 
-	-- ===== Sidebar =====
-	local side = new("Frame", { Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(0, SIDE, 1, -16), BackgroundColor3 = C.panel, BackgroundTransparency = 0.35, ZIndex = 7 }, body)
-	corner(side, 14)
-	stroke(side, C.white, 1, 0.93)
-	local tabsScroll = new("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 6), Size = UDim2.new(1, -12, 1, -74), ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 8 }, side)
-	local tabHolder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 8 }, tabsScroll)
-	local pill = new("Frame", { Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = theme.a, BackgroundTransparency = 0.82, Visible = false, ZIndex = 8 }, tabHolder)
-	corner(pill, 10)
-	local pillBar = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = theme.a, ZIndex = 9 }, pill)
-	corner(pillBar, 2)
-	onTheme(pill, function(a) pill.BackgroundColor3 = a pillBar.BackgroundColor3 = a end)
-	local tabList = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 9 }, tabHolder)
-	vlist(tabList, 4)
-
-	-- footer: avatar + name + fps/ping
-	do
-		local ft = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 54), BackgroundColor3 = C.bg, BackgroundTransparency = 0.4, ZIndex = 8 }, side)
-		corner(ft, 11)
-		local av = new("ImageLabel", { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = C.track, ZIndex = 9 }, ft)
-		corner(av, 17)
-		local avs = stroke(av, theme.a, 1.5, 0.2)
-		onTheme(avs, function(a) avs.Color = a end)
-		task.spawn(function()
-			pcall(function()
-				av.Image = Players:GetUserThumbnailAsync(LP.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size60x60)
-			end)
-		end)
-		mkText(ft, { Position = UDim2.fromOffset(50, 9), Size = UDim2.new(1, -56, 0, 16), Text = tostring(LP and LP.DisplayName or "Player"), Font = GM, TextSize = 12, ZIndex = 9 })
-		local st = mkText(ft, { Position = UDim2.fromOffset(50, 27), Size = UDim2.new(1, -56, 0, 14), Text = "-- fps", TextColor3 = C.dim, TextSize = 10, ZIndex = 9 })
-		H.onStats = function(fps)
-			local ping = 0
-			pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5) end)
-			st.Text = fps .. " fps  -  " .. ping .. " ms"
-			st.TextColor3 = fps >= 45 and C.ok or (fps >= 25 and C.warn or C.err)
-		end
+function Mistyc.CreateNoti(cfg, dur)
+	if type(cfg) ~= "table" then
+		cfg = { Desc = cfg }
 	end
-
-	local content = new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, SIDE + 16, 0, 8), Size = UDim2.new(1, -(SIDE + 24), 1, -16), ClipsDescendants = true, ZIndex = 7 }, body)
-
-	-- ===== open / close animation =====
-	local animV = new("NumberValue", { Value = 0.86 })
-	animV.Changed:Connect(function(v) scale.Scale = userScale * v end)
-	local function playIn()
-		animV.Value = 0.86
-		tw(animV, 0.5, { Value = 1 }, Enum.EasingStyle.Back)
-	end
-	local function setOpen(v)
-		if v then
-			gui.Enabled = true
-		else
-			Saved.w, Saved.h, Saved.wp = W, Hh, pk(root)
-			saveCfg()
-			tw(animV, 0.22, { Value = 0.86 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Wait()
-			gui.Enabled = false
-		end
-	end
-	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-		genv.UIToggled = gui.Enabled
-		H.open = gui.Enabled
-		if gui.Enabled then playIn() end
+	local time = tonumber(cfg.ShowTime or cfg.Duration or dur) or 5
+	local ok, noti = pcall(function()
+		return Notifier.new({
+			Title = brandTitle(cfg.Title or HUB_NAME),
+			Content = brandText(cfg.Desc or cfg.Content or cfg.Text or ""),
+			Duration = time,
+			Icon = Mistyc.Logo,
+		})
 	end)
-	H.open = gui.Enabled
-	playIn()
+	return ok and noti or nil
+end
+Mistyc.CreateNotification = Mistyc.CreateNoti
 
-	-- ===== window buttons =====
-	local function layoutTop()
-		local showSearch = W >= 470
-		searchWrap.Visible = showSearch
-		local reserve = showSearch and (tx + 290) or (tx + 130)
-		titleLbl.Size = UDim2.new(1, -reserve, 0, 20)
-		subLbl.Size = UDim2.new(1, -reserve, 0, 14)
-	end
-	layoutTop()
-	tbtn(drawClose, -12, C.err, function() task.spawn(setOpen, false) end)
-	tbtn(drawMin, -46, C.white, function()
-		mini = not mini
-		if mini then
-			Saved.wp = pk(root) saveCfg()
-			tw(root, 0.3, { Size = UDim2.fromOffset(W, TOP) })
-			task.delay(0.3, function() if mini then body.Visible = false end end)
-		else
-			body.Visible = true
-			tw(root, 0.35, { Size = UDim2.fromOffset(W, Hh) }, Enum.EasingStyle.Back)
-		end
-	end)
+-- --------------------------------------------------------- paginas / abas
+-- categoria de cada pagina (as paginas sao criadas em ordem tematica, entao o
+-- titulo da categoria so aparece quando muda)
+local PAGE_CATEGORY = {
+	["Shop"] = "Shop",
+	["Status And Server"] = "Hub",
+	["Status Boss Server"] = "Hub",
+	["LocalPlayer"] = "Hub",
+	["Setting Farm"] = "Settings",
+	["Settings Boat"] = "Settings",
+	["Hold and Select Skill"] = "Settings",
+	["Farming"] = "Farming",
+	["Stack Farming"] = "Farming",
+	["Farming Other"] = "Farming",
+	["Fishing"] = "Farming",
+	["Fruits and Raid,Dunge"] = "Events & Raid",
+	["Sea Event"] = "Events & Raid",
+	["Upgrade Race"] = "Race & Items",
+	["Race Draco"] = "Race & Items",
+	["Get and Upgrade Items"] = "Race & Items",
+	["Volcano Event"] = "Race & Items",
+	["ESP"] = "Combat",
+	["PVP"] = "Combat",
+	["Tab Webhook"] = "Config",
+	["Setting"] = "Config",
+}
 
-	-- ===== settings popover =====
-	local pop = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, TOP + 8), Size = UDim2.fromOffset(240, 214), BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, Visible = false, ZIndex = 40 }, win)
-	corner(pop, 14)
-	stroke(pop, C.white, 1, 0.85)
-	local popScale = new("UIScale", { Scale = 0.9 }, pop)
-	mkText(pop, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 18), Text = "Appearance", Font = GB, TextSize = 13, ZIndex = 41 })
-	mkText(pop, { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 14), Text = "Accent", TextColor3 = C.dim, TextSize = 11, ZIndex = 41 })
-	local swatches = {}
-	local function refreshSwatches()
-		for n, s in ipairs(swatches) do
-			tw(s.st, 0.2, { Transparency = (n == theme.idx) and 0 or 1 })
-		end
-	end
-	for n, p in ipairs(PRESETS) do
-		local s = new("TextButton", { Position = UDim2.fromOffset(14 + (n - 1) * 33, 54), Size = UDim2.fromOffset(25, 25), BackgroundColor3 = C.white, AutoButtonColor = false, ZIndex = 41 }, pop)
-		corner(s, 13)
-		new("UIGradient", { Rotation = 45, Color = seq(p[2], p[3]) }, s)
-		local sst2 = stroke(s, C.white, 2, n == theme.idx and 0 or 1)
-		swatches[n] = { b = s, st = sst2 }
-		s.MouseEnter:Connect(function() tw(s, 0.15, { Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(14 + (n - 1) * 33 - 1.5, 52.5) }) end)
-		s.MouseLeave:Connect(function() tw(s, 0.2, { Size = UDim2.fromOffset(25, 25), Position = UDim2.fromOffset(14 + (n - 1) * 33, 54) }) end)
-		s.MouseButton1Click:Connect(function()
-			applyTheme(n)
-			Saved.accent = n saveCfg()
-			refreshSwatches()
-		end)
-	end
-	local function miniSlider(y, title, mn, mx, val, fmt, cb)
-		mkText(pop, { Position = UDim2.fromOffset(14, y), Size = UDim2.new(0.6, 0, 0, 14), Text = title, TextColor3 = C.dim, TextSize = 11, ZIndex = 41 })
-		local vl = mkText(pop, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, y), Size = UDim2.new(0.4, 0, 0, 14), Text = fmt(val), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 11, ZIndex = 41 })
-		onTheme(vl, function(a) vl.TextColor3 = a end)
-		local bar = new("Frame", { Position = UDim2.fromOffset(14, y + 22), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = C.track, ZIndex = 41 }, pop)
-		corner(bar, 3)
-		local fill = new("Frame", { Size = UDim2.new((val - mn) / (mx - mn), 0, 1, 0), BackgroundColor3 = C.white, ZIndex = 42 }, bar)
-		corner(fill, 3)
-		local fg = new("UIGradient", {}, fill)
-		onTheme(fg, function(a, b) fg.Color = seq(a, b) end)
-		local hit = new("TextButton", { Position = UDim2.fromOffset(14, y + 14), Size = UDim2.new(1, -28, 0, 22), BackgroundTransparency = 1, ZIndex = 43 }, pop)
-		dragBar(hit, bar, function(f)
-			local v = mn + (mx - mn) * f
-			v = math.floor(v * 100 + 0.5) / 100
-			fill.Size = UDim2.new((v - mn) / (mx - mn), 0, 1, 0)
-			vl.Text = fmt(v)
-			cb(v)
-		end)
-	end
-	miniSlider(92, "UI Scale", 0.7, 1.3, userScale, function(v) return math.floor(v * 100 + 0.5) .. "%" end, function(v)
-		userScale = v
-		scale.Scale = userScale * animV.Value
-		Saved.scale = v saveCfg()
-	end)
-	miniSlider(134, "Window transparency", 0, 0.5, opa, function(v) return math.floor(v * 200 + 0.5) .. "%" end, function(v)
-		opa = v
-		win.BackgroundTransparency = v
-		Saved.opa = v saveCfg()
-	end)
-	do
-		local rb = new("TextButton", { Position = UDim2.fromOffset(14, 176), Size = UDim2.new(1, -28, 0, 26), BackgroundColor3 = C.row, AutoButtonColor = false, Text = "Reset window", Font = GM, TextSize = 12, ZIndex = 41 }, pop)
-		corner(rb, 8)
-		stroke(rb, C.white, 1, 0.9)
-		rb.MouseEnter:Connect(function() tw(rb, 0.15, { BackgroundColor3 = C.track }) end)
-		rb.MouseLeave:Connect(function() tw(rb, 0.2, { BackgroundColor3 = C.row }) end)
-		rb.MouseButton1Click:Connect(function()
-			W, Hh = mobile and 520 or 680, mobile and 330 or 450
-			W = math.min(W, math.max(vp0.X - 20, 340))
-			Hh = math.min(Hh, math.max(vp0.Y - 20, 240))
-			root.Position = UDim2.fromScale(0.5, 0.5)
-			tw(root, 0.4, { Size = UDim2.fromOffset(W, Hh) }, Enum.EasingStyle.Back)
-			layoutTop()
-			Saved.w, Saved.h, Saved.wp = W, Hh, pk(root) saveCfg()
-		end)
-	end
-	local popOpen = false
-	tbtn(drawTune, -80, theme.a, function()
-		popOpen = not popOpen
-		if popOpen then
-			pop.Visible = true
-			popScale.Scale = 0.9
-			tw(popScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-		else
-			tw(popScale, 0.18, { Scale = 0.92 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Connect(function()
-				if not popOpen then pop.Visible = false end
-			end)
-		end
-	end)
+local PAGE_ICON = {
+	["Shop"] = "shopping-cart",
+	["Status And Server"] = "server",
+	["Status Boss Server"] = "skull",
+	["LocalPlayer"] = "user",
+	["Setting Farm"] = "sliders-horizontal",
+	["Settings Boat"] = "anchor",
+	["Hold and Select Skill"] = "crosshair",
+	["Farming"] = "swords",
+	["Stack Farming"] = "layers",
+	["Farming Other"] = "boxes",
+	["Fishing"] = "waves",
+	["Fruits and Raid,Dunge"] = "gem",
+	["Sea Event"] = "compass",
+	["Upgrade Race"] = "star",
+	["Race Draco"] = "flame",
+	["Get and Upgrade Items"] = "package",
+	["Volcano Event"] = "mountain",
+	["ESP"] = "eye",
+	["PVP"] = "target",
+	["Tab Webhook"] = "send",
+	["Setting"] = "settings",
+}
 
-	-- ===== drag window (with edge/center snapping) =====
-	do
-		local drag, ds, sp = false, nil, nil
-		top.InputBegan:Connect(function(i)
-			if isPress(i) then drag, ds, sp = true, i.Position, root.Position end
-		end)
-		conn(UIS.InputChanged, function(i)
-			if drag and isMove(i) then
-				local d = i.Position - ds
-				local vp = gui.AbsoluteSize
-				local cx, cy = sp.X.Scale * vp.X + sp.X.Offset + d.X, sp.Y.Scale * vp.Y + sp.Y.Offset + d.Y
-				local hw, hh = root.AbsoluteSize.X / 2, root.AbsoluteSize.Y / 2
-				if math.abs(cx - vp.X / 2) < 18 then cx = vp.X / 2 end
-				if math.abs(cy - vp.Y / 2) < 18 then cy = vp.Y / 2 end
-				if math.abs(cx - hw - 6) < 14 then cx = hw + 6 elseif math.abs(cx + hw - (vp.X - 6)) < 14 then cx = vp.X - 6 - hw end
-				if math.abs(cy - hh - 6) < 14 then cy = hh + 6 elseif math.abs(cy + hh - (vp.Y - 6)) < 14 then cy = vp.Y - 6 - hh end
-				root.Position = UDim2.fromOffset(cx, cy)
+local PAGE_LABEL = {
+	["Status And Server"] = "Status & Server",
+	["Status Boss Server"] = "Boss Status",
+	["Hold and Select Skill"] = "Hold & Skill",
+	["Settings Boat"] = "Boat Settings",
+	["Fruits and Raid,Dunge"] = "Fruit & Raid",
+	["Get and Upgrade Items"] = "Get & Upgrade",
+	["Tab Webhook"] = "Webhook",
+}
+
+local restoreList = {}
+local restoreDone = false
+
+local function newOption(name, kind, pageName, sectionName, extra)
+	local opt = extra or {}
+	opt.type = kind
+	opt.Page_Name = pageName
+	opt.Section_Name = sectionName
+	Mistyc.Options[name] = opt
+	return opt
+end
+
+-- --------------------------------------------------------------- secao
+local function buildSection(sec, pageName, sectionName)
+	local Section = {}
+
+	-- Toggle ----------------------------------------------------------------
+	function Section.CreateToggle(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Toggle")
+		local state = cfg.Default == true
+		local opt = newOption(name, "toggle", pageName, sectionName, { value = state, Desc = cfg.Desc })
+		local api = {}
+
+		local obj = sec:AddToggle({
+			Name = name,
+			Default = state,
+			Risky = cfg.Risky == true,
+			Callback = function(v)
+				state = v == true
+				opt.value = state
+				if getgenv().BananaShowAllNoti or getgenv().MistycShowAllNoti then
+					Mistyc.CreateNoti({ Title = HUB_NAME, Desc = (state and "Enabled: " or "Disabled: ") .. name, ShowTime = 2 })
+				end
+				fire(cb, state)
+			end,
+		})
+
+		local function setState(a, b)
+			local v = a
+			if a == api then
+				v = b
 			end
-		end)
-		conn(UIS.InputEnded, function(i)
-			if drag and isPress(i) then
-				drag = false
-				Saved.wp = pk(root) saveCfg()
+			obj:SetValue(v == true)
+		end
+		api.SetStage = setState
+		api.SetValue = setState
+		api.GetValue = function()
+			return state
+		end
+		api.Flag = obj.Flag
+		opt.FunctionCreate = api
+
+		if state then
+			if restoreDone then
+				task.defer(function()
+					if opt.value then
+						obj:SetValue(true)
+					end
+				end)
+			else
+				table.insert(restoreList, function()
+					if opt.value then
+						obj:SetValue(true)
+					end
+				end)
 			end
-		end)
+		end
+		return api
 	end
 
-	-- ===== resize (edges + corners) =====
-	do
-		local rs = { on = false }
-		local function startResize(i, ax, ay)
-			if not isPress(i) or mini then return end
-			rs.on, rs.ax, rs.ay, rs.start, rs.w, rs.h, rs.pos = true, ax, ay, i.Position, W, Hh, root.Position
+	-- Slider ----------------------------------------------------------------
+	function Section.CreateSlider(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Slider")
+		local min = tonumber(cfg.Min) or 0
+		local max = tonumber(cfg.Max) or 100
+		if max <= min then
+			max = min + 1
 		end
-		conn(UIS.InputChanged, function(i)
-			if not rs.on or not isMove(i) then return end
-			local s = scale.Scale
-			local d = (i.Position - rs.start) / s
-			local vp = gui.AbsoluteSize
-			if rs.ax ~= 0 then W = math.clamp(rs.w + rs.ax * d.X, 340, math.max(vp.X / s - 8, 340)) end
-			if rs.ay ~= 0 then Hh = math.clamp(rs.h + rs.ay * d.Y, 240, math.max(vp.Y / s - 8, 240)) end
-			root.Size = UDim2.fromOffset(W, Hh)
-			root.Position = UDim2.new(rs.pos.X.Scale, rs.pos.X.Offset + rs.ax * (W - rs.w) / 2 * s, rs.pos.Y.Scale, rs.pos.Y.Offset + rs.ay * (Hh - rs.h) / 2 * s)
-			layoutTop()
-		end)
-		conn(UIS.InputEnded, function(i)
-			if rs.on and isPress(i) then
-				rs.on = false
-				Saved.w, Saved.h, Saved.wp = W, Hh, pk(root) saveCfg()
+		local def = tonumber(cfg.Default)
+		if def == nil then
+			def = min
+		end
+		def = math.clamp(def, min, max)
+		local round = 0
+		if cfg.Precise == true and (max - min) <= 20 then
+			round = 1
+		end
+		if tonumber(cfg.Round) then
+			round = tonumber(cfg.Round)
+		end
+		local opt = newOption(name, "slider", pageName, sectionName, {
+			value = def,
+			min = min,
+			max = max,
+			step = round > 0 and (10 ^ -round) or 1,
+		})
+		local api = {}
+
+		local obj = sec:AddSlider({
+			Name = name,
+			Min = min,
+			Max = max,
+			Default = def,
+			Round = round,
+			Type = cfg.Suffix or "",
+			Callback = function(v)
+				v = tonumber(v) or def
+				opt.value = v
+				fire(cb, v)
+			end,
+		})
+
+		api.SetValue = function(a, b)
+			local v = tonumber(argOf(api, a, b))
+			if v then
+				obj:SetValue(math.clamp(v, min, max))
 			end
-		end)
-		local function edge(pos, size, ax, ay)
-			local e = new("TextButton", { BackgroundTransparency = 1, Position = pos, Size = size, ZIndex = 50 }, win)
-			e.InputBegan:Connect(function(i) startResize(i, ax, ay) end)
-			return e
 		end
-		local E, K = 10, 26
-		edge(UDim2.new(1, -E, 0, TOP + K), UDim2.new(0, E, 1, -(TOP + K * 2)), 1, 0)
-		edge(UDim2.new(0, 0, 0, TOP + K), UDim2.new(0, E, 1, -(TOP + K * 2)), -1, 0)
-		edge(UDim2.new(0, K, 1, -E), UDim2.new(1, -K * 2, 0, E), 0, 1)
-		edge(UDim2.new(0, 0, 1, -K), UDim2.new(0, K, 0, K), -1, 1)
-		local grip = new("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, ZIndex = 51 }, win)
-		for n = 1, 3 do
-			local d = 5 + n * 4
-			new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -d, 1, -d), Size = UDim2.fromOffset(n * 4, 1.5), Rotation = -45, BackgroundColor3 = C.dim, BackgroundTransparency = 0.4, ZIndex = 52 }, grip)
+		api.GetValue = function()
+			return opt.value
 		end
-		grip.MouseEnter:Connect(function() for _, c in ipairs(grip:GetChildren()) do if c:IsA("Frame") then tw(c, 0.15, { BackgroundColor3 = theme.a, BackgroundTransparency = 0 }) end end end)
-		grip.MouseLeave:Connect(function() for _, c in ipairs(grip:GetChildren()) do if c:IsA("Frame") then tw(c, 0.2, { BackgroundColor3 = C.dim, BackgroundTransparency = 0.4 }) end end end)
-		grip.InputBegan:Connect(function(i) startResize(i, 1, 1) end)
+		opt.FunctionCreate = api
+		return api
 	end
 
-	-- ===== floating toggle button =====
-	do
-		local tgui = new("ScreenGui", { Name = "MistycToggle", ResetOnSpawn = false, DisplayOrder = 999, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, CG)
-		local SZ = 58
-		local fb = new("ImageButton", { Active = true, Position = ud(Saved.tp, UDim2.new(0, 24, 0.5, -30)), Size = UDim2.fromOffset(SZ, SZ), Image = iconId, BackgroundColor3 = C.bg, BackgroundTransparency = 0.15, AutoButtonColor = false, ScaleType = Enum.ScaleType.Fit }, tgui)
-		corner(fb, SZ / 2)
-		if iconId == "" then
-			local ml = mkText(fb, { Size = UDim2.fromScale(1, 1), Text = "M", Font = GB, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
-			onTheme(ml, function(a) ml.TextColor3 = a end)
-		end
-		local fs = stroke(fb, C.white, 2.5, 0)
-		local fg = new("UIGradient", {}, fs)
-		onTheme(fg, function(a, b) fg.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.5, b), ColorSequenceKeypoint.new(1, a) }) end)
-		btnSpin[#btnSpin + 1] = { g = fg, sp = 120 }
-		local fsc = new("UIScale", {}, fb)
-		-- breathing glow
-		task.spawn(function()
-			while fb.Parent do
-				tw(fs, 1.2, { Thickness = 4.5, Transparency = 0.5 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut).Completed:Wait()
-				tw(fs, 1.2, { Thickness = 2.5, Transparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut).Completed:Wait()
+	-- Dropdown (simples / multi-selecao / prioridade) -------------------------
+	function Section.CreateDropdown(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Dropdown")
+		local priority = cfg.Priority == true
+		local multi = (cfg.Selected == true) and not priority
+		local srcList = cfg.List or {}
+		local values = keysOf(srcList)
+		local orig = {}
+		if isArray(srcList) then
+			for _, v in ipairs(srcList) do
+				orig[tostring(v)] = v
 			end
-		end)
-		local function pulse()
-			local r = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(fb.AbsolutePosition.X + SZ / 2, fb.AbsolutePosition.Y + SZ / 2), Size = UDim2.fromOffset(SZ, SZ), BackgroundColor3 = theme.a, BackgroundTransparency = 0.5 }, tgui)
-			corner(r, 100)
-			tw(r, 0.6, { Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1 }).Completed:Connect(function() r:Destroy() end)
-			tw(fsc, 0.1, { Scale = 0.84 }).Completed:Connect(function() tw(fsc, 0.45, { Scale = 1 }, Enum.EasingStyle.Back) end)
 		end
-		fb.MouseEnter:Connect(function() tw(fsc, 0.2, { Scale = 1.1 }) end)
-		fb.MouseLeave:Connect(function() tw(fsc, 0.2, { Scale = 1 }) end)
-		local dragging, dstart, dpos, moved = false, nil, nil, false
-		fb.InputBegan:Connect(function(i)
-			if isPress(i) then
-				dragging, dstart, dpos, moved = true, i.Position, fb.Position, false
+
+		local state, order, current = {}, {}, nil
+		local silent = false
+
+		if multi then
+			for _, k in ipairs(values) do
+				state[k] = false
 			end
-		end)
-		conn(UIS.InputChanged, function(i)
-			if dragging and isMove(i) then
-				local d = i.Position - dstart
-				if d.Magnitude > 6 then moved = true end
-				if moved then
-					local vp = tgui.AbsoluteSize
-					local nx = math.clamp(dpos.X.Offset + d.X, 0, vp.X - SZ)
-					local ny = math.clamp(dpos.Y.Offset + d.Y + dpos.Y.Scale * vp.Y, 0, vp.Y - SZ) - dpos.Y.Scale * vp.Y
-					fb.Position = UDim2.new(0, nx, dpos.Y.Scale, ny)
+			if not isArray(srcList) then
+				for k, v in pairs(srcList) do
+					if v == true then
+						state[tostring(k)] = true
+					end
 				end
 			end
-		end)
-		conn(UIS.InputEnded, function(i)
-			if dragging and isPress(i) then
-				dragging = false
-				if not moved then
-					pulse()
-					task.spawn(setOpen, not gui.Enabled)
+			local d = cfg.Default
+			if type(d) == "table" then
+				if isArray(d) then
+					for _, k in ipairs(d) do
+						state[tostring(k)] = true
+					end
 				else
-					local vp = tgui.AbsoluteSize
-					local nx = (fb.AbsolutePosition.X + SZ / 2 < vp.X / 2) and 10 or (vp.X - SZ - 10)
-					local sn = tw(fb, 0.5, { Position = UDim2.new(0, nx, fb.Position.Y.Scale, fb.Position.Y.Offset) }, Enum.EasingStyle.Back)
-					sn.Completed:Connect(function() Saved.tp = pk(fb) saveCfg() end)
+					for k, v in pairs(d) do
+						state[tostring(k)] = (v == true)
+					end
 				end
 			end
-		end)
-	end
-
-	-- ===== tabs / pages =====
-	local Main = {}
-	local pages, current = {}, nil
-	local function movePill(index, instant)
-		pill.Visible = true
-		local pos = UDim2.fromOffset(0, (index - 1) * 42)
-		if instant then pill.Position = pos else tw(pill, 0.4, { Position = pos }, Enum.EasingStyle.Back) end
-	end
-	local function selectPage(P)
-		if current == P then return end
-		if current then
-			current.frame.Visible = false
-			current.setSel(false)
+		elseif priority then
+			if type(cfg.Default) == "table" then
+				for _, k in ipairs(cfg.Default) do
+					order[#order + 1] = tostring(k)
+				end
+			end
+		else
+			current = cfg.Default
 		end
-		local first = current == nil
-		current = P
-		P.frame.Visible = true
-		P.frame.Position = UDim2.fromOffset(0, 18)
-		tw(P.frame, 0.45, { Position = UDim2.fromOffset(0, 0) })
-		P.setSel(true)
-		movePill(P.index, first)
-		P.filter(curQ)
-	end
-	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-		curQ = searchBox.Text:lower()
-		if current then current.filter(curQ) end
-	end)
-	function Main.CreateNoti(c, d, x)
-		if c == Main then c, d = d, x end
-		return Lib.CreateNoti(c, d)
-	end
 
-	function Main.CreatePage(info, xx)
-		if info == Main then info = xx end
-		info = type(info) == "table" and info or { Page_Name = tostring(info or "Page") }
-		local name = tostring(info.Page_Name or info.Page_Title or "Page")
-		local index = #pages + 1
-
-		local btn = new("TextButton", { Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = C.white, BackgroundTransparency = 1, AutoButtonColor = false, LayoutOrder = index, ZIndex = 10 }, tabList)
-		corner(btn, 10)
-		local chip = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = C.track, ZIndex = 11 }, btn)
-		corner(chip, 8)
-		local chipG = new("UIGradient", { Rotation = 45, Enabled = false }, chip)
-		onTheme(chipG, function(a, b) chipG.Color = seq(a, b) end)
-		local letter = mkText(chip, { Size = UDim2.fromScale(1, 1), Text = (name:match("%w") or "*"):upper(), Font = GB, TextSize = 12, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 12 })
-		local lbl = mkText(btn, { Position = UDim2.new(0, 42, 0, 0), Size = UDim2.new(1, -48, 1, 0), Text = name, Font = GM, TextColor3 = C.dim, ZIndex = 12 })
-		local selected = false
-		btn.MouseEnter:Connect(function()
-			if not selected then tw(btn, 0.15, { BackgroundTransparency = 0.9 }) tw(lbl, 0.25, { Position = UDim2.new(0, 46, 0, 0) }) end
-		end)
-		btn.MouseLeave:Connect(function()
-			tw(lbl, 0.25, { Position = UDim2.new(0, 42, 0, 0) })
-			tw(btn, 0.2, { BackgroundTransparency = 1 })
-		end)
-		btn.InputBegan:Connect(function(i) if isPress(i) then ripple(btn, i) end end)
-		-- staggered intro
-		lbl.TextTransparency = 1
-		chip.BackgroundTransparency = 1
-		letter.TextTransparency = 1
-		task.delay(0.2 + 0.05 * index, function()
-			pcall(function()
-				tw(lbl, 0.5, { TextTransparency = 0 })
-				tw(chip, 0.5, { BackgroundTransparency = 0 })
-				tw(letter, 0.5, { TextTransparency = 0 })
-			end)
-		end)
-
-		local frame = new("ScrollingFrame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 3, Visible = false, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 8 }, content)
-		onTheme(frame, function(a) frame.ScrollBarImageColor3 = a end)
-		pad(frame, 0, 0, 6, 8)
-		vlist(frame, 10)
-		local empty = mkText(frame, { Size = UDim2.new(1, 0, 0, 44), Text = "Nothing found", TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, LayoutOrder = 99999, ZIndex = 9 })
-
-		local P = { frame = frame, index = index, secs = {} }
-		function P.setSel(on)
-			selected = on
-			tw(lbl, 0.2, { TextColor3 = on and C.text or C.dim })
-			lbl.Font = on and GB or GM
-			chip.BackgroundColor3 = on and C.white or C.track
-			chipG.Enabled = on
-			letter.TextColor3 = on and C.bg or C.dim
-			tw(btn, 0.2, { BackgroundTransparency = 1 })
+		local kind = multi and "multi_toggle" or (priority and "priority_dropdown" or "dropdown")
+		local opt = newOption(name, kind, pageName, sectionName, {})
+		if multi then
+			opt.list = type(srcList) == "table" and table.clone(srcList) or {}
+			opt.value = table.clone(state)
+		elseif priority then
+			opt.list = table.clone(values)
+			opt.value = table.clone(order)
+		else
+			opt.list = table.clone(values)
+			opt.value = current
 		end
-		function P.filter(q)
-			q = q or ""
-			local any = false
-			for _, s in ipairs(P.secs) do
-				local titleHit = q ~= "" and s.title:lower():find(q, 1, true) ~= nil
-				local vis = 0
-				for _, it in ipairs(s.items) do
-					local show = q == "" or titleHit or it.text:find(q, 1, true) ~= nil
-					it.row.Visible = show and not it.hidden
-					if show and not it.hidden then vis = vis + 1 end
+
+		local api = {}
+		local obj
+
+		local function selectedDict()
+			local d = {}
+			if multi then
+				for k, v in pairs(state) do
+					if v then
+						d[k] = true
+					end
 				end
-				s.frame.Visible = q == "" or vis > 0
-				if s.frame.Visible then any = true end
-				s.setForce(q ~= "")
+			elseif priority then
+				for _, k in ipairs(order) do
+					d[k] = true
+				end
 			end
-			empty.Visible = q ~= "" and not any
+			return d
 		end
-		btn.MouseButton1Click:Connect(function()
-			selectPage(P)
-			Saved.tab = name saveCfg()
-		end)
-		pages[index] = P
-		if not current or Saved.tab == name then selectPage(P) end
 
-		local Page = { Name = name }
-		function Page.CreateSection(title, x2)
-			if title == Page then title = x2 end
-			title = type(title) == "table" and (title.Title or title.Name) or tostring(title or "Section")
-			local key = name .. "/" .. title
-			local collapsed = type(Saved.col) == "table" and Saved.col[key] == true
-			local forced = false
+		local compDefault
+		if multi or priority then
+			compDefault = selectedDict()
+		else
+			compDefault = (current ~= nil) and tostring(current) or nil
+		end
 
-			local sec = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.35, ZIndex = 8 }, frame)
-			corner(sec, 14)
-			stroke(sec, C.white, 1, 0.93)
-			vlist(sec, 0)
-			local head = new("TextButton", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, AutoButtonColor = false, LayoutOrder = 1, ZIndex = 9 }, sec)
-			local hb = new("Frame", { Position = UDim2.new(0, 12, 0.5, -8), Size = UDim2.fromOffset(3, 16), BackgroundColor3 = C.white, ZIndex = 10 }, head)
-			corner(hb, 2)
-			local hg = new("UIGradient", { Rotation = 90 }, hb)
-			onTheme(hg, function(a, b) hg.Color = seq(a, b) end)
-			mkText(head, { Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -90, 1, 0), Text = title, Font = GB, TextSize = 13, ZIndex = 10 })
-			local cnt = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -30, 0.5, 0), Size = UDim2.fromOffset(24, 18), BackgroundColor3 = C.white, BackgroundTransparency = 0.9, ZIndex = 10 }, head)
-			corner(cnt, 9)
-			local cntL = mkText(cnt, { Size = UDim2.fromScale(1, 1), Text = "0", TextColor3 = C.dim, TextSize = 10, Font = GM, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 11 })
-			local chev = mkText(head, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(14, 14), Text = ">", Font = GB, TextSize = 13, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center, Rotation = collapsed and 0 or 90, ZIndex = 10 })
-			head.MouseEnter:Connect(function() tw(chev, 0.15, { TextColor3 = theme.a }) end)
-			head.MouseLeave:Connect(function() tw(chev, 0.2, { TextColor3 = C.dim }) end)
-
-			local cont = new("Frame", { Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 2, ZIndex = 9 }, sec)
-			pad(cont, 8, 0, 8, 8)
-			local lay = vlist(cont, 6)
-			local function target()
-				if collapsed and not forced then return 0 end
-				return lay.AbsoluteContentSize.Y + 8
-			end
-			lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-				cont.Size = UDim2.new(1, 0, 0, target())
-			end)
-			local function applyState(anim)
-				local open = not collapsed or forced
-				tw(chev, 0.25, { Rotation = open and 90 or 0 })
-				if anim then tw(cont, 0.3, { Size = UDim2.new(1, 0, 0, target()) }) else cont.Size = UDim2.new(1, 0, 0, target()) end
-			end
-			head.MouseButton1Click:Connect(function()
-				collapsed = not collapsed
-				Saved.col = type(Saved.col) == "table" and Saved.col or {}
-				Saved.col[key] = collapsed or nil
-				saveCfg()
-				applyState(true)
-			end)
-
-			local SEC = { title = title, items = {}, frame = sec }
-			function SEC.setForce(v)
-				if forced ~= v then forced = v applyState(false) end
-			end
-			P.secs[#P.secs + 1] = SEC
-
-			-- row factory + element registry
-			local function item(row, label)
-				local it = { row = row, text = tostring(label or ""):lower(), hidden = false }
-				SEC.items[#SEC.items + 1] = it
-				cntL.Text = tostring(#SEC.items)
-				if curQ ~= "" and current == P then P.filter(curQ) end
-				return it
-			end
-			-- mode: nil = hover + ripple, "hover" = hover only, "none" = no effects
-			local function mkRow(h, clickable, mode)
-				local props = { Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = C.row, BackgroundTransparency = 0.3, ClipsDescendants = true, ZIndex = 10 }
-				if clickable then props.AutoButtonColor = false end
-				local r = new(clickable and "TextButton" or "Frame", props, cont)
-				corner(r, 10)
-				local st = stroke(r, C.white, 1, 0.93)
-				if mode ~= "none" then fx(r, st, mode == "hover") end
-				return r, st
-			end
-			local function arg(obj, a, b) if a == obj then return b end return a end
-			local function reg(c, kind, obj, extra)
-				local o = { type = kind, Page_Name = name, Section_Name = title, FunctionCreate = obj }
-				for k, v in pairs(extra or {}) do o[k] = v end
-				Lib.Options[c.Title or "?"] = o
-			end
-			local S = {}
-
-			-- ---------- Toggle ----------
-			function S.CreateToggle(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = c or {} cb = cb or function() end
-				local title2 = tostring(c.Title or "Toggle")
-				local hasDesc = c.Desc and tostring(c.Desc) ~= ""
-				local r = mkRow(hasDesc and 50 or 38, true)
-				item(r, title2 .. " " .. tostring(c.Desc or ""))
-				mkText(r, { Position = UDim2.new(0, 12, 0, hasDesc and 8 or 0), Size = UDim2.new(1, -80, 0, hasDesc and 18 or 38), Text = title2, Font = GM, ZIndex = 3 })
-				if hasDesc then mkText(r, { Position = UDim2.new(0, 12, 0, 26), Size = UDim2.new(1, -80, 0, 16), Text = tostring(c.Desc), TextColor3 = C.dim, TextSize = 11, ZIndex = 3 }) end
-				local track = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(42, 22), BackgroundColor3 = C.track, ZIndex = 3 }, r)
-				corner(track, 11)
-				local tst = stroke(track, theme.a, 1.5, 1)
-				local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.white, BackgroundTransparency = 1, ZIndex = 4 }, track)
-				corner(fill, 11)
-				local fg = new("UIGradient", {}, fill)
-				onTheme(fg, function(a, b) fg.Color = seq(a, b) tst.Color = a end)
-				local knob = new("Frame", { Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 3, 0.5, -8), BackgroundColor3 = C.white, ZIndex = 5 }, track)
-				corner(knob, 8)
-				local state = c.Default == true
-				local function render()
-					tw(knob, 0.3, { Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8), BackgroundColor3 = state and C.white or C.dim }, Enum.EasingStyle.Back)
-					tw(fill, 0.25, { BackgroundTransparency = state and 0 or 1 })
-					tw(tst, 0.25, { Transparency = state and 0.35 or 1 })
+		obj = sec:AddDropdown({
+			Name = name,
+			Default = compDefault,
+			Values = values,
+			Multi = multi or priority,
+			Callback = function(v)
+				if silent then
+					return
 				end
-				local obj = { Value = state, Row = r }
-				local function set(v)
-					state = v and true or false
-					obj.Value = state
-					render()
-					task.spawn(cb, state)
-				end
-				function obj.Set(a, b) set(arg(obj, a, b)) end
-				obj.SetStage, obj.SetValue = obj.Set, obj.Set
-				function obj.GetValue() return state end
-				r.MouseButton1Click:Connect(function()
-					tw(knob, 0.1, { Size = UDim2.fromOffset(20, 16) }).Completed:Connect(function() tw(knob, 0.2, { Size = UDim2.fromOffset(16, 16) }) end)
-					set(not state)
-				end)
-				render()
-				if state then task.spawn(cb, true) end
-				reg(c, "toggle", obj, { value = state })
-				return obj
-			end
-
-			-- ---------- Button ----------
-			function S.CreateButton(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = type(c) == "table" and c or { Title = tostring(c) }
-				cb = cb or function() end
-				local r = mkRow(c.Desc and 50 or 38, true)
-				local ttl = tostring(c.Title or "Button")
-				item(r, ttl .. " " .. tostring(c.Desc or ""))
-				local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.white, BackgroundTransparency = 1, ZIndex = 2 }, r)
-				local fg = new("UIGradient", {}, flash)
-				onTheme(fg, function(a, b) fg.Color = seq(a, b) end)
-				local lb = mkText(r, { Position = UDim2.new(0, 12, 0, c.Desc and 8 or 0), Size = UDim2.new(1, -40, 0, c.Desc and 18 or 38), Text = ttl, Font = GM, ZIndex = 3 })
-				if c.Desc then mkText(r, { Position = UDim2.new(0, 12, 0, 26), Size = UDim2.new(1, -40, 0, 16), Text = tostring(c.Desc), TextColor3 = C.dim, TextSize = 11, ZIndex = 3 }) end
-				local arrow = mkText(r, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(14, 14), Text = ">", Font = GB, TextSize = 14, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
-				r.MouseEnter:Connect(function() tw(arrow, 0.2, { Position = UDim2.new(1, -8, 0.5, 0), TextColor3 = theme.a }) end)
-				r.MouseLeave:Connect(function() tw(arrow, 0.25, { Position = UDim2.new(1, -12, 0.5, 0), TextColor3 = C.dim }) end)
-				r.MouseButton1Click:Connect(function()
-					flash.BackgroundTransparency = 0.55
-					tw(flash, 0.5, { BackgroundTransparency = 1 })
-					task.spawn(cb)
-				end)
-				local obj = { Row = r }
-				function obj.SetText(a, b) lb.Text = tostring(arg(obj, a, b)) end
-				reg(c, "button", obj)
-				return obj
-			end
-
-			-- ---------- Label ----------
-			function S.CreateLabel(c, x3)
-				if c == S then c = x3 end
-				c = type(c) == "table" and c or { Title = tostring(c) }
-				local r = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.row, BackgroundTransparency = 0.6, ZIndex = 10 }, cont)
-				corner(r, 10)
-				pad(r, 12, 9, 12, 9)
-				local l = new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = tostring(c.Title or ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = c.Color or C.dim, ZIndex = 11 }, r)
-				local it = item(r, c.Title)
-				local obj = { Row = r }
-				function obj.SetText(a, b)
-					l.Text = tostring(arg(obj, a, b))
-					it.text = l.Text:lower()
-				end
-				function obj.GetText() return l.Text end
-				function obj.Visible(a, b)
-					it.hidden = not (arg(obj, a, b) and true or false)
-					r.Visible = not it.hidden
-				end
-				reg(c, "textlabel", obj, { text = c.Title })
-				return obj
-			end
-
-			-- ---------- Slider ----------
-			function S.CreateSlider(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = c or {} cb = cb or function() end
-				local mn, mx = c.Min or 0, c.Max or 100
-				local val = math.clamp(c.Default or mn, mn, mx)
-				local r = mkRow(54, false, "hover")
-				local ttl = tostring(c.Title or "Slider")
-				item(r, ttl)
-				mkText(r, { Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -90, 0, 20), Text = ttl, Font = GM, ZIndex = 3 })
-				local box = new("TextBox", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(58, 20), BackgroundColor3 = C.bg, BackgroundTransparency = 0.35, Font = GB, TextSize = 11, ClearTextOnFocus = false, ZIndex = 3 }, r)
-				corner(box, 6)
-				onTheme(box, function(a) box.TextColor3 = a end)
-				local bar = new("Frame", { Position = UDim2.new(0, 12, 1, -17), Size = UDim2.new(1, -24, 0, 6), BackgroundColor3 = C.track, ZIndex = 3 }, r)
-				corner(bar, 3)
-				local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = C.white, ZIndex = 4 }, bar)
-				corner(fill, 3)
-				local fg = new("UIGradient", {}, fill)
-				onTheme(fg, function(a, b) fg.Color = seq(a, b) end)
-				local knob = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = C.white, ZIndex = 5 }, bar)
-				corner(knob, 7)
-				local kst = stroke(knob, theme.a, 2, 0)
-				onTheme(kst, function(a) kst.Color = a end)
-				local last = nil
-				local function set(v, fire)
-					v = tonumber(v) or mn
-					if not c.Precise then v = math.floor(v + 0.5) else v = math.floor(v * 100 + 0.5) / 100 end
-					val = math.clamp(v, mn, mx)
-					local f = (val - mn) / math.max(mx - mn, 1e-9)
-					tw(fill, 0.1, { Size = UDim2.new(f, 0, 1, 0) })
-					tw(knob, 0.1, { Position = UDim2.new(f, 0, 0.5, 0) })
-					box.Text = tostring(val)
-					if fire and (fire == "force" or last ~= val) then last = val task.spawn(cb, val) end
-				end
-				local hit = new("TextButton", { Position = UDim2.new(0, 6, 1, -28), Size = UDim2.new(1, -12, 0, 26), BackgroundTransparency = 1, ZIndex = 6 }, r)
-				dragBar(hit, bar, function(f) set(mn + (mx - mn) * f, true) end, function(on)
-					frame.ScrollingEnabled = not on
-					tw(knob, 0.15, { Size = on and UDim2.fromOffset(18, 18) or UDim2.fromOffset(14, 14) })
-				end)
-				box.FocusLost:Connect(function() set(box.Text, "force") end)
-				set(val, false)
-				last = val
-				task.spawn(cb, val)
-				local obj = { Row = r }
-				function obj.Set(a, b) set(arg(obj, a, b), "force") end
-				obj.SetValue = obj.Set
-				function obj.GetValue() return val end
-				reg(c, "slider", obj, { min = mn, max = mx, step = c.Step or 1, value = val })
-				return obj
-			end
-
-			-- ---------- Box ----------
-			function S.CreateBox(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = c or {} cb = cb or function() end
-				local r = mkRow(60, false, "hover")
-				local ttl = tostring(c.Title or "Input")
-				item(r, ttl)
-				mkText(r, { Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -24, 0, 18), Text = ttl, Font = GM, ZIndex = 3 })
-				local wrapb = new("Frame", { Position = UDim2.new(0, 12, 0, 28), Size = UDim2.new(1, -24, 0, 24), BackgroundColor3 = C.bg, BackgroundTransparency = 0.3, ZIndex = 3 }, r)
-				corner(wrapb, 8)
-				local bst = stroke(wrapb, C.white, 1, 0.9)
-				local tb = new("TextBox", { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), BackgroundTransparency = 1, PlaceholderText = c.Placeholder or "", PlaceholderColor3 = C.dim, Text = c.Default ~= nil and tostring(c.Default) or "", ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, wrapb)
-				tb.Focused:Connect(function() tw(bst, 0.2, { Color = theme.a, Transparency = 0 }) end)
-				local function fire()
-					local v = tb.Text
-					if c.Number then v = tonumber(v) or 0 end
-					task.spawn(cb, v)
-				end
-				tb.FocusLost:Connect(function()
-					tw(bst, 0.25, { Color = C.white, Transparency = 0.9 })
-					fire()
-				end)
-				local obj = { Row = r }
-				function obj.SetValue(a, b) tb.Text = tostring(arg(obj, a, b)) fire() end
-				obj.Set = obj.SetValue
-				function obj.GetValue() return tb.Text end
-				reg(c, "box", obj, { value = c.Default or "" })
-				return obj
-			end
-
-			-- ---------- Bind (click to rebind) ----------
-			function S.CreateBind(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = c or {} cb = cb or function() end
-				local ttl = tostring(c.Title or "Keybind")
-				local key = c.Key or Enum.KeyCode.RightControl
-				local sv = type(Saved.binds) == "table" and Saved.binds[ttl]
-				if sv then
-					local ok, k = pcall(function() return Enum.KeyCode[sv] end)
-					if ok and k then key = k end
-				end
-				local r = mkRow(38, true)
-				item(r, ttl)
-				mkText(r, { Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(1, -110, 1, 0), Text = ttl, Font = GM, ZIndex = 3 })
-				local chip = new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(84, 22), BackgroundColor3 = C.bg, BackgroundTransparency = 0.3, Font = GB, TextSize = 11, Text = key.Name, ZIndex = 3 }, r)
-				corner(chip, 7)
-				local cst = stroke(chip, theme.a, 1, 0.6)
-				onTheme(chip, function(a) chip.TextColor3 = a cst.Color = a end)
-				local listening = false
-				r.MouseButton1Click:Connect(function()
-					listening = true
-					chip.Text = "press a key..."
-					tw(cst, 0.15, { Transparency = 0 })
-				end)
-				conn(UIS.InputBegan, function(i, gp)
-					if listening then
-						if i.UserInputType == Enum.UserInputType.Keyboard then
-							listening = false
-							if i.KeyCode ~= Enum.KeyCode.Escape then
-								key = i.KeyCode
-								Saved.binds = type(Saved.binds) == "table" and Saved.binds or {}
-								Saved.binds[ttl] = key.Name
-								saveCfg()
-							end
-							chip.Text = key.Name
-							tw(cst, 0.25, { Transparency = 0.6 })
-						end
+				if multi then
+					if type(v) ~= "table" then
 						return
 					end
-					if not gp and i.KeyCode == key then task.spawn(cb) end
-				end)
-				local obj = { Row = r }
-				function obj.GetValue() return key end
-				return obj
+					local changed = {}
+					for _, k in ipairs(values) do
+						local nv = v[k] == true
+						if state[k] ~= nv then
+							state[k] = nv
+							changed[#changed + 1] = { k, nv }
+						end
+					end
+					opt.value = table.clone(state)
+					for _, c in ipairs(changed) do
+						fire(cb, c[1], c[2])
+					end
+				elseif priority then
+					if type(v) ~= "table" then
+						return
+					end
+					local newOrder = {}
+					for _, k in ipairs(order) do
+						if v[k] == true then
+							newOrder[#newOrder + 1] = k
+						end
+					end
+					for _, k in ipairs(values) do
+						if v[k] == true and not table.find(newOrder, k) then
+							newOrder[#newOrder + 1] = k
+						end
+					end
+					order = newOrder
+					opt.value = table.clone(order)
+					fire(cb, table.clone(order))
+				else
+					local val = orig[tostring(v)]
+					if val == nil then
+						val = v
+					end
+					current = val
+					opt.value = val
+					fire(cb, val)
+				end
+			end,
+		})
+
+		-- Obj:GetNewList(novaLista)  (atualiza as opcoes sem disparar o callback)
+		api.GetNewList = function(a, b)
+			local list = argOf(api, a, b) or {}
+			local nv = keysOf(list)
+			values = nv
+			orig = {}
+			if isArray(list) then
+				for _, v in ipairs(list) do
+					orig[tostring(v)] = v
+				end
 			end
-			S.CreateKeybind = S.CreateBind
-
-			-- ---------- Dropdown (List = array or {name=bool}; Selected=true => multi) ----------
-			function S.CreateDropdown(c, cb, x3)
-				if c == S then c, cb = cb, x3 end
-				c = c or {} cb = cb or function() end
-				local ttl = tostring(c.Title or "Dropdown")
-				local multi = c.Selected == true
-				local opts, state = {}, {}
-				local function load(list)
-					opts = {}
-					for k, v in pairs(list or {}) do
-						if type(k) == "number" then
-							opts[#opts + 1] = tostring(v)
-						else
-							opts[#opts + 1] = tostring(k)
-							if state[tostring(k)] == nil then state[tostring(k)] = v and true or false end
+			if multi then
+				local ns = {}
+				for _, k in ipairs(nv) do
+					ns[k] = state[k] == true
+				end
+				if not isArray(list) then
+					for k, v in pairs(list) do
+						if state[tostring(k)] == nil and v == true then
+							ns[tostring(k)] = true
 						end
 					end
-					table.sort(opts)
 				end
-				load(c.List)
-				local cur = type(c.Default) == "string" and c.Default or nil
-				if multi and type(c.Default) == "table" then
-					for k, v in pairs(c.Default) do
-						if type(k) == "number" and type(v) == "string" then state[v] = true else state[tostring(k)] = v and true or false end
-					end
-				end
-
-				local dd, dst = mkRow(38, false, "none")
-				item(dd, ttl)
-				local head = new("TextButton", { Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, AutoButtonColor = false, ZIndex = 2 }, dd)
-				fx(head, dst)
-				mkText(head, { Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(0.5, -12, 1, 0), Text = ttl, Font = GM, ZIndex = 3 })
-				local valLbl = mkText(head, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -34, 0.5, 0), Size = UDim2.new(0.42, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 11, ZIndex = 3 })
-				onTheme(valLbl, function(a) valLbl.TextColor3 = a end)
-				local chev = mkText(head, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(14, 14), Text = ">", Font = GB, TextSize = 14, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Center, Rotation = 90, ZIndex = 3 })
-
-				local area = new("Frame", { Position = UDim2.new(0, 8, 0, 42), Size = UDim2.new(1, -16, 0, 0), BackgroundTransparency = 1, ZIndex = 2 }, dd)
-				local search = new("TextBox", { Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = C.bg, BackgroundTransparency = 0.3, PlaceholderText = "Search...", PlaceholderColor3 = C.dim, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 3 }, area)
-				corner(search, 7)
-				pad(search, 10, 0, 10, 0)
-				local scroller = new("ScrollingFrame", { Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, ScrollBarThickness = 2, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 3 }, area)
-				onTheme(scroller, function(a) scroller.ScrollBarImageColor3 = a end)
-				vlist(scroller, 3)
-
-				local open, filterText = false, ""
-				local function calc()
-					local hasSearch = #opts > 7
-					search.Visible = hasSearch
-					local shown = 0
-					for _, o in ipairs(opts) do if filterText == "" or o:lower():find(filterText, 1, true) then shown = shown + 1 end end
-					local sh = math.min(math.max(shown, 1) * 31 + 2, 160)
-					scroller.Position = UDim2.new(0, 0, 0, hasSearch and 32 or 0)
-					scroller.Size = UDim2.new(1, 0, 0, sh)
-					return 38 + 4 + (hasSearch and 32 or 0) + sh + 8
-				end
-				local function resize(anim)
-					local h = open and calc() or 38
-					if anim then tw(dd, 0.3, { Size = UDim2.new(1, 0, 0, h) }) else dd.Size = UDim2.new(1, 0, 0, h) end
-				end
-				local function refreshText()
-					if multi then
-						local s = {}
-						for _, o in ipairs(opts) do if state[o] then s[#s + 1] = o end end
-						valLbl.Text = #s == 0 and "None" or (#s > 2 and (#s .. " selected") or table.concat(s, ", "))
-					else
-						valLbl.Text = tostring(cur or "None")
-					end
-				end
-				local build
-				local function rebuild() refreshText() build() end
-				build = function()
-					for _, ch in ipairs(scroller:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
-					for n, o in ipairs(opts) do
-						if filterText == "" or o:lower():find(filterText, 1, true) then
-							local on = (multi and state[o]) or (not multi and cur == o)
-							local b = new("TextButton", { Size = UDim2.new(1, -6, 0, 28), LayoutOrder = n, BackgroundColor3 = on and theme.a or C.white, BackgroundTransparency = on and 0.78 or 1, AutoButtonColor = false, ZIndex = 4 }, scroller)
-							corner(b, 7)
-							mkText(b, { Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -34, 1, 0), Text = o, TextColor3 = on and C.text or C.dim, Font = on and GM or GR, ZIndex = 5 })
-							if on then
-								local dot = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = theme.a, ZIndex = 5 }, b)
-								corner(dot, 4)
-							end
-							b.MouseEnter:Connect(function() if not on then tw(b, 0.12, { BackgroundTransparency = 0.9 }) end end)
-							b.MouseLeave:Connect(function() if not on then tw(b, 0.15, { BackgroundTransparency = 1 }) end end)
-							b.MouseButton1Click:Connect(function()
-								if multi then
-									state[o] = not state[o]
-									rebuild()
-									task.spawn(cb, o, state[o])
-								else
-									cur = o
-									rebuild()
-									open = false
-									tw(chev, 0.25, { Rotation = 90 })
-									resize(true)
-									task.spawn(cb, o)
-								end
-							end)
-						end
-					end
-					if open then resize(false) end
-				end
-				onTheme(dd, build, true)
-				head.MouseButton1Click:Connect(function()
-					open = not open
-					tw(chev, 0.25, { Rotation = open and -90 or 90 })
-					if open then build() end
-					resize(true)
-				end)
-				search:GetPropertyChangedSignal("Text"):Connect(function()
-					filterText = search.Text:lower()
-					build()
-					resize(false)
-				end)
-				rebuild()
-
-				local obj = { Row = dd }
-				function obj.SetValue(a, b)
-					local v = arg(obj, a, b)
-					if multi then
-						if type(v) == "table" then
-							for k, xv in pairs(v) do
-								if type(k) == "string" then
-									if state[k] == nil then opts[#opts + 1] = k table.sort(opts) end
-									state[k] = xv and true or false
-								end
-							end
-							rebuild()
-						end
-					else
-						cur = v
-						rebuild()
-						task.spawn(cb, v)
-					end
-				end
-				obj.Set = obj.SetValue
-				function obj.Refresh(a, b)
-					load(arg(obj, a, b) or {})
-					rebuild()
-				end
-				obj.SetList = obj.Refresh
-				obj.GetNewList = obj.Refresh
-				function obj.GetValue() return multi and state or cur end
-				reg(c, "dropdown", obj, { list = c.List, value = multi and state or cur })
-				return obj
+				state = ns
+				opt.value = table.clone(state)
+				opt.list = type(list) == "table" and table.clone(list) or {}
+			else
+				opt.list = table.clone(nv)
 			end
-
-			return S
+			pcall(function()
+				obj:SetValues(nv)
+			end)
+			if multi or priority then
+				silent = true
+				pcall(function()
+					obj:SetValue(selectedDict())
+				end)
+				silent = false
+			end
 		end
+
+		-- Obj.FunctionCreate.SetValue(valor)
+		api.SetValue = function(a, b)
+			local v = argOf(api, a, b)
+			if v == nil then
+				return
+			end
+			if multi then
+				if type(v) ~= "table" then
+					return
+				end
+				local full = {}
+				for _, k in ipairs(values) do
+					full[k] = state[k] == true
+				end
+				if isArray(v) then
+					for k in pairs(full) do
+						full[k] = table.find(v, k) ~= nil
+					end
+				else
+					for k, val in pairs(v) do
+						full[tostring(k)] = (val == true)
+					end
+				end
+				obj:SetValue(full)
+			elseif priority then
+				if type(v) ~= "table" then
+					return
+				end
+				local newOrder, d = {}, {}
+				for _, k in ipairs(v) do
+					newOrder[#newOrder + 1] = tostring(k)
+					d[tostring(k)] = true
+				end
+				order = newOrder
+				obj:SetValue(d)
+			else
+				obj:SetValue(tostring(v))
+			end
+		end
+		api.GetValue = function()
+			if multi then
+				return table.clone(state)
+			elseif priority then
+				return table.clone(order)
+			end
+			return current
+		end
+		api.Dropdown = api
+		opt.FunctionCreate = api
+		return api
+	end
+
+	-- Label -----------------------------------------------------------------
+	function Section.CreateLabel(cfg)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local text = tostring(cfg.Title or cfg.Text or "")
+		local opt = newOption(text ~= "" and text or ("Label_" .. tostring(#Mistyc.Options + 1)), "textlabel", pageName, sectionName, {
+			text = text,
+			color = cfg.Color or "#B8B8B8",
+			size = cfg.Size or "14px",
+			bold = cfg.Bold or false,
+		})
+		local api = {}
+		local obj = sec:AddParagraph({ Title = text, Content = "" })
+
+		local function setText(a, b)
+			local v = argOf(api, a, b)
+			v = tostring(v == nil and "" or v)
+			if v == text then
+				return
+			end
+			text = v
+			opt.text = v
+			pcall(function()
+				obj:SetTitle(v)
+			end)
+		end
+		api.SetText = setText
+		api.SetTitle = setText
+		api.SetValue = setText
+		api.Set = setText
+		api.GetText = function()
+			return text
+		end
+		opt.FunctionCreate = api
+		return api
+	end
+
+	-- Button ----------------------------------------------------------------
+	function Section.CreateButton(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Button")
+		local opt = newOption(name, "button", pageName, sectionName, { value = name, text = name })
+		local api = {}
+		local obj = sec:AddButton({
+			Name = name,
+			Callback = function()
+				fire(cb)
+			end,
+		})
+		api.SetText = function(a, b)
+			local v = tostring(argOf(api, a, b) or "")
+			pcall(function()
+				obj:SetText(v)
+			end)
+		end
+		opt.FunctionCreate = api
+		return api
+	end
+
+	-- TextBox -----------------------------------------------------------------
+	function Section.CreateBox(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Box")
+		local isNum = cfg.Number == true
+		local def = (cfg.Default ~= nil) and tostring(cfg.Default) or ""
+		local opt = newOption(name, "box", pageName, sectionName, { value = def })
+		local api = {}
+		local obj = sec:AddTextBox({
+			Name = name,
+			Default = def,
+			Placeholder = cfg.Placeholder or "Type here",
+			Numberic = isNum,
+			Callback = function(text)
+				text = tostring(text == nil and "" or text)
+				opt.value = text
+				if isNum then
+					fire(cb, tonumber(text) or text)
+				else
+					fire(cb, text)
+				end
+			end,
+		})
+		api.SetValue = function(a, b)
+			local v = argOf(api, a, b)
+			obj:SetValue(tostring(v == nil and "" or v))
+		end
+		api.GetValue = function()
+			return opt.value
+		end
+		opt.FunctionCreate = api
+		return api
+	end
+
+	-- Bind (executa o callback quando a tecla e pressionada) -----------------
+	function Section.CreateBind(cfg, cb)
+		cfg = type(cfg) == "table" and cfg or { Title = tostring(cfg) }
+		local name = tostring(cfg.Title or cfg.Name or "Keybind")
+		local current = keyName(cfg.Key or cfg.Default)
+		sec:AddKeybind({
+			Name = name,
+			Default = current or "None",
+			Callback = function(newKey)
+				current = keyName(newKey) or current
+			end,
+		})
+		local conn = InputService.InputBegan:Connect(function(input, processed)
+			if processed or not current then
+				return
+			end
+			if input.KeyCode.Name == current then
+				fire(cb)
+			end
+		end)
+		return { Disconnect = function() conn:Disconnect() end }
+	end
+
+	return Section
+end
+
+-- ---------------------------------------------------------------- janela
+function Mistyc.CreateMain(info)
+	info = type(info) == "table" and info or {}
+
+	pcall(function()
+		Compkiller:SetTheme("Purple Rose")
+	end)
+
+	local winCfg = {
+		Name = HUB_NAME,
+		Keybind = "RightShift",
+		Logo = Mistyc.Logo,
+		TextSize = 15,
+	}
+	if not Compkiller:_IsMobile() then
+		winCfg.Scale = UDim2.new(0, 640, 0, 440) -- interface mais larga
+	end
+	local Window = Compkiller.new(winCfg)
+
+	local tagline = tostring(info.Desc or "Blox Fruits"):gsub("^%s*%-+%s*", "")
+	pcall(function()
+		Window:Update({
+			WindowName = HUB_NAME,
+			ExpireDate = tagline,
+			Username = LocalPlr.DisplayName,
+			Logo = Mistyc.Logo,
+		})
+	end)
+
+	local Main = { Window = Window, Pages = {} }
+	local lastCategory
+
+	function Main.CreatePage(pinfo)
+		pinfo = type(pinfo) == "table" and pinfo or { Page_Name = tostring(pinfo) }
+		local pageName = tostring(pinfo.Page_Name or pinfo.Page_Title or "Page")
+
+		local category = PAGE_CATEGORY[pageName] or lastCategory or "Hub"
+		if category ~= lastCategory then
+			lastCategory = category
+			pcall(function()
+				Window:DrawCategory({ Name = category })
+			end)
+		end
+
+		local tab = Window:DrawTab({
+			Name = PAGE_LABEL[pageName] or pageName,
+			Icon = PAGE_ICON[pageName] or "box",
+			Type = "Double",
+			EnableScrolling = true,
+		})
+
+		local Page = { Name = pageName, Tab = tab }
+		local load = { left = 0, right = 0 }
+
+		function Page.CreateSection(title)
+			title = tostring(title or "Section")
+			local side = (load.left <= load.right) and "left" or "right"
+			load[side] += 1
+			local sec = tab:DrawSection({ Name = title, Position = side })
+			local Section = buildSection(sec, pageName, title)
+			Section.Raw = sec
+			return Section
+		end
+
+		Main.Pages[pageName] = Page
 		return Page
 	end
 
-	genv.UIToggled = true
+	Main.CreateNoti = Mistyc.CreateNoti
+	Main.CreateNotification = Mistyc.CreateNoti
+	function Main.Toggle(v)
+		pcall(function()
+			Window:Toggle(v)
+		end)
+	end
+
+	Mistyc.Main = Main
 	return Main
 end
 
-return Lib
+-- Re-aplica os toggles que estavam ligados (UI + callback, igual ao clique manual).
+-- Tambem cria a aba "Mistyc UI" (tema do menu) no final da lista.
+function Mistyc.RestoreSavedToggles()
+	if not restoreDone then
+		restoreDone = true
+		local Main = Mistyc.Main
+		if Main and Main.Window then
+			pcall(function()
+				Main.Window:DrawCategory({ Name = "Mistyc Hub" })
+				local tab = Main.Window:DrawTab({ Name = "Mistyc UI", Icon = "palette", Type = "Double", EnableScrolling = true })
+				local sec = tab:DrawSection({ Name = "Interface", Position = "left" })
+				sec:AddDropdown({
+					Name = "Theme",
+					Default = "Purple Rose",
+					Values = { "Purple Rose", "Default", "Dark Blue", "Dark Green", "Skeet" },
+					Callback = function(v)
+						pcall(function()
+							Compkiller:SetTheme(v)
+						end)
+					end,
+				})
+				sec:AddParagraph({ Title = "Show / hide menu", Content = "RightShift  -  Toggle GUI bind: LeftControl" })
+				sec:AddParagraph({ Title = HUB_NAME .. " v" .. Mistyc.Version, Content = "UI base: Vxeze Hub UI" })
+			end)
+		end
+	end
+	local list = restoreList
+	restoreList = {}
+	for _, fn in ipairs(list) do
+		pcall(fn)
+	end
+end
+
+Mistyc.Compkiller = Compkiller
+return Mistyc
 
 end)()
--- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Mistyc Hub : ...") =====
+-- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub : ...") =====
 -- Notifications that used another title (Secret Quest, Hidden Event, Auto Trade Bone, Kitsune, strings sent to
 -- Main.CreateNoti, the game's red top messages...) are converted: same title, same style, the old title goes
 -- at the start of the text. The same message is not repeated within 8 seconds.
 -- The library's automatic toggle toasts ("u haved ...") stay hidden; put  getgenv().BananaShowAllNoti = true
 -- before executing the script to see them too.
--- The Hub's own notification: the game's native message "Mistyc Hub : <text>" (red text, same one used by Hop Server)
+-- The Hub's own notification: the game's native message "Banana Cat Hub : <text>" (red text, same one used by Hop Server)
 local __nativeNoti
 function BananaNativeNoti(text)
 	text = tostring(text):gsub("<[^>]+>", "")
@@ -3595,12 +11872,12 @@ end
 -- [FIX] wrapper removido: A.CreateNoti volta a usar as notificações originais do Hub (biblioteca)
 -- Helper for messages that used the game's own red notification: now shown as the Hub's notification
 function BananaHubNoti(text, dur)
-	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Mistyc Hub%s*:%s*", "")
-	pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = text, ShowTime = dur or 4 }) end)
+	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Banana Cat Hub%s*:%s*", "")
+	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = text, ShowTime = dur or 4 }) end)
 end
 -- Original Banana behavior: notification while the hub loads (shown when the script is executed)
 pcall(function()
-	A.CreateNoti({ Title = "Mistyc Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
+	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
 end)
 Main = A.CreateMain({ Title = "Mistyc Hub", Desc = "- Blox Fruits" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
@@ -3705,7 +11982,7 @@ do
 		local btn = FindHomeButton()
 		if not btn then
 			pcall(function()
-				BananaHubNoti("<Color=Red>Mistyc Hub : Home button not found<Color=/>")
+				BananaHubNoti("<Color=Red>Banana Cat Hub : Home button not found<Color=/>")
 			end)
 			return
 		end
@@ -3802,14 +12079,14 @@ pcall(function()
 	local fresh = {}
 	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
 		for _, c in ipairs(root:GetChildren()) do
-			if not __bcBefore[c] and c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" and c.Name ~= "MistycToggle" then table.insert(fresh, c) end
+			if not __bcBefore[c] and c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" then table.insert(fresh, c) end
 		end
 	end
 	L.HideGuis(fresh)
 	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
 		table.insert(L.conns, root.ChildAdded:Connect(function(c)
 			if L.done then return end
-			if c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" and c.Name ~= "MistycToggle" and not __bcBefore[c] then
+			if c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" and not __bcBefore[c] then
 				L.HideGuis({ c })
 			end
 		end))
@@ -5693,17 +13970,17 @@ SectionServer.CreateButton({ Title = "Copy JobId" }, function()
 end)
 local G, K = {}, {}
 if not pcall(function()
-	readfile("Mistyc Hub/Jobid.json")
+	readfile("Banana Cat Hub/Jobid.json")
 end) then
-	writefile("Mistyc Hub/Jobid.json", game:GetService("HttpService"):JSONEncode(G))
+	writefile("Banana Cat Hub/Jobid.json", game:GetService("HttpService"):JSONEncode(G))
 end
 if not pcall(function()
-	readfile("Mistyc Hub/NotSameServers.json")
+	readfile("Banana Cat Hub/NotSameServers.json")
 end) then
-	writefile("Mistyc Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(G))
+	writefile("Banana Cat Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(G))
 end
 function CheckJobIdServer()
-	local R, m, E, l = {}, next, game:GetService("HttpService"):JSONDecode(readfile("Mistyc Hub/Jobid.json"))
+	local R, m, E, l = {}, next, game:GetService("HttpService"):JSONDecode(readfile("Banana Cat Hub/Jobid.json"))
 	for Q, S in m, E, l do
 		table.insert(R, Q)
 	end
@@ -5716,7 +13993,7 @@ function HopServer(R)
 				if l ~= game.JobId and not table.find(CheckJobIdServer(), l) then
 					game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport", l)
 					pcall(function()
-						writefile("Mistyc Hub/Jobid.json", game:GetService("HttpService"):JSONEncode({ l }))
+						writefile("Banana Cat Hub/Jobid.json", game:GetService("HttpService"):JSONEncode({ l }))
 					end)
 					pcall(function()
 						getgenv().limit_type("clearAll")
@@ -5727,9 +14004,9 @@ function HopServer(R)
 		end
 	end
 	local K = R or (Settings["Time Hop Server"] or 5)
-	BananaHubNoti("<Color=Red>Mistyc Hub : Wait " .. K .. "s [Hop Server]<Color=/>")
+	BananaHubNoti("<Color=Red>Banana Cat Hub : Wait " .. K .. "s [Hop Server]<Color=/>")
 	while wait(K) do
-		BananaHubNoti("<Color=Red>Mistyc Hub : Hop Server<Color=/>")
+		BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>")
 		m()
 	end
 end
@@ -5744,7 +14021,7 @@ SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
 	local placeId = game.PlaceId
 	local jobId = game.JobId
 	pcall(function()
-		BananaHubNoti("<Color=Red>Mistyc Hub : Rejoining current server...<Color=/>")
+		BananaHubNoti("<Color=Red>Banana Cat Hub : Rejoining current server...<Color=/>")
 	end)
 	-- Prioritizes the game's own remote browser, already used by the Join JobId button.
 	-- This avoids some "Local restricted" errors caused by the executor local teleport.
@@ -5766,15 +14043,15 @@ SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
 	end)
 end)
 function HopLessAll()
-	BananaHubNoti("<Color=Red>Mistyc Hub : Hop Server<Color=/>")
+	BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>")
 	local K, R, m, E = game.PlaceId, {}, "", os.date("!*t").hour
 	if
 		not pcall(function()
-			R = game:GetService("HttpService"):JSONDecode(readfile("Mistyc Hub/NotSameServers.json"))
+			R = game:GetService("HttpService"):JSONDecode(readfile("Banana Cat Hub/NotSameServers.json"))
 		end)
 	then
 		table.insert(R, E)
-		writefile("Mistyc Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(R))
+		writefile("Banana Cat Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(R))
 	end
 	function HopServerLess()
 		local l, Q =
@@ -5805,7 +14082,7 @@ function HopLessAll()
 						m = if Q == tostring(l) then false else m
 					elseif tonumber(E) ~= tonumber(l) then
 						pcall(function()
-							delfile("Mistyc Hub/NotSameServers.json")
+							delfile("Banana Cat Hub/NotSameServers.json")
 							R = {}
 							table.insert(R, E)
 						end)
@@ -5816,7 +14093,7 @@ function HopLessAll()
 					table.insert(R, Q)
 					wait()
 					pcall(function()
-						writefile("Mistyc Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(R))
+						writefile("Banana Cat Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(R))
 						wait()
 						game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport", Q)
 						getgenv().limit_type("clearAll")
@@ -8440,6 +16717,7 @@ function toTarget(P, e)
     local bestPortal = nil
 
     pcall(function()
+        do return end -- PORTAL REMOVED
         if Settings and Settings["Use Portals"] == false then return end
         local myPos = H.Position
         local targetPos = P.Position
@@ -8503,7 +16781,7 @@ function toTarget(P, e)
         end
 
         if bestPortal then
-            shouldUsePortal = true
+            shouldUsePortal = false -- REMOVED
             warn("[Nexora Portal] "..myIsland.." -> "..bestPortal.Dest.." = "..bestPortal.Name)
         end
     end)
@@ -10713,7 +18991,7 @@ FarmingMaterialSection.CreateToggle(
 	function(V)
 		SaveSettings("Farm Material", V)
 		if V and not Settings["Start Farm"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
 		end
 	end
 )
@@ -12706,7 +20984,7 @@ BossSoulReaperSection.CreateToggle(
 	{ Title = "Summon Soul Reaper", Desc = nil, Default = Settings["Summon Soul Reaper"] or false },
 	function(f)
 		if f and not Settings["Attack Soul Reaper"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Attack Soul Reaper Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Soul Reaper Plz", ShowTime = 5 })
 		end
 		SaveSettings("Summon Soul Reaper", f)
 	end
@@ -12722,7 +21000,7 @@ BossDoughKingSection.CreateToggle(
 	{ Title = "Summon Dough King", Desc = nil, Default = Settings["Summon Dough King"] or false },
 	function(f)
 		if f and not Settings["Attack Dough King"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
 		end
 		if f then
 			spawn(function()
@@ -12740,7 +21018,7 @@ BossDoughKingSection.CreateToggle(
 	{ Title = "Hop Find Dough King", Desc = nil, Default = Settings["Hop Find Dough King"] or false },
 	function(f)
 		if f and not Settings["Attack Dough King"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Find Dough King", f)
 	end
@@ -12756,7 +21034,7 @@ BossDarkbeardSection.CreateToggle(
 	{ Title = "Summon Darkbeard", Desc = nil, Default = Settings["Summon Darkbeard"] or false },
 	function(f)
 		if f and not Settings["Attack Darkbeard"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
 		end
 		SaveSettings("Summon Darkbeard", f)
 	end
@@ -12765,7 +21043,7 @@ BossDarkbeardSection.CreateToggle(
 	{ Title = "Hop Find Darkbeard", Desc = nil, Default = Settings["Hop Find Darkbeard"] or false },
 	function(f)
 		if f and not Settings["Attack Darkbeard"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Find Darkbeard", f)
 	end
@@ -13725,7 +22003,7 @@ task.spawn(function()
 										return
 									else
 										A.CreateNoti({
-											Title = "Mistyc Hub",
+											Title = "Banana Cat Hub",
 											Desc = "Waiting Elite Hunter",
 											ShowTime = 5,
 										})
@@ -13900,7 +22178,7 @@ task.spawn(function()
 					elseif DetectItemPlr("God's Chalice") then
 						toTarget(CFrame.new(-12463.8740234375, 374.9144592285156, -7523.77392578125))
 					else
-						A.CreateNoti({ Title = "Mistyc Hub", Desc = "Searching Elite spawn", ShowTime = 5 })
+						A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Searching Elite spawn", ShowTime = 5 })
 					end
 				end
 			end
@@ -20352,7 +28630,7 @@ function AutoQuestDojo()
 				getgenv().QuestTrainer = { BeltName = "Red", CountKillMob = 0 }
 			else
 				A.CreateNoti({
-					Title = "Mistyc Hub",
+					Title = "Banana Cat Hub",
 					Desc = "That's enough training for today... Come back tomorrow and we can continue.\10 or dont support Belt Currently",
 					ShowTime = 5,
 				})
@@ -21097,7 +29375,7 @@ end
 function AutoCraftingVolcanicMagnet()
     pcall(function()
         if CheckItemInventory("Volcanic Magnet") then
-            A.CreateNoti({ Title = "Mistyc Hub", Desc = "Volcanic Magnet already crafted!", ShowTime = 5 })
+            A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Volcanic Magnet already crafted!", ShowTime = 5 })
             if ToggleAutoCraftingVolcanicMagnet then ToggleAutoCraftingVolcanicMagnet:SetStage(false) end
             return
         end
@@ -21143,7 +29421,7 @@ function AutoCraftingVolcanicMagnet()
                 end)
                 task.wait(2)
                 if CheckItemInventory("Volcanic Magnet") then
-                    A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
+                    A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
                     ToggleAutoCraftingVolcanicMagnet:SetStage(false)
                 end
             end
@@ -21390,7 +29668,7 @@ BerrySection.CreateToggle(
 						if tick() - lastNoti > 10 then
 							lastNoti = tick()
 							pcall(function()
-								A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting Berry spawn", ShowTime = 5 })
+								A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Berry spawn", ShowTime = 5 })
 							end)
 						end
 						if Settings["Hop Find Berry"] then
@@ -21670,7 +29948,7 @@ function ObservationV2()
 					equiptool(NameWeapon(Settings["Select Weapon"]))
 				until not IsMobAlive(y) or not Settings["Auto UP Observation V2"]
 			else
-				A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting Boss Captain Elephant", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Captain Elephant", ShowTime = 5 })
 				wait(5)
 			end
 		elseif t:DistanceFromCharacter(Vector3.new(-12441.5908203125, 331.4884948730469, -7676.197265625)) < 10 then
@@ -21705,7 +29983,7 @@ function ObservationV2()
 								0
 							)
 						else
-							A.CreateNoti({ Title = "Mistyc Hub", Desc = "Wating Fruit", ShowTime = 5 })
+							A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Wating Fruit", ShowTime = 5 })
 							wait(3)
 						end
 					end
@@ -21779,7 +30057,7 @@ FarmObservationSection.CreateToggle(
 	},
 	function(y)
 		if y and not Settings["Farm Observation"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Farm Observation plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Farm Observation plz", ShowTime = 5 })
 		end
 		SaveSettings("Farm Observation [ Hop Server ]", y)
 	end
@@ -22008,7 +30286,7 @@ AutoKillBossSection.CreateToggle(
 	{ Title = "Kill All Boss", Desc = nil, Default = Settings["Kill All Boss"] or false },
 	function(y)
 		if y and not Settings["Kill Boss"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Kill Boss plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Kill Boss plz", ShowTime = 5 })
 		end
 		SaveSettings("Kill All Boss", y)
 	end
@@ -22033,13 +30311,13 @@ DevilFruitSection.CreateToggle(
 			getgenv().__GachaTimers = getgenv().__GachaTimers or {}
 			getgenv().__GachaTimers.ZiolesGacha = nil
 			pcall(function()
-				A.CreateNoti({Title = "Mistyc Hub", Desc = "Random Devil Fruit enabled", ShowTime = 4})
+				A.CreateNoti({Title = "Banana Cat Hub", Desc = "Random Devil Fruit enabled", ShowTime = 4})
 			end)
 		else
 			getgenv().__RandomFruitBusy = false
 			getgenv().__SpinOpenedAt = nil
 			pcall(function()
-				A.CreateNoti({Title = "Mistyc Hub", Desc = "Random Devil Fruit disabled", ShowTime = 4})
+				A.CreateNoti({Title = "Banana Cat Hub", Desc = "Random Devil Fruit disabled", ShowTime = 4})
 			end)
 		end
 	end
@@ -22395,7 +30673,7 @@ RaidsSection.CreateToggle(
 	{ Title = "Hop Sever Raid", Desc = nil, Default = Settings["Hop Sever Raid"] or false },
 	function(b)
 		if b and not Settings["Auto Raid"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Auto Raid Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Raid Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Sever Raid", b)
 	end
@@ -23641,7 +31919,7 @@ do
 		-- V13: Raise Boat Manual Drive fully independent - does not block any other boat function
 		-- Only locks Y, keeping X/Z free, can coexist with Sea Event, Leviathan, Prehistoric, etc.
 		-- Auto Find Leviathan and the dodges control the boat height on their own: it does not fight them.
-		if getgenv().ReadyToDodge or getgenv().__ProtectBoatActive then return end
+		if Settings["Auto Find Leviathan"] or getgenv().ReadyToDodge or getgenv().__ProtectBoatActive then return end
 		pcall(function()
 			local char = t.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -24263,7 +32541,7 @@ function WarnOnce(b, l)
 	end
 	getgenv().__BFWarned[b] = tick()
 	pcall(function()
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = l, ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = l, ShowTime = 5 })
 	end)
 end
 function DetectSeaEvents(b)
@@ -24717,13 +32995,10 @@ if game.PlaceId == getgenv().CheckPlaceId then
 	_ = require(game:GetService("ReplicatedStorage").DangerDistance)
 end
 function DistanceFindLeviathan()
-	local ok, d = pcall(function()
-		local root = game.Players.LocalPlayer.Character.HumanoidRootPart
-		local y = Z:GetNearestNPC(root.Position, 2600)[1]
-		if not y then return 0 end
-		return math.floor((Z:GetDistance(y) - root.Position).magnitude / 10)
-	end)
-	return ok and tonumber(d) or 0
+	local y = Z:GetNearestNPC(game.Players.LocalPlayer.Character.HumanoidRootPart.Position, 2600)[1]
+	return (
+		math.floor((Z:GetDistance(y) - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).magnitude / 10)
+	)
 end
 ToggleFindMirage = FarmingSeaEventSection.CreateToggle(
 	{ Title = "Auto Find Mirage", Desc = nil, Default = Settings["Auto Find Mirage"] or false },
@@ -24803,7 +33078,7 @@ ToggleFindMirage = FarmingSeaEventSection.CreateToggle(
 							getgenv().TweenBoat:Pause()
 							getgenv().TweenBoat:Cancel()
 						end
-						A.CreateNoti({ Title = "Mistyc Hub", Desc = "Mirage Island Spawned", ShowTime = 5 })
+						A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Mirage Island Spawned", ShowTime = 5 })
 						ToggleFindMirage:SetStage(false)
 						wait(5)
 					end
@@ -24836,7 +33111,7 @@ KitsuneEventSection.CreateToggle(
 	function(y)
 		if y then
 			A.CreateNoti({
-				Title = "Mistyc Hub",
+				Title = "Banana Cat Hub",
 				Desc = "Turn On after Status Full Moon|( Will Full Moon In >= 0 Minutes )",
 				ShowTime = 5,
 			})
@@ -24929,7 +33204,7 @@ do
 		local now = tick()
 		if flags.lastKey ~= key and (now - (flags.lastTime or 0)) > 15 then
 			flags.lastKey, flags.lastTime = key, now
-			pcall(function() A.CreateNoti({ Title = "Mistyc Hub - Kitsune", Desc = desc, ShowTime = time or 5 }) end)
+			pcall(function() A.CreateNoti({ Title = "Banana Cat Hub - Kitsune", Desc = desc, ShowTime = time or 5 }) end)
 		end
 	end
 
@@ -25022,7 +33297,7 @@ do
 		setState("island_spawned")
 		forceProtect(false)
 		KitsuneStopBoat(checkboat())
-		pcall(function() A.CreateNoti({ Title = "Mistyc Hub - Kitsune", Desc = "Kitsune Island spawned! Boat stopped", ShowTime = 6 }) end)
+		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub - Kitsune", Desc = "Kitsune Island spawned! Boat stopped", ShowTime = 6 }) end)
 	end
 
 	-- ===== Sea 5 wait: the player jumps off the boat, follows it and kills any Sea Event =====
@@ -25391,7 +33666,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 				if #selectedNames == 0 then
 					if tick() - lastWaitNotice >= 5 then
 						lastWaitNotice = tick()
-						pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = "Select players in Select Player Multi Sea Event first", ShowTime = 5 }) end)
+						pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Select players in Select Player Multi Sea Event first", ShowTime = 5 }) end)
 					end
 					task.wait(1)
 					continue
@@ -25426,7 +33701,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 							if #missingPlayers > 0 and missingPlayers[1] ~= "Select Player Multi Sea Event" then
 								desc = "Waiting for: " .. table.concat(missingPlayers, ", ")
 							end
-							pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = desc, ShowTime = 5 }) end)
+							pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = desc, ShowTime = 5 }) end)
 						end
 					else
 						local currentCharacter = t.Character
@@ -25448,7 +33723,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 								-- V10: Robust native wait
 								if not stillSeated or not humNow or humNow.SeatPart ~= seat then
 									SetMultiSeaForward(seat, false)
-									pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = "Player left the SEAT, pausing...", ShowTime = 3 }) end)
+									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Player left the SEAT, pausing...", ShowTime = 3 }) end)
 									repeat
 										task.wait(0.5)
 										stillSeated = areSelectedPlayersSeatedInBoat(boat)
@@ -25462,7 +33737,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 										movementValid = false
 										break
 									end
-									pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = "Everyone back in the SEAT, continuing...", ShowTime = 3 }) end)
+									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Everyone back in the SEAT, continuing...", ShowTime = 3 }) end)
 									SetMultiSeaForward(seat, true)
 									startPosition = seat.Position
 								end
@@ -25743,217 +34018,178 @@ function DetectSeaEventDodge(g)
 	end
 	return false
 end
--- ===== Find Leviathan estilo Kaitun (patrulha por waypoints + AlignPosition) =====
-getgenv().__MHMove = getgenv().__MHMove or {}
-function MH_FindStop()
-	local M = getgenv().__MHMove
-	if M.conn then M.conn:Disconnect() M.conn = nil end
-	M.target = nil
-	if M.align then M.align.Enabled = false end
-	if not M.active then return end
-	M.active = false
-	local ch = t.Character
-	if ch then
-		local root = ch:FindFirstChild("HumanoidRootPart")
-		local hum = ch:FindFirstChildOfClass("Humanoid")
-		if hum and not (hum.Sit or hum.SeatPart ~= nil) then
-			hum.PlatformStand = false
-			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-		end
-		if root then
-			root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-			root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-		end
-	end
-	pcall(function()
-		local boat = checkboat()
-		local seat = boat and boat:FindFirstChild("VehicleSeat")
-		local bp = seat and seat:FindFirstChildOfClass("BodyPosition")
-		if bp and bp:GetAttribute("MHForce") then
-			bp.MaxForce = bp:GetAttribute("MHForce")
-			bp:SetAttribute("MHForce", nil)
-		end
-	end)
-end
-function MH_FindMoveTo(cf)
-	local M = getgenv().__MHMove
-	if typeof(cf) ~= "CFrame" then MH_FindStop() return end
-	local ch = t.Character
-	local root = ch and ch:FindFirstChild("HumanoidRootPart")
-	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-	if not root or not hum then return end
-	M.active = true
-	M.target = cf
-	local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 350, 1, 390)
-	if not M.align or M.align.Parent ~= root then
-		for _, k in ipairs({ "align", "tAtt", "rAtt" }) do
-			if M[k] then pcall(function() M[k]:Destroy() end) M[k] = nil end
-		end
-		M.tAtt = Instance.new("Attachment")
-		M.tAtt.Name = "MHTargetAtt"
-		M.tAtt.Parent = workspace.Terrain
-		M.rAtt = Instance.new("Attachment")
-		M.rAtt.Name = "MHRootAtt"
-		M.rAtt.Parent = root
-		local ap = Instance.new("AlignPosition")
-		ap.Name = "MHAlign"
-		ap.Mode = Enum.PositionAlignmentMode.TwoAttachment
-		ap.Attachment0 = M.rAtt
-		ap.Attachment1 = M.tAtt
-		ap.MaxForce = 9e99
-		ap.MaxVelocity = speed
-		ap.Responsiveness = 200
-		ap.ApplyAtCenterOfMass = true
-		ap.Parent = root
-		M.align = ap
-	end
-	if not (hum.Sit or hum.SeatPart ~= nil) then hum.PlatformStand = true end
-	M.align.MaxVelocity = speed
-	M.alignY = math.abs(cf.Position.Y - root.Position.Y) > 25
-	M.tAtt.WorldPosition = M.alignY and Vector3.new(root.Position.X, cf.Position.Y, root.Position.Z) or cf.Position
-	M.align.Enabled = true
-	if not M.conn then
-		M.conn = game:GetService("RunService").PostSimulation:Connect(function()
-			local c = getgenv().__MHMove
-			local tg = c.target
-			if not tg then MH_FindStop() return end
-			local r2 = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-			if not r2 or not c.align or not c.tAtt then return end
-			r2.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-			local pos, fin = r2.Position, tg.Position
-			if c.alignY then
-				if math.abs(fin.Y - pos.Y) <= 3 then
-					c.alignY = false
-					c.tAtt.WorldPosition = fin
-				else
-					c.tAtt.WorldPosition = Vector3.new(c.tAtt.WorldPosition.X, fin.Y, c.tAtt.WorldPosition.Z)
-				end
-			else
-				c.tAtt.WorldPosition = fin
-			end
-			c.align.MaxVelocity = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 350, 1, 390)
-			if (fin - pos).Magnitude < 3 then MH_FindStop() end
-		end)
-	end
-end
-function MH_FindPatrol(boat, root)
-	local M = getgenv().__MHMove
-	local now = tick()
-	if not M.hNext or now >= M.hNext then
-		M.hNext = now + 0.5
-		local okD, dodgeRes = pcall(DetectSeaEventDodge, true)
-		M.dodge = okD and dodgeRes and true or false
-		pcall(NoclipBoat, boat)
-		for _, d in ipairs(t.Character:GetDescendants()) do
-			if d:IsA("BasePart") and d.CanCollide then d.CanCollide = false end
-		end
-	end
-	local raise = Settings["Raise Boat Manual Drive"]
-	local y
-	if raise then y = root.Position.Y -- Raise Boat Manual Drive controla a altura: o Find nao briga com ele
-	elseif M.dodge then y = 500 -- sea event perto: sobe pra desviar
-	else y = tonumber(Settings["Find Leviathan Height"]) or 20 end
-	local seat = boat:FindFirstChild("VehicleSeat")
-	local bp = seat and seat:FindFirstChildOfClass("BodyPosition")
-	if bp then
-		if y > 40 and not raise then
-			if not bp:GetAttribute("MHForce") then bp:SetAttribute("MHForce", bp.MaxForce) end
-			bp.MaxForce = Vector3.new(0, 0, 0)
-		elseif bp:GetAttribute("MHForce") then
-			bp.MaxForce = bp:GetAttribute("MHForce")
-			bp:SetAttribute("MHForce", nil)
-		end
-	end
-	local spawnPos = Vector3.new(-16204.9668, 0, 474.9888)
-	local here = Vector3.new(root.Position.X, 0, root.Position.Z)
-	local st = getgenv().__MHPatrolState
-	if not st or (here - spawnPos).Magnitude < 500 then st = 1 end
-	local sea1 = Vector3.new(-14202.8643, y, 447.1369)
-	local sea6 = Vector3.new(-16143.5469, y, 37085.2148)
-	local sea9 = Vector3.new(-16256.7344, y, 106649.3828)
-	local function flat(v) return Vector3.new(v.X, 0, v.Z) end
-	if st == 1 or st == 2 then
-		MH_FindMoveTo(CFrame.new(sea1))
-		if (here - flat(sea1)).Magnitude <= 200 then st = 3 end
-	elseif st == 3 then
-		MH_FindMoveTo(CFrame.new(sea6))
-		if root.Position.Z >= sea6.Z or (here - flat(sea6)).Magnitude <= 200 then st = 4 end
-	elseif st == 4 then
-		MH_FindMoveTo(CFrame.new(sea9))
-		if root.Position.Z >= sea9.Z or (here - flat(sea9)).Magnitude <= 200 then st = 5 end
-	else
-		MH_FindMoveTo(CFrame.new(sea6))
-		if root.Position.Z <= sea6.Z or (here - flat(sea6)).Magnitude <= 200 then st = 4 end
-	end
-	getgenv().__MHPatrolState = st
-end
-function AutoFindLeviathanCore()
+function AutoFindLeviathan()
 	if Settings["Auto Destroy IDK"] and getgenv().DesIdk then
 		getgenv().DesIdk2 = true
-		MH_FindStop()
 		return
 	end
 	if Settings["Auto Destroy IDK"] and getgenv().DesIdk2 then
-		MH_FindStop()
 		toTarget(getgenv().OldBoat.VehicleSeat.CFrame)
 		if t.Character.Humanoid.Sit then
 			getgenv().DesIdk2 = false
 		end
 		return
 	end
+	local g = checkboatFind()
 	if not game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
 		getgenv().RespawnLeviathan = true
-		if getgenv().Doding or getgenv().ReadyToDodge then return end
-		local boat = checkboat()
-		if not boat then
-			MH_FindStop()
-			if Settings["Auto Buy Boat Beast Hunter"] then AutoBuyBoatBeastHunter() end
+		local I = checkboat()
+		if not I and Settings["Auto Buy Boat Beast Hunter"] then
+			AutoBuyBoatBeastHunter()
 			return
-		end
-		local ch = t.Character
-		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		local seat = boat:FindFirstChild("VehicleSeat")
-		if not hum or not root or not seat then return end
-		getgenv().OldBoat = boat
-		if hum.SeatPart ~= seat then
-			-- embarcar (igual ao Kaitun: chega perto e senta)
-			MH_FindStop()
-			if (seat.Position - root.Position).Magnitude > 10 then
-				toTarget(seat.CFrame * CFrame.new(0, 3, 0))
+		elseif g then
+			getgenv().noclip = false
+			local y, P, Y, H, Z =
+				CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+				CFrame.new(-32975.9921875, 160, 25963.7109375),
+				if Settings["Will Back When over 10km"]
+					then if DistanceFindLeviathan() >= 12000
+						then true
+						else if DistanceFindLeviathan() <= 4800 then false else false
+					else false,
+				g.VehicleSeat.Position.Y,
+				g.VehicleSeat.BodyVelocity.MaxForce
+			wait(0.5)
+			local C = false
+			g.VehicleSeat.BodyVelocity.MaxForce = Vector3.new(1 / 0, 1 / 0, 1 / 0)
+			local J = s(g.VehicleSeat.Position.Y, 1000)
+			if not t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible then
+				wait(0.2)
+				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, J, 0)
+				wait(1)
+				C = true
 			else
-				pcall(function() seat:Sit(hum) end)
-				task.wait(0.3)
-				if hum.SeatPart ~= seat then
-					root.CFrame = seat.CFrame * CFrame.new(0, 2, 0)
-					task.wait(0.4)
-				end
+				wait(0.2)
+				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+				wait(1)
 			end
-			return
+			J = false
+			repeat
+				task.wait(0.5)
+				-- Dodge/skill of the boat in progress: does not touch the boat (no tween, no height, no noclip).
+				if getgenv().Doding or getgenv().ReadyToDodge then
+					if getgenv().TweenBoat then pcall(function() getgenv().TweenBoat:Pause(); getgenv().TweenBoat:Cancel() end) end
+					if getgenv().TweenBoatBack then pcall(function() getgenv().TweenBoatBack:Pause(); getgenv().TweenBoatBack:Cancel() end) end
+					continue
+				end
+				NoclipBoat(g)
+				if t.Character:FindFirstChild("HumanoidRootPart") and (t.Character:FindFirstChild("Humanoid")) then
+					local F, q, c = next, t.Character:GetDescendants()
+					for D, D in F, q, c do
+						if (D:IsA("MeshPart") or (D:IsA("Part"))) and D.CanCollide then
+							D.CanCollide = false
+						end
+					end
+				end
+				if
+					C
+					and (
+						t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible
+							and t.PlayerGui.Main.Compass.Frame.DangerText.Visible
+							and tonumber(
+								game:GetService("Players").LocalPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.TextLabel.Text
+							) >= 1
+						or _(t.Character.HumanoidRootPart.CFrame) >= 4000
+					)
+				then
+					getgenv().TweenBoat:Pause()
+					getgenv().TweenBoat:Cancel()
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+					wait(0.5)
+					C = false
+				end
+				if not C and g.VehicleSeat.Position.Y < 150 then
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+				end
+				if not J and (DetectSeaEventDodge(true)) and g.VehicleSeat.Position.Y < 500 then
+					y, P =
+						CFrame.new(-118834.515625, 500, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+						CFrame.new(-32975.9921875, 500, 25963.7109375)
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 500), 0)
+					wait(0.5)
+					J = true
+				elseif J and not DetectSeaEventDodge(true) then
+					y, P =
+						CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+						CFrame.new(-32975.9921875, 160, 25963.7109375)
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+					wait(0.5)
+					J = false
+				end
+				if Settings["Will Back When over 10km"] then
+					Y = if DistanceFindLeviathan() >= 10000
+						then true
+						else if DistanceFindLeviathan() <= 4800 then false else Y
+					if Y then
+						manageTween(g.VehicleSeat, P, 350, "TweenBoatBack")
+					end
+				end
+				if not Y or not Settings["Will Back When over 10km"] then
+					manageTween(g.VehicleSeat, y, 350, "TweenBoat")
+				end
+			until not Settings["Auto Find Leviathan"]
+				or not t.Character.Humanoid.Sit
+				or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
+				or Settings["Auto Destroy IDK"] and getgenv().DesIdk
+			g.VehicleSeat.BodyVelocity.MaxForce = Z
+			getgenv().OldBoat = g
+			if getgenv().TweenBoat then
+				getgenv().TweenBoat:Pause()
+				getgenv().TweenBoat:Cancel()
+			end
+			if getgenv().TweenBoatBack then
+				getgenv().TweenBoatBack:Pause()
+				getgenv().TweenBoatBack:Cancel()
+			end
+			g.VehicleSeat.CFrame = CFrame.new(g.VehicleSeat.Position.X, H, g.VehicleSeat.Position.Z)
+		elseif I and Settings["Auto Buy Boat Beast Hunter"] then
+			if not t.Character.Humanoid.Sit then
+				toTarget(I.VehicleSeat.CFrame)
+			end
 		end
-		MH_FindPatrol(boat, root)
 	else
-		MH_FindStop()
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Frozen Dimension Spawned", ShowTime = 5 })
+		if getgenv().TweenBoat then
+			getgenv().TweenBoat:Pause()
+			getgenv().TweenBoat:Cancel()
+		end
+		if getgenv().TweenBoatBack then
+			getgenv().TweenBoatBack:Pause()
+			getgenv().TweenBoatBack:Cancel()
+		end
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Frozen Dimension Spawned", ShowTime = 5 })
 		if getgenv().RespawnLeviathan and Settings["Webhook Find Leviathan"] then
 			getgenv().RespawnLeviathan = false
 			WebhookFindLeviathan()
 		end
 		wait(5)
-	end
-end
-function AutoFindLeviathan()
-	-- nunca roda dois ciclos ao mesmo tempo (ligar/desligar/ligar rapido deixava 2 ciclos brigando pelo barco)
-	if getgenv().__FindLeviBusy then task.wait(0.2) return end
-	getgenv().__FindLeviBusy = true
-	local ok, err = pcall(AutoFindLeviathanCore)
-	getgenv().__FindLeviBusy = false
-	if not ok then
-		warn("[Mistyc Hub] Auto Find Leviathan erro: " .. tostring(err))
-		for _, k in ipairs({ "TweenBoat", "TweenBoatBack" }) do
-			if getgenv()[k] then pcall(function() getgenv()[k]:Pause() getgenv()[k]:Cancel() end) end
-		end
-		task.wait(1)
 	end
 end
 function DestroyIDK()
@@ -26134,19 +34370,12 @@ LeviathanEventSection.CreateToggle(
 LeviathanEventSection.CreateToggle(
 	{ Title = "Auto Find Leviathan", Desc = nil, Default = Settings["Auto Find Leviathan"] or false },
 	function(s)
-		-- nova "geracao": o ciclo antigo (se ainda estiver rodando) encerra sozinho
-		getgenv().__FindLeviGen = (getgenv().__FindLeviGen or 0) + 1
-		local gen = getgenv().__FindLeviGen
-		for _, k in ipairs({ "TweenBoat", "TweenBoatBack" }) do
-			if getgenv()[k] then pcall(function() getgenv()[k]:Pause() getgenv()[k]:Cancel() end) end
-		end
-		getgenv().DesIdk, getgenv().DesIdk2 = false, false
-		pcall(MH_FindStop)
 		if s then
-			Settings["Auto Find Leviathan"] = true
 			spawn(function()
-				while Settings["Auto Find Leviathan"] and getgenv().__FindLeviGen == gen and (task.wait()) do
-					pcall(AutoFindLeviathan)
+				while Settings["Auto Find Leviathan"] and (task.wait()) do
+					local g, g = pcall(function()
+						AutoFindLeviathan()
+					end)
 				end
 			end)
 		end
@@ -26204,7 +34433,7 @@ LeviathanEventSection.CreateToggle(
 	},
 	function(s)
 		if s and not Settings["Auto Attack Leviathan"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Auto Attack Leviathan, plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Attack Leviathan, plz", ShowTime = 5 })
 		end
 		SaveSettings("Attack Multi Segments Leviathan", s)
 	end
@@ -26647,7 +34876,7 @@ function ShootHeartLeviathan()
 				toTarget(b.Harpoon.Seat.CFrame)
 			end
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Successfully Fire Shoot Heart Leviathan", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Successfully Fire Shoot Heart Leviathan", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -27231,11 +35460,11 @@ end
 local b = { "V2InProgress", "V3InProgress", "V2TurnInReady", "V3TurnInReady" }
 function AutoUpgradeRaceDraco()
 	if game.Players.LocalPlayer.Data.Race.Value ~= "Draco" then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Change Race Draco plz", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Change Race Draco plz", ShowTime = 5 })
 		wait(5)
 		return
 	elseif DetectItemPlr("Primordial Reign") then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done V3 Draco", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done V3 Draco", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -27492,7 +35721,7 @@ ToggleAutoTrialDraco = RaceDracoSection.CreateToggle(
 							end
 						else
 							if getgenv().DoneTrialDraco then
-								A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Trial", ShowTime = 5 })
+								A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Trial", ShowTime = 5 })
 								getgenv().DoneTrialDraco = false
 								ToggleAutoTrialDraco:SetStage(false)
 								return
@@ -27509,7 +35738,7 @@ ToggleAutoTrialDraco = RaceDracoSection.CreateToggle(
 								end
 							else
 								A.CreateNoti({
-									Title = "Mistyc Hub",
+									Title = "Banana Cat Hub",
 									Desc = "Not have Prehistoric Island",
 									ShowTime = 5,
 								})
@@ -27731,7 +35960,7 @@ function V4PauseStep(settingKey, statusFn, flagKey)
 		if getgenv()[flagKey] then
 			getgenv()[flagKey] = false
 			pcall(function()
-				A.CreateNoti({ Title = "Mistyc Hub", Desc = "V4 ended: training resumed", ShowTime = 4 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 ended: training resumed", ShowTime = 4 })
 			end)
 		end
 		return false
@@ -27746,7 +35975,7 @@ function V4PauseStep(settingKey, statusFn, flagKey)
 	if not getgenv()[flagKey] then
 		getgenv()[flagKey] = true
 		pcall(function()
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "V4 active: training paused, waiting at the Haunted Castle fountain", ShowTime = 4 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 active: training paused, waiting at the Haunted Castle fountain", ShowTime = 4 })
 		end)
 	end
 	local spot = DracoV4GetSafeSpot()
@@ -27776,7 +36005,7 @@ function SaveV4PauseSpotHere()
 	local p = hrp.Position
 	SaveSettings("V4 Safe Spot", { x = p.X, y = p.Y, z = p.Z })
 	pcall(function()
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "V4 pause spot saved here", ShowTime = 4 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 pause spot saved here", ShowTime = 4 })
 	end)
 end
 
@@ -27792,7 +36021,7 @@ function DracoRaidForFragments(need)
 	if not getgenv().__DracoRaidNoti then
 		getgenv().__DracoRaidNoti = true
 		pcall(function()
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Draco: not enough Fragments (need " .. tostring(need) .. "), running Raid", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Draco: not enough Fragments (need " .. tostring(need) .. "), running Raid", ShowTime = 5 })
 		end)
 	end
 	AutoRaidStep(true)
@@ -28382,7 +36611,7 @@ function AutoBuyRaceDraco()
     if tostring(race.Value) == "Draco" then
         if not getgenv().AutoBuyRaceDracoEquippedNoti then
             getgenv().AutoBuyRaceDracoEquippedNoti = true
-            A.CreateNoti({Title = "Mistyc Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
         end
         SaveSettings("Auto Buy Race Draco", false)
         if ToggleAutoBuyRaceDraco then pcall(function() ToggleAutoBuyRaceDraco:SetStage(false) end) end
@@ -28394,7 +36623,7 @@ function AutoBuyRaceDraco()
         getgenv().AutoBuyRaceDracoHydraStarted = true
         if not getgenv().AutoBuyRaceDracoMovingNoti then
             getgenv().AutoBuyRaceDracoMovingNoti = true
-            A.CreateNoti({Title = "Mistyc Hub", Desc = "Moving to Dragon Wizard...", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "Moving to Dragon Wizard...", ShowTime = 5})
         end
         -- Try the game's entrance remote first, then use the hub's own movement
         -- routine to reach the Hydra destination if the entrance request does not move us.
@@ -28442,7 +36671,7 @@ function AutoBuyRaceDraco()
     if tostring(race.Value) == "Draco" then
         if not getgenv().AutoBuyRaceDracoEquippedNoti then
             getgenv().AutoBuyRaceDracoEquippedNoti = true
-            A.CreateNoti({Title = "Mistyc Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
         end
         SaveSettings("Auto Buy Race Draco", false)
         if ToggleAutoBuyRaceDraco then pcall(function() ToggleAutoBuyRaceDraco:SetStage(false) end) end
@@ -28691,7 +36920,7 @@ end
 function UpgradeRaceV2AndV3()
 	local m = CheckRace()
 	if m == " V3" then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done V3", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done V3", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -28701,7 +36930,7 @@ function UpgradeRaceV2AndV3()
 	end
 	if m == " V1" then
 		if t.Data.Beli.Value < 500000 then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Beli >= 500k", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beli >= 500k", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -28765,7 +36994,7 @@ function UpgradeRaceV2AndV3()
 			game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad", "3")
 			return
 		elseif l == -1 then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Beli >= 2m", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beli >= 2m", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -28793,7 +37022,7 @@ function UpgradeRaceV2AndV3()
 					end
 				end
 			else
-				A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
 				wait(5)
 			end
 		elseif l == "Mink V2" then
@@ -28931,7 +37160,7 @@ ToggleAutoGetFullyCyborg = RaceNormalSection.CreateToggle(
 	function(l)
 		SaveSettings("Auto Get Fully Cyborg", l)
 		if l and not Settings["Auto Get Cyborg"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Turn On Auto Get Cyborg plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Get Cyborg plz", ShowTime = 5 })
 		end
 	end
 )
@@ -28947,7 +37176,7 @@ RaceNormalSection.CreateToggle(
 )
 function GetCyborg()
 	if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer", "Check") == 2 then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Plz Turn Off", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Plz Turn Off", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -29099,7 +37328,7 @@ function GetRaceGhoul()
 		or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm", "BuyCheck", 4, true) == 2
 		or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm", "Change", 4, true) == 1
 	then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Plz Turn Off", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Plz Turn Off", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -29209,7 +37438,7 @@ function GetRaceGhoul()
 			if Settings["Hop Server Get Ghoul"] then
 				SpecialHop("Cursed Captain")
 			end
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Wating Boss Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Wating Boss Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -29379,7 +37608,7 @@ function CollectBlueGear()
 end
 function PullLeverV4()
 	if not CheckItemInventory("Valkyrie Helm") or not CheckItemInventory("Mirror Fractal") then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Not Valkyrie Helm or not Mirror Fractal", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Not Valkyrie Helm or not Mirror Fractal", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -29447,7 +37676,7 @@ function PullLeverV4()
 				fireproximityprompt(l.Lever.Prompt.ProximityPrompt, 1)
 			end
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Pull Lever", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Pull Lever", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -30347,7 +38576,7 @@ function DetectQuestRainBowHaki(R)
 end
 function GetRainBowHaki()
 	if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan") == 1 then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Get Rainbow Haki", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Get Rainbow Haki", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -30376,7 +38605,7 @@ function GetRainBowHaki()
 				UsedualFlock()
 			until not IsMobAlive(g) or not Settings["Auto Get Rainbow Haki"]
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -30443,7 +38672,7 @@ function GuitarPuzzleProgress()
 			CommF:InvokeServer("gravestoneEvent", 2, true)
 			task.wait(1)
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Hop Full Moon", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Hop Full Moon", ShowTime = 5 })
 			SpecialHop("FullMoon")
 		end
 	else
@@ -30558,12 +38787,12 @@ function AutoSoulGuitar()
 		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy", true)
 		== "[You already own this item.]"
 	then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "[You already own this item.]", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "[You already own this item.]", ShowTime = 5 })
 		task.wait(5)
 		return
 	end
 	if t.Data.Fragments.Value < 5000 then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Frag >= 5k", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Frag >= 5k", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -30791,7 +39020,7 @@ function QuestGood4()
 				(Settings["Select Method Hop CDK1"] or {})["Hop Raid Castle [ Delay 20s Hop Because check Raids Castle ]"]
 			then
 				A.CreateNoti({
-					Title = "Mistyc Hub",
+					Title = "Banana Cat Hub",
 					Desc = "Waiting 20s for check raid castle if dont have will Server",
 					ShowTime = 5,
 				})
@@ -30803,7 +39032,7 @@ function QuestGood4()
 					SpecialHop("Raid Castle")
 				end
 			else
-				A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waint Raid Castle", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waint Raid Castle", ShowTime = 5 })
 			end
 			wait(5)
 		end
@@ -30907,10 +39136,10 @@ function Questgood5()
 		TweenManager.CancelCurrent()
 	else
 		if Settings["Select Method Hop CDK1"] and Settings["Select Method Hop CDK1"]["Find Cake Queen"] then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = 'Hop Server Find Cake Queen"', ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = 'Hop Server Find Cake Queen"', ShowTime = 5 })
 			HopServer()
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = 'Wating Cake Queen"', ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = 'Wating Cake Queen"', ShowTime = 5 })
 		end
 		wait(5)
 	end
@@ -31126,13 +39355,13 @@ function CheckMasterSword(g, R)
 end
 function GetCDK()
 	if not CheckItemInventory("Tushita") or not CheckItemInventory("Yama") then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Get Tushita and Yama", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Get Tushita and Yama", ShowTime = 5 })
 		wait(5)
 		return
 	end
 	if CheckItemInventory("Tushita") and (CheckItemInventory("Yama")) then
 		if not CheckMasterSword("Yama", 350) or not CheckMasterSword("Tushita", 350) then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Mastery >= 350", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Mastery >= 350", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -31389,7 +39618,7 @@ function GetTushita()
 				end
 			end
 		else
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Rip Indra Dont Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Rip Indra Dont Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -31782,7 +40011,7 @@ GetItemsSection.CreateToggle(
 )
 function autoCraftSharkAnchor()
 	if CheckItemInventory("Shark Anchor") then
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Shark Anchor", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Shark Anchor", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -32073,7 +40302,7 @@ do
 		end
 		pcall(function()
 			A.CreateNoti({
-				Title = "Mistyc Hub",
+				Title = "Banana Cat Hub",
 				Desc = "Missing 600 mastery — " .. (hud.labels[kind] or tostring(kind)) .. "\n" .. table.concat(lines, "\n") .. (total and ("\nTotal mastery left: " .. total) or "") .. "\n" .. act,
 				ShowTime = 8,
 			})
@@ -32101,7 +40330,7 @@ do
 		local total = hud.total(missing, pick, lv)
 		pcall(function()
 			A.CreateNoti({
-				Title = "Mistyc Hub",
+				Title = "Banana Cat Hub",
 				Desc = "Equipped " .. (hud.labels[kind] or tostring(kind)) .. ": " .. tostring(pick.name)
 					.. "\nMastery: " .. lv .. "/600 — " .. math.max(0, 600 - lv) .. " left to level up"
 					.. "\nTotal mastery left: " .. total,
@@ -32689,7 +40918,7 @@ function AutoUpgradeWeapon(R)
 	if m then
 		R = NameMaterials[m]
 		if not R then
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Not Support Material" .. m .. "Sorry", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Not Support Material" .. m .. "Sorry", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -33012,7 +41241,7 @@ function AutoCraftinMagnetVol()
 			wait(2)
 		end
 	else
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
 		ToggleAutoCraftingVolcanicMagnet:SetStage(false)
 	end
 end
@@ -33158,7 +41387,7 @@ function AutoMultiFindPrehistoric()
 		getgenv().MultiPrehistoricTwoMeterDone = false
 		if not getgenv().MultiPrehistoricSpawnNoti then
 			getgenv().MultiPrehistoricSpawnNoti = true
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Prehistoric Island Spawned", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Prehistoric Island Spawned", ShowTime = 5 })
 		end
 		return
 	else
@@ -33266,7 +41495,7 @@ function AutoMultiFindPrehistoric()
 			if #missingPlayers > 0 then
 				desc = "Waiting for: " .. table.concat(missingPlayers, ", ")
 			end
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = desc, ShowTime = 2 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = desc, ShowTime = 2 })
 		end
 		local localHumanoid = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
 		if localHumanoid and not localHumanoid.Sit then
@@ -33367,7 +41596,7 @@ function BuyMultiPrehistoricBoat()
 	if not checkboat() then
 		-- Without Beast Hunter (unavailable/no access): buys the Guardian.
 		pcall(function() remote:InvokeServer("BuyBoat", "Guardian") end)
-		pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = "Beast Hunter unavailable - buying Guardian", ShowTime = 4 }) end)
+		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beast Hunter unavailable - buying Guardian", ShowTime = 4 }) end)
 	end
 end
 function AutoFindPrehistoric()
@@ -33450,7 +41679,7 @@ function AutoFindPrehistoric()
 		getgenv().PrehistoricNotified = getgenv().PrehistoricNotified or false
 		if not getgenv().PrehistoricNotified then
 			getgenv().PrehistoricNotified = true
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Prehistoric Island Found! Auto disabled.", ShowTime = 6 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Prehistoric Island Found! Auto disabled.", ShowTime = 6 })
 		end
 		if Settings["Auto Multi Find Prehistoric Island"] then
 			Settings["Auto Multi Find Prehistoric Island"] = false
@@ -33595,7 +41824,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		if not getgenv().MultiPrehistoricEventWaitingNoti or not getgenv().MultiPrehistoricEventWaitingNotiTime or tick() - getgenv().MultiPrehistoricEventWaitingNotiTime >= 5 then
 			getgenv().MultiPrehistoricEventWaitingNoti = true
 			getgenv().MultiPrehistoricEventWaitingNotiTime = tick()
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting for selected players to be selected", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting for selected players to be selected", ShowTime = 5 })
 		end
 		return false
 	end
@@ -33603,7 +41832,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		if not getgenv().MultiPrehistoricEventWaitingNoti or not getgenv().MultiPrehistoricEventWaitingNotiTime or tick() - getgenv().MultiPrehistoricEventWaitingNotiTime >= 5 then
 			getgenv().MultiPrehistoricEventWaitingNoti = true
 			getgenv().MultiPrehistoricEventWaitingNotiTime = tick()
-			A.CreateNoti({ Title = "Mistyc Hub", Desc = "Waiting for selected players to arrive at Prehistoric Island...", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting for selected players to arrive at Prehistoric Island...", ShowTime = 5 })
 		end
 		return false
 	end
@@ -33611,7 +41840,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		getgenv().MultiPrehistoricEventStartedNoti = true
 		getgenv().MultiPrehistoricEventWaitingNoti = false
 		getgenv().MultiPrehistoricEventWaitingNotiTime = nil
-		A.CreateNoti({ Title = "Mistyc Hub", Desc = "All selected players have arrived! Starting Auto Event Prehistoric Island...", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "All selected players have arrived! Starting Auto Event Prehistoric Island...", ShowTime = 5 })
 	end
 	return true
 end
@@ -35442,7 +43671,7 @@ local b = {
 	Username = "Binini Hub",
 	AvatarURL = "https://images-ext-1.discordapp.net/external/9LSZu__Uvs7I0N8MWag-JmwF2iT-pHCHSe2UdixGEXQ/%3Fsize%3D4096/https/cdn.discordapp.com/avatars/1262364141968949308/a_0c5fb64e2cbb35d029d73b44576c6a60.gif",
 	BannerURL = "https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg",
-	Title = "Mistyc Hub Notification",
+	Title = "Banana Hub Notification",
 	FooterText = "Binini Hub",
 	Color = 16776960,
 }
@@ -35542,7 +43771,7 @@ function Webhookprofile()
 			BannerURL = "https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg",
 			AvatarURL = "https://images-ext-1.discordapp.net/external/9LSZu__Uvs7I0N8MWag-JmwF2iT-pHCHSe2UdixGEXQ/%3Fsize%3D4096/https/cdn.discordapp.com/avatars/1262364141968949308/a_0c5fb64e2cbb35d029d73b44576c6a60.gif",
 			Username = "Binini Hub",
-			Title = "<:bananacon:1261744974534541352> Mistyc Hub Notification <:bananacon:1261744974534541352>",
+			Title = "<:bananacon:1261744974534541352> Banana Hub Notification <:bananacon:1261744974534541352>",
 			FooterText = "Binini Hub",
 			FruitMinValue = 1000000,
 			ItemMinRarity = 3,
@@ -35937,7 +44166,7 @@ a.CreateToggle({ Title = "Auto Load Script", Desc = nil, Default = Settings["Aut
 end)
 a.CreateButton({ Title = "Copy Error Log" }, function()
 	local txt = getgenv().NexoraDumpErrors and getgenv().NexoraDumpErrors() or ""
-	pcall(function() A.CreateNoti({ Title = "Mistyc Hub", Desc = (txt == "") and "No error registered yet" or "Errors copied to the clipboard", ShowTime = 4 }) end)
+	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = (txt == "") and "No error registered yet" or "Errors copied to the clipboard", ShowTime = 4 }) end)
 end)
 a.CreateToggle({ Title = "Boost Fps", Desc = nil, Default = Settings["Boost Fps"] or false }, function(T)
 	if T then
@@ -36061,11 +44290,11 @@ spawn(function()
 end)
 a.CreateButton({ Title = "Copy Config" }, function()
 	setclipboard(b((HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName)))))
-	A.CreateNoti({ Title = "Mistyc Hub", Desc = "Successfully Copy Config", ShowTime = 5 })
+	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Successfully Copy Config", ShowTime = 5 })
 end)
 a.CreateBind({ Title = "Toggle GUI", Key = Enum.KeyCode.LeftControl }, function()
 	getgenv().UIToggled = not getgenv().UIToggled
-	local ui = ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("NexoraUI")
+	local ui = ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("MistycHubUI")
 	if ui then ui.Enabled = getgenv().UIToggled end
 end)
 -- ===== Auto Load Script + Auto rejoin Disconnect (rewritten) =====
@@ -36307,7 +44536,7 @@ do
 		if tick() - lastHopTick >= 500 then
 			lastHopTick = tick()
 			pcall(function()
-				writefile("Mistyc Hub/Jobid.json", HttpService:JSONEncode({}))
+				writefile("Banana Cat Hub/Jobid.json", HttpService:JSONEncode({}))
 			end)
 		end
 		pcall(function()
@@ -36410,7 +44639,7 @@ do
 						if b then
 							SpecialHop(b)
 						else
-							A.CreateNoti({ Title = "Mistyc Hub", Desc = "Full Sword Legendary", ShowTime = 5 })
+							A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Full Sword Legendary", ShowTime = 5 })
 						end
 					end
 				end
@@ -36651,7 +44880,7 @@ function AutoChangeDragonstormWithSkullGuitar(...)local __args = {...};local b =
 -- (removed: broken override of AutoChest; the original version applies)
 
 -- TARGET-V14 FUNCTION: AutoCraftSharkAnchor (source-recovery line 385)
-function AutoCraftSharkAnchor(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end;end
+function AutoCraftSharkAnchor(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoEventPrehistoricIsland (source-recovery line 1192)
 function AutoEventPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end;end
@@ -36659,7 +44888,7 @@ function AutoEventPrehistoricIsland(...)local __args = {...};local b = __args[1]
 -- (removed: broken override of AutoFireLeviathanHeart; the original version applies)
 
 -- TARGET-V14 FUNCTION: AutoGetGhoul (source-recovery line 259)
-function AutoGetGhoul(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Mistyc Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end;end
+function AutoGetGhoul(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoPrehistoricIsland (source-recovery line 631)
 function AutoPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end;end
@@ -36668,19 +44897,19 @@ function AutoPrehistoricIsland(...)local __args = {...};local b = __args[1];loca
 function AutoSeaEvent(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not StackFarmOther then return;end;local Z=false;for F,c in b[1],SafeMultiSelect("Select Sea Events"),nil do if c and F~="Only Farm Ship Brigade"then Z=true;break;end;end;if not Z then WarnOnce("NoSeaEvent","No event selected in Sea Event > Select Sea Events.");return;end;Z=DetectSeaEvents();if not Z then getgenv().PathSeaBeast=false;getgenv().PathTerrorshark=false;getgenv().PathSpinBoat=false;BuyBoatAndTeleBoat();else b[2][7][b[2][6]]();if Z.Name=="Terrorshark"then getgenv().PathTerrorshark=Z;end;getgenv().PathSpinBoat=Z;repeat task.wait();TeleportSeaEvents(Z);if Z:FindFirstChildWhichIsA("Humanoid")then if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(Z.HumanoidRootPart);if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local F=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(F)and(b[3].Character[F]:FindFirstChild("LeftClickRemote"))then getgenv().UseFruitM1(Z);end;else UsedualFlock();ClickM1(Z,true);end;else local F=Z:FindFirstChild("HumanoidRootPart")or(Z:FindFirstChild("Engine"));if F then if Z.Name=="SeaBeast1"then getgenv().PathSeaBeast=Z;getgenv().AimPos=CFrame.new(F.Position.X,40,F.Position.Z);else getgenv().AimPos=CFrame.new(b[3].Character.HumanoidRootPart.Position.X,-58,b[3].Character.HumanoidRootPart.Position.Z);end;if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Skull Guitar For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));end;end;equiptool(NameWeapon("Gun"));SpamGunSkullGuitar(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Auto Change Dragonstorm When Kill Boat"]and(Z:FindFirstChild("Health"))and Z.Health.Value>0 and(Z:FindFirstChild("Engine"))then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local c=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(c)and(b[3].Character[c]:FindFirstChild("LeftClickRemote"))then if Z.Name=="SeaBeast1"then getgenv().UseFruitM1(Z);else getgenv().UseFruitM1Boat(F.CFrame*CFrame.new(0,-35,0));end;end;elseif b[3]:DistanceFromCharacter(F.Position)<400 then AutoUseSkillSeabeast();end;end;end;until not Z or not Z.Parent or not Settings["Auto Sea Event"]or Z:FindFirstChild("Health")and Z.Health.Value==0 or Z:FindFirstChildWhichIsA("Humanoid")and Z.Humanoid.Health==0 or not StackFarmOther;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoSoulGuitarPuzzle (source-recovery line 322)
-function AutoSoulGuitarPuzzle()if not CommF:InvokeServer("GuitarPuzzleProgress","Check")then local Z=CheckMoon();if Z=="Unknown Moon"then return;end;if Z=="Full Moon"and(game.Lighting.ClockTime>16 or game.Lighting.ClockTime<5)then if b[1]:DistanceFromCharacter(Vector3.new(-8654.314453125,140.9499053955078,6167.5283203125))>50 then toTarget(CFrame.new(-8654.314453125,140.9499053955078,6167.5283203125));end;CommF:InvokeServer("gravestoneEvent",2);CommF:InvokeServer("gravestoneEvent",2,true);task.wait(1);else b[2].CreateNoti({Title="Mistyc Hub",Desc="Hop Full Moon",ShowTime=5});SpecialHop("FullMoon");end;else if b[1].PlayerGui.Main.Dialogue.Visible then game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));end;if not CommF:InvokeServer("GuitarPuzzleProgress","Check").Swamp then if(CFrame.new(-10171.7607421875,138.62667846679688,6008.0654296875).Position-b[1].Character.HumanoidRootPart.Position).Magnitude>100 then toTarget(CFrame.new(-10171.7607421875,158.62667846679688,6008.0654296875));elseif CountZombie()==6 then repeat task.wait();local Z=(DetectHighHealthMob("Living Zombie"));repeat task.wait();Z=DetectHighHealthMob("Living Zombie");sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z);until CountZombie()==0;end;return;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Gravestones then if b[1]:DistanceFromCharacter(Vector3.new(-8761.4765625,142.10487365722656,6086.07861328125))>50 then toTarget(CFrame.new(-8761.4765625,142.10487365722656,6086.07861328125));else local Z={game.workspace.Map["Haunted Castle"].Placard1.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard2.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard3.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard4.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard5.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard6.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard7.Left.ClickDetector};for F,F in b[3](Z)do fireclickdetector(F);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Ghost then if b[1]:DistanceFromCharacter(Vector3.new(-9755.6591796875,271.0661315917969,6290.61474609375))>50 then toTarget(CFrame.new(-9755.6591796875,271.0661315917969,6290.61474609375));end;CommF:InvokeServer("GuitarPuzzleProgress","Ghost");task.wait(0.1);elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Trophies then if b[1]:DistanceFromCharacter(Vector3.new(-9530.0126953125,6.104853630065918,6054.83349609375))>50 then toTarget(CFrame.new(-9530.0126953125,6.104853630065918,6054.83349609375));end;local Z=game.workspace.Map["Haunted Castle"].Tablet;for F,c in b[3](BlankTablets)do F=Z[c];if F.Line.Position.X~=-9707.86328125 then repeat task.wait();fireclickdetector(F.ClickDetector);until F.Line.Position.X==-9707.86328125;end;end;for F,c in b[3](Trophy)do local l=b[4](game.workspace.Map["Haunted Castle"].Trophies.Quest[c].Handle.CFrame):split(", ")[4];c=if l=="1"or l=="-1"then"90"else"180";if not string.find(b[4](Z[F].Line.Rotation.Z),c)then repeat task.wait();fireclickdetector(Z[F].ClickDetector);until string.find(b[4](Z[F].Line.Rotation.Z),c);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Pipes then for Z,F in b[3](Pipes)do local b=game.workspace.Map["Haunted Castle"]["Lab Puzzle"].ColorFloor.Model[Z];if b.BrickColor.Name~=F then repeat task.wait();fireclickdetector(b.ClickDetector);until b.BrickColor.Name==F;end;end;end;end;end
+function AutoSoulGuitarPuzzle()if not CommF:InvokeServer("GuitarPuzzleProgress","Check")then local Z=CheckMoon();if Z=="Unknown Moon"then return;end;if Z=="Full Moon"and(game.Lighting.ClockTime>16 or game.Lighting.ClockTime<5)then if b[1]:DistanceFromCharacter(Vector3.new(-8654.314453125,140.9499053955078,6167.5283203125))>50 then toTarget(CFrame.new(-8654.314453125,140.9499053955078,6167.5283203125));end;CommF:InvokeServer("gravestoneEvent",2);CommF:InvokeServer("gravestoneEvent",2,true);task.wait(1);else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Hop Full Moon",ShowTime=5});SpecialHop("FullMoon");end;else if b[1].PlayerGui.Main.Dialogue.Visible then game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));end;if not CommF:InvokeServer("GuitarPuzzleProgress","Check").Swamp then if(CFrame.new(-10171.7607421875,138.62667846679688,6008.0654296875).Position-b[1].Character.HumanoidRootPart.Position).Magnitude>100 then toTarget(CFrame.new(-10171.7607421875,158.62667846679688,6008.0654296875));elseif CountZombie()==6 then repeat task.wait();local Z=(DetectHighHealthMob("Living Zombie"));repeat task.wait();Z=DetectHighHealthMob("Living Zombie");sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z);until CountZombie()==0;end;return;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Gravestones then if b[1]:DistanceFromCharacter(Vector3.new(-8761.4765625,142.10487365722656,6086.07861328125))>50 then toTarget(CFrame.new(-8761.4765625,142.10487365722656,6086.07861328125));else local Z={game.workspace.Map["Haunted Castle"].Placard1.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard2.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard3.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard4.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard5.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard6.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard7.Left.ClickDetector};for F,F in b[3](Z)do fireclickdetector(F);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Ghost then if b[1]:DistanceFromCharacter(Vector3.new(-9755.6591796875,271.0661315917969,6290.61474609375))>50 then toTarget(CFrame.new(-9755.6591796875,271.0661315917969,6290.61474609375));end;CommF:InvokeServer("GuitarPuzzleProgress","Ghost");task.wait(0.1);elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Trophies then if b[1]:DistanceFromCharacter(Vector3.new(-9530.0126953125,6.104853630065918,6054.83349609375))>50 then toTarget(CFrame.new(-9530.0126953125,6.104853630065918,6054.83349609375));end;local Z=game.workspace.Map["Haunted Castle"].Tablet;for F,c in b[3](BlankTablets)do F=Z[c];if F.Line.Position.X~=-9707.86328125 then repeat task.wait();fireclickdetector(F.ClickDetector);until F.Line.Position.X==-9707.86328125;end;end;for F,c in b[3](Trophy)do local l=b[4](game.workspace.Map["Haunted Castle"].Trophies.Quest[c].Handle.CFrame):split(", ")[4];c=if l=="1"or l=="-1"then"90"else"180";if not string.find(b[4](Z[F].Line.Rotation.Z),c)then repeat task.wait();fireclickdetector(Z[F].ClickDetector);until string.find(b[4](Z[F].Line.Rotation.Z),c);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Pipes then for Z,F in b[3](Pipes)do local b=game.workspace.Map["Haunted Castle"]["Lab Puzzle"].ColorFloor.Model[Z];if b.BrickColor.Name~=F then repeat task.wait();fireclickdetector(b.ClickDetector);until b.BrickColor.Name==F;end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoTrial (source-recovery line 532)
 function AutoTrial()if Settings["Auto Finish Train Quest"]and Settings["Stack Train With Trial Race"]and(CheckGoTrain())then return;end;local Z,F=game.Lighting.ClockTime,CheckMoon();if F=="Unknown Moon"and Settings["Hop Server [Trial Or Pull Lever]"]then return;end;if(F=="Full Moon"and not(Z>5 and Z<12)or F=="Next Night")and Settings["Hop Server [Trial Or Pull Lever]"]then if getgenv().TurnOffHOPSVPullAndTrial then getgenv().TurnOffHOPSVPullAndTrial:SetStage(false);end;task.wait(0.1);elseif Settings["Hop Server [Trial Or Pull Lever]"]then HopServer();return;end;Z=GetTempleOfTime();if not Z and not VerifyNearbyTrial()then BorrowTempleOfTime();toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z and(Z.FFABorder:FindFirstChild("Forcefield"))and Z.FFABorder.Forcefield.Transparency==1 or(VerifyNearbyTrial())then if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if VerifyNearbyTrial()and not getgenv().VerifyTrial then getgenv().VerifyTrial=true;end;repeat wait();until VerifyNearbyTrial()or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=game.Players.LocalPlayer.Data.Race.Value;if F=="Human"then repeat task.wait();local c=TrialHuman();if c then repeat task.wait();sizepart(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(c);UsedualFlock();until not IsMobAlive(c)or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Strength"].Position).Magnitude>1000;end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Strength"].Position).Magnitude>1000;elseif F=="Skypiea"then repeat task.wait();if game:GetService("Workspace")._WorldOrigin.Locations["Trial of the King"]and(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of the King"].CFrame.Position).Magnitude<=1000 then toTarget(game:GetService("Workspace").Map.SkyTrial.Model.FinishPart.CFrame);task.wait(0.1);end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or workspace.Map:FindFirstChild("Temple of Time")and workspace.Map["Temple of Time"].FFABorder.Forcefield.Transparency==0 or b[1]:DistanceFromCharacter(game:GetService("Workspace").Map.SkyTrial.Model.FinishPart.Position)>1000;elseif F=="Fishman"then local c=if game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water")then(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water"))else nil;if c and(c.Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1500 then local c=GetSeaBeastTrial();repeat task.wait();if c then local l=c:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(l.Position.X,40,l.Position.Z);TeleportSeabeast2(c);if b[1]:DistanceFromCharacter(l.Position)<400 then AutoAllSkill();end;end;until not c or not c.Parent or c.Health.Value==0 or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or workspace.Map:FindFirstChild("Temple of Time")and workspace.Map["Temple of Time"].FFABorder.Forcefield.Transparency==0 or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water").Position)>1000;end;elseif F=="Mink"then repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Speed"].Position).Magnitude<=1000 then toTarget(game:GetService("Workspace").StartPoint.CFrame*CFrame.new(0,2,0));end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Speed").Position)>1000;elseif F=="Ghoul"then repeat task.wait();local c=TrialGhoul();if c then repeat task.wait();sizepart(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Carnage").Position)>1000;end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Carnage").Position)>1000;elseif F=="Cyborg"then repeat task.wait();toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;else if not Z then return;end;local F=Z[b[1].Data.Race.Value.."Corridor"].Door.Door.RightDoor.Union;if b[1]:DistanceFromCharacter(F.Position)>8 then toTarget(F.CFrame);end;if Settings["Multi Trial"]and(CheckMultiTeleDoor())and b[1]:DistanceFromCharacter(F.Position)<=8 then game:service("VirtualInputManager"):SendKeyEvent(true,"T",false,game);task.wait();game:service("VirtualInputManager"):SendKeyEvent(false,"T",false,game);return;end;if Settings["Auto Turn On V3 Near Door"]and(CheckMultiPlayerNearDoor())then game:service("VirtualInputManager"):SendKeyEvent(true,"T",false,game);task.wait();game:service("VirtualInputManager"):SendKeyEvent(false,"T",false,game);end;end;elseif getgenv().VerifyTrial then if not Settings["Multi Trial"]and not Settings["Auto Reset Character"]then Settings["Auto Trial"]=false;ToggleAutoTrial:SetStage(false);end;getgenv().VerifyTrial=false;end;end
 
 -- TARGET-V14 FUNCTION: AutoTushita (source-recovery line 247)
-function AutoTushita(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_");if Z:InvokeServer("TushitaProgress").OpenedDoor then if CheckNameBoss("Longma")then local F=CheckNameBoss("Longma");if F then repeat task.wait();sizepart(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(F);until not IsMobAlive(F)or not Settings["Auto Tushita"];end;end;else local F=GetHitBoxTouch();if not F then toTarget((CFrame.new(5677.541015625,28.533447265625,357.9483642578125)));return;end;if F:FindFirstChild("TouchInterest")then if not b[1].Character:FindFirstChild("Holy Torch")and not b[1].Backpack:FindFirstChild("Holy Torch")then toTarget(F.CFrame);else equiptool("Holy Torch");if checkTorch()then for F=1,5,1 do Z:InvokeServer("TushitaProgress","Torch",F);end;wait(2);end;end;else b[2].CreateNoti({Title="Mistyc Hub",Desc="Rip Indra Dont Spawn",ShowTime=5});wait(5);end;end;end;end
+function AutoTushita(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_");if Z:InvokeServer("TushitaProgress").OpenedDoor then if CheckNameBoss("Longma")then local F=CheckNameBoss("Longma");if F then repeat task.wait();sizepart(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(F);until not IsMobAlive(F)or not Settings["Auto Tushita"];end;end;else local F=GetHitBoxTouch();if not F then toTarget((CFrame.new(5677.541015625,28.533447265625,357.9483642578125)));return;end;if F:FindFirstChild("TouchInterest")then if not b[1].Character:FindFirstChild("Holy Torch")and not b[1].Backpack:FindFirstChild("Holy Torch")then toTarget(F.CFrame);else equiptool("Holy Torch");if checkTorch()then for F=1,5,1 do Z:InvokeServer("TushitaProgress","Torch",F);end;wait(2);end;end;else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Rip Indra Dont Spawn",ShowTime=5});wait(5);end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoUpgradeRaceV2V3 (source-recovery line 556)
-function AutoUpgradeRaceV2V3(...)local __args = {...};local b = __args[1];return function()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Mistyc Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end;end
+function AutoUpgradeRaceV2V3(...)local __args = {...};local b = __args[1];return function()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoUpgradeSwordInventory (source-recovery line 724)
-function AutoUpgradeSwordInventory(Z)if NameWeapon(Z)~=DetectNameWpUpgrade(Z)then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Change Weapon"..DetectNameWpUpgrade(Z));end;game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem",DetectNameWpUpgrade(Z));return;end;if not b[1][7][b[1][6]]or b[1][7][b[1][6]].NameWp~=DetectNameWpUpgrade(Z)then if not b[2][7][b[2][6]]then for F,c in b[3](game.Workspace.NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"));if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;for F,c in b[3](game:GetService("ReplicatedStorage").NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"))and not b[2][7][b[2][6]];if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;else if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Get info Upgrade WP");end;if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)>10 then toTarget(b[2][7][b[2][6]],true);else b[1][7][b[1][6]]=DetectItemUpgrade(Z);end;end;return;end;local F=if b[1][7][b[1][6]]then(DetectMaterialsUpgrade())else nil;if b[1][7][b[1][6]]and not F then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Go Upgrade Weapon");end;toTarget(b[2][7][b[2][6]],true);if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)<10 then if game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Visible then wait(1);for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Activated))do c.Function();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Visible then for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Close.Activated))do c.Function();end;end;else local c={[1]="UpgradeItem",[2]="Check",[3]=game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(NameWeapon(Z))or(game:GetService("Players").LocalPlayer.Character:FindFirstChild(NameWeapon(Z)))};local l=game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(c));require(game.Players.LocalPlayer.PlayerGui.Main.UIController.Craft)(l.Required,l.Result,l.ResultStats);wait(1);end;end;end;if F then Z=NameMaterials[F];if not Z then b[5].CreateNoti({Title="Mistyc Hub",Desc="Not Support Material"..F.."Sorry",ShowTime=5});wait(5);return;end;if not NameWorldMaterials[F][game.PlaceId]then local c=NameWorldMaterials[F][getgenv().CheckPlaceId2]or NameWorldMaterials[F][getgenv().CheckPlaceId3]or NameWorldMaterials[F][getgenv().CheckPlaceId];game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);return;end;if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Farm Material "..F);end;local F=DetectMob(Z);if not F then if b[6](Z)=="table"then if#b[7][7][b[7][6]]>=#Z then b[7][7][b[7][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[7][7][b[7][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);end;else local c=DetectPartSpawnMob(Z,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];end;end;end
+function AutoUpgradeSwordInventory(Z)if NameWeapon(Z)~=DetectNameWpUpgrade(Z)then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Change Weapon"..DetectNameWpUpgrade(Z));end;game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem",DetectNameWpUpgrade(Z));return;end;if not b[1][7][b[1][6]]or b[1][7][b[1][6]].NameWp~=DetectNameWpUpgrade(Z)then if not b[2][7][b[2][6]]then for F,c in b[3](game.Workspace.NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"));if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;for F,c in b[3](game:GetService("ReplicatedStorage").NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"))and not b[2][7][b[2][6]];if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;else if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Get info Upgrade WP");end;if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)>10 then toTarget(b[2][7][b[2][6]],true);else b[1][7][b[1][6]]=DetectItemUpgrade(Z);end;end;return;end;local F=if b[1][7][b[1][6]]then(DetectMaterialsUpgrade())else nil;if b[1][7][b[1][6]]and not F then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Go Upgrade Weapon");end;toTarget(b[2][7][b[2][6]],true);if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)<10 then if game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Visible then wait(1);for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Activated))do c.Function();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Visible then for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Close.Activated))do c.Function();end;end;else local c={[1]="UpgradeItem",[2]="Check",[3]=game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(NameWeapon(Z))or(game:GetService("Players").LocalPlayer.Character:FindFirstChild(NameWeapon(Z)))};local l=game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(c));require(game.Players.LocalPlayer.PlayerGui.Main.UIController.Craft)(l.Required,l.Result,l.ResultStats);wait(1);end;end;end;if F then Z=NameMaterials[F];if not Z then b[5].CreateNoti({Title="Banana Cat Hub",Desc="Not Support Material"..F.."Sorry",ShowTime=5});wait(5);return;end;if not NameWorldMaterials[F][game.PlaceId]then local c=NameWorldMaterials[F][getgenv().CheckPlaceId2]or NameWorldMaterials[F][getgenv().CheckPlaceId3]or NameWorldMaterials[F][getgenv().CheckPlaceId];game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);return;end;if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Farm Material "..F);end;local F=DetectMob(Z);if not F then if b[6](Z)=="table"then if#b[7][7][b[7][6]]>=#Z then b[7][7][b[7][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[7][7][b[7][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);end;else local c=DetectPartSpawnMob(Z,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];end;end;end
 
 -- TARGET-V14 FUNCTION: AutoYama (source-recovery line 1594)
 function AutoYama(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter","Progress")<30 then local Z=DetectEliteHunter();if not Z or not CurrentQuestMatches(Z.Name)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest");game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter");else repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Yama"];end;else if not game.Workspace.Map:FindFirstChild("Waterfall")or not game.Workspace.Map.Waterfall:FindFirstChild("SealedKatana")then toTarget((CFrame.new(5251.900390625,17.18115234375,453.6025390625)));return;end;if(game.Workspace.Map.Waterfall.SealedKatana.WorldPivot.Position-b[1].Character.HumanoidRootPart.Position).Magnitude>50 then toTarget(game.Workspace.Map.Waterfall.SealedKatana.WorldPivot);elseif game.Workspace.Enemies:FindFirstChild("Ghost")then local b=DetectMob("Ghost");if b then repeat task.wait();sizepart(b);BringMob(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Yama"];end;else fireclickdetector(workspace.Map.Waterfall.SealedKatana.Hitbox.ClickDetector);end;end;end;end
@@ -36692,7 +44921,7 @@ function Auto_Saber_Helper(...)local __args = {...};local b = __args[1];return f
 function Auto_Saber_Helper_2()if b[1].Data.Level.Value>=200 then if not doorsaber()then if game:GetService("Workspace").Map.Jungle.QuestPlates.Door.CanCollide then toTarget(doortourch().Button.CFrame);elseif doorcup()then if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")~=0 and game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")~=1 then if not b[1].Character:FindFirstChild("Cup")and not b[1].Backpack:FindFirstChild("Cup")then if(b[1].Character.HumanoidRootPart.Position-CFrame.new(1112.46521,4.92147732,4364.55469,-0.743286014,-4.82822775E-11,-0.668973804,4.62103383E-10,1,-5.85609283E-10,0.668973804,-7.444102E-10,-0.743286014).Position).Magnitude<5 then toTarget(CFrame.new(1113.66992,7.5484705,4365.27832,-0.78613919,-2.19578524E-8,-0.618049502,1.02977182E-9,1,-3.68374984E-8,0.618049502,-2.95958493E-8,-0.78613919));firetouchinterest(game:GetService("Workspace").Map.Desert.Cup,game.Players.LocalPlayer.Character.HumanoidRootPart,0);firetouchinterest(game:GetService("Workspace").Map.Desert.Cup,game.Players.LocalPlayer.Character.HumanoidRootPart,1);return;end;toTarget(CFrame.new(1112.46521,4.92147732,4364.55469,-0.743286014,-4.82822775E-11,-0.668973804,4.62103383E-10,1,-5.85609283E-10,0.668973804,-7.444102E-10,-0.743286014));else equiptool("Cup");if b[1].Backpack:FindFirstChild("Cup")and(b[1].Backpack.Cup.Handle:FindFirstChild("TouchInterest"))or b[1].Character:FindFirstChild("Cup")and(b[1].Character.Cup.Handle:FindFirstChild("TouchInterest"))then toTarget(CFrame.new(1395.77307,37.4733238,-1324.34631,-0.999978602,-6.53588605E-9,0.00654155109,-6.57083277E-9,1,-5.32077493E-9,-0.00654155109,-5.3636442E-9,-0.999978602));elseif b[1].Backpack:FindFirstChild("Cup")and not b[1].Backpack.Cup.Handle:FindFirstChild("TouchInterest")or b[1].Character:FindFirstChild("Cup")and not b[1].Character.Cup.Handle:FindFirstChild("TouchInterest")then if(b[1].Character.HumanoidRootPart.Position-Vector3.new(1457.8768310547,88.377502441406,-1390.6892089844)).Magnitude>8 then toTarget(CFrame.new(1457.8768310547,88.377502441406,-1390.6892089844));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("ProQuestProgress","SickMan");end;end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")==0 then local Z=CheckNameBoss("Mob Leader");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Saber"];end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")==1 then if not b[1].Character:FindFirstChild("Relic")and not b[1].Backpack:FindFirstChild("Relic")then if(b[1].Character.HumanoidRootPart.Position-CFrame.new(-1404.07996,29.8520069,5.26677656,0.888123989,-4.0340602E-9,0.459603906,7.5884703E-9,1,-5.8864642E-9,-0.459603906,8.71560069E-9,0.888123989)).Magnitude>8 then toTarget(CFrame.new(-1404.07996,29.8520069,5.26677656,0.888123989,-4.0340602E-9,0.459603906,7.5884703E-9,1,-5.8864642E-9,-0.459603906,8.71560069E-9,0.888123989));else game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon");end;else equiptool("Relic");toTarget(CFrame.new(-1405.3677978516,29.977333068848,4.5685839653015));end;end;elseif not b[1].Character:FindFirstChild("Torch")and not b[1].Backpack:FindFirstChild("Torch")then toTarget(game:GetService("Workspace").Map.Jungle.Torch.CFrame);else equiptool("Torch");if(b[1].Character.HumanoidRootPart.Position-CFrame.new(1115.23499,4.92147732,4349.36963,-0.670654476,-2.18307523E-8,0.74176991,-9.06980624E-9,1,2.1230365E-8,-0.74176991,7.51052998E-9,-0.670654476).Position).Magnitude<5 then toTarget(CFrame.new(1114.59863,4.92147732,4350.64258,-0.508235395,1.00975717E-9,0.861218214,7.77848985E-9,1,3.41788708E-9,-0.861218214,8.43606784E-9,-0.508235395));firetouchinterest(game.Players.LocalPlayer.Character.Torch.Handle,game:GetService("Workspace").Map.Desert.Burn.Fire,0);firetouchinterest(game.Players.LocalPlayer.Character.Torch.Handle,game:GetService("Workspace").Map.Desert.Burn.Fire,1);return;end;toTarget(CFrame.new(1115.23499,4.92147732,4349.36963,-0.670654476,-2.18307523E-8,0.74176991,-9.06980624E-9,1,2.1230365E-8,-0.74176991,7.51052998E-9,-0.670654476));end;else local b=CheckNameBoss("Saber Expert");if b then repeat task.wait();sizepart(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(b);until not IsMobAlive(b)or not Settings["Auto Saber"];end;end;end;end
 
 -- TARGET-V14 FUNCTION: Auto_Upgrade_Race_V2_V3_Draco (source-recovery line 1651)
-function Auto_Upgrade_Race_V2_V3_Draco()if game.Players.LocalPlayer.Data.Race.Value~="Draco"then b[1].CreateNoti({Title="Mistyc Hub",Desc="Change Race Draco plz",ShowTime=5});wait(5);return;elseif DetectItemPlr("Primordial Reign")then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done V3 Draco",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Dragon Wizard")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Wizard"))or NPCManager.getNPCsByName("Dragon Wizard")[1]._modelState._instance;if not getgenv().QuestDraco or getgenv().QuestDraco and not table.find(b[2],getgenv().QuestDraco.AvailableVQuest)then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});wait(1);if getgenv().QuestDraco and getgenv().QuestDraco.AvailableVQuest=="V2"or getgenv().QuestDraco.AvailableVQuest=="V3"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Begin"});getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});end;end;elseif getgenv().QuestDraco.AvailableVQuest=="V2TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V3TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V2InProgress"then if not CheckCountItem("Fire Flower",5)then local F=DetectFireFlower();if F then toTarget(F.PrimaryPart.CFrame);if b[3]:DistanceFromCharacter(F.PrimaryPart.Position)<8 then fireproximityprompt(F.ProximityPrompt,1);end;else local F=DetectMob("Forest Pirate");if not F then local c=DetectPartSpawnMob("Forest Pirate",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Forest Pirate"))or not Settings["Auto Upgrade Race V2-V3 Draco"]or(wait(1));else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];end;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;end;elseif getgenv().QuestDraco.AvailableVQuest=="V3InProgress"then SaveSettings("V3InProgress",true);if not getgenv().KilledTerroshark then local F,c=CheckNameBoss("Terrorshark"),checkboat();if not F then if not c then local l=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(l.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then toTarget(l);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");end;else local l=DecectPartRoughSea();if l then wait(1);b[4][7][b[4][6]]=if b[4][7][b[4][6]]==0 then 7000 else 0;Instance.new("IntValue",l).Name="Ignored";wait(0.5);end;getgenv().RoughSea=b[4][7][b[4][6]];l=CFrame.new(-32975.9921875,c.WorldPivot.Y,25963.7109375)*CFrame.new(0,c.WorldPivot.Y,RoughSea);if not b[3].Character.Humanoid.Sit then toTarget(c.VehicleSeat.CFrame);else manageTween(c.VehicleSeat,l,150,"TweenBoat");end;end;else repeat task.wait();TeleportSeaEvents(F);local c=F:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(c.Position.X,40,c.Position.Z);UsedualFlock();ClickM1(F,true);until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];getgenv().KilledTerroshark=true;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;getgenv().KilledTerroshark=false;end;end;end
+function Auto_Upgrade_Race_V2_V3_Draco()if game.Players.LocalPlayer.Data.Race.Value~="Draco"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Change Race Draco plz",ShowTime=5});wait(5);return;elseif DetectItemPlr("Primordial Reign")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3 Draco",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Dragon Wizard")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Wizard"))or NPCManager.getNPCsByName("Dragon Wizard")[1]._modelState._instance;if not getgenv().QuestDraco or getgenv().QuestDraco and not table.find(b[2],getgenv().QuestDraco.AvailableVQuest)then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});wait(1);if getgenv().QuestDraco and getgenv().QuestDraco.AvailableVQuest=="V2"or getgenv().QuestDraco.AvailableVQuest=="V3"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Begin"});getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});end;end;elseif getgenv().QuestDraco.AvailableVQuest=="V2TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V3TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V2InProgress"then if not CheckCountItem("Fire Flower",5)then local F=DetectFireFlower();if F then toTarget(F.PrimaryPart.CFrame);if b[3]:DistanceFromCharacter(F.PrimaryPart.Position)<8 then fireproximityprompt(F.ProximityPrompt,1);end;else local F=DetectMob("Forest Pirate");if not F then local c=DetectPartSpawnMob("Forest Pirate",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Forest Pirate"))or not Settings["Auto Upgrade Race V2-V3 Draco"]or(wait(1));else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];end;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;end;elseif getgenv().QuestDraco.AvailableVQuest=="V3InProgress"then SaveSettings("V3InProgress",true);if not getgenv().KilledTerroshark then local F,c=CheckNameBoss("Terrorshark"),checkboat();if not F then if not c then local l=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(l.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then toTarget(l);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");end;else local l=DecectPartRoughSea();if l then wait(1);b[4][7][b[4][6]]=if b[4][7][b[4][6]]==0 then 7000 else 0;Instance.new("IntValue",l).Name="Ignored";wait(0.5);end;getgenv().RoughSea=b[4][7][b[4][6]];l=CFrame.new(-32975.9921875,c.WorldPivot.Y,25963.7109375)*CFrame.new(0,c.WorldPivot.Y,RoughSea);if not b[3].Character.Humanoid.Sit then toTarget(c.VehicleSeat.CFrame);else manageTween(c.VehicleSeat,l,150,"TweenBoat");end;end;else repeat task.wait();TeleportSeaEvents(F);local c=F:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(c.Position.X,40,c.Position.Z);UsedualFlock();ClickM1(F,true);until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];getgenv().KilledTerroshark=true;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;getgenv().KilledTerroshark=false;end;end;end
 
 -- (removed: broken override of BringMob; the original version above applies)
 
@@ -36786,7 +45015,7 @@ function GetNearestBerry(...)local __args = {...};local b = __args[1];local Z = 
 -- (removed: broken override of HopServer; the original version above applies)
 
 -- TARGET-V14 FUNCTION: HopServerLess (source-recovery line 1720)
-function HopServerLess()local H,M=if c==""then(game.HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..Z.."/servers/Public?sortOrder=Asc&limit=100")))else(game.HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..Z.."/servers/Public?sortOrder=Asc&limit=100&cursor="..c))),"";local Z=H.nextPageCursor and H.nextPageCursor~="null"and H.nextPageCursor~=nil;if Z then c=H.nextPageCursor;end;local Z=0;for c,c in b[1](H.data)do local H=true;M=b[3](c.id);if b[4](c.maxPlayers)>b[4](c.playing)and b[4](c.playing)<=3 then for c,c in b[1](F)do if Z~=0 then H=if M==b[3](c)then false else H;elseif b[4](l)~=b[4](c)then b[2](function()delfile("Mistyc Hub/NotSameServers.json");F={};table.insert(F,l);end);end;Z+=1;end;if H==true then table.insert(F,M);wait();b[2](function()writefile("Mistyc Hub/NotSameServers.json",game:GetService("HttpService"):JSONEncode(F));wait();game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",M);getgenv().limit_type("clearAll");end);wait(4);end;end;end;end
+function HopServerLess()local H,M=if c==""then(game.HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..Z.."/servers/Public?sortOrder=Asc&limit=100")))else(game.HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..Z.."/servers/Public?sortOrder=Asc&limit=100&cursor="..c))),"";local Z=H.nextPageCursor and H.nextPageCursor~="null"and H.nextPageCursor~=nil;if Z then c=H.nextPageCursor;end;local Z=0;for c,c in b[1](H.data)do local H=true;M=b[3](c.id);if b[4](c.maxPlayers)>b[4](c.playing)and b[4](c.playing)<=3 then for c,c in b[1](F)do if Z~=0 then H=if M==b[3](c)then false else H;elseif b[4](l)~=b[4](c)then b[2](function()delfile("Banana Cat Hub/NotSameServers.json");F={};table.insert(F,l);end);end;Z+=1;end;if H==true then table.insert(F,M);wait();b[2](function()writefile("Banana Cat Hub/NotSameServers.json",game:GetService("HttpService"):JSONEncode(F));wait();game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",M);getgenv().limit_type("clearAll");end);wait(4);end;end;end;end
 
 -- TARGET-V14 FUNCTION: IsFarFromOtherPlayers (source-recovery line 1342)
 function IsFarFromOtherPlayers(V)for A,A in b[4](M)do if(A.Position-V.Position).Magnitude<=300 then return false;end;end;return true;end
@@ -36818,7 +45047,7 @@ function Speed_Boat_Auto_Drive(...)local __args = {...};local b = __args[1];loca
 function StartFarm(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local selectedToggle=GetSelectedIndividualFarm and GetSelectedIndividualFarm() or nil;local Z=({["Auto Farm Level"]="Level Farm",["Auto Farm Bones"]="Farm Bones",["Auto Farm Katakuri"]="Farm Katakuri",["Auto Farm Tyrant of the Skies"]="Farm Tyrant of the Skies",["Aura Farm"]="Aura Farm"})[selectedToggle];local F,c;local l=Z==nil or Z==""or Z=="Level Farm";if Z=="Farm Katakuri"then F,c=b[1],"CakeQuest2";elseif Z=="Farm Bones"then F,c=b[2],"HauntedQuest2";elseif Z=="Farm Tyrant of the Skies"then F,c=b[3],"TikiQuest3";elseif Z=="Aura Farm"then local H=DetectMobAura();if not H then return;end;F={H};end;if Settings["Farm Material"]then Z=Settings["Select Material"];local H,M=Z and NameMaterials[Z],Z and NameWorldMaterials[Z];if type(H)~="table"or type(M)~="table"then return;end;if not M[game.PlaceId]then local S=M[getgenv().CheckPlaceId2]or M[getgenv().CheckPlaceId3]or M[getgenv().CheckPlaceId];if S and tick()>=(FarmRuntime.NextMaterialTravelAt or 0)then FarmRuntime.NextMaterialTravelAt=tick()+5;b[4](function()game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(S);end);end;return;end;F,l=H,false;end;Z=GetNameDoubleQuest();local H=nil;if l then local M=GetBestNPC(b[5].Data.Level.Value);if not M then return;end;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=(GetNameDoubleQuest());else H=LevelFarmController.GetPendingMob(M);if not H then TakeQuestLevel();return;end;end;elseif not Settings["Farm Material"]and c and Settings["Auto Quest [Katakuri/Bone/Tyrant]"]then local M=LevelFarmController.GetQuestForGroup(c,b[5].Data.Level.Value);if M then local S,S=M.Level,M.Id;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=GetNameDoubleQuest();F=Z or M.Mob;else H=LevelFarmController.GetPendingMob(M);if not H then QuestBoneAndkatakuri(c,S);return;end;F=H;end;end;end;l=F or Z or H or"";if l==""then return;else if not Settings["Farm Material"]and Z=="Farm Tyrant of the Skies"then c=CheckNameBoss("Tyrant of the Skies");if c then repeat task.wait();sizepart(c);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(c);b[6][7][b[6][6]]=nil;return;else F=workspace:FindFirstChild("Map",true)and(workspace.Map:FindFirstChild("TikiOutpost",true))and(workspace.Map.TikiOutpost:FindFirstChild("IslandModel",true));if F then local c,M,S,Q=F:FindFirstChild("Eye1",true),F:FindFirstChild("Eye2",true),F:FindFirstChild("Eye3",true),F:FindFirstChild("Eye4",true);if c and M and S and Q and c.Transparency==0 and M.Transparency==0 and S.Transparency==0 and Q.Transparency==0 then Z=DetectModelDestroyTyrant();if Z then if b[5]:DistanceFromCharacter(Z.WorldPivot.Position)>10 then toTarget(Z.WorldPivot);elseif CheckItemInventory("Skull Guitar")then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));else equiptool(NameWeapon("Gun"));if getgenv().UseSkullGuitarSkillAttack then pcall(function() getgenv().UseSkullGuitarSkillAttack(Z) end) end getgenv().SpamGunSkullGuitar(Z);end;else getgenv().AimPos=Z.WorldPivot;AutoAllSkill();end;end;return;end;end;end;end;if not Settings["Farm Material"]and not Settings["Ignore Attack Katakuri"]then if Z=="Farm Katakuri"or Settings["Hop Find Katakuri"]then H=CheckNameBoss("Cake Prince");if H then repeat task.wait();sizepart(H);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(H);until not IsMobAlive(H)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(H);b[6][7][b[6][6]]=nil;return;elseif Settings["Hop Find Katakuri"]and(SpecialHop("Cake Prince"))then return;end;end;end;local Z=DetectMob(l);if not Z then if b[7](l)=="table"then if#b[8][7][b[8][6]]>=#l then b[8][7][b[8][6]]={};return;end;local F=DetectNameTablePart(l);local c=DetectPartSpawnMob(F);if c then local H=c.CFrame;table.insert(b[8][7][b[8][6]],F);repeat task.wait(0.05);toTarget(H*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(H.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);end;else local F=DetectPartSpawnMob(l,true);if F then local c=F.CFrame;if not F:FindFirstChild("Ignored")then Instance.new("IntValue",F).Name="Ignored";end;repeat task.wait(0.05);toTarget(c*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(c.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);else DeleteIgnoredMobSpawn();end;end;else local F,c,l,H=0,0,0,0;repeat task.wait();if not IsMobAlive(Z)then break;end;local M=tick();if M>=F then F=M + 2;sizepart(Z);end;if M>=c then c=M + 15;BringMob(Z);end;if M>=l and(Z:FindFirstChild("HumanoidRootPart"))then l=M + 04;if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;end;if M>=H then H=M + 075;FarmMastery(Z);ClickM1(Z);end;until not IsMobAlive(Z)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(Z);b[6][7][b[6][6]]=nil;if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then getgenv().QuestTrainer.CountKillMob=getgenv().QuestTrainer.CountKillMob+1;end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: Time_Hop_Server (source-recovery line 409)
-function Time_Hop_Server(...)local __args = {...};local b = __args[1];local Z = __args[5];return function(Z)local function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Mistyc Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Mistyc Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Mistyc Hub : Hop Server<Color=/>");F();end;end;end
+function Time_Hop_Server(...)local __args = {...};local b = __args[1];local Z = __args[5];return function(Z)local function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>");F();end;end;end
 
 -- TARGET-V14 FUNCTION: _uiButton (source-recovery line 1902)
 function _uiButton(section, title, callback)
@@ -36923,7 +45152,7 @@ end
 -- [BANANA CAT V15 UTILITY RECOVERED] WaitForOptionsLoad
 
 -- [PASS31 SOURCE BODY] AutoGetCyborg
-function AutoGetCyborg(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end;end
+function AutoGetCyborg(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end;end
 
 -- [BANANA CAT RECOVERED] AutoPrehistoricIsland
 
@@ -36935,7 +45164,7 @@ function AutoYoruMini(...)local __args = {...};local b = __args[1];return functi
 -- [PASS31 SOURCE BODY] BananaCatNotify
 function BananaCatNotify(title, description, showTime)
     local payload = {
-        Title = title or "Mistyc Hub",
+        Title = title or "Banana Cat Hub",
         Desc = description or "",
         ShowTime = showTime or 5,
     }
@@ -37122,7 +45351,7 @@ function Sendhaki()
                 ["embeds"] = {
                     {
                         ["title"] =
-                        "<:bananacon:1261744974534541352>  Mistyc Hub Notification <:bananacon:1261744974534541352>",
+                        "<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>",
                         ["color"] = 16684576,
                         ["fields"] = {
                             {
@@ -37153,7 +45382,7 @@ function Sendhaki()
 
                         },
                         ["footer"] = {
-                            ["text"] = "Mistyc Hub"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -37183,7 +45412,7 @@ function Sendsword()
                 ["embeds"] = {
                     {
                         ["title"] =
-                        "<:bananacon:1261744974534541352>  Mistyc Hub Notification <:bananacon:1261744974534541352>",
+                        "<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>",
                         ["color"] = 16684576,
                         ["fields"] = {
                             {
@@ -37210,7 +45439,7 @@ function Sendsword()
 
                         },
                         ["footer"] = {
-                            ["text"] = "Mistyc Hub"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -37687,7 +45916,7 @@ function sendboss(nameboss)
                 ["embeds"] = {
                     {
                         ["title"] =
-                        "<:bananacon:1261744974534541352>  Mistyc Hub Notification <:bananacon:1261744974534541352>",
+                        "<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>",
                         ["color"] = 16684576,
                         ["fields"] = {
                             {
@@ -37714,7 +45943,7 @@ function sendboss(nameboss)
 
                         },
                         ["footer"] = {
-                            ["text"] = "Mistyc Hub"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -38841,13 +47070,13 @@ function AutoTushita_0024()
                 end
             end
         else
-            BananaCatNotify("Mistyc Hub", "Rip Indra Dont Spawn", 5)
+            BananaCatNotify("Banana Cat Hub", "Rip Indra Dont Spawn", 5)
             task.wait(5)
         end
     end
 end
 
-function AutoGetGhoul_0028()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Mistyc Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end
+function AutoGetGhoul_0028()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end
 
 function ESP_Island_0050()local Z=DetectIsland();if Z then local F=Instance.new("IntValue",Z);F.Name="Ignored";local c=Drawing.new("Text");c.Visible=false;c.Transparency=1;c.Text=Z.Name;c.Color=Color3.fromRGB(255,255,255);c.Size=20;c.Outline=true;c.OutlineColor=Color3.fromRGB(0,0,0);c.Center=true;c.Font=1;spawn(function()repeat task.wait();local l,H=game.workspace.CurrentCamera:WorldToViewportPoint(Z:GetAttribute("CFrame").Position);if H then c.Text=Z.Name.." ("..math.round(b[1]:DistanceFromCharacter(Z:GetAttribute("CFrame").Position))..")";c.Position=Vector2.new(l.X,l.Y-20);c.Visible=true;else c.Visible=false;end;until not Z or not Z.Parent or not Settings["ESP Island"];c:Remove();if Z.Parent then F:Destroy();end;end);end;end
 
@@ -38857,21 +47086,21 @@ function AutoSeaEvent_0065()if not StackFarmOther then return;end;local Z=false;
 
 function GetNearestBerry_0068()local Z,F=game:GetService("CollectionService"):GetTagged("BerryBush");local c=math.huge;local l=nil;for H,M in b[1],Z,F do if not M.Parent:FindFirstChild("IgnoredBerry")then H=b[2]:DistanceFromCharacter(M.Parent:GetAttribute("CFrame").Position);if c>H then c,l=H,M;end;end;end;return l;end
 
-function AutoCraftSharkAnchor_0070()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end
+function AutoCraftSharkAnchor_0070()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end
 
-function Time_Hop_Server_0078(Z)function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Mistyc Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Mistyc Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Mistyc Hub : Hop Server<Color=/>");F();end;end
+function Time_Hop_Server_0078(Z)function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>");F();end;end
 
 function Start_Farm_0085()local selectedToggle=GetSelectedIndividualFarm and GetSelectedIndividualFarm() or nil;local Z=({["Auto Farm Level"]="Level Farm",["Auto Farm Bones"]="Farm Bones",["Auto Farm Katakuri"]="Farm Katakuri",["Auto Farm Tyrant of the Skies"]="Farm Tyrant of the Skies",["Aura Farm"]="Aura Farm"})[selectedToggle];local F,c;local l=Z==nil or Z==""or Z=="Level Farm";if Z=="Farm Katakuri"then F,c=b[1],"CakeQuest2";elseif Z=="Farm Bones"then F,c=b[2],"HauntedQuest2";elseif Z=="Farm Tyrant of the Skies"then F,c=b[3],"TikiQuest3";elseif Z=="Aura Farm"then local H=DetectMobAura();if not H then return;end;F={H};end;if Settings["Farm Material"]then Z=Settings["Select Material"];local H,M=Z and NameMaterials[Z],Z and NameWorldMaterials[Z];if type(H)~="table"or type(M)~="table"then return;end;if not M[game.PlaceId]then local S=M[getgenv().CheckPlaceId2]or M[getgenv().CheckPlaceId3]or M[getgenv().CheckPlaceId];if S and tick()>=(FarmRuntime.NextMaterialTravelAt or 0)then FarmRuntime.NextMaterialTravelAt=tick()+5;b[4](function()game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(S);end);end;return;end;F,l=H,false;end;Z=GetNameDoubleQuest();local H=nil;if l then local M=GetBestNPC(b[5].Data.Level.Value);if not M then return;end;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=(GetNameDoubleQuest());else H=LevelFarmController.GetPendingMob(M);if not H then TakeQuestLevel();return;end;end;elseif not Settings["Farm Material"]and c and Settings["Auto Quest [Katakuri/Bone/Tyrant]"]then local M=LevelFarmController.GetQuestForGroup(c,b[5].Data.Level.Value);if M then local S,S=M.Level,M.Id;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=GetNameDoubleQuest();F=Z or M.Mob;else H=LevelFarmController.GetPendingMob(M);if not H then QuestBoneAndkatakuri(c,S);return;end;F=H;end;end;end;l=F or Z or H or"";if l==""then return;else if not Settings["Farm Material"]and Z=="Farm Tyrant of the Skies"then c=CheckNameBoss("Tyrant of the Skies");if c then repeat task.wait();sizepart(c);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(c);b[6][7][b[6][6]]=nil;return;else F=workspace:FindFirstChild("Map",true)and(workspace.Map:FindFirstChild("TikiOutpost",true))and(workspace.Map.TikiOutpost:FindFirstChild("IslandModel",true));if F then local c,M,S,Q=F:FindFirstChild("Eye1",true),F:FindFirstChild("Eye2",true),F:FindFirstChild("Eye3",true),F:FindFirstChild("Eye4",true);if c and M and S and Q and c.Transparency==0 and M.Transparency==0 and S.Transparency==0 and Q.Transparency==0 then Z=DetectModelDestroyTyrant();if Z then if b[5]:DistanceFromCharacter(Z.WorldPivot.Position)>10 then toTarget(Z.WorldPivot);elseif CheckItemInventory("Skull Guitar")then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));else equiptool(NameWeapon("Gun"));if getgenv().UseSkullGuitarSkillAttack then pcall(function() getgenv().UseSkullGuitarSkillAttack(Z) end) end getgenv().SpamGunSkullGuitar(Z);end;else getgenv().AimPos=Z.WorldPivot;AutoAllSkill();end;end;return;end;end;end;end;if not Settings["Farm Material"]and not Settings["Ignore Attack Katakuri"]then if Z=="Farm Katakuri"or Settings["Hop Find Katakuri"]then H=CheckNameBoss("Cake Prince");if H then repeat task.wait();sizepart(H);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(H);until not IsMobAlive(H)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(H);b[6][7][b[6][6]]=nil;return;elseif Settings["Hop Find Katakuri"]and(SpecialHop("Cake Prince"))then return;end;end;end;local Z=DetectMob(l);if not Z then if b[7](l)=="table"then if#b[8][7][b[8][6]]>=#l then b[8][7][b[8][6]]={};return;end;local F=DetectNameTablePart(l);local c=DetectPartSpawnMob(F);if c then local H=c.CFrame;table.insert(b[8][7][b[8][6]],F);repeat task.wait(0.05);toTarget(H*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(H.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);end;else local F=DetectPartSpawnMob(l,true);if F then local c=F.CFrame;if not F:FindFirstChild("Ignored")then Instance.new("IntValue",F).Name="Ignored";end;repeat task.wait(0.05);toTarget(c*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(c.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);else DeleteIgnoredMobSpawn();end;end;else local F,c,l,H=0,0,0,0;repeat task.wait();if not IsMobAlive(Z)then break;end;local M=tick();if M>=F then F=M + 2;sizepart(Z);end;if M>=c then c=M + 15;BringMob(Z);end;if M>=l and(Z:FindFirstChild("HumanoidRootPart"))then l=M + 04;if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;end;if M>=H then H=M + 075;FarmMastery(Z);ClickM1(Z);end;until not IsMobAlive(Z)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(Z);b[6][7][b[6][6]]=nil;if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then getgenv().QuestTrainer.CountKillMob=getgenv().QuestTrainer.CountKillMob+1;end;end;end;end
 
-function Auto_Upgrade_Race_V2_V3_0127()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Mistyc Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end
+function Auto_Upgrade_Race_V2_V3_0127()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end
 
-function Auto_Get_Cyborg_0143()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end
+function Auto_Get_Cyborg_0143()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end
 
 function Auto_Prehistoric_Island_0152()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end
 
 function Bring_Mob_0162(Z)if not Settings["Bring Mob"]then return;end;if Z and b[1][7][b[1][6]]~=Z then b[1][7][b[1][6]]=Z;b[2][7][b[2][6]]=Z.HumanoidRootPart.CFrame;DeleteIgnoredMob();end;if DaBringMob then delay(0.1,function()getgenv().DaBringMob=false;end);return;end;local F={};if not Z:FindFirstChild("Ignored")then table.insert(F,Z);end;for c,c in b[3](game:GetService("Workspace").Enemies:GetChildren())do if c~=Z and c.Name==Z.Name and not c:FindFirstChild("Ignored")and(IsMobAlive(c))and(isnetworkowner2(c.HumanoidRootPart))then if(c.HumanoidRootPart.Position-b[2][7][b[2][6]].Position).Magnitude<=200 and#F<1 then table.insert(F,c);end;end;end;if b[2][7][b[2][6]]and(b[4].Character.HumanoidRootPart.Position-Z.HumanoidRootPart.Position).Magnitude<=50 and(isnetworkowner2(b[4].Character.HumanoidRootPart))then for Z,Z in b[3](F)do sizepart(Z);Z.HumanoidRootPart.CFrame=b[2][7][b[2][6]]*CFrame.new(0,math.random(0,2),math.random(0,2));task.spawn(function()local b=Z.Humanoid.Health;task.wait(3.5);if Z.Humanoid.Health==b and not Z:FindFirstChild("Ignored")then Z.HumanoidRootPart.CFrame=Z.WorldPivot;Instance.new("IntValue",Z).Name="Ignored";task.wait(0.3);end;end);getgenv().DaBringMob=true;end;end;end
 
-function Auto_Soul_Guitar_0166()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true)=="[You already own this item.]"then b[1].CreateNoti({Title="Mistyc Hub",Desc="[You already own this item.]",ShowTime=5});task.wait(5);return;end;if b[2].Data.Fragments.Value<5000 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Frag >= 5k",ShowTime=5});wait(5);return;end;if CheckCountItem("Dark Fragment",1)and(CheckCountItem("Ectoplasm",250))and(CheckCountItem("Bones",500))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true);game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy");if game.PlaceId==getgenv().CheckPlaceId then GuitarPuzzleProgress();else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou");end;return;end;if not CheckCountItem("Dark Fragment",1)then if game.PlaceId==getgenv().CheckPlaceId2 then if CheckNameBoss("Darkbeard")then local Z=CheckNameBoss("Darkbeard");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Soul Guitar"];end;elseif b[2].Character:FindFirstChild("Fist of Darkness")or(b[2].Backpack:FindFirstChild("Fist of Darkness"))then if(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=5 then equiptool("Fist of Darkness");firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);else toTarget(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.CFrame);end;else local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Soul Guitar"]or(b[2].Character:FindFirstChild("Fist of Darkness"))or(b[2].Backpack:FindFirstChild("Fist of Darkness"))or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[3](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa");end;else local Z,F,c=DetectRequestSoulGuitar();if game.PlaceId==F then local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Soul Guitar"];elseif b[4](Z)=="table"then if#b[5][7][b[5][6]]>=#Z then b[5][7][b[5][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[5][7][b[5][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);else DeleteIgnoredMobSpawn();end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);end;end;end
+function Auto_Soul_Guitar_0166()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true)=="[You already own this item.]"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="[You already own this item.]",ShowTime=5});task.wait(5);return;end;if b[2].Data.Fragments.Value<5000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Frag >= 5k",ShowTime=5});wait(5);return;end;if CheckCountItem("Dark Fragment",1)and(CheckCountItem("Ectoplasm",250))and(CheckCountItem("Bones",500))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true);game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy");if game.PlaceId==getgenv().CheckPlaceId then GuitarPuzzleProgress();else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou");end;return;end;if not CheckCountItem("Dark Fragment",1)then if game.PlaceId==getgenv().CheckPlaceId2 then if CheckNameBoss("Darkbeard")then local Z=CheckNameBoss("Darkbeard");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Soul Guitar"];end;elseif b[2].Character:FindFirstChild("Fist of Darkness")or(b[2].Backpack:FindFirstChild("Fist of Darkness"))then if(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=5 then equiptool("Fist of Darkness");firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);else toTarget(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.CFrame);end;else local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Soul Guitar"]or(b[2].Character:FindFirstChild("Fist of Darkness"))or(b[2].Backpack:FindFirstChild("Fist of Darkness"))or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[3](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa");end;else local Z,F,c=DetectRequestSoulGuitar();if game.PlaceId==F then local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Soul Guitar"];elseif b[4](Z)=="table"then if#b[5][7][b[5][6]]>=#Z then b[5][7][b[5][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[5][7][b[5][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);else DeleteIgnoredMobSpawn();end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);end;end;end
 
 function Auto_Upgrade_Race_V2_V3_0192(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Upgrade Race V2-V3"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[1].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[2](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;end
 
@@ -38887,7 +47116,7 @@ function Auto_Yoru_Mini_0334()if CheckItemInventory("Dark Dagger")then return;en
 
 function Auto_Event_Prehistoric_Island_0339()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end
 
-function Auto_Fire_Leviathan_Heart_0345()if workspace.Map:FindFirstChild("FrozenHeart")then if not workspace.Map.FrozenHeart.Inside:GetAttribute("Harpooned")then local Z=checkboatBeastHunter();NoclipBoat(Z);local F,c,l,H=game:service("TweenService"),CFrame.new(workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.X,Z.WorldPivot.Y,workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.Z)*CFrame.new(0,0,300),CFrame.Angles,math.rad;local H=c*l(0,6.283185307179586,0);if(H.Position-Z.VehicleSeat.Position).Magnitude>5 then if b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Name=="VehicleSeat"then l=TweenInfo.new((H.Position-Z.VehicleSeat.Position).Magnitude/150,Enum.EasingStyle.Quad);c=F:Create(Z.VehicleSeat,l,{CFrame=H});c:Play();c.Completed:wait();wait(1);b[2][7][b[2][6]](Z,workspace.Map:FindFirstChild("FrozenHeart").Inside.Position);else toTarget(Z.VehicleSeat.CFrame);end;elseif b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Parent.Name=="Harpoon"then local F={[1]="FireHarpoon",[2]=0.7853981633974483,[3]=4.4342573293783646E-4,[4]=Z.Harpoon,[5]=workspace:GetServerTimeNow()};game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(F));else toTarget(Z.Harpoon.Seat.CFrame);end;else b[3].CreateNoti({Title="Mistyc Hub",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5});wait(5);end;end;end
+function Auto_Fire_Leviathan_Heart_0345()if workspace.Map:FindFirstChild("FrozenHeart")then if not workspace.Map.FrozenHeart.Inside:GetAttribute("Harpooned")then local Z=checkboatBeastHunter();NoclipBoat(Z);local F,c,l,H=game:service("TweenService"),CFrame.new(workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.X,Z.WorldPivot.Y,workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.Z)*CFrame.new(0,0,300),CFrame.Angles,math.rad;local H=c*l(0,6.283185307179586,0);if(H.Position-Z.VehicleSeat.Position).Magnitude>5 then if b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Name=="VehicleSeat"then l=TweenInfo.new((H.Position-Z.VehicleSeat.Position).Magnitude/150,Enum.EasingStyle.Quad);c=F:Create(Z.VehicleSeat,l,{CFrame=H});c:Play();c.Completed:wait();wait(1);b[2][7][b[2][6]](Z,workspace.Map:FindFirstChild("FrozenHeart").Inside.Position);else toTarget(Z.VehicleSeat.CFrame);end;elseif b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Parent.Name=="Harpoon"then local F={[1]="FireHarpoon",[2]=0.7853981633974483,[3]=4.4342573293783646E-4,[4]=Z.Harpoon,[5]=workspace:GetServerTimeNow()};game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(F));else toTarget(Z.Harpoon.Seat.CFrame);end;else b[3].CreateNoti({Title="Banana Cat Hub",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5});wait(5);end;end;end
 
 function Start_Farm_0347(...)local __args = {...};local b = __args[1];return function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Teleport To Fruit"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or b[1]["Teleport Mirage"]or b[1]["Teleport To Island"]or b[1]["Teleport To Npc"]or b[1]["Teleport Prehistoric Island"]or b[1]["Sanguine Art"]or b[1]["God Human"]or b[1]["Dragon Talon"]or b[1]["Electric Claw"]or b[1]["Sharkman Karate"]or b[1]["Death Step"]or b[1].SuperHuman or b[1].DragonClaw or b[1].Electro or b[1]["Fishman Karate"]or b[1]["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Chest"]or Settings["Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Kill Mob"]or Settings["Auto UP Observation V2"]or Settings["Auto New World"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Quest Dojo Trainer"]or Settings["Auto Quest Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berry"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Attack All Mob and Boss"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn God's Chalice or Fist of Darkness"]or Settings["Auto Event Magnet"]then return true;end;end;end
 
@@ -38913,9 +47142,9 @@ function Auto_Prehistoric_Island_0438(...)local __args = {...};local b = __args[
 
 function Auto_Prehistoric_Island_0439()if not Settings["Auto Turn On V4"]then b[1]:SetStage(true);end;if not Settings["Auto Choose Gears"]and getgenv().ToggleAutoChooseGears then getgenv().ToggleAutoChooseGears:SetStage(true);end;if CheckAcientOneDracoStatus()=="Ready For Trial"then if getgenv().WaitingjoinTrial then wait(5);getgenv().WaitingjoinTrial=false;end;if b[2]:DistanceFromCharacter(workspace._WorldOrigin.Locations["Trial of Flames"].Position)<=3000 then if workspace.Map.DracoTrial.TrialDoor.DoorTouch:FindFirstChild("TouchInterest")then getgenv().DoneTrialDraco=true;toTarget(workspace.Map.DracoTrial.TrialDoor.DoorTouch.CFrame);wait(2);return;end;if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=CheckModelTrialDraco();local F,c=GetRelicChuaDat(Z);local l,H=GetRelicChuanbiDat(Z);if l then local l=Z["EndRelic"..H:split("RelicModel")[2]];local H=l:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(l.WorldPivot.Position)>8 then toTarget(l.WorldPivot);else wait(2);fireproximityprompt(H);wait(2);end;elseif F then local F=Z["Relic"..c:split("RelicModel")[2]];local Z=F:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(F.WorldPivot.Position)>8 then toTarget(F.WorldPivot);else wait(2);fireproximityprompt(Z);wait(2);end;end;else game.ReplicatedStorage.Remotes.DracoTrial:InvokeServer();wait(3);end;else if getgenv().DoneTrialDraco then wait(5);getgenv().DoneTrialDraco=false;return;end;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[3](Z)=="table"then if#b[4][7][b[4][6]]>=#Z then b[4][7][b[4][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[4][7][b[4][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Trial Draco"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[2]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[5].Hit=CFrame.new(F.CFrame.Position,H);b[5].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[5].Hit=CFrame.new(F.CFrame.Position,M);b[5].Target=c;end;until not c or not c.Parent or not Settings["Fully Trial Draco"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[2]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[2].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[2].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock",true).Transparency==1 then getgenv().WaitingjoinTrial=true;toTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame);return;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[6],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[2]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[7][7][b[7][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[2]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[7][7][b[7][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"]or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[2].Character.HumanoidRootPart);if b[2]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[8][7][b[8][6]]=c+1;if c>=7 then b[8][7][b[8][6]]=1;end;local c=F[b[8][7][b[8][6]]];toTarget(CFrame.new(c));else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;wait(1);end;else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;end;end;end;end;end;elseif string.find(CheckAcientOneDracoStatus(),"Can Buy Gear")then BuyGearDracoV4();else local Z=DetectMob(b[10]);if Z then repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"];elseif b[3](b[10])=="table"then if#b[4][7][b[4][6]]>=#b[10]then b[4][7][b[4][6]]={};return;end;local Z=DetectPartSpawnMob(DetectNameTablePart(b[10]));if Z then table.insert(b[4][7][b[4][6]],DetectNameTablePart(b[10]));repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);end;else local Z=DetectPartSpawnMob(b[10],true);if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);else DeleteIgnoredMobSpawn();end;end;end;end
 
-function Auto_CDK_0458(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(b[1].Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();b[1].Character.HumanoidRootPart.CFrame=b[1].Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then b[2].CreateNoti({Title="Mistyc Hub",Desc="Hop Server Find Cake Queen\"",ShowTime=5});HopServer();else b[2].CreateNoti({Title="Mistyc Hub",Desc="Wating Cake Queen\"",ShowTime=5});end;wait(5);end;end;end
+function Auto_CDK_0458(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(b[1].Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();b[1].Character.HumanoidRootPart.CFrame=b[1].Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then b[2].CreateNoti({Title="Banana Cat Hub",Desc="Hop Server Find Cake Queen\"",ShowTime=5});HopServer();else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Wating Cake Queen\"",ShowTime=5});end;wait(5);end;end;end
 
-function Auto_CDK_0459()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-LocalPlayer.Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();LocalPlayer.Character.HumanoidRootPart.CFrame=LocalPlayer.Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then BananaCatNotify("Mistyc Hub", "Hop Server Find Cake Queen", 5);HopServer();else BananaCatNotify("Mistyc Hub", "Wating Cake Queen", 5);end;wait(5);end;end
+function Auto_CDK_0459()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-LocalPlayer.Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();LocalPlayer.Character.HumanoidRootPart.CFrame=LocalPlayer.Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then BananaCatNotify("Banana Cat Hub", "Hop Server Find Cake Queen", 5);HopServer();else BananaCatNotify("Banana Cat Hub", "Wating Cake Queen", 5);end;wait(5);end;end
 
 function ESP_Player_0470()local Z=DetectPlayerESP();if Z then local F=Instance.new("IntValue",Z);F.Name="Ignored";local c=Drawing.new("Text");c.Visible=false;c.Transparency=1;c.Text=Z.Name;c.Color=Color3.fromRGB(255,255,255);c.Size=20;c.Outline=true;c.OutlineColor=Color3.fromRGB(0,0,0);c.Center=true;c.Font=1;spawn(function()repeat task.wait();local l,H=game.workspace.CurrentCamera:WorldToViewportPoint(Z.HumanoidRootPart.Position);if H then c.Text=Z.Name.." ("..math.round(b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position))..")".."\10"..Z.Humanoid.Health.." / "..Z.Humanoid.MaxHealth;c.Position=Vector2.new(l.X,l.Y-20);c.Visible=true;else c.Visible=false;end;until not Z or not Z.Parent or not Settings["ESP Player"];c:Remove();if Z.Parent then F:Destroy();end;end);end;end
 
@@ -38931,7 +47160,7 @@ function Auto_Upgrade_Race_V2_V3_0482()local Z,F=DetectSeabeast(),checkboat();if
 
 function Configure_Select_Skills_0495(Z,F)local c="Select Skills "..Z;local l={};for H,H in b[1](F)do l[H]=false;end;EnsureAllTrueDefaults(c,F);Z=PrepareMultiSelectList(l,Settings[c],true);SelectSkillsSection.CreateDropdown({Title=c,List=Z,Search=true,Selected=true,Default=Settings[c]or nil},function(b,Z)SaveSettings(c,b,Z);end);end
 
-function HopServer_0516()writefile("Mistyc Hub/NotSameServers.json",game:GetService("HttpService"):JSONEncode(F));wait();game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",M);getgenv().limit_type("clearAll");end
+function HopServer_0516()writefile("Banana Cat Hub/NotSameServers.json",game:GetService("HttpService"):JSONEncode(F));wait();game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",M);getgenv().limit_type("clearAll");end
 
 -- PASS36 recovered-function registry additions
 getgenv().BananaCatRecoveredFunctions = getgenv().BananaCatRecoveredFunctions or {}
@@ -38986,7 +47215,7 @@ __BC_REC36['HopServer_0516'] = HopServer_0516
 
 -- PASS38: exact recovered anonymous bodies isolated to preserve original syntax.
 do
-local function RecoveredFunction_0119()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==0 then if CurrentQuestMatches("Forest Pirate",50)then local Z=DetectMob("Forest Pirate");if not Z then local F="Forest Pirate";if b[1](F)=="table"then if#b[2][7][b[2][6]]>=13 then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(F));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(F));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);end;else local c=DetectPartSpawnMob(F,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==1 then if CurrentQuestMatches("Captain Elephant",1)then local Z=CheckNameBoss("Captain Elephant");if Z then repeat wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);equiptool(NameWeapon(Settings["Select Weapon"]));until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];else b[4].CreateNoti({Title="Mistyc Hub",Desc="Waiting Boss Captain Elephant",ShowTime=5});wait(5);end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==2 then toTarget(CFrame.new(-12513.8,336.167,-9872.91));elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==3 then if b[5]((string.gsub(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk","Status"),"%D","")))>=5000 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Start");if b[3].Data.Beli.Value>=5000000 and(DetectItemPlr("Pineapple")and(DetectItemPlr("Apple"))and(DetectItemPlr("Banana")))or(DetectItemPlr("Fruit Bowl"))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen");game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Buy");else local Z={"PineappleSpawner","BananaSpawner","AppleSpawner"};for F,F in b[6](Z)do if game:GetService("Workspace"):FindFirstChild(F)then if game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool")then firetouchinterest(b[3].Character.HumanoidRootPart,game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool").Handle,0);else b[4].CreateNoti({Title="Mistyc Hub",Desc="Wating Fruit",ShowTime=5});wait(3);end;end;end;end;else local Z,F=game.workspace.Enemies:GetChildren();local c=nil;for l,l in b[7],Z,F do c=if l:IsA("Model")and l.Name=="Marine Commodore"and(l:FindFirstChild("HumanoidRootPart"))and l.Humanoid.Health>0 then l else c;end;if not game:GetService("Lighting").Blur.Enabled then if c then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,50));end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"E",false,game);game:GetService("VirtualInputManager"):SendKeyEvent(false,"E",false,game);wait(2);elseif not c then GetPart=DetectPartSpawnMob("Marine Commodore");toTarget(GetPart.CFrame*CFrame.new(0,60,0));else repeat task.wait();toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,3));until not Settings["Auto UP Observation V2"]or not game:GetService("Lighting").Blur.Enabled;end;end;end;end
+local function RecoveredFunction_0119()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==0 then if CurrentQuestMatches("Forest Pirate",50)then local Z=DetectMob("Forest Pirate");if not Z then local F="Forest Pirate";if b[1](F)=="table"then if#b[2][7][b[2][6]]>=13 then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(F));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(F));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);end;else local c=DetectPartSpawnMob(F,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==1 then if CurrentQuestMatches("Captain Elephant",1)then local Z=CheckNameBoss("Captain Elephant");if Z then repeat wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);equiptool(NameWeapon(Settings["Select Weapon"]));until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];else b[4].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Captain Elephant",ShowTime=5});wait(5);end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==2 then toTarget(CFrame.new(-12513.8,336.167,-9872.91));elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==3 then if b[5]((string.gsub(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk","Status"),"%D","")))>=5000 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Start");if b[3].Data.Beli.Value>=5000000 and(DetectItemPlr("Pineapple")and(DetectItemPlr("Apple"))and(DetectItemPlr("Banana")))or(DetectItemPlr("Fruit Bowl"))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen");game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Buy");else local Z={"PineappleSpawner","BananaSpawner","AppleSpawner"};for F,F in b[6](Z)do if game:GetService("Workspace"):FindFirstChild(F)then if game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool")then firetouchinterest(b[3].Character.HumanoidRootPart,game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool").Handle,0);else b[4].CreateNoti({Title="Banana Cat Hub",Desc="Wating Fruit",ShowTime=5});wait(3);end;end;end;end;else local Z,F=game.workspace.Enemies:GetChildren();local c=nil;for l,l in b[7],Z,F do c=if l:IsA("Model")and l.Name=="Marine Commodore"and(l:FindFirstChild("HumanoidRootPart"))and l.Humanoid.Health>0 then l else c;end;if not game:GetService("Lighting").Blur.Enabled then if c then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,50));end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"E",false,game);game:GetService("VirtualInputManager"):SendKeyEvent(false,"E",false,game);wait(2);elseif not c then GetPart=DetectPartSpawnMob("Marine Commodore");toTarget(GetPart.CFrame*CFrame.new(0,60,0));else repeat task.wait();toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,3));until not Settings["Auto UP Observation V2"]or not game:GetService("Lighting").Blur.Enabled;end;end;end;end
 rawset(_G, "RecoveredFunction_0119", RecoveredFunction_0119)
 end
 
@@ -39061,12 +47290,12 @@ rawset(_G, "RecoveredFunction_0252", RecoveredFunction_0252)
 end
 
 do
-local function RecoveredFunction_0265(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Mistyc Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end;end
+local function RecoveredFunction_0265(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end;end
 rawset(_G, "RecoveredFunction_0265", RecoveredFunction_0265)
 end
 
 do
-local function RecoveredFunction_0266()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Mistyc Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end
+local function RecoveredFunction_0266()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end
 rawset(_G, "RecoveredFunction_0266", RecoveredFunction_0266)
 end
 
@@ -39136,12 +47365,12 @@ rawset(_G, "RecoveredFunction_0390", RecoveredFunction_0390)
 end
 
 do
-local function RecoveredFunction_0441(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Mistyc Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end;end
+local function RecoveredFunction_0441(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end;end
 rawset(_G, "RecoveredFunction_0441", RecoveredFunction_0441)
 end
 
 do
-local function RecoveredFunction_0442()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Mistyc Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end
+local function RecoveredFunction_0442()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end
 rawset(_G, "RecoveredFunction_0442", RecoveredFunction_0442)
 end
 
@@ -39176,12 +47405,12 @@ rawset(_G, "RecoveredFunction_0480", RecoveredFunction_0480)
 end
 
 do
-local function RecoveredFunction_0485(...)local __args = {...};local b = __args[1];return function()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Mistyc Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end;end
+local function RecoveredFunction_0485(...)local __args = {...};local b = __args[1];return function()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end;end
 rawset(_G, "RecoveredFunction_0485", RecoveredFunction_0485)
 end
 
 do
-local function RecoveredFunction_0486()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Mistyc Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Mistyc Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end
+local function RecoveredFunction_0486()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end
 rawset(_G, "RecoveredFunction_0486", RecoveredFunction_0486)
 end
 
@@ -39349,7 +47578,7 @@ end)()
 
 -- DRAGONSTORM REMOTE ONLY FIX
 -- This fix makes Dragonstorm shoot ONLY via remotes, without a physical click on the screen
--- Paste AFTER Mistyc Hub loads or inject into the source
+-- Paste AFTER Banana Cat Hub loads or inject into the source
 
 task.wait(0.5)
 
@@ -39786,7 +48015,7 @@ task.spawn(function()
 			end
 			if hopThread then return end
 			pcall(function()
-				A.CreateNoti({ Title = "Mistyc Hub", Desc = "Tyrant missing " .. missing .. " eye(s), switching server", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Tyrant missing " .. missing .. " eye(s), switching server", ShowTime = 5 })
 			end)
 			hopThread = task.spawn(function()
 				pcall(HopServer)
@@ -39947,7 +48176,7 @@ task.delay(3, function() getgenv().__UTHReady = true end) -- only takes effect a
 		return true
 	end
 	getgenv().DragonstormPhysicalClick = DragonstormPhysicalClick
-	print("[Mistyc Hub] New gun click system loaded")
+	print("[Banana Cat Hub] New gun click system loaded")
 end)()
 -- ===================== END NEW CLICK SYSTEM =====================
 

@@ -2607,7 +2607,7 @@ local A = (function()
 	local SubIcons = {
 		Status = "activity", Server = "server", ["Boss Status"] = "skull", ["Local Player"] = "user",
 		Setting = "settings", Skills = "zap", Farming = "sprout", Stack = "layers", Boss = "skull",
-		Other = "ellipsis", Fishing = "fish", Sea = "waves", Boat = "sailboat", Raid = "shield",
+		Other = "ellipsis", Fishing = "fish", Sea = "waves", ["Sea Islands"] = "sparkle", Boat = "sailboat", Raid = "shield",
 		Dungeon = "door", Volcano = "flame", Race = "flag", Items = "package", Shop = "cart",
 		ESP = "eye", PVP = "swords", Webhook = "webhook",
 	}
@@ -2629,7 +2629,7 @@ local A = (function()
 	local SubOrder = {
 		Main = { "Status", "Server", "Boss Status", "Local Player" },
 		Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other", "Fishing" },
-		World = { "Sea", "Boat", "Raid", "Dungeon", "Volcano", "Race", "Items" },
+		World = { "Sea", "Sea Islands", "Boat", "Raid", "Dungeon", "Volcano", "Race", "Items" },
 		Shop = { "Shop" },
 		Visual = { "ESP", "PVP" },
 		Webhook = { "Webhook" },
@@ -2646,6 +2646,7 @@ local A = (function()
 		["Farming Other"] = { "Farm", "Other" },
 		["Fishing"] = { "Farm", "Fishing" },
 		["Sea Event"] = { "World", "Sea" },
+		["Sea Islands"] = { "World", "Sea Islands" },
 		["Settings Boat"] = { "World", "Boat" },
 		["Fruits and Raid,Dunge"] = { "World", "Raid" },
 		["Upgrade Race"] = { "World", "Race" },
@@ -3062,9 +3063,9 @@ local A = (function()
 
 		local win = New("CanvasGroup", {
 			Name = "Window",
-			-- Posicao inicial igual a referencia: centralizada horizontalmente e 32px do topo.
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 32),
+			-- Posicao original: centralizada na tela.
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(w0, h0),
 			BackgroundColor3 = C.Bg,
 			BackgroundTransparency = 0.2,
@@ -3132,71 +3133,33 @@ local A = (function()
 		Lib.SetOpen = setOpen
 		setOpen(true)
 
-		-- blur so atras da interface (igual ao Vxeze): DepthOfField + vidro colado na camera
+		-- Blur simples do Lighting: evita o efeito de manchas/luzes causado pelo vidro 3D e DoF.
 		local Lighting = game:GetService("Lighting")
-		local RunService = game:GetService("RunService")
-		for _, nm in ipairs({ "MysticHubBlur", "MysticHubDoF" }) do
-			local old = Lighting:FindFirstChild(nm)
-			if old then
-				old:Destroy()
-			end
-		end
-		local dof = New("DepthOfFieldEffect", {
-			Name = "MysticHubDoF",
-			Enabled = false,
-			FarIntensity = 0,
-			NearIntensity = 1,
-			FocusDistance = 0.05,
-			InFocusRadius = 0.1,
-		}, Lighting)
-		local glass = New("Part", {
-			Name = "MysticHubGlass",
-			Anchored = true,
-			CanCollide = false,
-			CanQuery = false,
-			CanTouch = false,
-			CastShadow = false,
-			Locked = true,
-			Material = Enum.Material.Glass,
-			Color = Color3.new(0, 0, 0),
-			Transparency = 0.98,
-			Size = Vector3.new(1, 1, 0.001),
-		})
-		table.insert(guis, dof)
-		table.insert(guis, glass)
 		local blurOn = S["Interface Blur"] ~= false
-		local BLUR_Z = 0.02
-		local function updateBlur()
-			local cam = workspace.CurrentCamera
-			local show = blurOn and win.Visible and cam ~= nil
-			dof.Enabled = show and true or false
-			if not show then
-				glass.Parent = nil
-				return
-			end
-			if glass.Parent ~= cam then
-				glass.Parent = cam
-			end
-			local inset = 6
-			local pos, size = win.AbsolutePosition, win.AbsoluteSize
-			local tl = cam:ViewportPointToRay(pos.X + inset, pos.Y + inset)
-			local br = cam:ViewportPointToRay(pos.X + size.X - inset, pos.Y + size.Y - inset)
-			local cf = cam.CFrame
-			local p1 = tl.Origin + tl.Direction * (BLUR_Z / tl.Direction:Dot(cf.LookVector))
-			local p2 = br.Origin + br.Direction * (BLUR_Z / br.Direction:Dot(cf.LookVector))
-			local d = p2 - p1
-			glass.Size = Vector3.new(math.max(math.abs(d:Dot(cf.RightVector)), 0.001), math.max(math.abs(d:Dot(cf.UpVector)), 0.001), 0.001)
-			glass.CFrame = CFrame.fromMatrix((p1 + p2) / 2, cf.RightVector, cf.UpVector)
+		local oldBlur = Lighting:FindFirstChild("MysticHubBlur")
+		if oldBlur then
+			oldBlur:Destroy()
 		end
-		local lastBlur = 0
-		connect(RunService.RenderStepped, function()
-			local now = os.clock()
-			if now - lastBlur < 0.1 then
-				return
-			end
-			lastBlur = now
-			pcall(updateBlur)
-		end)
+		-- Remove restos de versões anteriores que usavam DepthOfField e uma peça de vidro.
+		local oldDoF = Lighting:FindFirstChild("MysticHubDoF")
+		if oldDoF then
+			oldDoF:Destroy()
+		end
+		local oldGlass = workspace.CurrentCamera and workspace.CurrentCamera:FindFirstChild("MysticHubGlass")
+		if oldGlass then
+			oldGlass:Destroy()
+		end
+		local blur = New("BlurEffect", {
+			Name = "MysticHubBlur",
+			Enabled = false,
+			Size = 12,
+		}, Lighting)
+		table.insert(guis, blur)
+		local function updateBlur()
+			local show = blurOn and win.Visible
+			blur.Enabled = show and true or false
+		end
+		connect(win:GetPropertyChangedSignal("Visible"), updateBlur)
 		pcall(updateBlur)
 
 		-- barra de titulo
@@ -3923,11 +3886,20 @@ local A = (function()
 				local opt = { type = "toggle", value = state, FunctionCreate = ctrl, Desc = opts.Desc }
 
 				local function paint(animate)
-					local t = animate and 0.15 or 0
-					tween(sw, t, { BackgroundColor3 = state and C.Accent or C.Off })
-					tween(swStroke, t, { Transparency = state and 1 or 0.45, Color = C.Accent })
-					tween(knob, t, { BackgroundColor3 = state and Color3.fromRGB(16, 18, 20) or C.White })
-					tween(knob, t, { Position = state and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
+					local t = animate and 0.2 or 0
+					local function go(o, props)
+						if t <= 0 then
+							for k, v in pairs(props) do
+								o[k] = v
+							end
+						else
+							TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+						end
+					end
+					go(sw, { BackgroundColor3 = state and C.Accent or C.Off })
+					go(swStroke, { Transparency = state and 1 or 0.45, Color = C.Accent })
+					go(knob, { BackgroundColor3 = state and Color3.fromRGB(16, 18, 20) or C.White })
+					go(knob, { Position = state and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
 				end
 				accentHook(function()
 					paint(false)
@@ -10205,10 +10177,7 @@ function toTarget(P, e)
 	Z = if ReadyToDodge
 		then (CFrame.new(0, 200, 0))
 		else if G then (CFrame.new(0, Settings["Distance Teleport Y"] or 800, 0)) else Z
-	Y, e = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 0, 220), P * Z
-	if getgenv().__FastTweenOn and getgenv().__FastTweenActive then
-		Y = math.clamp(tonumber(getgenv().__FastTweenSpeed) or 350, 50, 350)
-	end
+	Y, e = math.max((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 1), P * Z
 	if (e.Position - H.Position).Magnitude < 3 and not ReadyToDodge and not G then
 		TweenManager.CancelTweenOnly()
 		H.CFrame = e
@@ -10432,8 +10401,11 @@ AttackFunction = function(G)
 		if not m then
 			return
 		end
-		E:FireServer(0)
-		l:FireServer(table.remove(m, 1)[2], m)
+		local mainHit = table.remove(m, 1)[2]
+		for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 3, 1, 8) do
+			E:FireServer(0)
+			l:FireServer(mainHit, m)
+		end
 		table.clear(m)
 	end
 end
@@ -10446,8 +10418,11 @@ getgenv().AttackFunctionnhungSuperTrial = function()
 	if not G then
 		return
 	end
-	E:FireServer(0)
-	l:FireServer(table.remove(G, 1)[2], G)
+	local mainHit = table.remove(G, 1)[2]
+	for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 3, 1, 8) do
+		E:FireServer(0)
+		l:FireServer(mainHit, G)
+	end
 	table.clear(G)
 end
 getgenv().AttackFunctionnhungSuper = getgenv().AttackFunctionnhungSuperTrial
@@ -11232,16 +11207,7 @@ SettingFarmMainSection.CreateToggle(
 		SaveSettings("Attack No Animation ", I)
 	end
 )
-SettingFarmMainSection.CreateToggle(
-	{
-		Title = "Kill Aura Only Raid And Volcano",
-		Desc = nil,
-		Default = Settings["Kill Aura Only Raid And Volcano"] or false,
-	},
-	function(I)
-		SaveSettings("Kill Aura Only Raid And Volcano", I)
-	end
-)
+-- Kill Aura Only Raid And Volcano: separado em "Instant Kill Raid" (aba Raid) e "Instant Kill Volcano" (aba Volcano)
 SettingFarmMainSection.CreateSlider(
 	{ Title = "Time Delay Kill", Min = 0, Max = 5, Default = Settings["Time Delay Kill"] or 5, Precise = true },
 	function(I)
@@ -11569,51 +11535,48 @@ SettingFarmMainSection.CreateToggle(
 Settings["Use Teleport Home"] = false
 Settings["Reset Teleport"] = false
 Settings["Use Submarine Teleport"] = false
--- Fast Tween (saved): applies the slider speed for 20s, returns to normal for 5s, repeats
-FastTweenApply = function(on)
-	getgenv().__FastTweenOn = on and true or false
-	getgenv().__FastTweenActive = false
-	getgenv().__FastTweenGen = (getgenv().__FastTweenGen or 0) + 1
-	local gen = getgenv().__FastTweenGen
-	if on then
-		task.spawn(function()
-			while getgenv().__FastTweenGen == gen and getgenv().__FastTweenOn do
-				getgenv().__FastTweenActive = true
-				local t0 = tick()
-				while tick() - t0 < 20 and getgenv().__FastTweenGen == gen do task.wait(0.1) end
-				getgenv().__FastTweenActive = false
-				t0 = tick()
-				while tick() - t0 < 5 and getgenv().__FastTweenGen == gen do task.wait(0.1) end
-			end
-			if getgenv().__FastTweenGen == gen then getgenv().__FastTweenActive = false end
-		end)
-	end
+-- Speed Tween: slider 0-500. Usa o valor do slider (padrao 500) por 3s, volta para 250 por 2s e repete.
+if not Settings["Speed Tween V2"] then
+	SaveSettings("Speed Tween ", 500)
+	SaveSettings("Speed Tween V2", true)
 end
-getgenv().__FastTweenSpeed = math.clamp(tonumber(Settings["Fast Tween Speed"]) or 350, 50, 350)
-SettingFarmMainSection.CreateToggle(
-	{ Title = "Fast Tween", Desc = "Applies the slider speed for 20s, returns to normal for 5s and repeats", Default = Settings["Fast Tween"] or false },
-	function(I)
-		SaveSettings("Fast Tween", I)
-		FastTweenApply(I)
+getgenv().__TweenBurst = true
+if not getgenv().__TweenCycleStarted then
+	getgenv().__TweenCycleStarted = true
+	task.spawn(function()
+		while true do
+			getgenv().__TweenBurst = true
+			task.wait(3)
+			getgenv().__TweenBurst = false
+			task.wait(2)
+		end
+	end)
+end
+getgenv().__TweenSpeedNow = function()
+	local top = math.clamp(tonumber(Settings["Speed Tween "]) or 500, 0, 500)
+	if getgenv().__TweenBurst then
+		return top
 	end
-)
+	return math.min(top, 250)
+end
 SettingFarmMainSection.CreateSlider(
-	{ Title = "Fast Tween Speed", Min = 50, Max = 350, Default = Settings["Fast Tween Speed"] or 350, Precise = true },
+	{ Title = "Speed Tween", Min = 0, Max = 500, Default = Settings["Speed Tween "] or 500, Precise = true },
 	function(I)
-		getgenv().__FastTweenSpeed = math.clamp(tonumber(I) or 350, 50, 350)
-		SaveSettings("Fast Tween Speed", getgenv().__FastTweenSpeed)
+		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 500, 0, 500))
 	end
 )
--- Restore the saved state on load (does not depend on the UI firing the callback)
-if Settings["Fast Tween"] then
-	FastTweenApply(true)
-end
+-- Click Power: quantas vezes cada clique e enviado ao servidor
+getgenv().ClickPower = math.clamp(tonumber(Settings["Click Power"]) or 3, 1, 8)
+SettingFarmMainSection.CreateSlider(
+	{ Title = "Click Power", Min = 1, Max = 8, Default = Settings["Click Power"] or 3, Precise = false },
+	function(I)
+		getgenv().ClickPower = math.clamp(tonumber(I) or 3, 1, 8)
+		SaveSettings("Click Power", getgenv().ClickPower)
+	end
+)
 -- Use Portals removed
 
 SaveSettings("Speed Tween ", 220)
-SettingFarmMainSection.CreateLabel({
-	Title = "Speed Tween: 220",
-})
 -- ===== Settings Boat: page below Setting Farm (Raise/Protect Boat + the whole Boat Setting) =====
 SettingsBoatMain = Main.CreatePage({ Page_Name = "Settings Boat", Page_Title = "Settings Boat" })
 BoatProtectSection = SettingsBoatMain.CreateSection("Raise And Protect Boat")
@@ -22660,7 +22623,7 @@ BerrySection.CreateToggle(
 				if dist < 0.5 then
 					return
 				end
-				local speed = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 50, 220)
+				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 500)
 				pcall(function()
 					TweenManager.CancelTweenOnly()
 				end)
@@ -23472,6 +23435,12 @@ DevilFruitSection.CreateToggle(
 	end
 )
 RaidsSection = DFRaidMain.CreateSection("Raids")
+RaidsSection.CreateToggle(
+	{ Title = "Instant Kill Raid", Desc = nil, Default = Settings["Instant Kill Raid"] or false },
+	function(I)
+		SaveSettings("Instant Kill Raid", I)
+	end
+)
 g, b, s, R = {}, next, require(game.ReplicatedStorage.Raids)
 for y, y in b, s, R do
 	for b, b in next, y, nil do
@@ -23604,6 +23573,20 @@ function GetLastRaidIsland()
 	end
 	return E
 end
+-- true quando a ilha da raid mais proxima do jogador e a 4 ou a 5
+function RaidIsLastTwoIslands()
+	local best, num = math.huge, 0
+	for _, y in ipairs(wOrigin.Locations:GetChildren()) do
+		if string.find(y.Name, "Island ") then
+			local d = t:DistanceFromCharacter(y.Position)
+			local k = tonumber((y.Name:gsub("Island ", "")))
+			if k and d < 3000 and d < best then
+				best, num = d, k
+			end
+		end
+	end
+	return num >= 4
+end
 function CheckInRaid()
 	for b, b in ipairs(wOrigin.Locations:GetChildren()) do
 		if string.find(b.Name, "Island ") and t:DistanceFromCharacter(b.Position) < 3000 then
@@ -23677,7 +23660,7 @@ function AutoRaidStep(forceFruit)
 			repeat
 				task.wait()
 				if forceFruit then getgenv().__RaidFruitTick = tick() end
-				if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
+				if not getgenv().KillMobRaid and Settings["Instant Kill Raid"] and RaidIsLastTwoIslands() then
 					getgenv().KillMobRaid = true
 					local y = Settings["Time Delay Kill"] or 5
 					l.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
@@ -24664,6 +24647,7 @@ local b, E =
 	},
 	{ Melee = false, Sword = false, Gun = false, ["Blox Fruit"] = false }
 SeaEventTab = Main.CreatePage({ Page_Name = "Sea Event", Page_Title = "Sea Event Tab" })
+SeaIslandsTab = Main.CreatePage({ Page_Name = "Sea Islands", Page_Title = "Sea Islands Tab" })
 SettingSeaEventSection = SeaEventTab.CreateSection("Setting")
 SettingSeaEventSection.CreateDropdown(
 	{
@@ -26178,7 +26162,7 @@ ToggleFindMirage = FarmingSeaEventSection.CreateToggle(
 	end
 )
 -- Kitsune Event page removed: its functions now live in the Sea Event tab (above Leviathan Event).
-KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
+KitsuneEventSection = SeaIslandsTab.CreateSection("Kitsune Event")
 KitsuneEventSection.CreateToggle(
 	{ Title = "Teleport To Kitsune Island", Desc = nil, Default = Settings["Teleport To Kitsune Island"] or false },
 	function(y)
@@ -26856,7 +26840,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 
 end -- end of the isolated Farming Multi scope
 
-LeviathanEventSection = SeaEventTab.CreateSection("Leviathan Event")
+LeviathanEventSection = SeaIslandsTab.CreateSection("Leviathan Event")
 LeviathanEventSection.CreateButton({ Title = "Teleport your boat to current Position" }, function()
 	checkboat().VehicleSeat.CFrame = t.Character.HumanoidRootPart.CFrame
 end)
@@ -28102,28 +28086,29 @@ LeviathanEventSection.CreateSlider(
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(b) or 300, 0, 300))
 	end
 )
-LeviathanEventSection.CreateToggle(
-	{ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false },
-	function(b)
-		_G.autoDrive = b
-		if b then
-			spawn(function()
-				local s, X = pcall(DriveBoatToTiki)
-			end)
-		end
-		SaveSettings("Drive Boat To Tiki", b)
+LeviathanEventSection.CreateDropdown(
+	{
+		Title = "Select To Drive",
+		List = { "Tiki", "Hydra" },
+		Search = false,
+		Selected = false,
+		Default = Settings["Select To Drive"] or "Tiki",
+	},
+	function(v)
+		SaveSettings("Select To Drive", v)
 	end
 )
 LeviathanEventSection.CreateToggle(
-	{ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false },
+	{ Title = "Auto Drive Boat", Desc = nil, Default = Settings["Auto Drive Boat"] or false },
 	function(b)
 		_G.autoDrive = b
 		if b then
 			spawn(function()
-				local s, X = pcall(DriveBoatToHydra)
+				local fn = (Settings["Select To Drive"] == "Hydra") and DriveBoatToHydra or DriveBoatToTiki
+				local s, X = pcall(fn)
 			end)
 		end
-		SaveSettings("Drive Boat To Hydra", b)
+		SaveSettings("Auto Drive Boat", b)
 	end
 )
 -- Boat Setting moved to the "Settings Boat" page (created below Setting Farm)
@@ -29547,7 +29532,7 @@ function FullyDraco()
 							task.wait()
 							toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 							if
-								Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]"
+								Settings["Instant Kill Volcano"]
 							then
 								if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 									KillRaidEnemy()
@@ -29556,7 +29541,7 @@ function FullyDraco()
 								equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 								getgenv().ClickM1Volcano(g)
 							end
-							if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
+							if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
 								getgenv().KillMobRaid = true
 								local R = Settings["Time Delay Kill"] or 5
 								g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
@@ -34179,16 +34164,10 @@ SettingsVolcanoSection.CreateToggle(
 		SaveSettings("Use Skull Guitar with fix lava", g)
 	end
 )
-SettingsVolcanoSection.CreateDropdown(
-	{
-		Title = "Select Method Kill Golem",
-		List = { "Click M1", "Instant Kill [ Risk and can bug no die mob ]" },
-		Search = true,
-		Selected = false,
-		Default = Settings["Select Method Kill Golem"] or nil,
-	},
+SettingsVolcanoSection.CreateToggle(
+	{ Title = "Instant Kill Volcano", Desc = nil, Default = Settings["Instant Kill Volcano"] or false },
 	function(g)
-		SaveSettings("Select Method Kill Golem", g)
+		SaveSettings("Instant Kill Volcano", g)
 	end
 )
 FarmingVolcanoSection = VolcanoTab.CreateSection("Farming Volcano")
@@ -35031,7 +35010,7 @@ function AutoAttackVolcano()
 				repeat
 					task.wait()
 					toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
-					if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
+					if Settings["Instant Kill Volcano"] then
 						if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 							KillRaidEnemy()
 						end
@@ -35039,7 +35018,7 @@ function AutoAttackVolcano()
 						equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 						getgenv().ClickM1Volcano(g)
 					end
-					if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
+					if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
 						getgenv().KillMobRaid = true
 						local f = Settings["Time Delay Kill"] or 5
 						g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
@@ -35537,7 +35516,7 @@ function FullyEventVolcano()
 				repeat
 					task.wait()
 					toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
-					if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
+					if Settings["Instant Kill Volcano"] then
 						if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 							KillRaidEnemy()
 						end
@@ -35545,7 +35524,7 @@ function FullyEventVolcano()
 						equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 						getgenv().ClickM1Volcano(g)
 					end
-					if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
+					if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
 						getgenv().KillMobRaid = true
 						local f = Settings["Time Delay Kill"] or 5
 						g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)

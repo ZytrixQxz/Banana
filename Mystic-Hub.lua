@@ -2251,13 +2251,10 @@ local A = (function()
 		if not o then
 			return
 		end
-		if not t or t <= 0 then
-			for k, v in pairs(props) do
-				o[k] = v
-			end
-			return
+		-- animacoes removidas: aplica as propriedades direto
+		for k, v in pairs(props) do
+			o[k] = v
 		end
-		TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 	end
 
 	local function safeCall(label, cb, ...)
@@ -2810,8 +2807,7 @@ local A = (function()
 			}, notiHolder)
 			Corner(card, 8)
 			Stroke(card, C.Stroke, 1, 0.55)
-			local cardScale = New("UIScale", { Scale = 0.86 }, card)
-			TweenService:Create(cardScale, TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			local cardScale = New("UIScale", { Scale = 1 }, card)
 			New("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
 			local body = New("Frame", {
 				BackgroundTransparency = 1,
@@ -2858,9 +2854,6 @@ local A = (function()
 			tween(bar, showTime, { Size = UDim2.new(0, 0, 0, 2) })
 			task.delay(showTime, function()
 				if card and card.Parent then
-					tween(card, 0.25, { GroupTransparency = 1 })
-					TweenService:Create(cardScale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.9 }):Play()
-					task.wait(0.28)
 					pcall(function()
 						card:Destroy()
 					end)
@@ -3092,68 +3085,16 @@ local A = (function()
 			local tok = animTok
 			Lib.OpenState = v
 			if v then
+				winScale.Scale = 1
+				win.GroupTransparency = 0
 				win.Visible = true
-				winScale.Scale = 0.86
-				win.GroupTransparency = 1
-				TweenService:Create(winScale, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-				TweenService:Create(win, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
 			else
-				TweenService:Create(winScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.9 }):Play()
-				TweenService:Create(win, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 }):Play()
-				task.delay(0.22, function()
-					if animTok == tok and not Lib.OpenState and win.Parent then
-						win.Visible = false
-					end
-				end)
+				win.Visible = false
 			end
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
 
-		-- animacao global: efeito de clique (press + volta elastica) em todos os botoes da interface
-		do
-			local hooked = setmetatable({}, { __mode = "k" })
-			local pressInfo = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-			local backInfo = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			local function pressTarget(b)
-				local pr = b.Parent
-				if b.BackgroundTransparency >= 1 and pr and pr:IsA("GuiObject") and not pr:IsA("ScrollingFrame") and pr ~= win and pr.AbsoluteSize.Y <= 120 then
-					return pr
-				end
-				return b
-			end
-			local function scaleOf(o)
-				local u = o:FindFirstChild("PressScale")
-				if not u then
-					u = Instance.new("UIScale")
-					u.Name = "PressScale"
-					u.Parent = o
-				end
-				return u
-			end
-			local function hook(b)
-				if hooked[b] or not (b:IsA("TextButton") or b:IsA("ImageButton")) then
-					return
-				end
-				hooked[b] = true
-				b.MouseButton1Down:Connect(function()
-					TweenService:Create(scaleOf(pressTarget(b)), pressInfo, { Scale = 0.97 }):Play()
-				end)
-				local function release()
-					local o = pressTarget(b)
-					local u = o:FindFirstChild("PressScale")
-					if u and u.Scale ~= 1 then
-						TweenService:Create(u, backInfo, { Scale = 1 }):Play()
-					end
-				end
-				b.MouseButton1Up:Connect(release)
-				b.MouseLeave:Connect(release)
-			end
-			for _, d in ipairs(gui:GetDescendants()) do
-				hook(d)
-			end
-			gui.DescendantAdded:Connect(hook)
-		end
 
 		-- blur so atras da interface (igual ao Vxeze): DepthOfField + vidro colado na camera
 		local Lighting = game:GetService("Lighting")
@@ -3211,8 +3152,16 @@ local A = (function()
 			glass.Size = Vector3.new(math.max(math.abs(d:Dot(cf.RightVector)), 0.001), math.max(math.abs(d:Dot(cf.UpVector)), 0.001), 0.001)
 			glass.CFrame = CFrame.fromMatrix((p1 + p2) / 2, cf.RightVector, cf.UpVector)
 		end
-		connect(RunService.RenderStepped, updateBlur)
-		updateBlur()
+		local lastBlur = 0
+		connect(RunService.RenderStepped, function()
+			local now = os.clock()
+			if now - lastBlur < 0.1 then
+				return
+			end
+			lastBlur = now
+			pcall(updateBlur)
+		end)
+		pcall(updateBlur)
 
 		-- barra de titulo
 		local top = New("Frame", {
@@ -3322,10 +3271,8 @@ local A = (function()
 			else
 				target = UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30))
 			end
-			TweenService:Create(win, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = target,
-				Position = UDim2.fromScale(0.5, 0.5),
-			}):Play()
+			win.Size = target
+			win.Position = UDim2.fromScale(0.5, 0.5)
 		end)
 		headerButton("minus", -86, function()
 			setOpen(false)
@@ -3540,10 +3487,6 @@ local A = (function()
 			p.Group.Last = p
 			for _, q in pairs(State.panes) do
 				q.Scroll.Visible = q == p
-			end
-			if not was then
-				p.Scroll.Position = UDim2.fromOffset(0, 18)
-				tween(p.Scroll, 0.3, { Position = UDim2.fromOffset(0, 0) })
 			end
 			refreshStyles()
 		end
@@ -4821,31 +4764,6 @@ local A = (function()
 			end)
 		end
 
-		-- borda animada girando no botao flutuante
-		do
-			local ringGrad = New("UIGradient", {
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 90, 90)),
-					ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-				}),
-			}, ring)
-			local lastRing = 0
-			connect(RunService.Heartbeat, function()
-				local now = os.clock()
-				if now - lastRing < 0.033 then return end
-				lastRing = now
-				ringGrad.Rotation = (now * 120) % 360
-			end)
-		end
-		fbtn.MouseEnter:Connect(function()
-			tween(ring, 0.12, { Size = UDim2.fromOffset(50, 50) })
-		end)
-		fbtn.MouseLeave:Connect(function()
-			tween(ring, 0.18, { Size = UDim2.fromOffset(46, 46) })
-		end)
 		do
 			local startX, startY, moved = 0, 0, false
 			makeDrag(fbtn, function()
@@ -4866,10 +4784,6 @@ local A = (function()
 					saveSetting("Interface Button X", ring.Position.X.Offset)
 					saveSetting("Interface Button Y", ring.Position.Y.Offset)
 				else
-					tween(ring, 0.08, { Size = UDim2.fromOffset(40, 40) })
-					task.delay(0.09, function()
-						tween(ring, 0.2, { Size = UDim2.fromOffset(46, 46) })
-					end)
 					Lib.Toggle()
 				end
 			end)
@@ -27131,7 +27045,7 @@ getgenv().__LeviPatrol = {
 	Sea9999 = Vector3.new(-16256.7344, 0, 106649.3828),
 	State = 1,
 }
-function getgenv().__LeviPatrol.Target(pos, height)
+getgenv().__LeviPatrol.Target = function(pos, height)
 	local P = getgenv().__LeviPatrol
 	local flat = Vector3.new(pos.X, 0, pos.Z)
 	local st = P.State

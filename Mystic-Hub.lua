@@ -191,6 +191,13 @@ function SaveSettings(b, t, A)
 	if not isfolder(FolderName) then
 		makefolder(FolderName)
 	end
+	-- chamada sem argumentos (criacao/primeira gravacao do arquivo): grava imediatamente
+	if b == nil and A == nil then
+		pcall(function()
+			writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+		end)
+		return
+	end
 	-- grava em lote: varias alteracoes seguidas viram uma unica escrita em disco
 	getgenv().__SaveDirty = true
 	if getgenv().__SaveQueued then
@@ -212,18 +219,22 @@ if getgenv().Config then
 	Settings = getgenv().Config
 	SaveSettings()
 end
-function ReadSetting()
+function ReadSetting(__tries)
+	__tries = (__tries or 0) + 1
 	local b, t = pcall(function()
 		if not isfolder(FolderName) then
 			makefolder(FolderName)
 		end
 		return HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))
 	end)
-	if b then
+	if b and type(t) == "table" then
 		return t
+	elseif __tries >= 3 then
+		-- nao conseguiu ler/criar o arquivo: segue com configuracao vazia em vez de travar
+		return {}
 	else
 		SaveSettings()
-		return ReadSetting()
+		return ReadSetting(__tries)
 	end
 end
 -- Imports the saved Nexora Hub config (once) into the Mystic Hub folder

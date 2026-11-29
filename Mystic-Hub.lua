@@ -1,4 +1,4 @@
--- Mystic Hub | True V2 | Credits: 𝕹𝖔𝖝 𝐠𝐨𝐚𝐭
+-- Mystic Hub | True V2 | Credits: Rox Goat
 -- ============================================================================
 -- MYSTIC HUB - INDEX (search for the title to jump to a section)
 --   Status And Server / Status Boss Server ... status labels, boss list per sea, server tools
@@ -2169,7 +2169,7 @@ pcall(function()
 		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
 	end
 end)
--- ===== Mystic Hub UI (biblioteca de interface embutida, estilo Vxeze) - Credits: 𝕹𝖔𝖝 𝐠𝐨𝐚𝐭 =====
+-- ===== Mystic Hub UI (biblioteca de interface embutida, estilo Vxeze) - Credits: Rox Goat =====
 local A = (function()
 	local Players = game:GetService("Players")
 	local TweenService = game:GetService("TweenService")
@@ -2248,12 +2248,15 @@ local A = (function()
 	end
 
 	local function tween(o, t, props)
-		if not o then
-			return
-		end
-		-- animacoes removidas: aplica as propriedades direto
-		for k, v in pairs(props) do
-			o[k] = v
+		if not o or not o.Parent then return end
+		-- Animacao centralizada: todos os componentes que usam tween() recebem
+		-- transicoes curtas e consistentes, sem atrasar a resposta dos cliques.
+		local duration = math.clamp(tonumber(t) or 0.12, 0.06, 0.22)
+		local ok, animation = pcall(function()
+			return TweenService:Create(o, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+		end)
+		if ok and animation then animation:Play() else
+			for k, v in pairs(props) do pcall(function() o[k] = v end) end
 		end
 	end
 
@@ -2559,7 +2562,7 @@ local A = (function()
 		Orange = Color3.fromRGB(250, 150, 60),
 		Pink = Color3.fromRGB(240, 100, 170),
 	}
-	local ThemeNames = { "Teal", "Blue", "Banana", "Purple", "Green", "Red", "Orange", "Pink" }
+	local ThemeNames = { "Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink" }
 
 	local C = {
 		Bg = Color3.fromRGB(12, 15, 18),
@@ -2572,7 +2575,7 @@ local A = (function()
 		Sub = Color3.fromRGB(150, 152, 162),
 		Off = Color3.fromRGB(34, 38, 42),
 		White = Color3.fromRGB(255, 255, 255),
-		Accent = Themes.Teal,
+		Accent = Themes.Green,
 		Success = Color3.fromRGB(60, 200, 120),
 		Warning = Color3.fromRGB(250, 170, 60),
 		Error = Color3.fromRGB(240, 80, 90),
@@ -3052,7 +3055,7 @@ local A = (function()
 		})
 		mountGui(gui)
 
-		local WIN_W, WIN_H, MIN_W, MIN_H = 640, 470, 440, 320
+		local WIN_W, WIN_H, MIN_W, MIN_H = 900, 560, 440, 320
 		local vp = viewport()
 		local w0 = math.min(WIN_W, vp.X - 24)
 		local h0 = math.min(WIN_H, vp.Y - 30)
@@ -3096,24 +3099,24 @@ local A = (function()
 				win.GroupTransparency = 1
 				activeWindowTween = TweenService:Create(
 					winScale,
-					TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 					{ Scale = 1 }
 				)
 				TweenService:Create(
 					win,
-					TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 					{ GroupTransparency = 0 }
 				):Play()
 				activeWindowTween:Play()
 			else
 				local fade = TweenService:Create(
 					win,
-					TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 					{ GroupTransparency = 1 }
 				)
 				activeWindowTween = TweenService:Create(
 					winScale,
-					TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 					{ Scale = 0.96 }
 				)
 				fade:Play()
@@ -3407,7 +3410,7 @@ local A = (function()
 		Corner(credit, 8)
 		Icons.new("heart", credit, 20, C.Text, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		credit.MouseButton1Click:Connect(function()
-			Lib.CreateNoti({ Title = titleText, Desc = "Credits: Nox goat (creator)", ShowTime = 5 })
+			Lib.CreateNoti({ Title = titleText, Desc = "Credits: Rox Goat (creator)", ShowTime = 5 })
 		end)
 
 		-- conteudo
@@ -4876,7 +4879,7 @@ local A = (function()
 				sec.CreateDropdown({
 					Title = "Interface Theme",
 					List = ThemeNames,
-					Default = Themes[S["Interface Theme"]] and S["Interface Theme"] or "Teal",
+					Default = Themes[S["Interface Theme"]] and S["Interface Theme"] or "Green",
 					Selected = false,
 					__internal = true,
 				}, function(v)
@@ -4885,7 +4888,7 @@ local A = (function()
 				end)
 				local cred = newSection(getPane("Setting", "Setting"), "Credits", "Setting", 10001)
 				cred.CreateLabel({ Title = "Mystic Hub - True V2", __internal = true })
-				cred.CreateLabel({ Title = "Created by Nox goat", Color = C.Accent, __internal = true })
+				cred.CreateLabel({ Title = "Created by Rox Goat", Color = Color3.fromRGB(255, 255, 255), __internal = true })
 				sec.CreateButton({ Title = "Reset Window Position", Desc = "Centraliza e volta ao tamanho padrao", __internal = true }, function()
 					local v = viewport()
 					win.Size = UDim2.fromOffset(math.min(WIN_W, v.X - 24), math.min(WIN_H, v.Y - 30))
@@ -29691,14 +29694,6 @@ RaceDracoSection.CreateToggle(
 		SaveSettings("Draco V4 Safe Pause", g)
 	end
 )
-RaceDracoSection.CreateButton(
-	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press" },
-	function()
-		SaveV4PauseSpotHere()
-	end
-)
-
-
 -- AUTO BUY RACE DRACO
 local HydraEntranceDraco = CFrame.new(5661.5302734375, 1013.4113159179688, -334.9619140625)
 
@@ -30902,12 +30897,6 @@ RaceV4Section.CreateToggle(
 	},
 	function(g)
 		SaveSettings("Race V4 Safe Pause", g)
-	end
-)
-RaceV4Section.CreateButton(
-	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press (used by Draco and normal races)" },
-	function()
-		SaveV4PauseSpotHere()
 	end
 )
 RaceV4Section.CreateToggle(

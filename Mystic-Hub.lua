@@ -3056,16 +3056,18 @@ local A = (function()
 		})
 		mountGui(gui)
 
-		local WIN_W, WIN_H, MIN_W, MIN_H = 900, 560, 440, 320
+		local WIN_W, WIN_H, MIN_W, MIN_H = 540, 380, 420, 300
 		local vp = viewport()
-		local w0 = math.min(WIN_W, vp.X - 24)
-		local h0 = math.min(WIN_H, vp.Y - 30)
+		local w0 = math.clamp(tonumber(S["Interface Width"]) or WIN_W, math.min(MIN_W, vp.X - 24), vp.X - 12)
+		local h0 = math.clamp(tonumber(S["Interface Height"]) or WIN_H, math.min(MIN_H, vp.Y - 30), vp.Y - 12)
+		local x0 = math.clamp(tonumber(S["Interface X"]) or 0, -(vp.X / 2 - 60), vp.X / 2 - 60)
+		local y0 = math.clamp(tonumber(S["Interface Y"]) or 0, -(vp.Y / 2 - 40), vp.Y / 2 - 40)
 
 		local win = New("CanvasGroup", {
 			Name = "Window",
 			-- Posicao original: centralizada na tela.
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
+			Position = UDim2.new(0.5, x0, 0.5, y0),
 			Size = UDim2.fromOffset(w0, h0),
 			BackgroundColor3 = C.Bg,
 			BackgroundTransparency = 0.2,
@@ -3091,6 +3093,9 @@ local A = (function()
 			animTok = animTok + 1
 			local tok = animTok
 			Lib.OpenState = v
+			if Lib.FloatPulse then
+				Lib.FloatPulse(v)
+			end
 			if activeWindowTween then
 				pcall(function() activeWindowTween:Cancel() end)
 				activeWindowTween = nil
@@ -3315,6 +3320,16 @@ local A = (function()
 			end
 		end)
 
+		-- salva tamanho e posicao da janela quando o jogador mexe
+		local function saveWindowState()
+			pcall(function()
+				saveSetting("Interface Width", math.floor(win.AbsoluteSize.X))
+				saveSetting("Interface Height", math.floor(win.AbsoluteSize.Y))
+				saveSetting("Interface X", math.floor(win.Position.X.Offset))
+				saveSetting("Interface Y", math.floor(win.Position.Y.Offset))
+			end)
+		end
+
 		-- arrastar pela barra de titulo
 		do
 			local startPos
@@ -3324,6 +3339,8 @@ local A = (function()
 				if startPos then
 					win.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 				end
+			end, function()
+				saveWindowState()
 			end)
 		end
 
@@ -3446,6 +3463,8 @@ local A = (function()
 					startPos.Y.Scale,
 					startPos.Y.Offset
 				)
+			end, function()
+				saveWindowState()
 			end)
 		end
 
@@ -4758,6 +4777,33 @@ local A = (function()
 			Text = "",
 		}, ring)
 		Corner(fbtn, 11)
+		-- borda com brilho girando + giro do botao ao abrir/fechar a UI
+		do
+			local ringGrad = New("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 90, 90)),
+					ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+				}),
+			}, ring)
+			local lastRing = 0
+			connect(game:GetService("RunService").Heartbeat, function()
+				local now = os.clock()
+				if now - lastRing < 0.033 then
+					return
+				end
+				lastRing = now
+				ringGrad.Rotation = (now * 120) % 360
+			end)
+			Lib.FloatPulse = function(open)
+				pcall(function()
+					ring.Rotation = open and -180 or 180
+					TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+				end)
+			end
+		end
 		-- Microanimacoes de hover/toque no botao flutuante
 		local floatScale = New("UIScale", { Scale = 1 }, fbtn)
 		local function animateFloat(scale, duration)
@@ -10397,12 +10443,12 @@ AttackFunction = function(G)
 	if not Settings["Attack No Animation "] then
 		attackMelee(G)
 	else
-		local m = AttackAOE(G, false)
+		local m = AttackAOE(math.floor(G * 1.5), false)
 		if not m then
 			return
 		end
 		local mainHit = table.remove(m, 1)[2]
-		for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 3, 1, 8) do
+		for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 15, 1, 30) do
 			E:FireServer(0)
 			l:FireServer(mainHit, m)
 		end
@@ -10419,7 +10465,7 @@ getgenv().AttackFunctionnhungSuperTrial = function()
 		return
 	end
 	local mainHit = table.remove(G, 1)[2]
-	for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 3, 1, 8) do
+	for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 15, 1, 30) do
 		E:FireServer(0)
 		l:FireServer(mainHit, G)
 	end
@@ -11566,14 +11612,7 @@ SettingFarmMainSection.CreateSlider(
 	end
 )
 -- Click Power: quantas vezes cada clique e enviado ao servidor
-getgenv().ClickPower = math.clamp(tonumber(Settings["Click Power"]) or 3, 1, 8)
-SettingFarmMainSection.CreateSlider(
-	{ Title = "Click Power", Min = 1, Max = 8, Default = Settings["Click Power"] or 3, Precise = false },
-	function(I)
-		getgenv().ClickPower = math.clamp(tonumber(I) or 3, 1, 8)
-		SaveSettings("Click Power", getgenv().ClickPower)
-	end
-)
+getgenv().ClickPower = 15
 -- Use Portals removed
 
 SaveSettings("Speed Tween ", 220)
@@ -23439,6 +23478,20 @@ RaidsSection.CreateToggle(
 	{ Title = "Instant Kill Raid", Desc = nil, Default = Settings["Instant Kill Raid"] or false },
 	function(I)
 		SaveSettings("Instant Kill Raid", I)
+		getgenv().__InstantKillRaidGen = (getgenv().__InstantKillRaidGen or 0) + 1
+		local gen = getgenv().__InstantKillRaidGen
+		if I then
+			task.spawn(function()
+				while getgenv().__InstantKillRaidGen == gen and Settings["Instant Kill Raid"] do
+					pcall(function()
+						if CheckInRaid() and RaidIsLastTwoIslands() then
+							InstantKillRaidMobs()
+						end
+					end)
+					task.wait(0.05)
+				end
+			end)
+		end
 	end
 )
 g, b, s, R = {}, next, require(game.ReplicatedStorage.Raids)
@@ -23587,6 +23640,20 @@ function RaidIsLastTwoIslands()
 	end
 	return num >= 4
 end
+-- zera a vida de todos os mobs vivos na hora (sem esperar)
+function InstantKillRaidMobs()
+	for _, b in ipairs(workspace.Enemies:GetChildren()) do
+		local h = b:FindFirstChild("Humanoid")
+		if h and h.Health > 0 then
+			pcall(function()
+				h.Health = 0
+			end)
+			pcall(function()
+				h:ChangeState(Enum.HumanoidStateType.Dead)
+			end)
+		end
+	end
+end
 function CheckInRaid()
 	for b, b in ipairs(wOrigin.Locations:GetChildren()) do
 		if string.find(b.Name, "Island ") and t:DistanceFromCharacter(b.Position) < 3000 then
@@ -23660,13 +23727,8 @@ function AutoRaidStep(forceFruit)
 			repeat
 				task.wait()
 				if forceFruit then getgenv().__RaidFruitTick = tick() end
-				if not getgenv().KillMobRaid and Settings["Instant Kill Raid"] and RaidIsLastTwoIslands() then
-					getgenv().KillMobRaid = true
-					local y = Settings["Time Delay Kill"] or 5
-					l.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
-					delay(y, function()
-						getgenv().KillMobRaid = false
-					end)
+				if Settings["Instant Kill Raid"] and RaidIsLastTwoIslands() then
+					InstantKillRaidMobs()
 				end
 				UsedualFlock()
 				ClickM1(l)

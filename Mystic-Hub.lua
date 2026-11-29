@@ -2249,9 +2249,9 @@ local A = (function()
 
 	local function tween(o, t, props)
 		if not o or not o.Parent then return end
-		-- Animacao centralizada: todos os componentes que usam tween() recebem
-		-- transicoes curtas e consistentes, sem atrasar a resposta dos cliques.
-		local duration = math.clamp(tonumber(t) or 0.12, 0.06, 0.22)
+		-- Animacao centralizada: transicoes mais suaves e perceptiveis em toda a UI.
+		-- O limite maior evita que toggles, botoes e abas parecam instantaneos.
+		local duration = math.clamp((tonumber(t) or 0.16) * 1.55, 0.12, 0.42)
 		local ok, animation = pcall(function()
 			return TweenService:Create(o, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
 		end)
@@ -3095,29 +3095,29 @@ local A = (function()
 			end
 			if v then
 				win.Visible = true
-				winScale.Scale = 0.94
+				winScale.Scale = 0.88
 				win.GroupTransparency = 1
 				activeWindowTween = TweenService:Create(
 					winScale,
-					TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 					{ Scale = 1 }
 				)
 				TweenService:Create(
 					win,
-					TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 					{ GroupTransparency = 0 }
 				):Play()
 				activeWindowTween:Play()
 			else
 				local fade = TweenService:Create(
 					win,
-					TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
 					{ GroupTransparency = 1 }
 				)
 				activeWindowTween = TweenService:Create(
 					winScale,
-					TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ Scale = 0.96 }
+					TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+					{ Scale = 0.91 }
 				)
 				fade:Play()
 				activeWindowTween:Play()
@@ -3491,12 +3491,12 @@ local A = (function()
 		local function refreshStyles()
 			for _, g in pairs(State.groups) do
 				local on = State.current and State.current.Group == g
-				tween(g.Btn, 0.18, { BackgroundTransparency = on and 0 or 1 })
+				tween(g.Btn, 0.30, { BackgroundTransparency = on and 0 or 1 })
 				g.Btn.BackgroundColor3 = C.Hover
 				g.Bar.Visible = true
-				tween(g.Bar, 0.22, { Size = UDim2.fromOffset(3, on and 16 or 0) })
+				tween(g.Bar, 0.34, { Size = UDim2.fromOffset(3, on and 20 or 0) })
 				g.Bar.BackgroundColor3 = C.Accent
-				tween(g.Label, 0.18, { TextColor3 = on and C.Text or C.Sub })
+				tween(g.Label, 0.30, { TextColor3 = on and C.Text or C.Sub })
 				if g.Icon then
 					g.Icon.SetColor(on and C.Text or C.Sub)
 				end
@@ -3504,8 +3504,8 @@ local A = (function()
 					p.Pill.Visible = on and true or false
 					local sel = State.current == p
 					p.Pill.BackgroundColor3 = C.Hover
-					tween(p.Pill, 0.18, { BackgroundTransparency = sel and 0 or 1 })
-					tween(p.Pill, 0.18, { TextColor3 = sel and C.Text or C.Sub })
+					tween(p.Pill, 0.30, { BackgroundTransparency = sel and 0 or 1 })
+					tween(p.Pill, 0.30, { TextColor3 = sel and C.Text or C.Sub })
 					if p.Icon then
 						p.Icon.SetColor(sel and C.Text or C.Sub)
 					end
@@ -3516,12 +3516,39 @@ local A = (function()
 			refreshStyles()
 		end)
 
+		local paneAnimToken = 0
 		local function selectPane(p)
-			local was = p.Scroll.Visible
 			State.current = p
 			p.Group.Last = p
+			paneAnimToken = paneAnimToken + 1
+			local token = paneAnimToken
 			for _, q in pairs(State.panes) do
 				q.Scroll.Visible = q == p
+			end
+			p.Scroll.Position = UDim2.fromOffset(12, 0)
+			TweenService:Create(p.Scroll, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Position = UDim2.fromOffset(0, 0)
+			}):Play()
+			-- Entrada suave dos cards/controles da aba, com pequeno intervalo entre linhas.
+			for _, holder in ipairs(p.Scroll:GetChildren()) do
+				if holder:IsA("Frame") then
+					for _, row in ipairs(holder:GetChildren()) do
+						if row:IsA("Frame") and row:GetAttribute("MysticAnimated") then
+							local scale = row:FindFirstChildOfClass("UIScale")
+							if scale then
+								local order = math.max(0, tonumber(row.LayoutOrder) or 0)
+								scale.Scale = 0.965
+								row.BackgroundTransparency = 0.28
+								task.delay(math.min(order * 0.018, 0.22), function()
+									if token == paneAnimToken and row.Parent and row.Visible then
+										TweenService:Create(scale, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+										TweenService:Create(row, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.08 }):Play()
+									end
+								end)
+							end
+						end
+					end
+				end
 			end
 			refreshStyles()
 		end
@@ -3729,11 +3756,15 @@ local A = (function()
 				Size = UDim2.new(1, 0, 0, minH or 38),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = C.Elem,
+				BackgroundTransparency = 0.08,
 				BorderSizePixel = 0,
 				LayoutOrder = order,
 			}, holder)
-			Corner(row, 6)
+			Corner(row, 7)
 			Stroke(row, C.Stroke, 1, 0.55)
+			local rowScale = New("UIScale", { Scale = 1 }, row)
+			row:SetAttribute("MysticAnimated", true)
+			row:SetAttribute("MysticRowScale", rowScale.Scale)
 			return row
 		end
 
@@ -3874,12 +3905,16 @@ local A = (function()
 					BorderSizePixel = 0,
 				}, sw)
 				Corner(knob, 7)
+				-- Hitbox restrita ao switch: clicar no titulo/descricao/linha nao altera o estado.
 				local click = New("TextButton", {
+					Name = "ToggleHitbox",
 					BackgroundTransparency = 1,
 					Text = "",
 					Size = UDim2.fromScale(1, 1),
-					ZIndex = 3,
-				}, row)
+					Position = UDim2.fromScale(0, 0),
+					AutoButtonColor = false,
+					ZIndex = 5,
+				}, sw)
 
 				local state = opts.Default and true or false
 				local ctrl = {}
@@ -3912,7 +3947,7 @@ local A = (function()
 						safeCall(title, cb, v)
 					end
 				end
-				click.MouseButton1Click:Connect(function()
+				click.Activated:Connect(function()
 					set(not state, true)
 				end)
 
@@ -4753,14 +4788,14 @@ local A = (function()
 		-- Microanimacoes de hover/toque no botao flutuante
 		local floatScale = New("UIScale", { Scale = 1 }, fbtn)
 		local function animateFloat(scale, duration)
-			TweenService:Create(floatScale, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
+			TweenService:Create(floatScale, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = scale }):Play()
 		end
-		fbtn.MouseEnter:Connect(function() animateFloat(1.07, 0.14) end)
-		fbtn.MouseLeave:Connect(function() animateFloat(1, 0.14) end)
+		fbtn.MouseEnter:Connect(function() animateFloat(1.10, 0.26) end)
+		fbtn.MouseLeave:Connect(function() animateFloat(1, 0.30) end)
 		fbtn.Activated:Connect(function()
-			animateFloat(0.93, 0.07)
-			task.delay(0.08, function()
-				if fbtn.Parent then animateFloat(1, 0.12) end
+			animateFloat(0.88, 0.14)
+			task.delay(0.16, function()
+				if fbtn.Parent then animateFloat(1, 0.34) end
 			end)
 		end)
 		do

@@ -10435,6 +10435,48 @@ function attackMelee(m)
 		end
 	end
 end
+-- Anti-lag dos cliques: mede o ping a cada 1s e reduz os envios quando ele sobe
+getgenv().__ClickPing = 0
+if not getgenv().__ClickPingLoop then
+	getgenv().__ClickPingLoop = true
+	task.spawn(function()
+		while true do
+			pcall(function()
+				getgenv().__ClickPing = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+			task.wait(1)
+		end
+	end)
+end
+function ClickRepsNow()
+	local ping = tonumber(getgenv().__ClickPing) or 0
+	local reps = math.clamp(tonumber(getgenv().ClickPower) or 4, 1, 8)
+	if ping > 0 and ping < 70 then
+		reps = math.min(8, reps + 2)
+	end
+	if ping > 300 then
+		return 1
+	elseif ping > 200 then
+		return math.min(reps, 2)
+	elseif ping > 120 then
+		return math.min(reps, 3)
+	end
+	return reps
+end
+-- Orcamento de envios por segundo (balde de fichas): rajadas suaves e sem passar do limite da rede.
+-- Quanto melhor o ping, maior o orcamento; se o ping sobe, o orcamento cai sozinho.
+function ClickFiresNow()
+	local now = os.clock()
+	local ping = tonumber(getgenv().__ClickPing) or 0
+	local rate = (ping < 70 and 140) or (ping < 120 and 110) or (ping < 200 and 70) or 40
+	local bucket = getgenv().__ClickBucket or 6
+	local last = getgenv().__ClickLast or now
+	bucket = math.min(8, bucket + (now - last) * rate)
+	getgenv().__ClickLast = now
+	local n = math.min(ClickRepsNow(), math.floor(bucket))
+	getgenv().__ClickBucket = bucket - n
+	return n
+end
 AttackFunction = function(G)
 	LPH_ATTRIBUTES(VM(NONE))
 	if t.Character.Stun.Value ~= 0 then
@@ -10443,12 +10485,16 @@ AttackFunction = function(G)
 	if not Settings["Attack No Animation "] then
 		attackMelee(G)
 	else
-		local m = AttackAOE(math.floor(G * 1.5), false)
+		local fires = ClickFiresNow()
+		if fires < 1 then
+			return
+		end
+		local m = AttackAOE(G, false)
 		if not m then
 			return
 		end
 		local mainHit = table.remove(m, 1)[2]
-		for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 15, 1, 30) do
+		for _ = 1, fires do
 			E:FireServer(0)
 			l:FireServer(mainHit, m)
 		end
@@ -10460,12 +10506,16 @@ getgenv().AttackFunctionnhungSuperTrial = function()
 	if t.Character.Stun.Value ~= 0 then
 		return
 	end
+	local fires = ClickFiresNow()
+	if fires < 1 then
+		return
+	end
 	local G = AttackAOE(80, true)
 	if not G then
 		return
 	end
 	local mainHit = table.remove(G, 1)[2]
-	for _ = 1, math.clamp(tonumber(getgenv().ClickPower) or 15, 1, 30) do
+	for _ = 1, fires do
 		E:FireServer(0)
 		l:FireServer(mainHit, G)
 	end
@@ -11612,7 +11662,7 @@ SettingFarmMainSection.CreateSlider(
 	end
 )
 -- Click Power: quantas vezes cada clique e enviado ao servidor
-getgenv().ClickPower = 15
+getgenv().ClickPower = 4
 -- Use Portals removed
 
 SaveSettings("Speed Tween ", 220)

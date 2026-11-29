@@ -3062,8 +3062,9 @@ local A = (function()
 
 		local win = New("CanvasGroup", {
 			Name = "Window",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
+			-- Posicao inicial igual a referencia: centralizada horizontalmente e 32px do topo.
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 32),
 			Size = UDim2.fromOffset(w0, h0),
 			BackgroundColor3 = C.Bg,
 			BackgroundTransparency = 0.2,
@@ -3307,7 +3308,7 @@ local A = (function()
 				target = UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30))
 			end
 			win.Size = target
-			win.Position = UDim2.fromScale(0.5, 0.5)
+			win.Position = UDim2.new(0.5, 0, 0, 32)
 		end)
 		headerButton("minus", -86, function()
 			setOpen(false)
@@ -3480,7 +3481,7 @@ local A = (function()
 					startPos.X.Scale,
 					startPos.X.Offset + (nw - startSize.X) / 2,
 					startPos.Y.Scale,
-					startPos.Y.Offset + (nh - startSize.Y) / 2
+					startPos.Y.Offset
 				)
 			end)
 		end
@@ -4926,8 +4927,8 @@ local A = (function()
 				cred.CreateLabel({ Title = "Created by Rox Goat", Color = Color3.fromRGB(255, 255, 255), __internal = true })
 				sec.CreateButton({ Title = "Reset Window Position", Desc = "Centraliza e volta ao tamanho padrao", __internal = true }, function()
 					local v = viewport()
-					win.Size = UDim2.fromOffset(math.min(WIN_W, v.X - 24), math.min(WIN_H, v.Y - 30))
-					win.Position = UDim2.fromScale(0.5, 0.5)
+					win.Size = UDim2.fromOffset(math.min(WIN_W, v.X - 24), math.min(WIN_H, v.Y - 42))
+					win.Position = UDim2.new(0.5, 0, 0, 32)
 				end)
 			end)
 			if not ok then

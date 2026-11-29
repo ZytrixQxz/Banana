@@ -3075,26 +3075,58 @@ local A = (function()
 		Lib.Window = win
 		Lib.Gui = gui
 
-		-- animacao de abrir/fechar (pop + fade)
+		-- Animacao da janela: pop + fade com cancelamento seguro de tweens anteriores
+		local TweenService = game:GetService("TweenService")
 		local winScale = New("UIScale", { Scale = 1 }, win)
 		local animTok = 0
+		local activeWindowTween
 		Lib.OpenState = true
 		local function setOpen(v)
 			v = v and true or false
 			animTok = animTok + 1
 			local tok = animTok
 			Lib.OpenState = v
+			if activeWindowTween then
+				pcall(function() activeWindowTween:Cancel() end)
+				activeWindowTween = nil
+			end
 			if v then
-				winScale.Scale = 1
-				win.GroupTransparency = 0
 				win.Visible = true
+				winScale.Scale = 0.94
+				win.GroupTransparency = 1
+				activeWindowTween = TweenService:Create(
+					winScale,
+					TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale = 1 }
+				)
+				TweenService:Create(
+					win,
+					TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ GroupTransparency = 0 }
+				):Play()
+				activeWindowTween:Play()
 			else
-				win.Visible = false
+				local fade = TweenService:Create(
+					win,
+					TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ GroupTransparency = 1 }
+				)
+				activeWindowTween = TweenService:Create(
+					winScale,
+					TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ Scale = 0.96 }
+				)
+				fade:Play()
+				activeWindowTween:Play()
+				activeWindowTween.Completed:Connect(function()
+					if animTok == tok and not Lib.OpenState then
+						win.Visible = false
+					end
+				end)
 			end
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
-
 
 		-- blur so atras da interface (igual ao Vxeze): DepthOfField + vidro colado na camera
 		local Lighting = game:GetService("Lighting")
@@ -4715,6 +4747,19 @@ local A = (function()
 			Text = "",
 		}, ring)
 		Corner(fbtn, 11)
+		-- Microanimacoes de hover/toque no botao flutuante
+		local floatScale = New("UIScale", { Scale = 1 }, fbtn)
+		local function animateFloat(scale, duration)
+			TweenService:Create(floatScale, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
+		end
+		fbtn.MouseEnter:Connect(function() animateFloat(1.07, 0.14) end)
+		fbtn.MouseLeave:Connect(function() animateFloat(1, 0.14) end)
+		fbtn.Activated:Connect(function()
+			animateFloat(0.93, 0.07)
+			task.delay(0.08, function()
+				if fbtn.Parent then animateFloat(1, 0.12) end
+			end)
+		end)
 		do
 			local fIcon = Icons.new("sparkle", fbtn, 24, C.Accent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 			accentHook(function(c)
@@ -4722,26 +4767,40 @@ local A = (function()
 			end)
 
 			-- icone do botao: imagem do link (baixa uma vez e guarda na pasta do hub)
-			local ICON_URL = "https://i.ibb.co/1YqJgmfC/file-00000000409c820e953d20c1639c310c.png"
+			local ICON_URL = "https://ibb.co/JFQv9Kj8"
 			task.spawn(function()
 				local ok, asset = pcall(function()
 					local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-					local path = folder .. "/MysticIcon2.png"
+					local path = folder .. "/MysticIcon3.png"
 					if not (isfile and isfile(path)) then
 						pcall(function()
 							if makefolder and isfolder and not isfolder(folder) then
 								makefolder(folder)
 							end
 						end)
-						local data
+						local page
 						local okGet = pcall(function()
-							data = game:HttpGet(ICON_URL)
+							page = game:HttpGet(ICON_URL)
 						end)
-						if not okGet or not data or #data < 100 then
+						if not okGet or not page or #page < 100 then
 							local req = (syn and syn.request) or http_request or request
 							local r = req and req({ Url = ICON_URL, Method = "GET" })
+							page = r and r.Body
+						end
+						-- O link compartilhado do ImgBB e uma pagina HTML; extrai a URL original.
+						local direct = page and (
+							page:match('<meta property="og:image" content="([^"]+)"')
+							or page:match('<meta name="twitter:image" content="([^"]+)"')
+						)
+						if not direct then error("Nao foi possivel localizar a imagem no ImgBB") end
+						local data
+						local okImage = pcall(function() data = game:HttpGet(direct) end)
+						if not okImage or not data or #data < 100 then
+							local req = (syn and syn.request) or http_request or request
+							local r = req and req({ Url = direct, Method = "GET" })
 							data = r and r.Body
 						end
+						if not data or #data < 100 then error("Falha ao baixar a imagem") end
 						writefile(path, data)
 					end
 					return (getcustomasset or getsynasset)(path)

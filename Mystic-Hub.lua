@@ -161,7 +161,7 @@ function SaveSettings(b, t, A)
 		Settings[b][t] = A
 	elseif b ~= nil then
 		Settings[b] = t
-		if t == false then
+		if t == false and not (b == "Raise Boat Manual Drive" and Settings["Auto Find Leviathan"]) then
 			pcall(function()
 				-- WHEN ANY TOGGLE IS DISABLED, RETURN TO NORMAL SO THE PLAYER DOES NOT STAY STUCK IN THE AIR
 				ResetAirState()
@@ -191,7 +191,22 @@ function SaveSettings(b, t, A)
 	if not isfolder(FolderName) then
 		makefolder(FolderName)
 	end
-	writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+	-- grava em lote: varias alteracoes seguidas viram uma unica escrita em disco
+	getgenv().__SaveDirty = true
+	if getgenv().__SaveQueued then
+		return
+	end
+	getgenv().__SaveQueued = true
+	task.delay(0.4, function()
+		getgenv().__SaveQueued = false
+		if not getgenv().__SaveDirty then
+			return
+		end
+		getgenv().__SaveDirty = false
+		pcall(function()
+			writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+		end)
+	end)
 end
 if getgenv().Config then
 	Settings = getgenv().Config
@@ -2778,11 +2793,14 @@ local A = (function()
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = C.Panel,
+				BackgroundTransparency = 0.38,
 				BorderSizePixel = 0,
 				GroupTransparency = 1,
 			}, notiHolder)
 			Corner(card, 8)
-			Stroke(card, C.Stroke, 1, 0.3)
+			Stroke(card, C.Stroke, 1, 0.55)
+			local cardScale = New("UIScale", { Scale = 0.86 }, card)
+			TweenService:Create(cardScale, TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 			New("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
 			local body = New("Frame", {
 				BackgroundTransparency = 1,
@@ -2830,6 +2848,7 @@ local A = (function()
 			task.delay(showTime, function()
 				if card and card.Parent then
 					tween(card, 0.25, { GroupTransparency = 1 })
+					TweenService:Create(cardScale, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.9 }):Play()
 					task.wait(0.28)
 					pcall(function()
 						card:Destroy()
@@ -3079,6 +3098,51 @@ local A = (function()
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
+
+		-- animacao global: efeito de clique (press + volta elastica) em todos os botoes da interface
+		do
+			local hooked = setmetatable({}, { __mode = "k" })
+			local pressInfo = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			local backInfo = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local function pressTarget(b)
+				local pr = b.Parent
+				if b.BackgroundTransparency >= 1 and pr and pr:IsA("GuiObject") and not pr:IsA("ScrollingFrame") and pr ~= win and pr.AbsoluteSize.Y <= 120 then
+					return pr
+				end
+				return b
+			end
+			local function scaleOf(o)
+				local u = o:FindFirstChild("PressScale")
+				if not u then
+					u = Instance.new("UIScale")
+					u.Name = "PressScale"
+					u.Parent = o
+				end
+				return u
+			end
+			local function hook(b)
+				if hooked[b] or not (b:IsA("TextButton") or b:IsA("ImageButton")) then
+					return
+				end
+				hooked[b] = true
+				b.MouseButton1Down:Connect(function()
+					TweenService:Create(scaleOf(pressTarget(b)), pressInfo, { Scale = 0.97 }):Play()
+				end)
+				local function release()
+					local o = pressTarget(b)
+					local u = o:FindFirstChild("PressScale")
+					if u and u.Scale ~= 1 then
+						TweenService:Create(u, backInfo, { Scale = 1 }):Play()
+					end
+				end
+				b.MouseButton1Up:Connect(release)
+				b.MouseLeave:Connect(release)
+			end
+			for _, d in ipairs(gui:GetDescendants()) do
+				hook(d)
+			end
+			gui.DescendantAdded:Connect(hook)
+		end
 
 		-- blur so atras da interface (igual ao Vxeze): DepthOfField + vidro colado na camera
 		local Lighting = game:GetService("Lighting")
@@ -3353,7 +3417,7 @@ local A = (function()
 		Corner(credit, 8)
 		Icons.new("heart", credit, 20, C.Text, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		credit.MouseButton1Click:Connect(function()
-			Lib.CreateNoti({ Title = titleText, Desc = "Credits: 𝕹𝖔𝖝 𝐠𝐨𝐚𝐭 (creator)", ShowTime = 5 })
+			Lib.CreateNoti({ Title = titleText, Desc = "Credits: Nox goat (creator)", ShowTime = 5 })
 		end)
 
 		-- conteudo
@@ -4704,11 +4768,11 @@ local A = (function()
 			end)
 
 			-- icone do botao: imagem do link (baixa uma vez e guarda na pasta do hub)
-			local ICON_URL = "https://i.ibb.co/Wp6VhnV1/file-00000000c45c820eab8729464aa1a069.png"
+			local ICON_URL = "https://i.ibb.co/1YqJgmfC/file-00000000409c820e953d20c1639c310c.png"
 			task.spawn(function()
 				local ok, asset = pcall(function()
 					local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-					local path = folder .. "/MysticIcon.png"
+					local path = folder .. "/MysticIcon2.png"
 					if not (isfile and isfile(path)) then
 						pcall(function()
 							if makefolder and isfolder and not isfolder(folder) then
@@ -4757,8 +4821,12 @@ local A = (function()
 					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
 				}),
 			}, ring)
+			local lastRing = 0
 			connect(RunService.Heartbeat, function()
-				ringGrad.Rotation = (os.clock() * 120) % 360
+				local now = os.clock()
+				if now - lastRing < 0.033 then return end
+				lastRing = now
+				ringGrad.Rotation = (now * 120) % 360
 			end)
 		end
 		fbtn.MouseEnter:Connect(function()
@@ -4833,7 +4901,7 @@ local A = (function()
 				end)
 				local cred = newSection(getPane("Setting", "Setting"), "Credits", "Setting", 10001)
 				cred.CreateLabel({ Title = "Mystic Hub - True V2", __internal = true })
-				cred.CreateLabel({ Title = "Created by 𝕹𝖔𝖝 𝐠𝐨𝐚𝐭", Color = C.Accent, __internal = true })
+				cred.CreateLabel({ Title = "Created by Nox goat", Color = C.Accent, __internal = true })
 				sec.CreateButton({ Title = "Reset Window Position", Desc = "Centraliza e volta ao tamanho padrao", __internal = true }, function()
 					local v = viewport()
 					win.Size = UDim2.fromOffset(math.min(WIN_W, v.X - 24), math.min(WIN_H, v.Y - 30))
@@ -4992,7 +5060,7 @@ do
 		["Tab Webhook"] = true, ["Setting"] = true,
 	}
 	-- option toggles (they do not start a function on their own)
-	local skipTitle = { "^ignore", "^hop ", "^use ", "^only", "auto quest", "^hold", "^disable", "^no ", "notif", "webhook", "^show", "^save", "^select" }
+	local skipTitle = { "^ignore", "^hop ", "^use ", "^only", "auto quest", "^hold", "^disable", "^no ", "notif", "webhook", "^show", "^save", "^select", "^raise boat" }
 	local function isFunctionToggle(title)
 		if type(title) ~= "string" then return true end
 		local low = title:lower()
@@ -8264,7 +8332,7 @@ pcall(function()
 	if oldSave then
 		_G.SaveSettings = function(name, value, ...)
 			pcall(oldSave, name, value, ...)
-			if value == false then
+			if value == false and not (name == "Raise Boat Manual Drive" and Settings["Auto Find Leviathan"]) then
 				task.spawn(function()
 					task.wait(0.1)
 					ForceResetAirState()
@@ -24714,7 +24782,10 @@ BoatProtectSection.CreateToggle(
 		if not l then
 			-- Disabled: returns to normal so it does not stay stuck in the air
 			getgenv().__RaisedBoat = nil
-			ResetAirState()
+			-- with Auto Find Leviathan running, do not reset (it would cancel its tween/noclip)
+			if not Settings["Auto Find Leviathan"] then
+				ResetAirState()
+			end
 		end
 	end
 )
@@ -26886,6 +26957,12 @@ SaveSettings("Distance Auto Buy Boat", 1250) -- slider removed: fixed default di
 
 function AutoBuyBoatBeastHunter()
 	if not Settings["Auto Buy Boat Beast Hunter"] or not Settings["Auto Find Leviathan"] then return end
+	if getgenv().__BuyingBoat then return end
+	-- nunca compra se ja estiver sentado em um barco
+	do
+		local hs = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+		if hs and hs.SeatPart and hs.SeatPart:FindFirstAncestorOfClass("Model") and hs.SeatPart:FindFirstAncestorOfClass("Model"):FindFirstChild("VehicleSeat", true) then return end
+	end
 	local Boats = game:GetService("Workspace"):FindFirstChild("Boats")
 	local BuyDistance = math.clamp(tonumber(Settings["Distance Auto Buy Boat"]) or 1250, 0, 5000)
 	if Boats then
@@ -26907,6 +26984,18 @@ function AutoBuyBoatBeastHunter()
 	local Root = Character and Character:FindFirstChild("HumanoidRootPart")
 	local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
 	if not Root or not Humanoid then return end
+	if Boats and game.PlaceId == getgenv().CheckPlaceId then
+		for _, Boat in ipairs(Boats:GetChildren()) do
+			local ow, bh = Boat:FindFirstChild("Owner"), Boat:FindFirstChild("Humanoid")
+			if ow and bh and tostring(ow.Value) == t.Name and bh.Value <= 0 then
+				local far = (Vector3.new(-16204.9668, 9.2812, 474.9888) - Root.Position).Magnitude > 1000
+				if far and Humanoid.Health > 0 then
+					Humanoid.Health = 0
+					return
+				end
+			end
+		end
+	end
 	local BoatShop = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 	if game.PlaceId ~= getgenv().CheckPlaceId then BoatShop = CFrame.new(-13.488054275512695, 10.311711311340332, 2927.692) end
 	if (BoatShop.Position - Root.Position).Magnitude > 8 then
@@ -26924,8 +27013,18 @@ function AutoBuyBoatBeastHunter()
 		toTarget(BoatShop)
 		return
 	end
-	game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "Beast Hunter")
-	task.wait(0.1)
+	getgenv().__LeviPatrol.State = 1
+	getgenv().__BuyingBoat = true
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "Beast Hunter")
+	end)
+	-- espera o barco aparecer (ate 3s) antes de liberar uma nova compra
+	local waited = 0
+	while waited < 3 and not checkboat() do
+		task.wait(0.25)
+		waited = waited + 0.25
+	end
+	getgenv().__BuyingBoat = false
 	return checkboat()
 end
 
@@ -27013,6 +27112,32 @@ function DetectSeaEventDodge(g)
 	end
 	return false
 end
+-- [Kaitun] rota de patrulha do Find Leviathan (sea1 -> sea6 <-> sea9999), igual ao Kaitun
+getgenv().__LeviPatrol = {
+	Spawn = Vector3.new(-16204.9668, 0, 474.9888),
+	Sea1 = Vector3.new(-14202.8643, 0, 447.1369),
+	Sea6 = Vector3.new(-16143.5469, 0, 37085.2148),
+	Sea9999 = Vector3.new(-16256.7344, 0, 106649.3828),
+	State = 1,
+}
+function getgenv().__LeviPatrol.Target(pos, height)
+	local P = getgenv().__LeviPatrol
+	local flat = Vector3.new(pos.X, 0, pos.Z)
+	local st = P.State
+	if not st or (flat - P.Spawn).Magnitude < 500 then st = 1 end
+	if st == 1 then
+		if (flat - P.Sea1).Magnitude <= 200 then st = 3 end
+	elseif st == 3 then
+		if pos.Z >= P.Sea6.Z or (flat - P.Sea6).Magnitude <= 200 then st = 4 end
+	elseif st == 4 then
+		if pos.Z >= P.Sea9999.Z or (flat - P.Sea9999).Magnitude <= 200 then st = 5 end
+	elseif st == 5 then
+		if pos.Z <= P.Sea6.Z or (flat - P.Sea6).Magnitude <= 200 then st = 4 end
+	end
+	P.State = st
+	local wp = (st == 1 and P.Sea1) or ((st == 3 or st == 5) and P.Sea6) or P.Sea9999
+	return CFrame.new(wp.X, height, wp.Z)
+end
 function AutoFindLeviathan()
 	if Settings["Auto Destroy IDK"] and getgenv().DesIdk then
 		getgenv().DesIdk2 = true
@@ -27029,10 +27154,22 @@ function AutoFindLeviathan()
 	if not game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
 		getgenv().RespawnLeviathan = true
 		local I = checkboat()
-		if not I and Settings["Auto Buy Boat Beast Hunter"] then
-			AutoBuyBoatBeastHunter()
+		local hum0 = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+		if g and hum0 and not hum0.Sit then
+			-- tem barco do lado: so senta nele (nunca compra outro)
+			toTarget(g.VehicleSeat.CFrame)
 			return
-		elseif g then
+		elseif not g then
+			-- sem barco: usa o seu se existir, senao compra SOMENTE se o Buy Boat estiver ligado
+			if I and I:FindFirstChild("VehicleSeat") and t:DistanceFromCharacter(I.VehicleSeat.Position) <= 5000 then
+				if hum0 and not hum0.Sit then
+					toTarget(I.VehicleSeat.CFrame)
+				end
+			elseif Settings["Auto Buy Boat Beast Hunter"] then
+				AutoBuyBoatBeastHunter()
+			end
+			return
+		else
 			getgenv().noclip = false
 			local y, P, Y, H, Z =
 				CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
@@ -27139,17 +27276,7 @@ function AutoFindLeviathan()
 					wait(0.5)
 					J = false
 				end
-				if Settings["Will Back When over 10km"] then
-					Y = if DistanceFindLeviathan() >= 10000
-						then true
-						else if DistanceFindLeviathan() <= 4800 then false else Y
-					if Y then
-						manageTween(g.VehicleSeat, P, 350, "TweenBoatBack")
-					end
-				end
-				if not Y or not Settings["Will Back When over 10km"] then
-					manageTween(g.VehicleSeat, y, 350, "TweenBoat")
-				end
+				manageTween(g.VehicleSeat, getgenv().__LeviPatrol.Target(g.VehicleSeat.Position, J and 500 or 160), 350, "TweenBoat")
 			until not Settings["Auto Find Leviathan"]
 				or not t.Character.Humanoid.Sit
 				or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
@@ -27165,10 +27292,6 @@ function AutoFindLeviathan()
 				getgenv().TweenBoatBack:Cancel()
 			end
 			g.VehicleSeat.CFrame = CFrame.new(g.VehicleSeat.Position.X, H, g.VehicleSeat.Position.Z)
-		elseif I and Settings["Auto Buy Boat Beast Hunter"] then
-			if not t.Character.Humanoid.Sit then
-				toTarget(I.VehicleSeat.CFrame)
-			end
 		end
 	else
 		if getgenv().TweenBoat then
@@ -27367,7 +27490,7 @@ LeviathanEventSection.CreateToggle(
 	function(s)
 		if s then
 			spawn(function()
-				while Settings["Auto Find Leviathan"] and (task.wait()) do
+				while Settings["Auto Find Leviathan"] and (task.wait(0.1)) do
 					local g, g = pcall(function()
 						AutoFindLeviathan()
 					end)

@@ -2717,11 +2717,13 @@ local A = (function()
 	end
 
 	-- ====================================================================
-	-- Notificacoes
+	-- Notificacoes (estilo "BF - Notification!": cartao escuro arredondado no canto
+	-- inferior direito, icone play, titulo, texto e barra de progresso azul)
 	-- ====================================================================
 	local notiHolder
 	local notiCount = 0
 	local lastNoti = {}
+	local NOTI_BLUE = Color3.fromRGB(64, 140, 255)
 
 	local function ensureNoti()
 		if notiHolder and notiHolder.Parent then
@@ -2737,12 +2739,16 @@ local A = (function()
 		mountGui(g)
 		notiHolder = New("Frame", {
 			Name = "Holder",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -12, 0, 14),
-			Size = UDim2.new(0, 280, 1, -28),
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -14, 1, -14),
+			Size = UDim2.new(0, 300, 1, -28),
 			BackgroundTransparency = 1,
 		}, g)
-		New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, notiHolder)
+		New("UIListLayout", {
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		}, notiHolder)
 	end
 
 	function Lib.CreateNoti(a, b)
@@ -2757,6 +2763,9 @@ local A = (function()
 			return
 		end
 		local title = tostring(cfg.Title or "Mystic Hub")
+		if title == "Mystic Hub" then
+			title = "Mystic Hub - Notification!"
+		end
 		local desc = tostring(cfg.Desc or cfg.Text or "")
 		if cfg.SubContent then
 			desc = desc .. "\n" .. tostring(cfg.SubContent)
@@ -2771,15 +2780,7 @@ local A = (function()
 
 		local ok = pcall(function()
 			ensureNoti()
-			local kind = tostring(cfg.Type or "info"):lower()
-			local color = C.Accent
-			if kind == "success" then
-				color = C.Success
-			elseif kind == "warning" then
-				color = C.Warning
-			elseif kind == "error" then
-				color = C.Error
-			end
+			local color = NOTI_BLUE
 			if typeof(cfg.Color) == "Color3" then
 				color = cfg.Color
 			end
@@ -2804,33 +2805,49 @@ local A = (function()
 				LayoutOrder = notiCount,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = C.Panel,
-				BackgroundTransparency = 0.38,
+				BackgroundColor3 = Color3.fromRGB(33, 38, 48),
+				BackgroundTransparency = 0.06,
 				BorderSizePixel = 0,
 				GroupTransparency = 1,
 			}, notiHolder)
-			Corner(card, 8)
-			Stroke(card, C.Stroke, 1, 0.55)
-			local cardScale = New("UIScale", { Scale = 1 }, card)
-			New("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
+			Corner(card, 12)
+			local cardScale = New("UIScale", { Scale = 0.92 }, card)
+
 			local body = New("Frame", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 			}, card)
-			Pad(body, 14, 9, 10, 11)
-			New("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, body)
-			New("TextLabel", {
+			Pad(body, 14, 12, 14, 26) -- bottom space is for the progress bar
+			New("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+
+			-- header: play icon + title
+			local head = New("Frame", {
 				LayoutOrder = 1,
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 16),
+				Size = UDim2.new(1, 0, 0, 22),
+			}, body)
+			New("TextLabel", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(0, 22, 1, 0),
+				Text = "▷",
+				Font = Enum.Font.GothamBold,
+				TextSize = 20,
+				TextColor3 = color,
+			}, head)
+			New("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 30, 0, 0),
+				Size = UDim2.new(1, -30, 1, 0),
 				Text = title,
 				Font = Enum.Font.GothamBold,
-				TextSize = 13,
-				TextColor3 = C.Text,
+				TextSize = 16,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-			}, body)
+			}, head)
+
+			-- description
 			if desc ~= "" then
 				New("TextLabel", {
 					LayoutOrder = 2,
@@ -2839,25 +2856,39 @@ local A = (function()
 					AutomaticSize = Enum.AutomaticSize.Y,
 					Text = desc,
 					Font = Enum.Font.Gotham,
-					TextSize = 12,
-					TextColor3 = C.Sub,
+					TextSize = 14,
+					TextColor3 = Color3.fromRGB(175, 180, 190),
 					TextWrapped = true,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Top,
 				}, body)
 			end
-			local bar = New("Frame", {
+
+			-- progress bar (gray track + blue fill that grows while the notification lives)
+			local track = New("Frame", {
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 0, 1, 0),
-				Size = UDim2.new(1, 0, 0, 2),
-				BackgroundColor3 = color,
-				BackgroundTransparency = 0.3,
+				Position = UDim2.new(0, 14, 1, -12),
+				Size = UDim2.new(1, -28, 0, 4),
+				BackgroundColor3 = Color3.fromRGB(78, 84, 96),
 				BorderSizePixel = 0,
 			}, card)
-			tween(card, 0.2, { GroupTransparency = 0 })
-			tween(bar, showTime, { Size = UDim2.new(0, 0, 0, 2) })
+			Corner(track, 2)
+			local fill = New("Frame", {
+				Size = UDim2.new(0, 0, 1, 0),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+			}, track)
+			Corner(fill, 2)
+
+			tween(card, 0.25, { GroupTransparency = 0 })
+			tween(cardScale, 0.25, { Scale = 1 })
+			tween(fill, showTime, { Size = UDim2.new(1, 0, 1, 0) })
 			task.delay(showTime, function()
 				if card and card.Parent then
+					pcall(function()
+						tween(card, 0.2, { GroupTransparency = 1 })
+					end)
+					task.wait(0.22)
 					pcall(function()
 						card:Destroy()
 					end)

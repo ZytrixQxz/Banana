@@ -27675,12 +27675,21 @@ function AutoFindLeviathan()
 		end
 		return CFrame.new()
 	end
+	-- the boat's own engine (BodyVelocity) is zeroed so it never pushes the boat forward by itself
+	local function freeze()
+		pcall(function()
+			if bv then
+				bv.Velocity = Vector3.zero
+			end
+			seat.AssemblyLinearVelocity = Vector3.zero
+		end)
+	end
 	-- sets the boat height directly (same X/Z) - the travel tween never has to climb
 	local function setHeight(h)
 		stopBoatTweens()
 		local pos = seat.Position
 		seat.CFrame = CFrame.new(pos.X, h, pos.Z) * yawRot()
-		seat.AssemblyLinearVelocity = Vector3.zero
+		freeze()
 	end
 	local cooldownUntil = 0
 	-- Map island below the boat? (ignores islands that spawn: Prehistoric, Kitsune, Mirage, Frozen Dimension...)
@@ -27733,25 +27742,17 @@ function AutoFindLeviathan()
 		end)
 		return found
 	end
-	-- on activation: if the boat is on a map island it goes up to 500 WITHOUT moving forward,
-	-- then follows the normal patrol route at 500 until it is off the island, and comes down to 175
+	-- on activation: if the boat is on a map island it goes straight up to 700 and follows the patrol route
+	-- at 700 until it is off the island, then comes down to 175 and keeps patrolling
+	local ISLAND_HEIGHT = 700
 	if islandBelow() then
-		setHeight(EVENT_HEIGHT)
-		-- holds still at 500 first (no forward movement while rising)
-		local hold = os.clock()
-		repeat
-			task.wait(0.1)
-			stopBoatTweens()
-			seat.AssemblyLinearVelocity = Vector3.zero
-			if math.abs(seat.Position.Y - EVENT_HEIGHT) > 5 then
-				setHeight(EVENT_HEIGHT)
-			end
-		until os.clock() - hold >= 1 or not Settings["Auto Find Leviathan"] or not t.Character.Humanoid.Sit
+		setHeight(ISLAND_HEIGHT)
 		local t0, clearTicks = os.clock(), 0
 		repeat
 			task.wait(0.1)
 			NoclipBoat(g)
-			local target = getgenv().__LeviPatrol.Target(seat.Position, EVENT_HEIGHT)
+			freeze()
+			local target = getgenv().__LeviPatrol.Target(seat.Position, ISLAND_HEIGHT)
 			manageTween(seat, CFrame.new(target.Position) * yawRot(), 350, "TweenBoat")
 			clearTicks = islandBelow() and 0 or clearTicks + 1
 		until clearTicks >= 3
@@ -27759,8 +27760,7 @@ function AutoFindLeviathan()
 			or not Settings["Auto Find Leviathan"]
 			or not t.Character.Humanoid.Sit
 		stopBoatTweens()
-		seat.AssemblyLinearVelocity = Vector3.zero
-		task.wait(0.3)
+		freeze()
 	end
 	setHeight(FIND_HEIGHT)
 	repeat
@@ -27771,6 +27771,7 @@ function AutoFindLeviathan()
 			continue
 		end
 		NoclipBoat(g)
+		freeze()
 		if t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
 			for _, D in ipairs(t.Character:GetDescendants()) do
 				if (D:IsA("MeshPart") or D:IsA("Part")) and D.CanCollide then

@@ -3078,65 +3078,24 @@ local A = (function()
 			ClipsDescendants = true,
 		}, gui)
 		Corner(win, 14)
-		local winStroke = Stroke(win, C.Accent, 1, 0.5)
-		accentHook(function(c)
-			winStroke.Color = c
-		end)
+		-- Window border uses the interface's own neutral color (no accent/cyan glow at the corners)
+		local winStroke = Stroke(win, C.Stroke, 1, 0.3)
 		Lib.Window = win
 		Lib.Gui = gui
 
-		-- Window animation: pop + fade with safe cancelling of previous tweens
+		-- Open/close: instant (no animation)
 		local TweenService = game:GetService("TweenService")
 		local winScale = New("UIScale", { Scale = 1 }, win)
-		local animTok = 0
-		local activeWindowTween
 		Lib.OpenState = true
 		local function setOpen(v)
 			v = v and true or false
-			animTok = animTok + 1
-			local tok = animTok
 			Lib.OpenState = v
 			if Lib.FloatPulse then
 				Lib.FloatPulse(v)
 			end
-			if activeWindowTween then
-				pcall(function() activeWindowTween:Cancel() end)
-				activeWindowTween = nil
-			end
-			if v then
-				win.Visible = true
-				winScale.Scale = 0.88
-				win.GroupTransparency = 1
-				activeWindowTween = TweenService:Create(
-					winScale,
-					TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Scale = 1 }
-				)
-				TweenService:Create(
-					win,
-					TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-					{ GroupTransparency = 0 }
-				):Play()
-				activeWindowTween:Play()
-			else
-				local fade = TweenService:Create(
-					win,
-					TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-					{ GroupTransparency = 1 }
-				)
-				activeWindowTween = TweenService:Create(
-					winScale,
-					TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.In),
-					{ Scale = 0.91 }
-				)
-				fade:Play()
-				activeWindowTween:Play()
-				activeWindowTween.Completed:Connect(function()
-					if animTok == tok and not Lib.OpenState then
-						win.Visible = false
-					end
-				end)
-			end
+			winScale.Scale = 1
+			win.GroupTransparency = 0
+			win.Visible = v
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
@@ -3754,7 +3713,7 @@ local A = (function()
 			return row
 		end
 
-		local function TextBlock(row, title, desc, rightPad)
+		local function TextBlock(row, title, desc, rightPad, asHelp)
 			local box = New("Frame", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, 0),
@@ -3762,9 +3721,58 @@ local A = (function()
 			}, row)
 			Pad(box, 12, 10, rightPad or 12, 10)
 			New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, box)
-			local t = Label(box, title, 13, C.Text, true)
+			local t, d
+			if asHelp and desc and tostring(desc) ~= "" then
+				-- Maru style: title + "?" icon; the description opens when the "?" is clicked
+				local line = New("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					LayoutOrder = 1,
+				}, box)
+				New("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 8),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}, line)
+				t = Label(line, title, 13, C.Text, true)
+				t.Size = UDim2.new(0, 0, 0, 0)
+				t.AutomaticSize = Enum.AutomaticSize.XY
+				t.LayoutOrder = 1
+				local cons = New("UISizeConstraint", {}, t)
+				local function fit()
+					local w = line.AbsoluteSize.X - 26
+					if w > 40 then
+						cons.MaxSize = Vector2.new(w, math.huge)
+					end
+				end
+				line:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+				fit()
+				local help = New("TextLabel", {
+					LayoutOrder = 2,
+					Size = UDim2.fromOffset(16, 16),
+					BackgroundTransparency = 1,
+					Text = "?",
+					Font = Enum.Font.GothamMedium,
+					TextSize = 10,
+					TextColor3 = C.Sub,
+					Active = true,
+				}, line)
+				Corner(help, 8)
+				Stroke(help, C.Sub, 1, 0.4)
+				d = Label(box, desc, 11, C.Sub, false)
+				d.LayoutOrder = 2
+				d.Visible = false
+				help.InputBegan:Connect(function(i)
+					if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+						d.Visible = not d.Visible
+					end
+				end)
+				return box, t, d
+			end
+			t = Label(box, title, 13, C.Text, true)
 			t.LayoutOrder = 1
-			local d
 			if desc and tostring(desc) ~= "" then
 				d = Label(box, desc, 11, C.Sub, false)
 				d.LayoutOrder = 2
@@ -3902,7 +3910,7 @@ local A = (function()
 				local title = tostring(opts.Title or "Toggle")
 				local row = Row(holder, nextOrder(), 38)
 				row.Name = title
-				TextBlock(row, title, opts.Desc, 64)
+				TextBlock(row, title, opts.Desc, 64, true)
 				local sw = New("Frame", {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -12, 0.5, 0),
@@ -14240,11 +14248,6 @@ EventGameSection.CreateToggle(
 	{ Title = "Auto Pirate Raid", Desc = nil, Default = Settings["Auto Pirate Raid"] or false },
 	function(f)
 		SaveSettings("Auto Pirate Raid", f)
-		getgenv().__PirateCastleReady = false
-		if f then
-			getgenv().__PirateDestinationName = "Castle on the Sea"
-			BananaMoveToDestination(CFrame.new(-5074, 314, -3150), "Auto Pirate Raid", "__PirateCastleReady", 120)
-		end
 	end
 )
 BossRipIndraSection = stackFarmMain.CreateSection("Boss Rip Indra")
@@ -15506,7 +15509,7 @@ task.spawn(function()
 					return
 				end
 			end
-			if Settings["Auto Pirate Raid"] and getgenv().__PirateCastleReady then
+			if Settings["Auto Pirate Raid"] then
 				local raidActive = t.PlayerGui.Main.TopHUDList.RaidTimer.Visible
 				local warnFresh = getgenv().__PirateRaidWarn and tick() - getgenv().__PirateRaidWarn < 300
 				local y = GetPirateRaid()
@@ -27429,6 +27432,7 @@ getgenv().__LeviPatrol.Target = function(pos, height)
 	return CFrame.new(wp.X, height, wp.Z)
 end
 function AutoFindLeviathan()
+	-- Same flow as Auto Find Prehistoric Island: get a boat -> sit -> patrol loop -> stop when the event spawns
 	if Settings["Auto Destroy IDK"] and getgenv().DesIdk then
 		getgenv().DesIdk2 = true
 		return
@@ -27440,165 +27444,74 @@ function AutoFindLeviathan()
 		end
 		return
 	end
-	local g = checkboatFind()
-	if not game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
-		getgenv().RespawnLeviathan = true
-		local I = checkboat()
-		local hum0 = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-		if g and hum0 and not hum0.Sit then
-			-- there is a boat next to you: only sits in it (never buys another)
-			toTarget(g.VehicleSeat.CFrame)
-			return
-		elseif not g then
-			-- no boat: uses yours if it exists, otherwise buys ONLY if Buy Boat is on
-			if I and I:FindFirstChild("VehicleSeat") and t:DistanceFromCharacter(I.VehicleSeat.Position) <= 5000 then
-				if hum0 and not hum0.Sit then
-					toTarget(I.VehicleSeat.CFrame)
-				end
-			elseif Settings["Auto Buy Boat Beast Hunter"] then
-				AutoBuyBoatBeastHunter()
-			end
-			return
-		else
-			getgenv().noclip = false
-			local y, P, Y, H, Z =
-				CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
-				CFrame.new(-32975.9921875, 160, 25963.7109375),
-				if Settings["Will Back When over 10km"]
-					then if DistanceFindLeviathan() >= 12000
-						then true
-						else if DistanceFindLeviathan() <= 4800 then false else false
-					else false,
-				g.VehicleSeat.Position.Y,
-				g.VehicleSeat.BodyVelocity.MaxForce
-			wait(0.5)
-			local C = false
-			g.VehicleSeat.BodyVelocity.MaxForce = Vector3.new(1 / 0, 1 / 0, 1 / 0)
-			local J = s(g.VehicleSeat.Position.Y, 1000)
-			if not t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible then
-				wait(0.2)
-				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, J, 0)
-				wait(1)
-				C = true
-			else
-				wait(0.2)
-				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
-				wait(1)
-			end
-			J = false
-			repeat
-				task.wait(0.5)
-				-- Dodge/skill of the boat in progress: does not touch the boat (no tween, no height, no noclip).
-				if getgenv().Doding or getgenv().ReadyToDodge then
-					if getgenv().TweenBoat then pcall(function() getgenv().TweenBoat:Pause(); getgenv().TweenBoat:Cancel() end) end
-					if getgenv().TweenBoatBack then pcall(function() getgenv().TweenBoatBack:Pause(); getgenv().TweenBoatBack:Cancel() end) end
-					continue
-				end
-				NoclipBoat(g)
-				if t.Character:FindFirstChild("HumanoidRootPart") and (t.Character:FindFirstChild("Humanoid")) then
-					local F, q, c = next, t.Character:GetDescendants()
-					for D, D in F, q, c do
-						if (D:IsA("MeshPart") or (D:IsA("Part"))) and D.CanCollide then
-							D.CanCollide = false
-						end
-					end
-				end
-				if
-					C
-					and (
-						t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible
-							and t.PlayerGui.Main.Compass.Frame.DangerText.Visible
-							and tonumber(
-								game:GetService("Players").LocalPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.TextLabel.Text
-							) >= 1
-						or _(t.Character.HumanoidRootPart.CFrame) >= 4000
-					)
-				then
-					getgenv().TweenBoat:Pause()
-					getgenv().TweenBoat:Cancel()
-					wait(0.5)
-					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
-					wait(0.5)
-					C = false
-				end
-				if not C and g.VehicleSeat.Position.Y < 150 then
-					if getgenv().TweenBoat then
-						getgenv().TweenBoat:Pause()
-						getgenv().TweenBoat:Cancel()
-					end
-					if getgenv().TweenBoatBack then
-						getgenv().TweenBoatBack:Pause()
-						getgenv().TweenBoatBack:Cancel()
-					end
-					wait(0.5)
-					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
-				end
-				if not J and (DetectSeaEventDodge(true)) and g.VehicleSeat.Position.Y < 500 then
-					y, P =
-						CFrame.new(-118834.515625, 500, -78.9505844116211) * CFrame.new(0, 0, 99999999),
-						CFrame.new(-32975.9921875, 500, 25963.7109375)
-					if getgenv().TweenBoat then
-						getgenv().TweenBoat:Pause()
-						getgenv().TweenBoat:Cancel()
-					end
-					if getgenv().TweenBoatBack then
-						getgenv().TweenBoatBack:Pause()
-						getgenv().TweenBoatBack:Cancel()
-					end
-					wait(0.5)
-					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 500), 0)
-					wait(0.5)
-					J = true
-				elseif J and not DetectSeaEventDodge(true) then
-					y, P =
-						CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
-						CFrame.new(-32975.9921875, 160, 25963.7109375)
-					if getgenv().TweenBoat then
-						getgenv().TweenBoat:Pause()
-						getgenv().TweenBoat:Cancel()
-					end
-					if getgenv().TweenBoatBack then
-						getgenv().TweenBoatBack:Pause()
-						getgenv().TweenBoatBack:Cancel()
-					end
-					wait(0.5)
-					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
-					wait(0.5)
-					J = false
-				end
-				manageTween(g.VehicleSeat, getgenv().__LeviPatrol.Target(g.VehicleSeat.Position, J and 500 or 160), 350, "TweenBoat")
-			until not Settings["Auto Find Leviathan"]
-				or not t.Character.Humanoid.Sit
-				or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
-				or Settings["Auto Destroy IDK"] and getgenv().DesIdk
-			g.VehicleSeat.BodyVelocity.MaxForce = Z
-			getgenv().OldBoat = g
-			if getgenv().TweenBoat then
-				getgenv().TweenBoat:Pause()
-				getgenv().TweenBoat:Cancel()
-			end
-			if getgenv().TweenBoatBack then
-				getgenv().TweenBoatBack:Pause()
-				getgenv().TweenBoatBack:Cancel()
-			end
-			g.VehicleSeat.CFrame = CFrame.new(g.VehicleSeat.Position.X, H, g.VehicleSeat.Position.Z)
-		end
-	else
+	local function stopBoatTweens()
 		if getgenv().TweenBoat then
-			getgenv().TweenBoat:Pause()
-			getgenv().TweenBoat:Cancel()
+			pcall(function() getgenv().TweenBoat:Pause(); getgenv().TweenBoat:Cancel() end)
 		end
 		if getgenv().TweenBoatBack then
-			getgenv().TweenBoatBack:Pause()
-			getgenv().TweenBoatBack:Cancel()
+			pcall(function() getgenv().TweenBoatBack:Pause(); getgenv().TweenBoatBack:Cancel() end)
 		end
+	end
+	if game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
+		stopBoatTweens()
 		A.CreateNoti({ Title = "Mystic Hub", Desc = "Frozen Dimension Spawned", ShowTime = 5 })
 		if getgenv().RespawnLeviathan and Settings["Webhook Find Leviathan"] then
 			getgenv().RespawnLeviathan = false
 			WebhookFindLeviathan()
 		end
 		wait(5)
+		return
 	end
+	getgenv().RespawnLeviathan = true
+	getgenv().noclip = false
+	local g = checkboatFind()
+	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+	if not g then
+		-- no boat nearby: uses yours if it exists, otherwise buys ONLY if Buy Boat is on
+		local I = checkboat()
+		if I and I:FindFirstChild("VehicleSeat") and t:DistanceFromCharacter(I.VehicleSeat.Position) <= 5000 then
+			if hum and not hum.Sit then
+				toTarget(I.VehicleSeat.CFrame)
+			end
+		elseif Settings["Auto Buy Boat Beast Hunter"] then
+			AutoBuyBoatBeastHunter()
+		end
+		return
+	end
+	if not (hum and hum.Sit) then
+		-- boat next to you: only sits in it (never buys another)
+		stopBoatTweens()
+		toTarget(g.VehicleSeat.CFrame)
+		return
+	end
+	local seat = g.VehicleSeat
+	local startY = seat.Position.Y
+	repeat
+		task.wait(0.5)
+		-- Dodge/skill of the boat in progress: does not touch the boat
+		if getgenv().Doding or getgenv().ReadyToDodge then
+			stopBoatTweens()
+			continue
+		end
+		NoclipBoat(g)
+		if t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
+			for _, D in ipairs(t.Character:GetDescendants()) do
+				if (D:IsA("MeshPart") or D:IsA("Part")) and D.CanCollide then
+					D.CanCollide = false
+				end
+			end
+		end
+		local high = DetectSeaEventDodge(true) and true or false
+		manageTween(seat, getgenv().__LeviPatrol.Target(seat.Position, high and 500 or 160), 350, "TweenBoat")
+	until not Settings["Auto Find Leviathan"]
+		or not t.Character.Humanoid.Sit
+		or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
+		or Settings["Auto Destroy IDK"] and getgenv().DesIdk
+	getgenv().OldBoat = g
+	stopBoatTweens()
+	pcall(function()
+		seat.CFrame = CFrame.new(seat.Position.X, startY, seat.Position.Z)
+	end)
 end
 function DestroyIDK()
 	if StatusCheckLeviathan() == "I DONT KNOW" then

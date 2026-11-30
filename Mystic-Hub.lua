@@ -15642,6 +15642,15 @@ task.spawn(function()
 					StackFarmOther = false
 					getgenv().DetectRaidCastle = true
 					toTarget(CFrame.new(-5543, 313, -2964))
+				elseif game.PlaceId == getgenv().CheckPlaceId3 then
+					-- raid not started yet: goes to the Castle on the Sea and waits there for the Pirate Raid
+					local castleCF = CFrame.new(-5543, 313, -2964)
+					local myRoot = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
+					if myRoot and (myRoot.Position - castleCF.Position).Magnitude > 150 then
+						StackFarm = false
+						StackFarmOther = false
+						toTarget(castleCF)
+					end
 				end
 			end
 

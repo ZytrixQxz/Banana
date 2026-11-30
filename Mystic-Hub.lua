@@ -2553,6 +2553,7 @@ local A = (function()
 	-- Tema
 	-- ====================================================================
 	local Themes = {
+		Original = Color3.fromRGB(60, 200, 120),
 		Teal = Color3.fromRGB(0, 224, 200),
 		Blue = Color3.fromRGB(86, 136, 255),
 		Banana = Color3.fromRGB(250, 204, 21),
@@ -2577,7 +2578,7 @@ local A = (function()
 		White = Color3.fromRGB(245, 245, 250),
 	}
 	local ThemeNames = {
-		"Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink",
+		"Original", "Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink",
 		"Cyan", "Sky", "Navy", "Lime", "Mint", "Gold", "Coral", "Crimson",
 		"Magenta", "Violet", "Lavender", "Brown", "Silver", "White",
 	}
@@ -2599,6 +2600,39 @@ local A = (function()
 		Error = Color3.fromRGB(240, 80, 90),
 	}
 
+	-- cores de fundo da interface (os textos/labels continuam brancos e nao sao alterados)
+	local SURF_KEYS = { "Bg", "Side", "Panel", "Elem", "Hover", "Stroke", "Off" }
+	local SURF_W = { Bg = 0.10, Side = 0.10, Panel = 0.14, Elem = 0.16, Hover = 0.22, Stroke = 0.30, Off = 0.12 }
+	local ORIG_SURF = {}
+	for _, k in ipairs(SURF_KEYS) do
+		ORIG_SURF[k] = C[k]
+	end
+	-- aplica o tema nas cores da interface; recolor = true repinta tambem o que ja esta na tela
+	local function applySurfaces(name, accent, recolor)
+		local new, old = {}, {}
+		for _, k in ipairs(SURF_KEYS) do
+			new[k] = (name == "Original") and ORIG_SURF[k] or ORIG_SURF[k]:Lerp(accent, SURF_W[k])
+			old[k] = C[k]
+			C[k] = new[k]
+		end
+		local root = recolor and Lib.Gui
+		if not root then
+			return
+		end
+		for _, d in ipairs(root:GetDescendants()) do
+			local prop = (d:IsA("GuiObject") and "BackgroundColor3") or (d:IsA("UIStroke") and "Color") or nil
+			if prop then
+				local cur = d[prop]
+				for _, k in ipairs(SURF_KEYS) do
+					if cur == old[k] then
+						d[prop] = new[k]
+						break
+					end
+				end
+			end
+		end
+	end
+
 	local hooks = {}
 	local function accentHook(fn)
 		pcall(fn, C.Accent)
@@ -2610,6 +2644,7 @@ local A = (function()
 			return
 		end
 		C.Accent = c
+		applySurfaces(name, c, true)
 		for _, fn in ipairs(hooks) do
 			pcall(fn, c)
 		end
@@ -3111,6 +3146,7 @@ local A = (function()
 		local S = getSettings()
 		if Themes[S["Interface Theme"]] then
 			C.Accent = Themes[S["Interface Theme"]]
+			applySurfaces(S["Interface Theme"], C.Accent, false)
 		end
 
 		local gui = New("ScreenGui", {
@@ -3152,7 +3188,7 @@ local A = (function()
 		-- Open/close animation (like the video): a dark panel with the image covers the window,
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
-		local SPLASH_URL = "https://i.postimg.cc/zf2q8MJN/file-000000008478820ea9a45338115abb0b.png"
+		local SPLASH_URL = "https://i.postimg.cc/RZ9SRKPg/file-000000009f74820e81c76c9d9a9ff8c7.png"
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
@@ -3200,7 +3236,7 @@ local A = (function()
 		task.spawn(function()
 			local ok, asset = pcall(function()
 				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticSplash3.png"
+				local path = folder .. "/MysticSplash4.png"
 				if not (isfile and isfile(path)) then
 					pcall(function()
 						if makefolder and isfolder and not isfolder(folder) then
@@ -5299,7 +5335,7 @@ local A = (function()
 				sec.CreateDropdown({
 					Title = "Interface Theme",
 					List = ThemeNames,
-					Default = Themes[S["Interface Theme"]] and S["Interface Theme"] or "Green",
+					Default = Themes[S["Interface Theme"]] and S["Interface Theme"] or "Original",
 					Selected = false,
 					__internal = true,
 				}, function(v)

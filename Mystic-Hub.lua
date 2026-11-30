@@ -27692,77 +27692,60 @@ function AutoFindLeviathan()
 		freeze()
 	end
 	local cooldownUntil = 0
-	-- Map island below the boat? (ignores islands that spawn: Prehistoric, Kitsune, Mirage, Frozen Dimension...)
-	local SPAWNED_ISLANDS = {
-		PrehistoricIsland = true, KitsuneIsland = true, MysticIsland = true, MirageIsland = true,
-		FrozenDimension = true, ["Frozen Dimension"] = true, TikiIsland = false,
-	}
-	local function islandBelow()
-		local found = false
+	-- Map islands = the game's own island areas (workspace._WorldOrigin.Locations).
+	-- Inside/near one the boat stays at 700; when it leaves it comes back to 175.
+	-- Islands that spawn (Mirage, Kitsune, Prehistoric, Frozen Dimension...) are ignored.
+	local ISLAND_HEIGHT, ISLAND_MARGIN = 700, 500
+	local SPAWNED_WORDS = { "mirage", "kitsune", "prehistoric", "frozen", "dimension", "leviathan", "volcano" }
+	local function isSpawnedLocation(name)
+		name = string.lower(tostring(name))
+		for _, w in ipairs(SPAWNED_WORDS) do
+			if string.find(name, w, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	local function islandNear()
+		local near = false
 		pcall(function()
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			params.IgnoreWater = true
-			local ex = { g, t.Character }
-			for _, name in ipairs({ "Boats", "Enemies", "SeaBeasts", "_WorldOrigin", "Characters" }) do
-				local f = workspace:FindFirstChild(name)
-				if f then
-					table.insert(ex, f)
-				end
+			local locs = workspace._WorldOrigin:FindFirstChild("Locations")
+			if not locs then
+				return
 			end
-			local map = workspace:FindFirstChild("Map")
-			local water = map and map:FindFirstChild("WaterBase-Plane")
-			if water then
-				table.insert(ex, water)
-			end
-			params.FilterDescendantsInstances = ex
-			local pos = seat.Position
-			local offsets = {
-				Vector3.new(0, 0, 0), Vector3.new(120, 0, 0), Vector3.new(-120, 0, 0),
-				Vector3.new(0, 0, 120), Vector3.new(0, 0, -120),
-			}
-			for _, off in ipairs(offsets) do
-				local res = workspace:Raycast(pos + off, Vector3.new(0, -1500, 0), params)
-				if res and res.Instance and res.Material ~= Enum.Material.Water then
-					local ignored = false
-					local m = res.Instance
-					while m and m ~= workspace do
-						if SPAWNED_ISLANDS[m.Name] then
-							ignored = true
-							break
+			local p = seat.Position
+			for _, loc in ipairs(locs:GetChildren()) do
+				if loc:IsA("BasePart") and not loc:GetAttribute("IgnoreInTracking") and not isSpawnedLocation(loc.Name) then
+					local okR, radius = pcall(function()
+						local mesh = loc:FindFirstChild("Mesh") or loc:FindFirstChildWhichIsA("SpecialMesh")
+						if mesh then
+							return mesh.Scale.X / 2
 						end
-						m = m.Parent
-					end
-					if not ignored then
-						found = true
-						return
+						return math.max(loc.Size.X, loc.Size.Z) / 2
+					end)
+					-- horizontal distance only: the boat flying at 700 must still count as being over the island
+					if okR and radius and radius >= 100 and radius <= 6000 then
+						local d = Vector2.new(loc.Position.X - p.X, loc.Position.Z - p.Z).Magnitude
+						if d <= radius + ISLAND_MARGIN then
+							near = true
+							return
+						end
 					end
 				end
 			end
 		end)
-		return found
+		return near
 	end
-	-- on activation: if the boat is on a map island it goes straight up to 700 and follows the patrol route
-	-- at 700 until it is off the island, then comes down to 175 and keeps patrolling
-	local ISLAND_HEIGHT = 700
-	if islandBelow() then
-		setHeight(ISLAND_HEIGHT)
-		local t0, clearTicks = os.clock(), 0
-		repeat
-			task.wait(0.1)
-			NoclipBoat(g)
-			freeze()
-			local target = getgenv().__LeviPatrol.Target(seat.Position, ISLAND_HEIGHT)
-			manageTween(seat, CFrame.new(target.Position) * yawRot(), 350, "TweenBoat")
-			clearTicks = islandBelow() and 0 or clearTicks + 1
-		until clearTicks >= 3
-			or os.clock() - t0 > 40
-			or not Settings["Auto Find Leviathan"]
-			or not t.Character.Humanoid.Sit
-		stopBoatTweens()
-		freeze()
+	-- height follows the surroundings: 700 near a map island, 175 everywhere else (no forward movement when changing)
+	local curHeight = nil
+	local function updateHeight()
+		local want = islandNear() and ISLAND_HEIGHT or FIND_HEIGHT
+		if curHeight ~= want or math.abs(seat.Position.Y - want) > 5 then
+			curHeight = want
+			setHeight(want)
+		end
 	end
-	setHeight(FIND_HEIGHT)
+	updateHeight()
 	repeat
 		task.wait(0.5)
 		-- Dodge/skill of the boat in progress: does not touch the boat
@@ -27780,17 +27763,18 @@ function AutoFindLeviathan()
 			end
 		end
 		if os.clock() >= cooldownUntil and seaEventNear() then
-			-- Sea Event: goes up to 500, keeps moving along the route until it is far from the event, then comes down to 175
-			setHeight(EVENT_HEIGHT)
+			-- Sea Event: goes up to 500 (or stays higher if on an island), keeps moving along the route until it is far from the event
+			local evH = math.max(EVENT_HEIGHT, curHeight or FIND_HEIGHT)
+			setHeight(evH)
 			local startPos = seat.Position
-			local wp = getgenv().__LeviPatrol.Target(startPos, EVENT_HEIGHT).Position
+			local wp = getgenv().__LeviPatrol.Target(startPos, evH).Position
 			local dir = Vector3.new(wp.X - startPos.X, 0, wp.Z - startPos.Z)
 			if dir.Magnitude < 1 then
 				local look = seat.CFrame.LookVector
 				dir = Vector3.new(look.X, 0, look.Z)
 			end
 			dir = dir.Unit
-			local goal = Vector3.new(startPos.X + dir.X * 8000, EVENT_HEIGHT, startPos.Z + dir.Z * 8000)
+			local goal = Vector3.new(startPos.X + dir.X * 8000, evH, startPos.Z + dir.Z * 8000)
 			local t0 = os.clock()
 			repeat
 				task.wait(0.1)
@@ -27800,16 +27784,14 @@ function AutoFindLeviathan()
 				or not Settings["Auto Find Leviathan"]
 				or not t.Character.Humanoid.Sit
 			stopBoatTweens()
-			seat.AssemblyLinearVelocity = Vector3.zero
-			task.wait(0.3)
-			setHeight(FIND_HEIGHT)
+			freeze()
+			curHeight = nil
+			updateHeight()
 			cooldownUntil = os.clock() + 3
 			continue
 		end
-		if math.abs(seat.Position.Y - FIND_HEIGHT) > 5 then
-			setHeight(FIND_HEIGHT)
-		end
-		local target = getgenv().__LeviPatrol.Target(seat.Position, FIND_HEIGHT)
+		updateHeight()
+		local target = getgenv().__LeviPatrol.Target(seat.Position, curHeight)
 		target = CFrame.new(target.Position) * yawRot()
 		manageTween(seat, target, 350, "TweenBoat")
 	until not Settings["Auto Find Leviathan"]

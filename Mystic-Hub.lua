@@ -3168,6 +3168,7 @@ local A = (function()
 				return (getcustomasset or getsynasset)(path)
 			end)
 			if ok and asset then
+				Lib.SplashAsset = asset
 				for _, im in ipairs(splashImgs) do
 					im.Image = asset
 				end
@@ -5143,64 +5144,37 @@ local A = (function()
 				if fbtn.Parent then animateFloat(1, 0.34) end
 			end)
 		end)
+		-- icone do botao: a mesma imagem da animacao de abrir/fechar (sem estrela)
 		do
-			local fIcon = Icons.new("sparkle", fbtn, 24, C.Accent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+			local letter = New("TextLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = "M",
+				Font = Enum.Font.GothamBold,
+				TextSize = 20,
+				TextColor3 = C.Accent,
+			}, fbtn)
 			accentHook(function(c)
-				fIcon.SetColor(c)
+				letter.TextColor3 = c
 			end)
-
-			-- button icon: image from the link (downloads once and keeps it in the hub folder)
-			local ICON_URL = "https://ibb.co/JFQv9Kj8"
+			local img = New("ImageLabel", {
+				Name = "HubIcon",
+				BackgroundTransparency = 1,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				ScaleType = Enum.ScaleType.Crop,
+				ImageTransparency = 1,
+			}, fbtn)
+			Corner(img, 11)
 			task.spawn(function()
-				local ok, asset = pcall(function()
-					local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-					local path = folder .. "/MysticIcon3.png"
-					if not (isfile and isfile(path)) then
-						pcall(function()
-							if makefolder and isfolder and not isfolder(folder) then
-								makefolder(folder)
-							end
-						end)
-						local page
-						local okGet = pcall(function()
-							page = game:HttpGet(ICON_URL)
-						end)
-						if not okGet or not page or #page < 100 then
-							local req = (syn and syn.request) or http_request or request
-							local r = req and req({ Url = ICON_URL, Method = "GET" })
-							page = r and r.Body
-						end
-						-- The shared ImgBB link is an HTML page; extracts the original URL.
-						local direct = page and (
-							page:match('<meta property="og:image" content="([^"]+)"')
-							or page:match('<meta name="twitter:image" content="([^"]+)"')
-						)
-						if not direct then error("Could not find the image on ImgBB") end
-						local data
-						local okImage = pcall(function() data = game:HttpGet(direct) end)
-						if not okImage or not data or #data < 100 then
-							local req = (syn and syn.request) or http_request or request
-							local r = req and req({ Url = direct, Method = "GET" })
-							data = r and r.Body
-						end
-						if not data or #data < 100 then error("Failed to download the image") end
-						writefile(path, data)
-					end
-					return (getcustomasset or getsynasset)(path)
-				end)
-				if ok and asset and fbtn.Parent then
-					local img = New("ImageLabel", {
-						Name = "HubIcon",
-						BackgroundTransparency = 1,
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.fromScale(0.5, 0.5),
-						Size = UDim2.fromScale(1, 1),
-						Image = asset,
-						ScaleType = Enum.ScaleType.Crop,
-						ImageTransparency = 1,
-					}, fbtn)
-					Corner(img, 11)
-					fIcon.Frame.Visible = false
+				local t0 = os.clock()
+				while not Lib.SplashAsset and os.clock() - t0 < 30 do
+					task.wait(0.2)
+				end
+				if Lib.SplashAsset and img.Parent then
+					img.Image = Lib.SplashAsset
+					letter.Visible = false
 					tween(img, 0.3, { ImageTransparency = 0 })
 				end
 			end)
@@ -9679,7 +9653,7 @@ do
 	-- By default compares the TOTAL FLIGHT DISTANCE: if flying straight is shorter, fly straight; if the shortcut is shorter, take the shortcut.
 	-- direct = player->target, viaFly = total of the real flight legs when using the shortcut. (overheadSec/margin default to 0, they are only optional extras)
 	getgenv().ShortcutWorth = function(direct, viaFly, overheadSec)
-		local speed = tonumber(Settings["Speed Tween "]) or 300
+		local speed = tonumber(Settings["Speed Tween "]) or 250
 		local margin = tonumber(getgenv().Sea3RouteMargin) or 0
 		return viaFly + (overheadSec or 0) * speed + margin < direct
 	end
@@ -9876,7 +9850,7 @@ do
 				return true
 			end
 			alive()
-			B(hrp, CFrame.new(pos), tonumber(Settings["Speed Tween "]) or 300, 8)
+			B(hrp, CFrame.new(pos), tonumber(Settings["Speed Tween "]) or 250, 8)
 			task.wait(0.15)
 		end
 		dbg("flyTo timeout/cancelled", pos)
@@ -11951,41 +11925,24 @@ SettingFarmMainSection.CreateToggle(
 Settings["Use Teleport Home"] = false
 Settings["Reset Teleport"] = false
 Settings["Use Submarine Teleport"] = false
--- Speed Tween: slider 0-500. Uses the slider value (default 500) for 3s, goes back to 250 for 2s and repeats.
-if not Settings["Speed Tween V2"] then
-	SaveSettings("Speed Tween ", 500)
-	SaveSettings("Speed Tween V2", true)
-end
-getgenv().__TweenBurst = true
-if not getgenv().__TweenCycleStarted then
-	getgenv().__TweenCycleStarted = true
-	task.spawn(function()
-		while true do
-			getgenv().__TweenBurst = true
-			task.wait(3)
-			getgenv().__TweenBurst = false
-			task.wait(2)
-		end
-	end)
+-- Speed Tween: slider 0-250 (maximo 250), velocidade fixa no valor do slider
+if not Settings["Speed Tween V3"] then
+	SaveSettings("Speed Tween ", 250)
+	SaveSettings("Speed Tween V3", true)
 end
 getgenv().__TweenSpeedNow = function()
-	local top = math.clamp(tonumber(Settings["Speed Tween "]) or 500, 0, 500)
-	if getgenv().__TweenBurst then
-		return top
-	end
-	return math.min(top, 250)
+	return math.clamp(tonumber(Settings["Speed Tween "]) or 250, 0, 250)
 end
 SettingFarmMainSection.CreateSlider(
-	{ Title = "Speed Tween", Min = 0, Max = 500, Default = Settings["Speed Tween "] or 500, Precise = true },
+	{ Title = "Speed Tween", Min = 0, Max = 250, Default = math.min(tonumber(Settings["Speed Tween "]) or 250, 250), Precise = true },
 	function(I)
-		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 500, 0, 500))
+		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 250, 0, 250))
 	end
 )
 -- Click Power: how many times each click is sent to the server
 getgenv().ClickPower = 4
 -- Use Portals removed
 
-SaveSettings("Speed Tween ", 220)
 -- ===== Settings Boat: page below Setting Farm (Raise/Protect Boat + the whole Boat Setting) =====
 SettingsBoatMain = Main.CreatePage({ Page_Name = "Settings Boat", Page_Title = "Settings Boat" })
 BoatProtectSection = SettingsBoatMain.CreateSection("Raise And Protect Boat")
@@ -23027,7 +22984,7 @@ BerrySection.CreateToggle(
 				if dist < 0.5 then
 					return
 				end
-				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 500)
+				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 250)
 				pcall(function()
 					TweenManager.CancelTweenOnly()
 				end)

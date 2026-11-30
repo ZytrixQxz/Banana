@@ -2561,8 +2561,26 @@ local A = (function()
 		Red = Color3.fromRGB(240, 80, 90),
 		Orange = Color3.fromRGB(250, 150, 60),
 		Pink = Color3.fromRGB(240, 100, 170),
+		Cyan = Color3.fromRGB(40, 200, 255),
+		Sky = Color3.fromRGB(130, 190, 255),
+		Navy = Color3.fromRGB(60, 90, 220),
+		Lime = Color3.fromRGB(170, 230, 50),
+		Mint = Color3.fromRGB(120, 240, 190),
+		Gold = Color3.fromRGB(255, 190, 40),
+		Coral = Color3.fromRGB(255, 120, 100),
+		Crimson = Color3.fromRGB(200, 30, 60),
+		Magenta = Color3.fromRGB(230, 60, 220),
+		Violet = Color3.fromRGB(120, 70, 220),
+		Lavender = Color3.fromRGB(190, 160, 255),
+		Brown = Color3.fromRGB(170, 110, 70),
+		Silver = Color3.fromRGB(200, 205, 215),
+		White = Color3.fromRGB(245, 245, 250),
 	}
-	local ThemeNames = { "Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink" }
+	local ThemeNames = {
+		"Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink",
+		"Cyan", "Sky", "Navy", "Lime", "Mint", "Gold", "Coral", "Crimson",
+		"Magenta", "Violet", "Lavender", "Brown", "Silver", "White",
+	}
 
 	local C = {
 		Bg = Color3.fromRGB(12, 15, 18),
@@ -2723,9 +2741,24 @@ local A = (function()
 	local notiHolder
 	local notiCount = 0
 	local lastNoti = {}
-	local NOTI_BLUE = Color3.fromRGB(64, 140, 255)
+	local activeNotis = {} -- visible cards that follow the interface color
+	local notiHooked = false
 
 	local function ensureNoti()
+		if not notiHooked then
+			notiHooked = true
+			-- when the player changes the interface color, the notifications on screen change too
+			accentHook(function(c)
+				for card, e in pairs(activeNotis) do
+					if card.Parent then
+						e.icon.TextColor3 = c
+						e.fill.BackgroundColor3 = c
+					else
+						activeNotis[card] = nil
+					end
+				end
+			end)
+		end
 		if notiHolder and notiHolder.Parent then
 			return
 		end
@@ -2780,10 +2813,8 @@ local A = (function()
 
 		local ok = pcall(function()
 			ensureNoti()
-			local color = NOTI_BLUE
-			if typeof(cfg.Color) == "Color3" then
-				color = cfg.Color
-			end
+			local themed = typeof(cfg.Color) ~= "Color3"
+			local color = themed and C.Accent or cfg.Color
 
 			-- limits how many appear on screen
 			local cards = {}
@@ -2827,7 +2858,7 @@ local A = (function()
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, 22),
 			}, body)
-			New("TextLabel", {
+			local icon = New("TextLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(0, 22, 1, 0),
 				Text = "▷",
@@ -2864,7 +2895,7 @@ local A = (function()
 				}, body)
 			end
 
-			-- progress bar (gray track + blue fill that grows while the notification lives)
+			-- progress bar (gray track + blue fill that starts full and shrinks until the notification disappears)
 			local track = New("Frame", {
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 14, 1, -12),
@@ -2874,21 +2905,25 @@ local A = (function()
 			}, card)
 			Corner(track, 2)
 			local fill = New("Frame", {
-				Size = UDim2.new(0, 0, 1, 0),
+				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundColor3 = color,
 				BorderSizePixel = 0,
 			}, track)
 			Corner(fill, 2)
 
+			if themed then
+				activeNotis[card] = { icon = icon, fill = fill }
+			end
 			tween(card, 0.25, { GroupTransparency = 0 })
 			tween(cardScale, 0.25, { Scale = 1 })
-			tween(fill, showTime, { Size = UDim2.new(1, 0, 1, 0) })
+			tween(fill, showTime, { Size = UDim2.new(0, 0, 1, 0) })
 			task.delay(showTime, function()
 				if card and card.Parent then
 					pcall(function()
 						tween(card, 0.2, { GroupTransparency = 1 })
 					end)
 					task.wait(0.22)
+					activeNotis[card] = nil
 					pcall(function()
 						card:Destroy()
 					end)
@@ -27689,54 +27724,10 @@ function AutoFindLeviathan()
 		freeze()
 	end
 	local cooldownUntil = 0
-	-- Map islands = the game's own island areas (workspace._WorldOrigin.Locations).
-	-- Inside/near one the boat stays at 700; when it leaves it comes back to 175.
-	-- Islands that spawn (Mirage, Kitsune, Prehistoric, Frozen Dimension...) are ignored.
-	local ISLAND_HEIGHT, ISLAND_MARGIN = 700, 500
-	local SPAWNED_WORDS = { "mirage", "kitsune", "prehistoric", "frozen", "dimension", "leviathan", "volcano" }
-	local function isSpawnedLocation(name)
-		name = string.lower(tostring(name))
-		for _, w in ipairs(SPAWNED_WORDS) do
-			if string.find(name, w, 1, true) then
-				return true
-			end
-		end
-		return false
-	end
-	local function islandNear()
-		local near = false
-		pcall(function()
-			local locs = workspace._WorldOrigin:FindFirstChild("Locations")
-			if not locs then
-				return
-			end
-			local p = seat.Position
-			for _, loc in ipairs(locs:GetChildren()) do
-				if loc:IsA("BasePart") and not loc:GetAttribute("IgnoreInTracking") and not isSpawnedLocation(loc.Name) then
-					local okR, radius = pcall(function()
-						local mesh = loc:FindFirstChild("Mesh") or loc:FindFirstChildWhichIsA("SpecialMesh")
-						if mesh then
-							return mesh.Scale.X / 2
-						end
-						return math.max(loc.Size.X, loc.Size.Z) / 2
-					end)
-					-- horizontal distance only: the boat flying at 700 must still count as being over the island
-					if okR and radius and radius >= 100 and radius <= 6000 then
-						local d = Vector2.new(loc.Position.X - p.X, loc.Position.Z - p.Z).Magnitude
-						if d <= radius + ISLAND_MARGIN then
-							near = true
-							return
-						end
-					end
-				end
-			end
-		end)
-		return near
-	end
-	-- height follows the surroundings: 700 near a map island, 175 everywhere else (no forward movement when changing)
+	-- the boat always stays at FIND_HEIGHT (175) while patrolling; there is no island detection/avoidance
 	local curHeight = nil
 	local function updateHeight()
-		local want = islandNear() and ISLAND_HEIGHT or FIND_HEIGHT
+		local want = FIND_HEIGHT
 		if curHeight ~= want or math.abs(seat.Position.Y - want) > 5 then
 			curHeight = want
 			setHeight(want)

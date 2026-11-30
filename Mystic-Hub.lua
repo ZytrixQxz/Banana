@@ -3090,24 +3090,46 @@ local A = (function()
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(8, 9, 14),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Visible = false,
-			Active = true,
+			ClipsDescendants = true,
 			ZIndex = 200,
 		}, win)
 		Corner(splash, 14)
-		local splashImg = New("ImageLabel", {
-			Name = "SplashImage",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.9, 0.9),
-			BackgroundTransparency = 1,
-			ImageTransparency = 1,
-			ScaleType = Enum.ScaleType.Fit,
-			ZIndex = 201,
-		}, splash)
+		-- two halves that meet in the middle and slide apart (open) / together (close)
+		local splashImgs = {}
+		local function makeHalf(name, startX, innerX)
+			local half = New("Frame", {
+				Name = name,
+				Position = UDim2.new(startX, 0, 0, 0),
+				Size = UDim2.new(0.5, 0, 1, 0),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				Active = true,
+				ZIndex = 200,
+			}, splash)
+			local full = New("Frame", {
+				Position = UDim2.new(innerX, 0, 0, 0),
+				Size = UDim2.new(2, 0, 1, 0),
+				BackgroundColor3 = Color3.fromRGB(8, 9, 14),
+				BorderSizePixel = 0,
+				ZIndex = 200,
+			}, half)
+			local img = New("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.9, 0.9),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 201,
+			}, full)
+			table.insert(splashImgs, img)
+			return half
+		end
+		local leftHalf = makeHalf("Left", 0, 0)
+		local rightHalf = makeHalf("Right", 0.5, -1)
 		-- downloads the image once (ImgBB page -> original file) and keeps it in the hub folder
 		task.spawn(function()
 			local ok, asset = pcall(function()
@@ -3142,7 +3164,9 @@ local A = (function()
 				return (getcustomasset or getsynasset)(path)
 			end)
 			if ok and asset then
-				splashImg.Image = asset
+				for _, im in ipairs(splashImgs) do
+					im.Image = asset
+				end
 			end
 		end)
 
@@ -3171,17 +3195,17 @@ local A = (function()
 			end
 			cancelTweens()
 			if v then
-				-- panel + image appear first, then the interface shows through as the image fades away
+				-- covered by the image first, then the panel splits in the middle and opens to the sides
 				win.Visible = true
-				splash.Visible = true
-				splash.BackgroundTransparency = 0
-				splashImg.ImageTransparency = 0
 				win.GroupTransparency = 1
+				splash.Visible = true
+				leftHalf.Position = UDim2.new(0, 0, 0, 0)
+				rightHalf.Position = UDim2.new(0.5, 0, 0, 0)
 				play(win, 0.22, { GroupTransparency = 0 })
-				task.delay(0.5, function()
+				task.delay(0.45, function()
 					if animTok ~= tok then return end
-					play(splash, 0.45, { BackgroundTransparency = 1 })
-					local last = play(splashImg, 0.45, { ImageTransparency = 1 })
+					play(leftHalf, 0.55, { Position = UDim2.new(-0.5, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+					local last = play(rightHalf, 0.55, { Position = UDim2.new(1, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
 					last.Completed:Connect(function(state)
 						if animTok == tok and state == Enum.PlaybackState.Completed then
 							splash.Visible = false
@@ -3189,17 +3213,19 @@ local A = (function()
 					end)
 				end)
 			else
-				-- the image covers the interface, then the whole panel fades out
+				-- the two halves close over the interface from the sides, then the window fades out
 				splash.Visible = true
-				splash.BackgroundTransparency = 1
-				splashImg.ImageTransparency = 1
-				play(splash, 0.3, { BackgroundTransparency = 0 })
-				play(splashImg, 0.3, { ImageTransparency = 0 })
-				task.delay(0.5, function()
+				leftHalf.Position = UDim2.new(-0.5, 0, 0, 0)
+				rightHalf.Position = UDim2.new(1, 0, 0, 0)
+				play(leftHalf, 0.5, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+				local closed = play(rightHalf, 0.5, { Position = UDim2.new(0.5, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+				closed.Completed:Connect(function(state)
+					if animTok ~= tok or state ~= Enum.PlaybackState.Completed then return end
+					task.wait(0.15)
 					if animTok ~= tok then return end
 					local last = play(win, 0.3, { GroupTransparency = 1 })
-					last.Completed:Connect(function(state)
-						if animTok == tok and not Lib.OpenState and state == Enum.PlaybackState.Completed then
+					last.Completed:Connect(function(st)
+						if animTok == tok and not Lib.OpenState and st == Enum.PlaybackState.Completed then
 							win.Visible = false
 							win.GroupTransparency = 0
 							splash.Visible = false
@@ -27598,6 +27624,12 @@ function AutoFindLeviathan()
 	local seat = g.VehicleSeat
 	local startY = seat.Position.Y
 	local FIND_HEIGHT, EVENT_HEIGHT = 175, 500
+	-- the boat is held in place while the sea is calm or a Sea Event is near
+	local bv = seat:FindFirstChild("BodyVelocity")
+	local oldForce = bv and bv.MaxForce
+	if bv then
+		bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+	end
 	-- Sea Beast / Ship / Terrorshark near the boat?
 	local function seaEventNear()
 		local found = false
@@ -27624,6 +27656,24 @@ function AutoFindLeviathan()
 		end)
 		return found
 	end
+	-- upright rotation that keeps the boat's current direction (never turns/flips it)
+	local function yawRot()
+		local look = seat.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0.01 then
+			return CFrame.lookAt(Vector3.zero, flat.Unit)
+		end
+		return CFrame.new()
+	end
+	-- sets the boat height directly (same X/Z) - the travel tween never has to climb
+	local function setHeight(h)
+		stopBoatTweens()
+		local pos = seat.Position
+		seat.CFrame = CFrame.new(pos.X, h, pos.Z) * yawRot()
+		seat.AssemblyLinearVelocity = Vector3.zero
+	end
+	local cooldownUntil = 0
+	setHeight(FIND_HEIGHT)
 	repeat
 		task.wait(0.5)
 		-- Dodge/skill of the boat in progress: does not touch the boat
@@ -27639,20 +27689,46 @@ function AutoFindLeviathan()
 				end
 			end
 		end
-		-- 175 height while traveling; 500 while a Sea Event is near; back to 175 when none is detected
-		local height = seaEventNear() and EVENT_HEIGHT or FIND_HEIGHT
-		local target = getgenv().__LeviPatrol.Target(seat.Position, height)
-		-- keeps the boat's own direction and upright (never turns/flips it while traveling)
-		local look = seat.CFrame.LookVector
-		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0.01 then
-			target = CFrame.new(target.Position) * CFrame.lookAt(Vector3.zero, flat.Unit)
+		if os.clock() >= cooldownUntil and seaEventNear() then
+			-- Sea Event: goes up to 500, moves 300 studs along the route, stops, comes down to 175 and keeps going
+			setHeight(EVENT_HEIGHT)
+			local startPos = seat.Position
+			local wp = getgenv().__LeviPatrol.Target(startPos, EVENT_HEIGHT).Position
+			local dir = Vector3.new(wp.X - startPos.X, 0, wp.Z - startPos.Z)
+			if dir.Magnitude < 1 then
+				local look = seat.CFrame.LookVector
+				dir = Vector3.new(look.X, 0, look.Z)
+			end
+			dir = dir.Unit
+			local goal = Vector3.new(startPos.X + dir.X * 300, EVENT_HEIGHT, startPos.Z + dir.Z * 300)
+			local t0 = os.clock()
+			repeat
+				task.wait(0.1)
+				manageTween(seat, CFrame.new(goal) * yawRot(), 350, "TweenBoat")
+			until (Vector3.new(seat.Position.X, 0, seat.Position.Z) - Vector3.new(goal.X, 0, goal.Z)).Magnitude < 15
+				or os.clock() - t0 > 6
+				or not Settings["Auto Find Leviathan"]
+				or not t.Character.Humanoid.Sit
+			stopBoatTweens()
+			seat.AssemblyLinearVelocity = Vector3.zero
+			task.wait(0.3)
+			setHeight(FIND_HEIGHT)
+			cooldownUntil = os.clock() + 3
+			continue
 		end
+		if math.abs(seat.Position.Y - FIND_HEIGHT) > 5 then
+			setHeight(FIND_HEIGHT)
+		end
+		local target = getgenv().__LeviPatrol.Target(seat.Position, FIND_HEIGHT)
+		target = CFrame.new(target.Position) * yawRot()
 		manageTween(seat, target, 350, "TweenBoat")
 	until not Settings["Auto Find Leviathan"]
 		or not t.Character.Humanoid.Sit
 		or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
 		or Settings["Auto Destroy IDK"] and getgenv().DesIdk
+	if bv and oldForce then
+		bv.MaxForce = oldForce
+	end
 	getgenv().OldBoat = g
 	stopBoatTweens()
 	pcall(function()

@@ -3152,7 +3152,7 @@ local A = (function()
 		-- Open/close animation (like the video): a dark panel with the image covers the window,
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
-		local SPLASH_URL = "https://i.postimg.cc/6q2fczVf/file-0000000018d8820e90b6c1f700e2ad52.png"
+		local SPLASH_URL = "https://i.postimg.cc/zf2q8MJN/file-000000008478820ea9a45338115abb0b.png"
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
@@ -3200,7 +3200,7 @@ local A = (function()
 		task.spawn(function()
 			local ok, asset = pcall(function()
 				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticSplash2.png"
+				local path = folder .. "/MysticSplash3.png"
 				if not (isfile and isfile(path)) then
 					pcall(function()
 						if makefolder and isfolder and not isfolder(folder) then

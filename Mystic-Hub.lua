@@ -3083,19 +3083,130 @@ local A = (function()
 		Lib.Window = win
 		Lib.Gui = gui
 
-		-- Open/close: instant (no animation)
+		-- Open/close animation (like the video): a dark panel with the image covers the window,
+		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
-		local winScale = New("UIScale", { Scale = 1 }, win)
+		local SPLASH_URL = "https://ibb.co/SXSW925K"
+		local splash = New("Frame", {
+			Name = "Splash",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(8, 9, 14),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Visible = false,
+			Active = true,
+			ZIndex = 200,
+		}, win)
+		Corner(splash, 14)
+		local splashImg = New("ImageLabel", {
+			Name = "SplashImage",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.9, 0.9),
+			BackgroundTransparency = 1,
+			ImageTransparency = 1,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 201,
+		}, splash)
+		-- downloads the image once (ImgBB page -> original file) and keeps it in the hub folder
+		task.spawn(function()
+			local ok, asset = pcall(function()
+				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
+				local path = folder .. "/MysticSplash.png"
+				if not (isfile and isfile(path)) then
+					pcall(function()
+						if makefolder and isfolder and not isfolder(folder) then
+							makefolder(folder)
+						end
+					end)
+					local function get(url)
+						local body
+						local okGet = pcall(function() body = game:HttpGet(url) end)
+						if not okGet or not body or #body < 100 then
+							local req = (syn and syn.request) or http_request or request
+							local r = req and req({ Url = url, Method = "GET" })
+							body = r and r.Body
+						end
+						return body
+					end
+					local page = get(SPLASH_URL)
+					local direct = page and (
+						page:match('<meta property="og:image" content="([^"]+)"')
+						or page:match('<meta name="twitter:image" content="([^"]+)"')
+					)
+					if not direct then error("Could not find the image on ImgBB") end
+					local data = get(direct)
+					if not data or #data < 100 then error("Failed to download the image") end
+					writefile(path, data)
+				end
+				return (getcustomasset or getsynasset)(path)
+			end)
+			if ok and asset then
+				splashImg.Image = asset
+			end
+		end)
+
+		local animTok = 0
+		local activeTweens = {}
 		Lib.OpenState = true
+		local function play(obj, time, props, style, dir)
+			local tw = TweenService:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+			table.insert(activeTweens, tw)
+			tw:Play()
+			return tw
+		end
+		local function cancelTweens()
+			for _, tw in ipairs(activeTweens) do
+				pcall(function() tw:Cancel() end)
+			end
+			activeTweens = {}
+		end
 		local function setOpen(v)
 			v = v and true or false
+			animTok = animTok + 1
+			local tok = animTok
 			Lib.OpenState = v
 			if Lib.FloatPulse then
 				Lib.FloatPulse(v)
 			end
-			winScale.Scale = 1
-			win.GroupTransparency = 0
-			win.Visible = v
+			cancelTweens()
+			if v then
+				-- panel + image appear first, then the interface shows through as the image fades away
+				win.Visible = true
+				splash.Visible = true
+				splash.BackgroundTransparency = 0
+				splashImg.ImageTransparency = 0
+				win.GroupTransparency = 1
+				play(win, 0.22, { GroupTransparency = 0 })
+				task.delay(0.5, function()
+					if animTok ~= tok then return end
+					play(splash, 0.45, { BackgroundTransparency = 1 })
+					local last = play(splashImg, 0.45, { ImageTransparency = 1 })
+					last.Completed:Connect(function(state)
+						if animTok == tok and state == Enum.PlaybackState.Completed then
+							splash.Visible = false
+						end
+					end)
+				end)
+			else
+				-- the image covers the interface, then the whole panel fades out
+				splash.Visible = true
+				splash.BackgroundTransparency = 1
+				splashImg.ImageTransparency = 1
+				play(splash, 0.3, { BackgroundTransparency = 0 })
+				play(splashImg, 0.3, { ImageTransparency = 0 })
+				task.delay(0.5, function()
+					if animTok ~= tok then return end
+					local last = play(win, 0.3, { GroupTransparency = 1 })
+					last.Completed:Connect(function(state)
+						if animTok == tok and not Lib.OpenState and state == Enum.PlaybackState.Completed then
+							win.Visible = false
+							win.GroupTransparency = 0
+							splash.Visible = false
+						end
+					end)
+				end)
+			end
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
@@ -27486,6 +27597,33 @@ function AutoFindLeviathan()
 	end
 	local seat = g.VehicleSeat
 	local startY = seat.Position.Y
+	local FIND_HEIGHT, EVENT_HEIGHT = 175, 500
+	-- Sea Beast / Ship / Terrorshark near the boat?
+	local function seaEventNear()
+		local found = false
+		pcall(function()
+			for _, b in ipairs(workspace.SeaBeasts:GetChildren()) do
+				local hrp = b:FindFirstChild("HumanoidRootPart")
+				if hrp and t:DistanceFromCharacter(hrp.Position) < 2000 then
+					found = true
+					return
+				end
+			end
+			local shark = CheckNameBoss("Terrorshark")
+			if shark and shark:FindFirstChild("HumanoidRootPart") and t:DistanceFromCharacter(shark.HumanoidRootPart.Position) < 2000 then
+				found = true
+				return
+			end
+			for _, e in ipairs(workspace.Enemies:GetChildren()) do
+				if e:FindFirstChild("Engine") and e:FindFirstChild("Health") and e.Health.Value > 0
+					and t:DistanceFromCharacter(e.Engine.Position) < 2000 then
+					found = true
+					return
+				end
+			end
+		end)
+		return found
+	end
 	repeat
 		task.wait(0.5)
 		-- Dodge/skill of the boat in progress: does not touch the boat
@@ -27501,8 +27639,16 @@ function AutoFindLeviathan()
 				end
 			end
 		end
-		local high = DetectSeaEventDodge(true) and true or false
-		manageTween(seat, getgenv().__LeviPatrol.Target(seat.Position, high and 500 or 160), 350, "TweenBoat")
+		-- 175 height while traveling; 500 while a Sea Event is near; back to 175 when none is detected
+		local height = seaEventNear() and EVENT_HEIGHT or FIND_HEIGHT
+		local target = getgenv().__LeviPatrol.Target(seat.Position, height)
+		-- keeps the boat's own direction and upright (never turns/flips it while traveling)
+		local look = seat.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0.01 then
+			target = CFrame.new(target.Position) * CFrame.lookAt(Vector3.zero, flat.Unit)
+		end
+		manageTween(seat, target, 350, "TweenBoat")
 	until not Settings["Auto Find Leviathan"]
 		or not t.Character.Humanoid.Sit
 		or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))

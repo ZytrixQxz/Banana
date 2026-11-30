@@ -3086,7 +3086,7 @@ local A = (function()
 		-- Open/close animation (like the video): a dark panel with the image covers the window,
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
-		local SPLASH_URL = "https://ibb.co/SXSW925K"
+		local SPLASH_URL = "https://i.postimg.cc/6q2fczVf/file-0000000018d8820e90b6c1f700e2ad52.png"
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
@@ -3130,11 +3130,11 @@ local A = (function()
 		end
 		local leftHalf = makeHalf("Left", 0, 0)
 		local rightHalf = makeHalf("Right", 0.5, -1)
-		-- downloads the image once (ImgBB page -> original file) and keeps it in the hub folder
+		-- downloads the image once and keeps it in the hub folder
 		task.spawn(function()
 			local ok, asset = pcall(function()
 				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticSplash.png"
+				local path = folder .. "/MysticSplash2.png"
 				if not (isfile and isfile(path)) then
 					pcall(function()
 						if makefolder and isfolder and not isfolder(folder) then
@@ -3151,12 +3151,16 @@ local A = (function()
 						end
 						return body
 					end
-					local page = get(SPLASH_URL)
-					local direct = page and (
-						page:match('<meta property="og:image" content="([^"]+)"')
-						or page:match('<meta name="twitter:image" content="([^"]+)"')
-					)
-					if not direct then error("Could not find the image on ImgBB") end
+					local direct = SPLASH_URL
+					if not direct:lower():match("%.png$") and not direct:lower():match("%.jpe?g$") then
+						-- page link: extracts the original image address
+						local page = get(SPLASH_URL)
+						direct = page and (
+							page:match('<meta property="og:image" content="([^"]+)"')
+							or page:match('<meta name="twitter:image" content="([^"]+)"')
+						)
+						if not direct then error("Could not find the image on the page") end
+					end
 					local data = get(direct)
 					if not data or #data < 100 then error("Failed to download the image") end
 					writefile(path, data)
@@ -27630,31 +27634,37 @@ function AutoFindLeviathan()
 	if bv then
 		bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
 	end
-	-- Sea Beast / Ship / Terrorshark near the boat?
-	local function seaEventNear()
-		local found = false
+	-- distance to the nearest Sea Beast / Ship / Terrorshark (math.huge when there is none)
+	local DETECT_RANGE, SAFE_RANGE = 2000, 2100
+	local function eventDistance()
+		local nearest = math.huge
 		pcall(function()
+			local function check(pos)
+				local d = t:DistanceFromCharacter(pos)
+				if d < nearest then
+					nearest = d
+				end
+			end
 			for _, b in ipairs(workspace.SeaBeasts:GetChildren()) do
 				local hrp = b:FindFirstChild("HumanoidRootPart")
-				if hrp and t:DistanceFromCharacter(hrp.Position) < 2000 then
-					found = true
-					return
+				if hrp then
+					check(hrp.Position)
 				end
 			end
 			local shark = CheckNameBoss("Terrorshark")
-			if shark and shark:FindFirstChild("HumanoidRootPart") and t:DistanceFromCharacter(shark.HumanoidRootPart.Position) < 2000 then
-				found = true
-				return
+			if shark and shark:FindFirstChild("HumanoidRootPart") then
+				check(shark.HumanoidRootPart.Position)
 			end
 			for _, e in ipairs(workspace.Enemies:GetChildren()) do
-				if e:FindFirstChild("Engine") and e:FindFirstChild("Health") and e.Health.Value > 0
-					and t:DistanceFromCharacter(e.Engine.Position) < 2000 then
-					found = true
-					return
+				if e:FindFirstChild("Engine") and e:FindFirstChild("Health") and e.Health.Value > 0 then
+					check(e.Engine.Position)
 				end
 			end
 		end)
-		return found
+		return nearest
+	end
+	local function seaEventNear()
+		return eventDistance() < DETECT_RANGE
 	end
 	-- upright rotation that keeps the boat's current direction (never turns/flips it)
 	local function yawRot()
@@ -27690,7 +27700,7 @@ function AutoFindLeviathan()
 			end
 		end
 		if os.clock() >= cooldownUntil and seaEventNear() then
-			-- Sea Event: goes up to 500, moves 300 studs along the route, stops, comes down to 175 and keeps going
+			-- Sea Event: goes up to 500, keeps moving along the route until it is far from the event, then comes down to 175
 			setHeight(EVENT_HEIGHT)
 			local startPos = seat.Position
 			local wp = getgenv().__LeviPatrol.Target(startPos, EVENT_HEIGHT).Position
@@ -27700,13 +27710,13 @@ function AutoFindLeviathan()
 				dir = Vector3.new(look.X, 0, look.Z)
 			end
 			dir = dir.Unit
-			local goal = Vector3.new(startPos.X + dir.X * 300, EVENT_HEIGHT, startPos.Z + dir.Z * 300)
+			local goal = Vector3.new(startPos.X + dir.X * 8000, EVENT_HEIGHT, startPos.Z + dir.Z * 8000)
 			local t0 = os.clock()
 			repeat
 				task.wait(0.1)
 				manageTween(seat, CFrame.new(goal) * yawRot(), 350, "TweenBoat")
-			until (Vector3.new(seat.Position.X, 0, seat.Position.Z) - Vector3.new(goal.X, 0, goal.Z)).Magnitude < 15
-				or os.clock() - t0 > 6
+			until eventDistance() >= SAFE_RANGE
+				or os.clock() - t0 > 30
 				or not Settings["Auto Find Leviathan"]
 				or not t.Character.Humanoid.Sit
 			stopBoatTweens()

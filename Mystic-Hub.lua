@@ -27733,25 +27733,28 @@ function AutoFindLeviathan()
 		end)
 		return found
 	end
-	-- on activation: if the boat is on a map island, goes up to 500 and moves until it is off the island, then comes down
+	-- on activation: if the boat is on a map island it goes up to 500 WITHOUT moving forward,
+	-- then follows the normal patrol route at 500 until it is off the island, and comes down to 175
 	if islandBelow() then
 		setHeight(EVENT_HEIGHT)
-		local startPos = seat.Position
-		local wp = getgenv().__LeviPatrol.Target(startPos, EVENT_HEIGHT).Position
-		local dir = Vector3.new(wp.X - startPos.X, 0, wp.Z - startPos.Z)
-		if dir.Magnitude < 1 then
-			local look = seat.CFrame.LookVector
-			dir = Vector3.new(look.X, 0, look.Z)
-		end
-		dir = dir.Unit
-		local goal = Vector3.new(startPos.X + dir.X * 8000, EVENT_HEIGHT, startPos.Z + dir.Z * 8000)
+		-- holds still at 500 first (no forward movement while rising)
+		local hold = os.clock()
+		repeat
+			task.wait(0.1)
+			stopBoatTweens()
+			seat.AssemblyLinearVelocity = Vector3.zero
+			if math.abs(seat.Position.Y - EVENT_HEIGHT) > 5 then
+				setHeight(EVENT_HEIGHT)
+			end
+		until os.clock() - hold >= 1 or not Settings["Auto Find Leviathan"] or not t.Character.Humanoid.Sit
 		local t0, clearTicks = os.clock(), 0
 		repeat
 			task.wait(0.1)
 			NoclipBoat(g)
-			manageTween(seat, CFrame.new(goal) * yawRot(), 350, "TweenBoat")
+			local target = getgenv().__LeviPatrol.Target(seat.Position, EVENT_HEIGHT)
+			manageTween(seat, CFrame.new(target.Position) * yawRot(), 350, "TweenBoat")
 			clearTicks = islandBelow() and 0 or clearTicks + 1
-		until clearTicks >= 8
+		until clearTicks >= 3
 			or os.clock() - t0 > 40
 			or not Settings["Auto Find Leviathan"]
 			or not t.Character.Humanoid.Sit

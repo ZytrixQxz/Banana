@@ -9653,7 +9653,7 @@ do
 	-- By default compares the TOTAL FLIGHT DISTANCE: if flying straight is shorter, fly straight; if the shortcut is shorter, take the shortcut.
 	-- direct = player->target, viaFly = total of the real flight legs when using the shortcut. (overheadSec/margin default to 0, they are only optional extras)
 	getgenv().ShortcutWorth = function(direct, viaFly, overheadSec)
-		local speed = tonumber(Settings["Speed Tween "]) or 250
+		local speed = math.min(tonumber(Settings["Speed Tween "]) or 230, 230)
 		local margin = tonumber(getgenv().Sea3RouteMargin) or 0
 		return viaFly + (overheadSec or 0) * speed + margin < direct
 	end
@@ -9850,7 +9850,7 @@ do
 				return true
 			end
 			alive()
-			B(hrp, CFrame.new(pos), tonumber(Settings["Speed Tween "]) or 250, 8)
+			B(hrp, CFrame.new(pos), math.min(tonumber(Settings["Speed Tween "]) or 230, 230), 8)
 			task.wait(0.15)
 		end
 		dbg("flyTo timeout/cancelled", pos)
@@ -11925,18 +11925,18 @@ SettingFarmMainSection.CreateToggle(
 Settings["Use Teleport Home"] = false
 Settings["Reset Teleport"] = false
 Settings["Use Submarine Teleport"] = false
--- Speed Tween: slider 0-250 (maximo 250), velocidade fixa no valor do slider
-if not Settings["Speed Tween V3"] then
-	SaveSettings("Speed Tween ", 250)
-	SaveSettings("Speed Tween V3", true)
+-- Speed Tween: slider 0-230 (maximo 230), velocidade fixa no valor do slider
+if not Settings["Speed Tween V4"] then
+	SaveSettings("Speed Tween ", 230)
+	SaveSettings("Speed Tween V4", true)
 end
 getgenv().__TweenSpeedNow = function()
-	return math.clamp(tonumber(Settings["Speed Tween "]) or 250, 0, 250)
+	return math.clamp(tonumber(Settings["Speed Tween "]) or 230, 0, 230)
 end
 SettingFarmMainSection.CreateSlider(
-	{ Title = "Speed Tween", Min = 0, Max = 250, Default = math.min(tonumber(Settings["Speed Tween "]) or 250, 250), Precise = true },
+	{ Title = "Speed Tween", Min = 0, Max = 230, Default = math.min(tonumber(Settings["Speed Tween "]) or 230, 230), Precise = true },
 	function(I)
-		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 250, 0, 250))
+		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 230, 0, 230))
 	end
 )
 -- Click Power: how many times each click is sent to the server
@@ -15637,12 +15637,12 @@ task.spawn(function()
 						ClickM1(y)
 						toTarget(y.HumanoidRootPart.CFrame * P)
 					until not IsMobAlive(y) or not Settings["Auto Pirate Raid"]
-				elseif (raidActive or warnFresh or getgenv().DetectRaidCastle) and game.PlaceId == getgenv().CheckPlaceId3 then
+				elseif (raidActive or warnFresh or getgenv().DetectRaidCastle) and (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089) then
 					StackFarm = false
 					StackFarmOther = false
 					getgenv().DetectRaidCastle = true
 					toTarget(CFrame.new(-5543, 313, -2964))
-				elseif game.PlaceId == getgenv().CheckPlaceId3 then
+				elseif (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089) then
 					-- raid not started yet: goes to the Castle on the Sea and waits there for the Pirate Raid
 					local castleCF = CFrame.new(-5543, 313, -2964)
 					local myRoot = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
@@ -22993,7 +22993,7 @@ BerrySection.CreateToggle(
 				if dist < 0.5 then
 					return
 				end
-				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 250)
+				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 230)
 				pcall(function()
 					TweenManager.CancelTweenOnly()
 				end)

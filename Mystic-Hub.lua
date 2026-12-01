@@ -2660,7 +2660,7 @@ local A = (function()
 	local SubIcons = {
 		Status = "activity", Server = "server", ["Boss Status"] = "skull", ["Local Player"] = "user",
 		Setting = "settings", Skills = "zap", Farming = "sprout", Stack = "layers", Boss = "skull",
-		Other = "ellipsis", Fishing = "fish", ["Sea Events"] = "waves", ["Sea Islands"] = "sparkle", Boat = "sailboat", Raid = "shield",
+		Other = "ellipsis", Fishing = "fish", ["Sea Events"] = "waves", Kitsune = "sparkle", Prehistoric = "flame", Leviathan = "skull", Boat = "sailboat", Raid = "shield",
 		Dungeon = "door", Race = "flag", Items = "package", Shop = "cart",
 		ESP = "eye", PVP = "swords", Webhook = "webhook",
 	}
@@ -2682,7 +2682,7 @@ local A = (function()
 	local SubOrder = {
 		Main = { "Status", "Server", "Boss Status", "Local Player" },
 		Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other", "Fishing" },
-		World = { "Sea Events", "Sea Islands", "Boat", "Raid", "Dungeon", "Race", "Items" },
+		World = { "Sea Events", "Kitsune", "Prehistoric", "Leviathan", "Boat", "Raid", "Dungeon", "Race", "Items" },
 		Shop = { "Shop" },
 		Visual = { "ESP", "PVP" },
 		Webhook = { "Webhook" },
@@ -2699,13 +2699,13 @@ local A = (function()
 		["Farming Other"] = { "Farm", "Other" },
 		["Fishing"] = { "Farm", "Fishing" },
 		["Sea Event"] = { "World", "Sea Events" },
-		["Sea Islands"] = { "World", "Sea Islands" },
+		["Sea Islands"] = { "World", "Kitsune" }, -- the Sea Islands tab no longer exists: its sections go to Kitsune / Leviathan
 		["Settings Boat"] = { "World", "Boat" },
 		["Fruits and Raid,Dunge"] = { "World", "Raid" },
 		["Upgrade Race"] = { "World", "Race" },
 		["Race Draco"] = { "World", "Race" },
 		["Get and Upgrade Items"] = { "World", "Items" },
-		["Volcano Event"] = { "World", "Sea Islands" },
+		["Volcano Event"] = { "World", "Prehistoric" },
 		["Shop"] = { "Shop", "Shop" },
 		["ESP"] = { "Visual", "ESP" },
 		["PVP"] = { "Visual", "PVP" },
@@ -2722,6 +2722,8 @@ local A = (function()
 		["Stack Farming/Boss Soul Reaper"] = { "Farm", "Boss" },
 		["Fruits and Raid,Dunge/Join Dungeon"] = { "World", "Dungeon" },
 		["Fruits and Raid,Dunge/Dungeon"] = { "World", "Dungeon" },
+		["Sea Islands/Kitsune Event"] = { "World", "Kitsune" },
+		["Sea Islands/Leviathan Event"] = { "World", "Leviathan" },
 	}
 
 	-- ====================================================================
@@ -3189,6 +3191,7 @@ local A = (function()
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
 		local SPLASH_URL = "https://i.postimg.cc/RZ9SRKPg/file-000000009f74820e81c76c9d9a9ff8c7.png"
+		local FLOAT_ICON_URL = "https://postimg.cc/Sj5kqXW6" -- icone novo do botao abrir/fechar
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
@@ -3270,11 +3273,42 @@ local A = (function()
 				return (getcustomasset or getsynasset)(path)
 			end)
 			if ok and asset then
-				Lib.SplashAsset = asset
-				for _, im in ipairs(splashImgs) do
-					im.Image = asset
-				end
+				Lib.SplashAsset = asset -- used only by the floating button; the open/close animation no longer shows the image
 			end
+		end)
+
+		-- icone novo do botao flutuante (imagem do link postimg): baixa 1x e guarda em Lib.FloatIconAsset
+		task.spawn(function()
+			local ok, asset = pcall(function()
+				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
+				local path = folder .. "/MysticFloatIcon.png"
+				if not (isfile and isfile(path)) then
+					pcall(function()
+						if makefolder and isfolder and not isfolder(folder) then makefolder(folder) end
+					end)
+					local function get(url)
+						local body
+						local okGet = pcall(function() body = game:HttpGet(url) end)
+						if not okGet or not body or #body < 100 then
+							local req = (syn and syn.request) or http_request or request
+							local r = req and req({ Url = url, Method = "GET" })
+							body = r and r.Body
+						end
+						return body
+					end
+					local direct = FLOAT_ICON_URL
+					if not direct:lower():match("%.png$") and not direct:lower():match("%.jpe?g$") then
+						local page = get(FLOAT_ICON_URL)
+						direct = page and (page:match('<meta property="og:image" content="([^"]+)"') or page:match('<meta name="twitter:image" content="([^"]+)"'))
+						if not direct then error("Could not find the float icon on the page") end
+					end
+					local data = get(direct)
+					if not data or #data < 100 then error("Failed to download the float icon") end
+					writefile(path, data)
+				end
+				return (getcustomasset or getsynasset)(path)
+			end)
+			if ok and asset then Lib.FloatIconAsset = asset end
 		end)
 
 		local animTok = 0
@@ -5226,10 +5260,11 @@ local A = (function()
 				lastRing = now
 				ringGrad.Rotation = (now * 120) % 360
 			end)
+			-- sem girar: ao abrir o icone fica maior, ao fechar volta ao tamanho normal
+			local ringScale = New("UIScale", { Scale = 1 }, ring)
 			Lib.FloatPulse = function(open)
 				pcall(function()
-					ring.Rotation = open and -180 or 180
-					TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+					TweenService:Create(ringScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = open and 1.28 or 1 }):Play()
 				end)
 			end
 		end
@@ -5271,11 +5306,11 @@ local A = (function()
 			Corner(img, 11)
 			task.spawn(function()
 				local t0 = os.clock()
-				while not Lib.SplashAsset and os.clock() - t0 < 30 do
+				while not Lib.FloatIconAsset and os.clock() - t0 < 30 do
 					task.wait(0.2)
 				end
-				if Lib.SplashAsset and img.Parent then
-					img.Image = Lib.SplashAsset
+				if Lib.FloatIconAsset and img.Parent then
+					img.Image = Lib.FloatIconAsset
 					letter.Visible = false
 					tween(img, 0.3, { ImageTransparency = 0 })
 				end
@@ -11705,7 +11740,7 @@ SettingFarmMainSection.CreateToggle(
 		SaveSettings("Attack No Animation ", I)
 	end
 )
--- Kill Aura Only Raid And Volcano: split into "Instant Kill Raid" (Raid tab) and "Instant Kill Volcano" (Sea Islands tab)
+-- Kill Aura Only Raid And Volcano: split into "Instant Kill Raid" (Raid tab) and "Instant Kill Volcano" (Prehistoric tab)
 SettingFarmMainSection.CreateToggle(
 	{ Title = "Auto Click", Desc = nil, Default = Settings["Auto Click"] or false },
 	function(I)
@@ -28047,6 +28082,59 @@ LeviathanEventSection.CreateToggle(
 			end)
 		end
 		SaveSettings("Auto Start Leviathan", s)
+	end
+)
+
+-- Destroys the ice blocks of the Frozen Dimension (only runs while the dimension exists).
+-- Uses the dimension's own map folder; if there is none, only parts near the "Frozen Dimension" location are touched.
+function DestroyFrozenDimensionIce()
+	local loc = game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+	if not loc then
+		return
+	end
+	local map = workspace:FindFirstChild("Map")
+	if not map then
+		return
+	end
+	local root = map:FindFirstChild("FrozenDimension", true) or map:FindFirstChild("Frozen Dimension", true)
+	local center = loc:IsA("BasePart") and loc.Position or nil
+	if not root and not center then
+		return
+	end
+	local char = t.Character
+	local n = 0
+	for _, d in ipairs((root or map):GetDescendants()) do
+		if d:IsA("BasePart") and not (char and d:IsDescendantOf(char)) then
+			local nm = d.Name
+			if string.find(nm, "Ice", 1, true) or string.find(string.lower(nm), "%f[%a]ice%f[%A]") then
+				if root or (d.Position - center).Magnitude <= 2500 then
+					pcall(function()
+						d:Destroy()
+					end)
+					n = n + 1
+					if n % 40 == 0 then
+						task.wait()
+					end
+				end
+			end
+		end
+	end
+end
+LeviathanEventSection.CreateToggle(
+	{
+		Title = "Auto Destroy Frozen Dimension Ice",
+		Desc = "Destroys the ice blocks in the Frozen Dimension during the Leviathan",
+		Default = Settings["Auto Destroy Frozen Dimension Ice"] or false,
+	},
+	function(s)
+		if s then
+			spawn(function()
+				while Settings["Auto Destroy Frozen Dimension Ice"] and (task.wait(1)) do
+					pcall(DestroyFrozenDimensionIce)
+				end
+			end)
+		end
+		SaveSettings("Auto Destroy Frozen Dimension Ice", s)
 	end
 )
 LeviathanEventSection.CreateToggle(

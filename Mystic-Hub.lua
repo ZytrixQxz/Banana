@@ -3191,7 +3191,7 @@ local A = (function()
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
 		local SPLASH_URL = "https://i.postimg.cc/RZ9SRKPg/file-000000009f74820e81c76c9d9a9ff8c7.png"
-		local FLOAT_ICON_URL = "https://postimg.cc/Sj5kqXW6" -- icone novo do botao abrir/fechar
+		local FLOAT_ICON_URL = "https://postimg.cc/9wrhj28f" -- icone novo do botao abrir/fechar
 		local splash = New("Frame", {
 			Name = "Splash",
 			Size = UDim2.fromScale(1, 1),
@@ -3281,7 +3281,7 @@ local A = (function()
 		task.spawn(function()
 			local ok, asset = pcall(function()
 				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticFloatIcon.png"
+				local path = folder .. "/MysticFloatIcon2.png"
 				if not (isfile and isfile(path)) then
 					pcall(function()
 						if makefolder and isfolder and not isfolder(folder) then makefolder(folder) end
@@ -3354,25 +3354,10 @@ local A = (function()
 					end)
 				end)
 			else
-				-- the two halves close over the interface from the sides, then the window fades out
-				splash.Visible = true
-				leftHalf.Position = UDim2.new(-0.5, 0, 0, 0)
-				rightHalf.Position = UDim2.new(1, 0, 0, 0)
-				play(leftHalf, 0.5, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-				local closed = play(rightHalf, 0.5, { Position = UDim2.new(0.5, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-				closed.Completed:Connect(function(state)
-					if animTok ~= tok or state ~= Enum.PlaybackState.Completed then return end
-					task.wait(0.15)
-					if animTok ~= tok then return end
-					local last = play(win, 0.3, { GroupTransparency = 1 })
-					last.Completed:Connect(function(st)
-						if animTok == tok and not Lib.OpenState and st == Enum.PlaybackState.Completed then
-							win.Visible = false
-							win.GroupTransparency = 0
-							splash.Visible = false
-						end
-					end)
-				end)
+				-- SEM animacao de fechar: some na hora (sem painel, sem fade, sem esperar)
+				splash.Visible = false
+				win.GroupTransparency = 0
+				win.Visible = false
 			end
 		end
 		Lib.SetOpen = setOpen
@@ -5238,6 +5223,7 @@ local A = (function()
 			BackgroundTransparency = 0.1,
 			AutoButtonColor = false,
 			Text = "",
+			ClipsDescendants = true,
 		}, ring)
 		Corner(fbtn, 11)
 		-- border with a spinning glow + button spin when opening/closing the UI
@@ -5260,27 +5246,16 @@ local A = (function()
 				lastRing = now
 				ringGrad.Rotation = (now * 120) % 360
 			end)
-			-- sem girar: ao abrir o icone fica maior, ao fechar volta ao tamanho normal
-			local ringScale = New("UIScale", { Scale = 1 }, ring)
+			-- SO a imagem de dentro cresce: abrir = maior, fechar = normal. O botao inteiro nao muda de tamanho.
 			Lib.FloatPulse = function(open)
 				pcall(function()
-					TweenService:Create(ringScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = open and 1.28 or 1 }):Play()
+					local s = Lib.FloatIconScale
+					if s then TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = open and 1.2 or 1 }):Play() end
 				end)
 			end
 		end
-		-- Hover/touch micro-animations on the floating button
-		local floatScale = New("UIScale", { Scale = 1 }, fbtn)
-		local function animateFloat(scale, duration)
-			TweenService:Create(floatScale, TweenInfo.new(duration, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = scale }):Play()
-		end
-		fbtn.MouseEnter:Connect(function() animateFloat(1.10, 0.26) end)
-		fbtn.MouseLeave:Connect(function() animateFloat(1, 0.30) end)
-		fbtn.Activated:Connect(function()
-			animateFloat(0.88, 0.14)
-			task.delay(0.16, function()
-				if fbtn.Parent then animateFloat(1, 0.34) end
-			end)
-		end)
+		-- o botao inteiro NAO aumenta mais no hover/clique; so a imagem de dentro (via FloatPulse). ClipsDescendants impede a imagem de sair pra fora.
+		fbtn.ClipsDescendants = true
 		-- icone do botao: a mesma imagem da animacao de abrir/fechar (sem estrela)
 		do
 			local letter = New("TextLabel", {
@@ -5299,11 +5274,12 @@ local A = (function()
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(1, 1),
+				Size = UDim2.fromScale(0.8, 0.8) -- base menor pra crescer sem estourar o botao,
 				ScaleType = Enum.ScaleType.Crop,
 				ImageTransparency = 1,
 			}, fbtn)
 			Corner(img, 11)
+			Lib.FloatIconScale = New("UIScale", { Scale = 1 }, img) -- escala SO da imagem
 			task.spawn(function()
 				local t0 = os.clock()
 				while not Lib.FloatIconAsset and os.clock() - t0 < 30 do

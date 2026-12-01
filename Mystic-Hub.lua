@@ -3329,36 +3329,15 @@ local A = (function()
 		local function setOpen(v)
 			v = v and true or false
 			animTok = animTok + 1
-			local tok = animTok
 			Lib.OpenState = v
 			if Lib.FloatPulse then
 				Lib.FloatPulse(v)
 			end
 			cancelTweens()
-			if v then
-				-- covered by the image first, then the panel splits in the middle and opens to the sides
-				win.Visible = true
-				win.GroupTransparency = 1
-				splash.Visible = true
-				leftHalf.Position = UDim2.new(0, 0, 0, 0)
-				rightHalf.Position = UDim2.new(0.5, 0, 0, 0)
-				play(win, 0.22, { GroupTransparency = 0 })
-				task.delay(0.45, function()
-					if animTok ~= tok then return end
-					play(leftHalf, 0.55, { Position = UDim2.new(-0.5, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-					local last = play(rightHalf, 0.55, { Position = UDim2.new(1, 0, 0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-					last.Completed:Connect(function(state)
-						if animTok == tok and state == Enum.PlaybackState.Completed then
-							splash.Visible = false
-						end
-					end)
-				end)
-			else
-				-- SEM animacao de fechar: some na hora (sem painel, sem fade, sem esperar)
-				splash.Visible = false
-				win.GroupTransparency = 0
-				win.Visible = false
-			end
+			-- SEM animacao nenhuma: abrir e fechar sao instantaneos, sem o painel/imagem cobrindo a UI
+			splash.Visible = false
+			win.GroupTransparency = 0
+			win.Visible = v
 		end
 		Lib.SetOpen = setOpen
 		setOpen(true)
@@ -5249,13 +5228,14 @@ local A = (function()
 			-- SO a imagem de dentro cresce: abrir = maior, fechar = normal. O botao inteiro nao muda de tamanho.
 			Lib.FloatPulse = function(open)
 				pcall(function()
+					if not Lib.FloatIconScale or not Lib.FloatIconScale.Parent then return end
 					local s = Lib.FloatIconScale
 					if s then TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = open and 1.2 or 1 }):Play() end
 				end)
 			end
 		end
 		-- o botao inteiro NAO aumenta mais no hover/clique; so a imagem de dentro (via FloatPulse). ClipsDescendants impede a imagem de sair pra fora.
-		fbtn.ClipsDescendants = true
+		pcall(function() fbtn.ClipsDescendants = true end)
 		-- icone do botao: a mesma imagem da animacao de abrir/fechar (sem estrela)
 		do
 			local letter = New("TextLabel", {
@@ -5274,19 +5254,20 @@ local A = (function()
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.8, 0.8), -- base menor pra crescer sem estourar o botao
+				Size = UDim2.fromScale(0.8, 0.8) -- base menor pra crescer sem estourar o botao,
 				ScaleType = Enum.ScaleType.Crop,
 				ImageTransparency = 1,
 			}, fbtn)
 			Corner(img, 11)
-			Lib.FloatIconScale = New("UIScale", { Scale = 1 }, img) -- escala SO da imagem
+			pcall(function() Lib.FloatIconScale = New("UIScale", { Scale = 1 }, img) end) -- escala SO da imagem
 			task.spawn(function()
 				local t0 = os.clock()
-				while not Lib.FloatIconAsset and os.clock() - t0 < 30 do
+				while not Lib.FloatIconAsset and not Lib.SplashAsset and os.clock() - t0 < 30 do
 					task.wait(0.2)
 				end
-				if Lib.FloatIconAsset and img.Parent then
-					img.Image = Lib.FloatIconAsset
+				local iconAsset = Lib.FloatIconAsset or Lib.SplashAsset
+				if iconAsset and img.Parent then
+					img.Image = iconAsset
 					letter.Visible = false
 					tween(img, 0.3, { ImageTransparency = 0 })
 				end

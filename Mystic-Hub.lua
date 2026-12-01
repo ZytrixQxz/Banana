@@ -5274,7 +5274,7 @@ local A = (function()
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.8, 0.8) -- base menor pra crescer sem estourar o botao,
+				Size = UDim2.fromScale(0.8, 0.8), -- base menor pra crescer sem estourar o botao
 				ScaleType = Enum.ScaleType.Crop,
 				ImageTransparency = 1,
 			}, fbtn)

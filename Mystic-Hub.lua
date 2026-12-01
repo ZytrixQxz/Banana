@@ -37010,10 +37010,11 @@ function ClosestPartaimbot()
 	return closestTarget
 end
 SettingsAimbotSection.CreateToggle(
-	{ Title = "Auto Aimbot", Desc = "Improved melee aimbot V75 - aims at the closest target with advanced prediction", Default = Settings["Auto Aimbot"] or false },
+	{ Title = "Auto Aimbot", Desc = "Aimbot V76 - aims at the center of the target using its measured velocity, ping and travel time", Default = Settings["Auto Aimbot"] or false },
 	function(b)
 		if b then
 			spawn(function()
+				local tr = { char = nil, pos = nil, t = 0, vel = Vector3.new(0, 0, 0) }
 				while Settings["Auto Aimbot"] and (task.wait()) do
 					pcall(function()
 						local targetChar = nil
@@ -37022,67 +37023,90 @@ SettingsAimbotSection.CreateToggle(
 						else
 							targetChar = ClosestPartaimbot()
 						end
-						if not targetChar then return end
-						pcall(function()
-							local hrp = targetChar:FindFirstChild("HumanoidRootPart") or targetChar:FindFirstChild("Torso") or targetChar:FindFirstChild("UpperTorso")
-							local head = targetChar:FindFirstChild("Head")
-							local upperTorso = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
-							local lowerTorso = targetChar:FindFirstChild("LowerTorso")
-							local hum = targetChar:FindFirstChildOfClass("Humanoid")
-							local humanoid = hum
-							if hrp or head then
-								local targetPart = head or upperTorso or hrp or lowerTorso
-								local vel = hrp and hrp.Velocity or head and head.Velocity or Vector3.new(0,0,0)
-								local moveDir = humanoid and humanoid.MoveDirection or Vector3.new(0,0,0)
-								local ping = 0
-								pcall(function()
-									ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
-								end)
-								local dist = 0
-								pcall(function()
-									local localChar = game.Players.LocalPlayer.Character or workspace:FindFirstChild(game.Players.LocalPlayer.Name)
-									local localRoot = localChar and (localChar:FindFirstChild("HumanoidRootPart") or localChar:FindFirstChild("Torso"))
-									if localRoot and hrp then
-										dist = (localRoot.Position - hrp.Position).Magnitude
-									end
-								end)
-								local predictionFactor = 0.35 + ping * 1.6 + (dist / 1200) * 0.18
-								if vel.Magnitude > 30 then predictionFactor = predictionFactor + 0.1 end
-								local predictedPos = targetPart.Position + (vel * predictionFactor)
-								if moveDir.Magnitude > 0.15 then
-									predictedPos = predictedPos + (moveDir * (3.2 + dist/400))
-								end
-								if vel.Y > 10 then
-									predictedPos = predictedPos + Vector3.new(0, vel.Y * 0.28, 0)
-								elseif vel.Y < -10 then
-									predictedPos = predictedPos + Vector3.new(0, vel.Y * 0.15, 0)
-								end
-								if targetPart == head then
-									predictedPos = predictedPos + Vector3.new(0, 0.25, 0)
-								end
-								if dist > 100 then
-									predictedPos = predictedPos + Vector3.new(0, (dist / 200) * 0.5, 0)
-								end
-								if getgenv().LastAimPos then
-									local smoothFactor = dist < 50 and 0.85 or 0.75
-									predictedPos = getgenv().LastAimPos:Lerp(predictedPos, smoothFactor)
-								end
-								getgenv().LastAimPos = predictedPos
-								G.Hit = CFrame.new(predictedPos)
+						if not targetChar then
+							-- no target: stop holding the last aim position (it used to stay frozen on the old spot)
+							if getgenv().__AimbotOwned then
+								getgenv().__AimbotOwned = false
+								getgenv().LastAimPos = nil
+								getgenv().AimPos = nil
+							end
+							tr.char = nil
+							return
+						end
+						local hrp = targetChar:FindFirstChild("HumanoidRootPart") or targetChar:FindFirstChild("Torso") or targetChar:FindFirstChild("UpperTorso")
+						local part = hrp or targetChar:FindFirstChild("Head")
+						if not part then
+							local ok, cf = pcall(function() return targetChar:GetPivot() end)
+							if ok then
+								G.Hit = CFrame.new(cf.Position)
 								G.Target = targetChar
-								getgenv().AimPos = CFrame.new(predictedPos)
-							else
-								local ok, cf = pcall(function() return targetChar:GetPivot() end)
-								if ok then
-									G.Hit = CFrame.new(cf.Position)
-									G.Target = targetChar
-									getgenv().AimPos = CFrame.new(cf.Position)
+								getgenv().AimPos = CFrame.new(cf.Position)
+								getgenv().__AimbotOwned = true
+							end
+							return
+						end
+						-- velocity measured between frames: works even when the game moves players by CFrame / dash
+						local now = os.clock()
+						local pos = part.Position
+						if tr.char ~= targetChar or not tr.pos then
+							tr.char, tr.pos, tr.t, tr.vel = targetChar, pos, now, Vector3.new(0, 0, 0)
+							getgenv().LastAimPos = nil -- new target: do not drag the old aim position along
+						else
+							local dt = now - tr.t
+							if dt > 0.001 then
+								local measured = (pos - tr.pos) / dt
+								if measured.Magnitude > 400 then
+									measured = Vector3.new(0, 0, 0) -- teleport / respawn spike
 								end
+								tr.vel = tr.vel:Lerp(measured, 0.5)
+								tr.pos, tr.t = pos, now
+							end
+						end
+						local vel = tr.vel
+						local engineVel = part.AssemblyLinearVelocity
+						if engineVel.Magnitude > vel.Magnitude then
+							vel = engineVel
+						end
+						local ping = 0
+						pcall(function()
+							ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+						end)
+						local dist = 0
+						pcall(function()
+							local lc = game.Players.LocalPlayer.Character
+							local lr = lc and (lc:FindFirstChild("HumanoidRootPart") or lc:FindFirstChild("Torso"))
+							if lr then
+								dist = (lr.Position - pos).Magnitude
 							end
 						end)
+						-- time until the skill reaches the target: one-way ping + travel time
+						local lead = ping * 0.5 + math.clamp(dist / 450, 0, 0.6)
+						local predicted = pos + vel * lead
+						local hum = targetChar:FindFirstChildOfClass("Humanoid")
+						if hum and hum.FloorMaterial == Enum.Material.Air then
+							-- airborne target follows a ballistic arc
+							predicted = predicted - Vector3.new(0, 0.5 * workspace.Gravity * lead * lead, 0)
+						end
+						local off = predicted - pos
+						if off.Magnitude > 80 then
+							predicted = pos + off.Unit * 80
+						end
+						if getgenv().LastAimPos then
+							predicted = getgenv().LastAimPos:Lerp(predicted, 0.92) -- tiny smoothing, almost no lag
+						end
+						getgenv().LastAimPos = predicted
+						G.Hit = CFrame.new(predicted)
+						G.Target = targetChar
+						getgenv().AimPos = CFrame.new(predicted)
+						getgenv().__AimbotOwned = true
 					end)
 				end
 			end)
+		end
+		if not b and getgenv().__AimbotOwned then
+			getgenv().__AimbotOwned = false
+			getgenv().LastAimPos = nil
+			getgenv().AimPos = nil
 		end
 		SaveSettings("Auto Aimbot", b)
 	end

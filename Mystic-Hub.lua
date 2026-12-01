@@ -2553,7 +2553,7 @@ local A = (function()
 	-- Tema
 	-- ====================================================================
 	local Themes = {
-		Original = Color3.fromRGB(60, 200, 120),
+		Original = Color3.fromRGB(0, 190, 255),
 		Teal = Color3.fromRGB(0, 224, 200),
 		Blue = Color3.fromRGB(86, 136, 255),
 		Banana = Color3.fromRGB(250, 204, 21),
@@ -2594,7 +2594,7 @@ local A = (function()
 		Sub = Color3.fromRGB(150, 152, 162),
 		Off = Color3.fromRGB(34, 38, 42),
 		White = Color3.fromRGB(255, 255, 255),
-		Accent = Themes.Green,
+		Accent = Themes.Original,
 		Success = Color3.fromRGB(60, 200, 120),
 		Warning = Color3.fromRGB(250, 170, 60),
 		Error = Color3.fromRGB(240, 80, 90),
@@ -3470,7 +3470,7 @@ local A = (function()
 			return btn
 		end
 		local maxed = false
-		headerButton("maximize", -50, function()
+		local maxBtn = headerButton("maximize", -50, function()
 			local v = viewport()
 			maxed = not maxed
 			local target
@@ -3482,8 +3482,11 @@ local A = (function()
 			win.Size = target
 			win.Position = UDim2.new(0.5, 0, 0, 32)
 		end)
+		local minimizeToggle
 		headerButton("minus", -86, function()
-			setOpen(false)
+			if minimizeToggle then
+				minimizeToggle()
+			end
 		end)
 
 		-- search (filters the controls by name)
@@ -3524,8 +3527,60 @@ local A = (function()
 			end
 		end)
 
+		-- Minimize: keeps only the title bar (script name + search + minimize + X). It can be dragged anywhere;
+		-- clicking minimize again restores the full interface back at the center of the screen.
+		local minimized = false
+		do
+			local savedSize, savedVis, titlePos0 = nil, {}, nil
+			minimizeToggle = function()
+				minimized = not minimized
+				local v = viewport()
+				if minimized then
+					local old = win.AbsoluteSize
+					local miniW = math.min(300, v.X - 24)
+					savedSize = win.Size
+					savedVis = {}
+					for _, ch in ipairs(win:GetChildren()) do
+						if ch:IsA("GuiObject") and ch ~= top and ch ~= splash then
+							savedVis[ch] = ch.Visible
+							ch.Visible = false
+						end
+					end
+					titlePos0 = titleLabel.Position
+					titleLabel.Position = UDim2.new(0, 20, 0.5, -12)
+					descLabel.Visible = false
+					maxBtn.Visible = false
+					-- keeps the top-left corner where it is while shrinking
+					local p = win.Position
+					tween(win, 0.2, {
+						Size = UDim2.fromOffset(miniW, 56),
+						Position = UDim2.new(p.X.Scale, p.X.Offset - (old.X - miniW) / 2, p.Y.Scale, p.Y.Offset - (old.Y - 56) / 2),
+					})
+				else
+					for ch, vis in pairs(savedVis) do
+						if ch.Parent then
+							ch.Visible = vis
+						end
+					end
+					savedVis = {}
+					if titlePos0 then
+						titleLabel.Position = titlePos0
+					end
+					descLabel.Visible = not searching
+					maxBtn.Visible = true
+					tween(win, 0.22, {
+						Size = savedSize or UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30)),
+						Position = UDim2.new(0.5, 0, 0.5, 0),
+					})
+				end
+			end
+		end
+
 		-- saves window size and position when the player moves it
 		local function saveWindowState()
+			if minimized then
+				return
+			end
 			pcall(function()
 				saveSetting("Interface Width", math.floor(win.AbsoluteSize.X))
 				saveSetting("Interface Height", math.floor(win.AbsoluteSize.Y))
@@ -5300,6 +5355,106 @@ local A = (function()
 		end
 
 		-- ----------------------------------------------------------------
+		-- Floating "Stop Tween" button: draggable, cyan-blue glow near the bottom
+		-- ----------------------------------------------------------------
+		local STOP_COLOR = Color3.fromRGB(0, 190, 255)
+		local sg = New("ScreenGui", {
+			Name = "MysticHubStopTween",
+			ResetOnSpawn = false,
+			IgnoreGuiInset = true,
+			DisplayOrder = 56,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		})
+		mountGui(sg)
+		local stopBtn = New("TextButton", {
+			Name = "StopTween",
+			Size = UDim2.fromOffset(108, 38),
+			Position = UDim2.fromOffset(tonumber(S["Stop Tween Button X"]) or 40, tonumber(S["Stop Tween Button Y"]) or 220),
+			BackgroundColor3 = Color3.fromRGB(20, 22, 27),
+			BackgroundTransparency = 0.05,
+			AutoButtonColor = false,
+			Text = "",
+			ClipsDescendants = true,
+			Visible = S["Stop Tween Button"] ~= false,
+		}, sg)
+		Corner(stopBtn, 10)
+		Stroke(stopBtn, STOP_COLOR, 1, 0.65)
+		local stopScale = New("UIScale", { Scale = 1 }, stopBtn)
+		local glow = New("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = STOP_COLOR,
+			BorderSizePixel = 0,
+		}, stopBtn)
+		New("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.93),
+				NumberSequenceKeypoint.new(1, 0.5),
+			}),
+		}, glow)
+		local stopBar = New("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -5),
+			Size = UDim2.new(1, -24, 0, 3),
+			BackgroundColor3 = STOP_COLOR,
+			BorderSizePixel = 0,
+		}, stopBtn)
+		Corner(stopBar, 2)
+		local stopLabel = New("TextLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 1, -8),
+			Text = "Stop Tween",
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(240, 248, 255),
+		}, stopBtn)
+		stopBtn.MouseEnter:Connect(function()
+			tween(stopScale, 0.12, { Scale = 1.05 })
+		end)
+		stopBtn.MouseLeave:Connect(function()
+			tween(stopScale, 0.12, { Scale = 1 })
+		end)
+		do
+			local startX, startY, moved = 0, 0, false
+			makeDrag(stopBtn, function()
+				startX, startY, moved = stopBtn.Position.X.Offset, stopBtn.Position.Y.Offset, false
+			end, function(d)
+				if d.Magnitude > 6 then
+					moved = true
+				end
+				if moved then
+					local v = viewport()
+					stopBtn.Position = UDim2.fromOffset(
+						math.clamp(startX + d.X, 0, v.X - 108),
+						math.clamp(startY + d.Y, 0, v.Y - 38)
+					)
+				end
+			end, function()
+				if moved then
+					saveSetting("Stop Tween Button X", stopBtn.Position.X.Offset)
+					saveSetting("Stop Tween Button Y", stopBtn.Position.Y.Offset)
+				else
+					pcall(function()
+						if Lib.OnStopTween then
+							Lib.OnStopTween()
+						end
+					end)
+					stopLabel.Text = "Stopped!"
+					tween(stopScale, 0.08, { Scale = 0.93 })
+					task.delay(0.15, function()
+						tween(stopScale, 0.15, { Scale = 1 })
+					end)
+					task.delay(0.8, function()
+						if stopLabel.Parent then
+							stopLabel.Text = "Stop Tween"
+						end
+					end)
+				end
+			end)
+		end
+
+		-- ----------------------------------------------------------------
 		-- "Interface" section (Setting tab), same as Vxeze
 		-- ----------------------------------------------------------------
 		task.defer(function()
@@ -5313,6 +5468,15 @@ local A = (function()
 				}, function(v)
 					ring.Visible = v
 					saveSetting("Interface Floating Button", v)
+				end)
+				sec.CreateToggle({
+					Title = "Stop Tween Button",
+					Desc = "Shows the draggable Stop Tween button",
+					Default = S["Stop Tween Button"] ~= false,
+					__internal = true,
+				}, function(v)
+					stopBtn.Visible = v
+					saveSetting("Stop Tween Button", v)
 				end)
 				sec.CreateToggle({
 					Title = "Blur Background",
@@ -8027,9 +8191,12 @@ SectionLocalPlayerMain.CreateToggle(
 		SaveSettings("Auto Translate", K)
 	end
 )
-SectionLocalPlayerMain.CreateButton({ Title = "Stop Tween" }, function()
+A.OnStopTween = function()
 	getgenv().noclip = false
 	TweenManager.CancelCurrent()
+end
+SectionLocalPlayerMain.CreateButton({ Title = "Stop Tween" }, function()
+	A.OnStopTween()
 end)
 SectionLocalPlayerMain.CreateButton({ Title = "Fix UI Button Game" }, function()
 	require(game:GetService("ReplicatedStorage").Modules.LastInput).IsMobile = function()

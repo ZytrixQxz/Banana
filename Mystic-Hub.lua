@@ -2653,16 +2653,16 @@ local A = (function()
 	-- ====================================================================
 	-- Banana page routes (same group scheme as Vxeze)
 	-- ====================================================================
-	local GroupOrder = { Main = 1, Farm = 2, World = 3, Shop = 4, Visual = 5, Webhook = 7, Setting = 8 }
+	local GroupOrder = { Main = 1, Farm = 2, World = 3, Shop = 4, Visual = 5, Discord = 6, Webhook = 7, Setting = 8 }
 	local GroupIcons = {
-		Main = "gauge", Farm = "target", World = "globe", Shop = "cart", Visual = "monitor", Webhook = "webhook", Setting = "settings",
+		Main = "gauge", Farm = "target", World = "globe", Shop = "cart", Visual = "monitor", Discord = "heart", Webhook = "webhook", Setting = "settings",
 	}
 	local SubIcons = {
 		Status = "activity", Server = "server", ["Boss Status"] = "skull", ["Local Player"] = "user",
 		Setting = "settings", Skills = "zap", Farming = "sprout", Stack = "layers", Boss = "skull",
 		Other = "ellipsis", Fishing = "fish", ["Sea Events"] = "waves", Kitsune = "sparkle", Prehistoric = "flame", Leviathan = "skull", Boat = "sailboat", Raid = "shield",
 		Dungeon = "door", Race = "flag", Items = "package", Shop = "cart",
-		ESP = "eye", PVP = "swords", Webhook = "webhook",
+		ESP = "eye", PVP = "swords", Webhook = "webhook", ["Chamada Discord"] = "heart",
 	}
 	local SectionIconRules = {
 		{ "fruit", "cherry" }, { "boss", "skull" }, { "boat", "sailboat" }, { " sea ", "waves" },
@@ -2685,6 +2685,7 @@ local A = (function()
 		World = { "Sea Events", "Kitsune", "Prehistoric", "Leviathan", "Boat", "Raid", "Dungeon", "Race", "Items" },
 		Shop = { "Shop" },
 		Visual = { "ESP", "PVP" },
+		Discord = { "Chamada Discord" },
 		Webhook = { "Webhook" },
 		Setting = { "Setting" },
 	}
@@ -3469,8 +3470,17 @@ local A = (function()
 			btn.MouseButton1Click:Connect(onClick)
 			return btn
 		end
+		local minimized = false
+		local minimizeToggle
 		local maxed = false
 		local maxBtn = headerButton("maximize", -50, function()
+			if minimized then
+				-- in the compact bar this button expands the interface back
+				if minimizeToggle then
+					minimizeToggle()
+				end
+				return
+			end
 			local v = viewport()
 			maxed = not maxed
 			local target
@@ -3482,7 +3492,6 @@ local A = (function()
 			win.Size = target
 			win.Position = UDim2.new(0.5, 0, 0, 32)
 		end)
-		local minimizeToggle
 		headerButton("minus", -86, function()
 			if minimizeToggle then
 				minimizeToggle()
@@ -3529,7 +3538,6 @@ local A = (function()
 
 		-- Minimize: keeps only the title bar (script name + search + minimize + X). It can be dragged anywhere;
 		-- clicking minimize again restores the full interface back at the center of the screen.
-		local minimized = false
 		do
 			local savedSize, savedVis, titlePos0 = nil, {}, nil
 			minimizeToggle = function()
@@ -3549,7 +3557,6 @@ local A = (function()
 					titlePos0 = titleLabel.Position
 					titleLabel.Position = UDim2.new(0, 20, 0.5, -12)
 					descLabel.Visible = false
-					maxBtn.Visible = false
 					-- keeps the top-left corner where it is while shrinking
 					local p = win.Position
 					tween(win, 0.2, {
@@ -5498,7 +5505,23 @@ local A = (function()
 					setTheme(v)
 					saveSetting("Interface Theme", v)
 				end)
-				local cred = newSection(getPane("Setting", "Setting"), "Credits", "Setting", 10001)
+				-- "Chamada Discord" tab: Discord server invite + the Credits (moved here from the Setting tab)
+				local DISCORD_LINK = "https://discord.gg/Bw6BksaZCu"
+				local discordPane = getPane("Discord", "Chamada Discord")
+				local join = newSection(discordPane, "Discord Server", "Chamada Discord", 1)
+				join.CreateLabel({ Title = "Join our Discord server!", Color = Color3.fromRGB(255, 255, 255), __internal = true })
+				join.CreateLabel({ Title = DISCORD_LINK, __internal = true })
+				join.CreateButton({ Title = "Copy Discord Link", Desc = "Copies the invite link to your clipboard", __internal = true }, function()
+					local copied = pcall(function()
+						setclipboard(DISCORD_LINK)
+					end)
+					Lib.CreateNoti({
+						Title = "Discord",
+						Desc = copied and "Link copied! Paste it in your browser to join." or DISCORD_LINK,
+						ShowTime = 5,
+					})
+				end)
+				local cred = newSection(discordPane, "Credits", "Chamada Discord", 2)
 				cred.CreateLabel({ Title = "Mystic Hub - True V2", __internal = true })
 				cred.CreateLabel({ Title = "Created by Rox Goat", Color = Color3.fromRGB(255, 255, 255), __internal = true })
 				sec.CreateButton({ Title = "Reset Window Position", Desc = "Returns the window to the position and size it had when the script was executed", __internal = true }, function()

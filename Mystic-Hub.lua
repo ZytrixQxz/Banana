@@ -2662,7 +2662,7 @@ local A = (function()
 		Setting = "settings", Skills = "zap", Farming = "sprout", Stack = "layers", Boss = "skull",
 		Other = "ellipsis", Fishing = "fish", ["Sea Events"] = "waves", Kitsune = "sparkle", Prehistoric = "flame", Leviathan = "skull", Boat = "sailboat", Raid = "shield",
 		Dungeon = "door", Race = "flag", Items = "package", Shop = "cart",
-		ESP = "eye", PVP = "swords", Webhook = "webhook", ["Chamada Discord"] = "heart",
+		ESP = "eye", PVP = "swords", Webhook = "webhook", ["Discord Server"] = "heart",
 	}
 	local SectionIconRules = {
 		{ "fruit", "cherry" }, { "boss", "skull" }, { "boat", "sailboat" }, { " sea ", "waves" },
@@ -2685,7 +2685,7 @@ local A = (function()
 		World = { "Sea Events", "Kitsune", "Prehistoric", "Leviathan", "Boat", "Raid", "Dungeon", "Race", "Items" },
 		Shop = { "Shop" },
 		Visual = { "ESP", "PVP" },
-		Discord = { "Chamada Discord" },
+		Discord = { "Discord Server" },
 		Webhook = { "Webhook" },
 		Setting = { "Setting" },
 	}
@@ -3191,7 +3191,7 @@ local A = (function()
 		-- Open/close animation (like the video): a dark panel with the image covers the window,
 		-- the window fades in under it and the image fades away on open; the reverse on close.
 		local TweenService = game:GetService("TweenService")
-		local SPLASH_URL = "https://i.postimg.cc/RZ9SRKPg/file-000000009f74820e81c76c9d9a9ff8c7.png"
+		local SPLASH_URL = "https://i.postimg.cc/m2ZDYCk5/file-0000000071c081f5836f848622e37bfd.png"
 		local FLOAT_ICON_URL = "https://postimg.cc/9wrhj28f" -- icone novo do botao abrir/fechar
 		local splash = New("Frame", {
 			Name = "Splash",
@@ -3240,7 +3240,7 @@ local A = (function()
 		task.spawn(function()
 			local ok, asset = pcall(function()
 				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticSplash4.png"
+				local path = folder .. "/MysticSplash5.png"
 				if not (isfile and isfile(path)) then
 					pcall(function()
 						if makefolder and isfolder and not isfolder(folder) then
@@ -5505,10 +5505,10 @@ local A = (function()
 					setTheme(v)
 					saveSetting("Interface Theme", v)
 				end)
-				-- "Chamada Discord" tab: Discord server invite + the Credits (moved here from the Setting tab)
+				-- "Discord Server" tab: Discord server invite + the Credits (moved here from the Setting tab)
 				local DISCORD_LINK = "https://discord.gg/Bw6BksaZCu"
-				local discordPane = getPane("Discord", "Chamada Discord")
-				local join = newSection(discordPane, "Discord Server", "Chamada Discord", 1)
+				local discordPane = getPane("Discord", "Discord Server")
+				local join = newSection(discordPane, "Discord Server", "Discord Server", 1)
 				join.CreateLabel({ Title = "Join our Discord server!", Color = Color3.fromRGB(255, 255, 255), __internal = true })
 				join.CreateLabel({ Title = DISCORD_LINK, __internal = true })
 				join.CreateButton({ Title = "Copy Discord Link", Desc = "Copies the invite link to your clipboard", __internal = true }, function()
@@ -5521,7 +5521,7 @@ local A = (function()
 						ShowTime = 5,
 					})
 				end)
-				local cred = newSection(discordPane, "Credits", "Chamada Discord", 2)
+				local cred = newSection(discordPane, "Credits", "Discord Server", 2)
 				cred.CreateLabel({ Title = "Mystic Hub - True V2", __internal = true })
 				cred.CreateLabel({ Title = "Created by Rox Goat", Color = Color3.fromRGB(255, 255, 255), __internal = true })
 				sec.CreateButton({ Title = "Reset Window Position", Desc = "Returns the window to the position and size it had when the script was executed", __internal = true }, function()
@@ -12869,10 +12869,7 @@ TakeQuestLevel = function()
 		return
 	end
 	if (H - B.Position).Magnitude <= 8 and C.Health > 0 then
-		wait(2)
-		CommF:InvokeServer("StartQuest", tostring(V.QuestName), V.Id)
-		local timeout = tick() + 3
-		repeat task.wait(0.1) until t.PlayerGui.Main:FindFirstChild("Quest") and t.PlayerGui.Main.Quest.Visible or tick() > timeout
+		AFQ.Accept(tostring(V.QuestName), V.Id)
 	else
 		toTarget(CFrame.new(H) * CFrame.new(0, 4, 2), true)
 	end
@@ -12967,13 +12964,7 @@ function QuestBoneAndkatakuri(V, H)
 	end
 	if (B.Position - C.Position).Magnitude <= 8 then
 		if J.Health > 0 then
-			local ok = pcall(function()
-				CommF:InvokeServer("StartQuest", V, H)
-			end)
-			task.wait(0.5)
-			if ok and AQIsQuestActive() then
-				return true
-			end
+			return AFQ.Accept(V, H)
 		end
 	else
 		toTarget(B * CFrame.new(0, 4, 2), true)
@@ -13789,6 +13780,56 @@ function AFQ.HasQuest()
 	return tick() < (AFQ.seenUntil or 0)
 end
 
+-- Accepts a quest at the NPC. Replaces the old "StartQuest + wait for the UI" that could stay stuck forever:
+--  * success is read from BOTH quest UIs (V1 and V2), not only PlayerGui.Main.Quest;
+--  * StartQuest is never re-sent while a quest is already showing (that restarts the progress);
+--  * after 2 failures it sends AbandonQuest first (clears a "ghost" quest the HUD does not show);
+--  * backoff between tries; after 5 failures in a row it gives control back to the farm for 30s.
+function AFQ.QuestBlocked()
+	return tick() < (AFQ.giveUpUntil or 0)
+end
+
+function AFQ.Accept(questName, questId)
+	if AFQ.QuestBlocked() or tick() < (AFQ.nextTry or 0) then
+		return false
+	end
+	if AFQ.QuestTitle() ~= nil then
+		AFQ.fails = 0
+		AFQ.seenUntil = tick() + 3
+		return true
+	end
+	task.wait(0.4) -- stands at the NPC for a moment
+	AFQ.fails = AFQ.fails or 0
+	if AFQ.fails >= 2 then
+		pcall(function()
+			CommF:InvokeServer("AbandonQuest")
+		end)
+		task.wait(0.3)
+	end
+	pcall(function()
+		CommF:InvokeServer("StartQuest", questName, questId)
+	end)
+	local deadline = tick() + 3
+	local opened = false
+	repeat
+		task.wait(0.1)
+		opened = AFQ.QuestTitle() ~= nil
+	until opened or tick() > deadline
+	if opened then
+		AFQ.fails = 0
+		AFQ.seenUntil = tick() + 3
+		return true
+	end
+	AFQ.fails = AFQ.fails + 1
+	AFQ.nextTry = tick() + math.min(1.5 * AFQ.fails, 6)
+	if AFQ.fails >= 5 then
+		AFQ.giveUpUntil = tick() + 30
+		AFQ.fails = 0
+		warn("[Mystic Hub][Auto Quest] could not accept " .. tostring(questName) .. "; farming without it for 30s")
+	end
+	return false
+end
+
 function AFQ.LevelMob()
 	local ok, info = pcall(GetLevelQuestInfo, t.Data.Level.Value)
 	if ok and type(info) == "table" and info.Mob then
@@ -13906,12 +13947,12 @@ function FarmMethod()
 	end
 
 	-- Auto Quest [Level]: no quest -> go to the NPC and take it
-	if autoQuest and not hasQuest and typeof(f) == "string" then
+	if autoQuest and not hasQuest and typeof(f) == "string" and not AFQ.QuestBlocked() then
 		TakeQuestLevel()
 		return
 	end
 	-- Auto Quest [Katakuri/Bones/Tyrant]
-	if autoQuest and quest and level >= quest[1] and not hasQuest then
+	if autoQuest and quest and level >= quest[1] and not hasQuest and not AFQ.QuestBlocked() then
 		QuestBoneAndkatakuri(quest[2], quest[3])
 		return
 	end
@@ -14412,7 +14453,7 @@ local function HauntedCastleMasteryFarm()
 	-- Auto Accept Quest (Mastery 600): same Bones quest logic used by Auto Farm Bones (Sea 3 only)
 	if isThirdSea and Settings["Auto Accept Quest Mastery 600"] then
 		local bq = AFQ.Quest["Farm Bones"]
-		if t.Data.Level.Value >= bq[1] and not AFQ.HasQuest() then
+		if t.Data.Level.Value >= bq[1] and not AFQ.HasQuest() and not AFQ.QuestBlocked() then
 			QuestBoneAndkatakuri(bq[2], bq[3])
 			return
 		end

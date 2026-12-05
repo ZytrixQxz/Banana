@@ -866,7 +866,7 @@ lp.Idled:Connect(function()
 end)
 
 -- noclip enquanto o farm esta ativo
-local State = { noclip = false, status = "parado" }
+local State = { noclip = false, status = "parado", weapon = "-" }
 RunService.Stepped:Connect(function()
 	if State.noclip then
 		local c = lp.Character
@@ -918,34 +918,103 @@ pcall(function()
 	RegisterHit = Net:RemoteEvent("RegisterHit", true)
 end)
 
-local function findTool(kind)
-	local function scan(container)
-		for _, t in ipairs(container:GetChildren()) do
-			if t:IsA("Tool") and t.ToolTip == kind then
-				return t
+-- tipo da ferramenta: usa ToolTip e, se vier vazio, reconhece pelo nome
+local MELEE_NAMES = {
+	["Combat"] = true, ["Black Leg"] = true, ["Electro"] = true, ["Fishman Karate"] = true, ["Dragon Claw"] = true,
+	["Superhuman"] = true, ["Death Step"] = true, ["Sharkman Karate"] = true, ["Electric Claw"] = true,
+	["Dragon Talon"] = true, ["Godhuman"] = true, ["Sanguine Art"] = true,
+}
+local function toolKind(t)
+	local tip = t.ToolTip
+	if tip and tip ~= "" then
+		return tip
+	end
+	if MELEE_NAMES[t.Name] then
+		return "Melee"
+	end
+	local ok, fruit = pcall(function()
+		return lp.Data.DevilFruit.Value
+	end)
+	if ok and fruit ~= "" and t.Name == fruit then
+		return "Blox Fruit"
+	end
+	return nil
+end
+local function allTools()
+	local list = {}
+	for _, c in ipairs(lp.Backpack:GetChildren()) do
+		if c:IsA("Tool") then
+			table.insert(list, c)
+		end
+	end
+	if lp.Character then
+		for _, c in ipairs(lp.Character:GetChildren()) do
+			if c:IsA("Tool") then
+				table.insert(list, c)
 			end
 		end
 	end
-	return scan(lp.Backpack) or (lp.Character and scan(lp.Character))
+	return list
 end
 local function ensureWeapon()
-	local hum = getHum()
-	if not hum then
-		return
+	local hum, ch = getHum(), lp.Character
+	if not hum or not ch then
+		return nil
 	end
-	local equipped = lp.Character:FindFirstChildOfClass("Tool")
-	if equipped and equipped.ToolTip == Settings.Weapon then
+	local equipped = ch:FindFirstChildOfClass("Tool")
+	if equipped and toolKind(equipped) == Settings.Weapon then
+		State.weapon = equipped.Name
 		return equipped
 	end
-	local tool = findTool(Settings.Weapon)
-	if tool then
-		hum:EquipTool(tool)
+	local want
+	for _, t in ipairs(allTools()) do
+		if toolKind(t) == Settings.Weapon then
+			want = t
+			break
+		end
 	end
-	return tool
+	if not want then
+		-- tipo escolhido nao encontrado: usa a primeira ferramenta para o farm nao ficar parado
+		want = equipped or allTools()[1]
+		State.weapon = want and (want.Name .. " (tipo " .. tostring(Settings.Weapon) .. " nao encontrado)") or "nenhuma"
+	else
+		State.weapon = want.Name
+	end
+	if want and want.Parent ~= ch then
+		pcall(function()
+			hum:EquipTool(want)
+		end)
+		if want.Parent ~= ch then
+			pcall(function()
+				want.Parent = ch
+			end)
+		end
+	end
+	return want
+end
+
+-- partes do corpo aceitas como alvo do golpe
+local HIT_PARTS = { "RightLowerArm", "RightUpperArm", "LeftLowerArm", "LeftUpperArm", "RightHand", "LeftHand", "HumanoidRootPart" }
+local function hitPartOf(m)
+	for _, n in ipairs(HIT_PARTS) do
+		local p = m:FindFirstChild(n)
+		if p and p:IsA("BasePart") then
+			return p
+		end
+	end
+	return rootOf(m)
 end
 
 local lastAttack = 0
 local lastActivate = 0
+local function clickScreen()
+	pcall(function()
+		local cam = workspace.CurrentCamera
+		VirtualUser:CaptureController()
+		VirtualUser:Button1Down(Vector2.new(1280, 672), cam and cam.CFrame or CFrame.new())
+		VirtualUser:Button1Up(Vector2.new(1280, 672), cam and cam.CFrame or CFrame.new())
+	end)
+end
 local function attack(mobs)
 	local hrp = getHRP()
 	if not hrp then
@@ -957,7 +1026,7 @@ local function attack(mobs)
 	if Settings.FastAttack and RegisterAttack and RegisterHit and now - lastAttack >= 0.04 then
 		local hits = {}
 		for _, m in ipairs(mobs) do
-			local part = m:FindFirstChild("Head") or rootOf(m)
+			local part = hitPartOf(m)
 			if part and (part.Position - hrp.Position).Magnitude <= 70 then
 				table.insert(hits, { m, part })
 			end
@@ -971,12 +1040,13 @@ local function attack(mobs)
 			end)
 		end
 	end
-	-- reserva: clique normal da ferramenta (funciona mesmo se o formato do remote mudar)
-	if tool and now - lastActivate >= 0.15 then
+	-- reserva: clique normal (tool:Activate + clique virtual na tela)
+	if tool and now - lastActivate >= 0.12 then
 		lastActivate = now
 		pcall(function()
 			tool:Activate()
 		end)
+		clickScreen()
 	end
 end
 
@@ -1234,6 +1304,7 @@ local function farmStep()
 		return
 	end
 	State.noclip = true
+	ensureWeapon()
 	if not questActive(q) then
 		if not acceptQuest(q) then
 			task.wait(1)
@@ -1493,6 +1564,16 @@ sDbg.CreateButton({ Title = "Copy GetBestQuestNPC", Desc = "Descobre o NPC de mi
 	copy("GetBestQuestNPC ok=" .. tostring(ok) .. " -> " .. ser(res))
 	notify("Copiado: GetBestQuestNPC")
 end)
+sDbg.CreateButton({ Title = "Copy Tools Info", Desc = "Mostra suas armas e o tipo" }, function()
+	local out = { "WeaponSelecionada=" .. tostring(Settings.Weapon) .. " | equipada=" .. tostring(State.weapon) }
+	for _, t in ipairs(allTools()) do
+		table.insert(out, ("TOOL %s | ToolTip=%s | kind=%s | parent=%s"):format(
+			t.Name, tostring(t.ToolTip), tostring(toolKind(t)), t.Parent and t.Parent.Name or "?"
+		))
+	end
+	copy(table.concat(out, "\n"))
+	notify("Copiado: Tools Info")
+end)
 sDbg.CreateButton({ Title = "Copy Quest GUI", Desc = "Com uma missao ativa" }, function()
 	local g = questGui()
 	local out = { "QuestGui visible=" .. tostring(g and g.Visible) }
@@ -1511,7 +1592,7 @@ end)
 task.spawn(function()
 	while true do
 		pcall(function()
-			statusLabel.SetText("Status: " .. State.status)
+			statusLabel.SetText("Status: " .. State.status .. " | arma: " .. tostring(State.weapon))
 		end)
 		task.wait(0.5)
 	end

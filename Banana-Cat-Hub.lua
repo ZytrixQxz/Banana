@@ -1261,8 +1261,8 @@ function Minute()
     return hour
 end
 
--- PASS24: exact source-correlated CheckQuest recovered from the target-specific corpus.
-function CheckQuest()
+-- Old hardcoded table (kept as fallback by the dynamic CheckQuest below)
+function CheckQuestLegacy()
 	local MyLevel = game.Players.LocalPlayer.Data.Level.Value
 	if OldWorld then
 		if MyLevel == 1 or MyLevel <= 9 then -- Bandit
@@ -1776,6 +1776,122 @@ function CheckQuest()
 			CFrameQuest = CFrame.new(-1928.31763, 37.7296638, -12840.626)
 			CFrameMon = CFrame.new(-2288.795166015625, 106.9419174194336, -12811.111328125)
 		end
+	end
+end
+
+-- ===== Dynamic CheckQuest =====
+-- Reads the quest list straight from the game (ReplicatedStorage.Quests + GuideModule.Data.NPCList),
+-- so it keeps working when quest names/levels change. The old hardcoded table above is kept as
+-- CheckQuestLegacy and is only used as a fallback (or to reuse its tested Ms / CFrameMon for the same mob).
+local DynBlockedQuests = { BartiloQuest = true, Trainees = true, MarineQuest = true, CitizenQuest = true }
+
+local function DynStripLv(name)
+	return (tostring(name):gsub(" %p?Lv%.? %d+%p?", ""))
+end
+
+local function DynPickQuest(level)
+	local Guide = require(game.ReplicatedStorage:WaitForChild("GuideModule"))
+	local Quests = require(game.ReplicatedStorage:WaitForChild("Quests"))
+	local npcList = Guide.Data.NPCList
+
+	-- Special cases (same as the reference script)
+	local special
+	if level >= 1450 and game.PlaceId == getgenv().CheckPlaceId2 then
+		special = { QuestName = "ForgottenQuest", Id = 2 }
+	elseif level >= 700 and game.PlaceId == getgenv().CheckPlaceId3 then
+		special = { QuestName = "FountainQuest", Id = 2 }
+	end
+
+	if special then
+		local qtab = Quests[special.QuestName]
+		local q = qtab and qtab[special.Id]
+		if q and q.Task then
+			local mob = next(q.Task)
+			for _, npc in pairs(npcList) do
+				if npc.InternalQuestName == special.QuestName and npc.Position then
+					return { Level = q.LevelReq, QuestName = special.QuestName, Id = special.Id, Mob = mob, Pos = npc.Position }
+				end
+			end
+		end
+	end
+
+	local best
+	for _, npc in pairs(npcList) do
+		local questName = npc.InternalQuestName
+		if npc.Levels and questName and npc.Position and not DynBlockedQuests[questName] then
+			local qtab = Quests[questName]
+			if qtab then
+				for id, req in pairs(npc.Levels) do
+					local q = qtab[id]
+					if q and q.LevelReq == req and q.Task and req <= level and (not best or req >= best.Level) then
+						local mob, count = next(q.Task)
+						if mob and count and count > 1 then
+							best = { Level = req, QuestName = questName, Id = id, Mob = mob, Pos = npc.Position }
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function DynFindMobSpawn(mobKey)
+	local function scan(list)
+		for _, p in ipairs(list) do
+			if p:IsA("Part") and DynStripLv(p.Name) == mobKey then
+				return p
+			end
+		end
+	end
+	local ok, part = pcall(function()
+		return scan(workspace._WorldOrigin.EnemySpawns:GetChildren())
+	end)
+	if ok and part then return part end
+	if getnilinstances then
+		ok, part = pcall(function() return scan(getnilinstances()) end)
+		if ok and part then return part end
+	end
+end
+
+function CheckQuest()
+	local level = game.Players.LocalPlayer.Data.Level.Value
+
+	-- Run the old table first only to have a tested Ms / CFrameMon for the same mob.
+	pcall(CheckQuestLegacy)
+	local legacyMs, legacyMon, legacyCFrameMon = Ms, NameMon, CFrameMon
+
+	local ok, pick = pcall(DynPickQuest, level)
+	if not ok or not pick then
+		return -- keep whatever the legacy table set
+	end
+
+	local mobKey = DynStripLv(pick.Mob)
+	NameQuest = pick.QuestName
+	LevelQuest = pick.Id
+	NameMon = mobKey
+	CFrameQuest = typeof(pick.Pos) == "CFrame" and pick.Pos or CFrame.new(pick.Pos)
+
+	if legacyMon == mobKey and legacyMs and legacyCFrameMon then
+		Ms = legacyMs
+		CFrameMon = legacyCFrameMon
+		return
+	end
+
+	-- Mob not in the old table: discover its real name and spawn point in the game
+	Ms = pick.Mob
+	for _, v in pairs(workspace.Enemies:GetChildren()) do
+		if DynStripLv(v.Name) == mobKey then
+			Ms = v.Name
+			break
+		end
+	end
+	local spawnPart = DynFindMobSpawn(mobKey)
+	if spawnPart then
+		if Ms == pick.Mob and string.find(spawnPart.Name, "Lv.", 1, true) then
+			Ms = spawnPart.Name
+		end
+		CFrameMon = spawnPart.CFrame
 	end
 end
 

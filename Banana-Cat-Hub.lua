@@ -9569,6 +9569,11 @@ end
 
 GetLevelQuestInfo = B
 TakeQuestLevel = function()
+	-- Never request the quest again while one is active (it would reset the progress and keep us at the NPC)
+	local okQ, hasActive = pcall(DontQuest)
+	if okQ and hasActive then
+		return
+	end
 	local V = B(t.Data.Level.Value)
 	if not V or not V.Pos then
 		return
@@ -10495,6 +10500,14 @@ end
 -- is never read as "quest gone" (that is what made the quest be taken again before completing it).
 function AFQ.HasQuest()
 	if AFQ.QuestTitle() ~= nil then
+		AFQ.seenUntil = tick() + 3
+		return true
+	end
+	-- Fallback: the game data itself (GuideModule.Data.QuestData). If the quest UI was renamed/changed by an
+	-- update, the title can't be read, but the quest is still active; without this the script thought it had
+	-- no quest and stayed at the NPC asking for the same quest again.
+	local okD, active = pcall(DontQuest)
+	if okD and active then
 		AFQ.seenUntil = tick() + 3
 		return true
 	end

@@ -1780,16 +1780,17 @@ function CheckQuestLegacy()
 end
 
 -- ===== Dynamic CheckQuest =====
+-- (helpers are globals on purpose: the main chunk is near Luau's limit of 200 local variables)
 -- Reads the quest list straight from the game (ReplicatedStorage.Quests + GuideModule.Data.NPCList),
 -- so it keeps working when quest names/levels change. The old hardcoded table above is kept as
 -- CheckQuestLegacy and is only used as a fallback (or to reuse its tested Ms / CFrameMon for the same mob).
-local DynBlockedQuests = { BartiloQuest = true, Trainees = true, MarineQuest = true, CitizenQuest = true }
+DynBlockedQuests = { BartiloQuest = true, Trainees = true, MarineQuest = true, CitizenQuest = true }
 
-local function DynStripLv(name)
+function DynStripLv(name)
 	return (tostring(name):gsub(" %p?Lv%.? %d+%p?", ""))
 end
 
-local function DynPickQuest(level)
+function DynPickQuest(level)
 	local Guide = require(game.ReplicatedStorage:WaitForChild("GuideModule"))
 	local Quests = require(game.ReplicatedStorage:WaitForChild("Quests"))
 	local npcList = Guide.Data.NPCList
@@ -1836,7 +1837,7 @@ local function DynPickQuest(level)
 	return best
 end
 
-local function DynFindMobSpawn(mobKey)
+function DynFindMobSpawn(mobKey)
 	local function scan(list)
 		for _, p in ipairs(list) do
 			if p:IsA("Part") and DynStripLv(p.Name) == mobKey then

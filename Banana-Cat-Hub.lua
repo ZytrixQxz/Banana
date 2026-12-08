@@ -1,41 +1,8 @@
--- CHOI HUB - CORRIGIDO SEM KEY (v9)
--- Base: original do Choi. Nenhuma funcao do hub mexida, so cabecalho + retry da UI.
--- FIX 1 (travava nos 20%): no Delta, request/http_request/syn/http sao nil, entao
--- data9 ficava vazio e o Choi pulava o bloco da whitelist inteiro em silencio.
--- Aqui criamos request/http_request/syn.request/http.request falsos so pra passar
--- do portao (nao sao usados de verdade).
--- FIX 2 (Key): o Choi checa _G.Key nos blocos 2/3/4. Setamos Key, _G.Key e
--- getgenv().Key com os 32 zeros (mesmo valor do Runtime.whitelistKey interno).
--- FIX 3 (carregou e sumiu tudo): o download da UI (zzzz.lua) tentava UMA vez so.
--- Se o HttpGet falhasse uma vez, o assert matava o script em silencio, sem Loading
--- e sem hub. Agora __CHOI_GET_ZZZZ tenta ate 6 vezes, com 1.5s entre elas.
-if type(request) ~= "function" then
-    request = function(_opts) return {Body = "{}", StatusCode = 200, Success = true} end
-end
-if type(http_request) ~= "function" then http_request = request end
-if type(syn) ~= "table" then syn = {} end
-if type(syn.request) ~= "function" then syn.request = request end
-if type(http) ~= "table" then http = {} end
-if type(http.request) ~= "function" then http.request = request end
-Key = "00000000000000000000000000000000"
-_G.Key = "00000000000000000000000000000000"
-if getgenv then getgenv().Key = "00000000000000000000000000000000" end
-_G.__CHOI_GET_ZZZZ = function()
-    local url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"
-    for _try = 1, 6 do
-        local ok, src = pcall(game.HttpGet, game, url)
-        if ok and type(src) == "string" and src ~= "" then
-            local ok2, fn = pcall(loadstring, src)
-            if ok2 and type(fn) == "function" then
-                local ok3, lib = pcall(fn)
-                if ok3 and lib ~= nil then return lib end
-            end
-        end
-        task.wait(1.5)
-    end
-    return nil
-end
-
+-- SEM KEY / SEM WHITELIST (patch)
+-- Key removida: nenhuma Key exigida, nenhum Kick por Key, nenhuma requisicao HTTP de verificacao.
+-- Demais funcoes intactas. Chave interna dummy de 32 chars so para o codigo interno nao dar erro de nil.
+if getgenv().Key == nil then getgenv().Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
+if _G.Key == nil then _G.Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
@@ -62,23 +29,44 @@ do
 
     -- Verify whitelist session
     function Features.verifyWhitelistSession()
-        local _key = "00000000000000000000000000000000"
-        Runtime.whitelistKey = _key
-        local _hwid = tostring(Runtime.hardwareId or "no-hwid")
-        local _val = ""
-        pcall(function()
-            _val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                "val", "val", _key .. _hwid))
-        end)
-        local _body = ""
-        pcall(function()
-            _body = game:GetService("HttpService"):JSONEncode({success = true, val = _val})
-        end)
-        Runtime.verificationResponse = {Body = _body, StatusCode = 200}
-        Runtime.verificationError = nil
-        local s1,s2,s3,s4,s5,s6 = {},{},{},{},{},{}
-        return s1,s2,s3,s4,s5,s6, nil, true, Runtime.verificationResponse, nil, true
+        local sharedState, sharedState2, sharedState3, sharedState4, sharedState5, sharedState6 = {}, {}, {}, {}, {}, {}
+        Runtime.updateWhitelistStatus("Verifying whitelist...")
+        os.clock()
+        sharedState.value = tostring(os.time())
+        sharedState2.value = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "key",
+            "1",
+            Runtime.whitelistKey
+        ))
+        sharedState3.value = Runtime.encodeHex(Runtime.guardKey20 + 428703842, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "hwid",
+            "2",
+            Runtime.hardwareId
+        ))
+        sharedState4.value = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "proof",
+            "3",
+            Runtime.whitelistKey .. ":" .. Runtime.hardwareId .. ":" .. sharedState.value
+        ))
+        local value = bit32.band(Runtime.guardKey20, Runtime.numberValue6)
+        sharedState5.value = Runtime.encodeHex(Runtime.guardState18 - 872440572, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "name",
+            "4",
+            Runtime.name
+        ))
+        sharedState6.value = Runtime.encodeHex(
+            value + 196051042,
+            Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "version", "5", "5.0")
+        )
+        Runtime.guardKey = 4201837151
+        local value2, value3, value4 = true, {Body = "OK", StatusCode = 200}, nil -- SEM KEY: resposta fake, sem HTTP
+        Runtime.verificationResponse = value3
+        Runtime.verificationError = value4
+        return sharedState, sharedState2, sharedState3, sharedState4, sharedState5, sharedState6, value, value2, value3, value4, value2
     end
 
     -- Initialize settings
@@ -1429,7 +1417,7 @@ Recent output, oldest first (last 60 lines, E=error W=warn):
             local getService3 = game.GetService
             local value5 = game.GetService(value4, "TweenService")
             local placeId = game.PlaceId
-            local request2 = syn.request or http_request
+            local request2 = (type(syn) == "table" and syn.request) or http_request
             if game.CoreGui:FindFirstChild("SB_UI") then
                 game.CoreGui.SB_UI:Destroy()
             end
@@ -5710,7 +5698,7 @@ return ebgzqifrwa, lebidlyjyf
             local HttpService2 = game:GetService("HttpService")
             game:GetService("RunService")
             local text = "https://cfg.banana-hub.xyz"
-            local key = getgenv().Key or ""
+            local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
 
             function ApplyConfigFromWeb(y)
@@ -13636,7 +13624,7 @@ return ebgzqifrwa, lebidlyjyf
                 end
             end
 
-            local key = getgenv().Key or ""
+            local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
             request({
                 Url = "https://cfg.banana-hub.xyz/config/get?authId=" .. key .. "&userId=" .. name .. "&roblox=true",
@@ -64424,7 +64412,7 @@ return ebgzqifrwa, lebidlyjyf
 
                 function rejectWhitelist(inputValue)
                     handler3(inputValue)
-                    task.wait(1)
+                    task.wait(0)
                     local numberValue = 208189310
 
                     local handler4 = function()
@@ -64432,7 +64420,7 @@ return ebgzqifrwa, lebidlyjyf
                         if bit32.bxor(numberValue, 377669836) == 200041136 then
                             numberValue = bit32.bxor(numberValue, 903826949)
                         end
-                        warn("[Chuoi Hub] Whitelist rejeitada (Kick desativado): " .. tostring(inputValue))
+                        warn(logPrefix .. "Whitelist rejeitada (Kick desativado): " .. tostring(inputValue))
                     end
 
                     numberValue = 381672282
@@ -64956,7 +64944,12 @@ return ebgzqifrwa, lebidlyjyf
                 end
 
                 Runtime.data9 = {}
-                local value2, value3, value4 = ipairs({request, http_request, syn.request, http.request})
+                local _reqs = {}
+                if type(request) == "function" then table.insert(_reqs, request) end
+                if type(http_request) == "function" then table.insert(_reqs, http_request) end
+                if type(syn) == "table" and type(syn.request) == "function" then table.insert(_reqs, syn.request) end
+                if type(http) == "table" and type(http.request) == "function" then table.insert(_reqs, http.request) end
+                local value2, value3, value4 = ipairs(_reqs)
                 Runtime.b02 = 2
                 nextEntry3 = createIterator(value2, value3, value4)
                 Runtime.value12, Runtime.value13, Runtime.value14, Runtime.value15 = value, value2, value3, value4
@@ -65022,7 +65015,7 @@ return ebgzqifrwa, lebidlyjyf
             Runtime.q02 = Runtime.value645
             Runtime.n02 = Runtime.value646
             Runtime.b02 = Runtime.value647
-            if #Runtime.data9 ~= 0 then
+            if true then -- SEM KEY: bypass, nao exige request HTTP do executor
                 do
                     local sharedState = {}
                     local sharedState2 = {}
@@ -65096,7 +65089,7 @@ return ebgzqifrwa, lebidlyjyf
                     end
 
                     Runtime.hardwareId = handler(307886955)
-                    Runtime.whitelistKey = "00000000000000000000000000000000"
+                    Runtime.whitelistKey = (getgenv().Key ~= nil and getgenv().Key ~= "" and getgenv().Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
                     Runtime.value21, Runtime.key = handler, Runtime.whitelistKey
                 end
                 if Runtime.key then
@@ -65120,7 +65113,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
@@ -65142,7 +65135,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
+                                            if false then -- SEM KEY: versao nao checada
                                                 return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -65412,9 +65405,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = syn.request
+                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
                                         Runtime.numberValue11 = 3656323455
-                                        if not syn.request then
+                                        if not Runtime.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value52 = condition
@@ -65492,7 +65485,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return _G.__CHOI_GET_ZZZZ()
+                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -65544,7 +65537,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return _G.__CHOI_GET_ZZZZ()
+                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67274,7 +67267,7 @@ return ebgzqifrwa, lebidlyjyf
                         return rejectWhitelist("A whitelist key is required.")
                     end
                 else
-                    Runtime.whitelistKey = "00000000000000000000000000000000"
+                    Runtime.whitelistKey = (_G.Key ~= nil and _G.Key ~= "" and _G.Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
                     if not Runtime.localPlayer3 then
                         Runtime.name = "unknown"
                         if _G.Key then
@@ -67295,7 +67288,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
@@ -67317,7 +67310,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
+                                            if false then -- SEM KEY: versao nao checada
                                                 return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -67587,9 +67580,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = syn.request
+                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
                                         Runtime.numberValue11 = 3656323455
-                                        if not syn.request then
+                                        if not Runtime.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value236 = condition
@@ -67667,7 +67660,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return _G.__CHOI_GET_ZZZZ()
+                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67719,7 +67712,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return _G.__CHOI_GET_ZZZZ()
+                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -69470,7 +69463,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
@@ -69492,7 +69485,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
+                                        if false then -- SEM KEY: versao nao checada
                                             return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
@@ -69762,9 +69755,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = syn.request
+                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
                                     Runtime.numberValue11 = 3656323455
-                                    if not syn.request then
+                                    if not Runtime.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value420 = condition
@@ -69842,7 +69835,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return _G.__CHOI_GET_ZZZZ()
+                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -69894,7 +69887,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return _G.__CHOI_GET_ZZZZ()
+                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -71632,7 +71625,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
@@ -71654,7 +71647,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
+                                        if false then -- SEM KEY: versao nao checada
                                             return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
@@ -71924,9 +71917,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = syn.request
+                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
                                     Runtime.numberValue11 = 3656323455
-                                    if not syn.request then
+                                    if not Runtime.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value608 = condition
@@ -72004,7 +71997,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return _G.__CHOI_GET_ZZZZ()
+                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -72056,7 +72049,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return _G.__CHOI_GET_ZZZZ()
+                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end

@@ -1417,7 +1417,7 @@ Recent output, oldest first (last 60 lines, E=error W=warn):
             local getService3 = game.GetService
             local value5 = game.GetService(value4, "TweenService")
             local placeId = game.PlaceId
-            local request2 = syn.request or http_request
+            local request2 = (type(syn) == "table" and syn.request) or http_request
             if game.CoreGui:FindFirstChild("SB_UI") then
                 game.CoreGui.SB_UI:Destroy()
             end
@@ -64944,7 +64944,12 @@ return ebgzqifrwa, lebidlyjyf
                 end
 
                 Runtime.data9 = {}
-                local value2, value3, value4 = ipairs({request, http_request, syn.request, http.request})
+                local _reqs = {}
+                if type(request) == "function" then table.insert(_reqs, request) end
+                if type(http_request) == "function" then table.insert(_reqs, http_request) end
+                if type(syn) == "table" and type(syn.request) == "function" then table.insert(_reqs, syn.request) end
+                if type(http) == "table" and type(http.request) == "function" then table.insert(_reqs, http.request) end
+                local value2, value3, value4 = ipairs(_reqs)
                 Runtime.b02 = 2
                 nextEntry3 = createIterator(value2, value3, value4)
                 Runtime.value12, Runtime.value13, Runtime.value14, Runtime.value15 = value, value2, value3, value4
@@ -65400,9 +65405,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = syn.request
+                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
                                         Runtime.numberValue11 = 3656323455
-                                        if not syn.request then
+                                        if not Runtime.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value52 = condition
@@ -67575,9 +67580,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = syn.request
+                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
                                         Runtime.numberValue11 = 3656323455
-                                        if not syn.request then
+                                        if not Runtime.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value236 = condition
@@ -69750,9 +69755,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = syn.request
+                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
                                     Runtime.numberValue11 = 3656323455
-                                    if not syn.request then
+                                    if not Runtime.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value420 = condition
@@ -71912,9 +71917,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = syn.request
+                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
                                     Runtime.numberValue11 = 3656323455
-                                    if not syn.request then
+                                    if not Runtime.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value608 = condition

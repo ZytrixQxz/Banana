@@ -65485,7 +65485,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -65537,7 +65537,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67660,7 +67660,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67712,7 +67712,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -69835,7 +69835,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -69887,7 +69887,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -71997,7 +71997,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -72049,7 +72049,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return loadstring(((function() local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res then return res.Body or res.body or "" end end return "" end)()))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end

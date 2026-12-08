@@ -1,13 +1,28 @@
--- CHOI HUB - CORRIGIDO SEM KEY (v7 - base: original do Choi, sem patch de syn.request)
--- O erro das v1-v6: so setava getgenv().Key, mas o Choi checa _G.Key nos blocos 2/3/4.
--- Em executor, _G e getgenv() sao tabelas diferentes. _G.Key em nil -> reject "A whitelist key is required" -> trava em 35% e nunca carrega a UI.
--- Correcao: setar as 3 formas da Key com o dummy de 32 zeros, que e o MESMO valor do Runtime.whitelistKey interno.
--- Assim o verifyWhitelistSession() fake (que ja vem no original) passa em todos os 4 blocos.
--- UI continua carregando com game:HttpGet (que funciona no Delta) - sem syn.request / http_request.
+-- CHOI HUB - CORRIGIDO SEM KEY (v8)
+-- Base: original do Choi. Nenhuma funcao do hub mexida.
+-- FIX 1 (travamento nos 20%): no Delta, request / http_request / syn / http sao nil.
+-- O Choi monta {request, http_request, syn.request, http.request} e so entra na
+-- verificacao se #data9 ~= 0. Com tudo nil, ele pula o bloco inteiro em silencio
+-- e a tela fica parada em 20% ("Whitelist v5.0 starting...") pra sempre.
+-- Aqui criamos uma funcao request falsa so pra passar do portao. Ela nao e usada
+-- de verdade: o verifyWhitelistSession do Choi ja e fake e requestWithTimeout
+-- nunca e chamado. Tambem criamos as tabelas syn/http pra 'syn.request' nao dar
+-- erro de indexar nil.
+-- FIX 2 (Key): o Choi checa _G.Key nos blocos 2/3/4. _G e getgenv() sao tabelas
+-- diferentes no executor, entao setamos as 3 formas com o dummy de 32 zeros,
+-- o mesmo valor do Runtime.whitelistKey interno.
+-- UI continua carregando com game:HttpGet (funciona no Delta). Sem syn.request.
+if type(request) ~= "function" then
+    request = function(_opts) return {Body = "{}", StatusCode = 200, Success = true} end
+end
+if type(http_request) ~= "function" then http_request = request end
+if type(syn) ~= "table" then syn = {} end
+if type(syn.request) ~= "function" then syn.request = request end
+if type(http) ~= "table" then http = {} end
+if type(http.request) ~= "function" then http.request = request end
 Key = "00000000000000000000000000000000"
 _G.Key = "00000000000000000000000000000000"
 if getgenv then getgenv().Key = "00000000000000000000000000000000" end
-if _G then _G.Key = "00000000000000000000000000000000" end
 
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry

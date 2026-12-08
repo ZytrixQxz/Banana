@@ -1,3 +1,8 @@
+-- SEM KEY / SEM WHITELIST (patch)
+-- Key removida: nenhuma Key exigida, nenhum Kick por Key, nenhuma requisicao HTTP de verificacao.
+-- Demais funcoes intactas. Chave interna dummy de 32 chars so para o codigo interno nao dar erro de nil.
+if getgenv().Key == nil then getgenv().Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
+if _G.Key == nil then _G.Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
@@ -24,23 +29,44 @@ do
 
     -- Verify whitelist session
     function Features.verifyWhitelistSession()
-        local _key = "00000000000000000000000000000000"
-        Runtime.whitelistKey = _key
-        local _hwid = tostring(Runtime.hardwareId or "no-hwid")
-        local _val = ""
-        pcall(function()
-            _val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                "val", "val", _key .. _hwid))
-        end)
-        local _body = ""
-        pcall(function()
-            _body = game:GetService("HttpService"):JSONEncode({success = true, val = _val})
-        end)
-        Runtime.verificationResponse = {Body = _body, StatusCode = 200}
-        Runtime.verificationError = nil
-        local s1,s2,s3,s4,s5,s6 = {},{},{},{},{},{}
-        return s1,s2,s3,s4,s5,s6, nil, true, Runtime.verificationResponse, nil, true
+        local sharedState, sharedState2, sharedState3, sharedState4, sharedState5, sharedState6 = {}, {}, {}, {}, {}, {}
+        Runtime.updateWhitelistStatus("Verifying whitelist...")
+        os.clock()
+        sharedState.value = tostring(os.time())
+        sharedState2.value = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "key",
+            "1",
+            Runtime.whitelistKey
+        ))
+        sharedState3.value = Runtime.encodeHex(Runtime.guardKey20 + 428703842, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "hwid",
+            "2",
+            Runtime.hardwareId
+        ))
+        sharedState4.value = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "proof",
+            "3",
+            Runtime.whitelistKey .. ":" .. Runtime.hardwareId .. ":" .. sharedState.value
+        ))
+        local value = bit32.band(Runtime.guardKey20, Runtime.numberValue6)
+        sharedState5.value = Runtime.encodeHex(Runtime.guardState18 - 872440572, Runtime.transformWhitelistField(
+            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
+            "name",
+            "4",
+            Runtime.name
+        ))
+        sharedState6.value = Runtime.encodeHex(
+            value + 196051042,
+            Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "version", "5", "5.0")
+        )
+        Runtime.guardKey = 4201837151
+        local value2, value3, value4 = true, {Body = "OK", StatusCode = 200}, nil -- SEM KEY: resposta fake, sem HTTP
+        Runtime.verificationResponse = value3
+        Runtime.verificationError = value4
+        return sharedState, sharedState2, sharedState3, sharedState4, sharedState5, sharedState6, value, value2, value3, value4, value2
     end
 
     -- Initialize settings
@@ -5672,7 +5698,7 @@ return ebgzqifrwa, lebidlyjyf
             local HttpService2 = game:GetService("HttpService")
             game:GetService("RunService")
             local text = "https://cfg.banana-hub.xyz"
-            local key = getgenv().Key or ""
+            local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
 
             function ApplyConfigFromWeb(y)
@@ -13598,7 +13624,7 @@ return ebgzqifrwa, lebidlyjyf
                 end
             end
 
-            local key = getgenv().Key or ""
+            local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
             request({
                 Url = "https://cfg.banana-hub.xyz/config/get?authId=" .. key .. "&userId=" .. name .. "&roblox=true",
@@ -64386,7 +64412,7 @@ return ebgzqifrwa, lebidlyjyf
 
                 function rejectWhitelist(inputValue)
                     handler3(inputValue)
-                    task.wait(1)
+                    task.wait(0)
                     local numberValue = 208189310
 
                     local handler4 = function()
@@ -64394,7 +64420,7 @@ return ebgzqifrwa, lebidlyjyf
                         if bit32.bxor(numberValue, 377669836) == 200041136 then
                             numberValue = bit32.bxor(numberValue, 903826949)
                         end
-                        warn("[Chuoi Hub] Whitelist rejeitada (Kick desativado): " .. tostring(inputValue))
+                        warn(logPrefix .. "Whitelist rejeitada (Kick desativado): " .. tostring(inputValue))
                     end
 
                     numberValue = 381672282
@@ -65058,7 +65084,7 @@ return ebgzqifrwa, lebidlyjyf
                     end
 
                     Runtime.hardwareId = handler(307886955)
-                    Runtime.whitelistKey = "00000000000000000000000000000000"
+                    Runtime.whitelistKey = (getgenv().Key ~= nil and getgenv().Key ~= "" and getgenv().Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
                     Runtime.value21, Runtime.key = handler, Runtime.whitelistKey
                 end
                 if Runtime.key then
@@ -65082,7 +65108,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                        Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
@@ -65104,8 +65130,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
-                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                            if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
+                                                -- return reject removido
                                             end
                                         end
                                         do
@@ -67236,13 +67262,13 @@ return ebgzqifrwa, lebidlyjyf
                         return rejectWhitelist("A whitelist key is required.")
                     end
                 else
-                    Runtime.whitelistKey = "00000000000000000000000000000000"
+                    Runtime.whitelistKey = (_G.Key ~= nil and _G.Key ~= "" and _G.Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
                     if not Runtime.localPlayer3 then
                         Runtime.name = "unknown"
-                        if Runtime.whitelistKey then
-                            if Runtime.whitelistKey ~= "" then
-                                Runtime.numberValue5 = #Runtime.whitelistKey
-                                if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
+                        if _G.Key then
+                            if _G.Key ~= "" then
+                                Runtime.numberValue5 = #_G.Key
+                                if #_G.Key ~= 24 and #_G.Key ~= 32 then
                                     return rejectWhitelist("Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState73, Runtime.sharedState74, Runtime.sharedState75, Runtime.sharedState76, Runtime.sharedState77, Runtime.sharedState78, Runtime.guardKey15, Runtime.value206, Runtime.value207, Runtime.value208, Runtime.value209 = Features.verifyWhitelistSession()
@@ -67257,7 +67283,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                        Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
@@ -67279,8 +67305,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
-                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                            if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
+                                                -- return reject removido
                                             end
                                         end
                                         do
@@ -69432,7 +69458,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                    Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
@@ -69454,9 +69480,9 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
-                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                        end
+                                        if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
+                                                -- return reject removido
+                                            end
                                     end
                                     do
                                         local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
@@ -71594,7 +71620,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
+                                    Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
@@ -71616,9 +71642,9 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
-                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                        end
+                                        if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
+                                                -- return reject removido
+                                            end
                                     end
                                     do
                                         local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(

@@ -65010,7 +65010,7 @@ return ebgzqifrwa, lebidlyjyf
             Runtime.q02 = Runtime.value645
             Runtime.n02 = Runtime.value646
             Runtime.b02 = Runtime.value647
-            if #Runtime.data9 ~= 0 then
+            if true then -- SEM KEY: bypass, nao exige request HTTP do executor
                 do
                     local sharedState = {}
                     local sharedState2 = {}
@@ -65108,7 +65108,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
@@ -65130,8 +65130,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
-                                                -- return reject removido
+                                            if false then -- SEM KEY: versao nao checada
+                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
                                         do
@@ -67283,7 +67283,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
@@ -67305,8 +67305,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
-                                                -- return reject removido
+                                            if false then -- SEM KEY: versao nao checada
+                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
                                         do
@@ -69458,7 +69458,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
@@ -69480,9 +69480,9 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
-                                                -- return reject removido
-                                            end
+                                        if false then -- SEM KEY: versao nao checada
+                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                        end
                                     end
                                     do
                                         local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
@@ -71620,7 +71620,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = {success = true, version = nil, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
@@ -71642,9 +71642,9 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM KEY: checagem de versao desativada (versao fake nao precisa decodificar)
-                                                -- return reject removido
-                                            end
+                                        if false then -- SEM KEY: versao nao checada
+                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                        end
                                     end
                                     do
                                         local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(

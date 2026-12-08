@@ -1,17 +1,14 @@
--- CHOI HUB - CORRIGIDO SEM KEY (v8)
--- Base: original do Choi. Nenhuma funcao do hub mexida.
--- FIX 1 (travamento nos 20%): no Delta, request / http_request / syn / http sao nil.
--- O Choi monta {request, http_request, syn.request, http.request} e so entra na
--- verificacao se #data9 ~= 0. Com tudo nil, ele pula o bloco inteiro em silencio
--- e a tela fica parada em 20% ("Whitelist v5.0 starting...") pra sempre.
--- Aqui criamos uma funcao request falsa so pra passar do portao. Ela nao e usada
--- de verdade: o verifyWhitelistSession do Choi ja e fake e requestWithTimeout
--- nunca e chamado. Tambem criamos as tabelas syn/http pra 'syn.request' nao dar
--- erro de indexar nil.
--- FIX 2 (Key): o Choi checa _G.Key nos blocos 2/3/4. _G e getgenv() sao tabelas
--- diferentes no executor, entao setamos as 3 formas com o dummy de 32 zeros,
--- o mesmo valor do Runtime.whitelistKey interno.
--- UI continua carregando com game:HttpGet (funciona no Delta). Sem syn.request.
+-- CHOI HUB - CORRIGIDO SEM KEY (v9)
+-- Base: original do Choi. Nenhuma funcao do hub mexida, so cabecalho + retry da UI.
+-- FIX 1 (travava nos 20%): no Delta, request/http_request/syn/http sao nil, entao
+-- data9 ficava vazio e o Choi pulava o bloco da whitelist inteiro em silencio.
+-- Aqui criamos request/http_request/syn.request/http.request falsos so pra passar
+-- do portao (nao sao usados de verdade).
+-- FIX 2 (Key): o Choi checa _G.Key nos blocos 2/3/4. Setamos Key, _G.Key e
+-- getgenv().Key com os 32 zeros (mesmo valor do Runtime.whitelistKey interno).
+-- FIX 3 (carregou e sumiu tudo): o download da UI (zzzz.lua) tentava UMA vez so.
+-- Se o HttpGet falhasse uma vez, o assert matava o script em silencio, sem Loading
+-- e sem hub. Agora __CHOI_GET_ZZZZ tenta ate 6 vezes, com 1.5s entre elas.
 if type(request) ~= "function" then
     request = function(_opts) return {Body = "{}", StatusCode = 200, Success = true} end
 end
@@ -23,6 +20,21 @@ if type(http.request) ~= "function" then http.request = request end
 Key = "00000000000000000000000000000000"
 _G.Key = "00000000000000000000000000000000"
 if getgenv then getgenv().Key = "00000000000000000000000000000000" end
+_G.__CHOI_GET_ZZZZ = function()
+    local url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"
+    for _try = 1, 6 do
+        local ok, src = pcall(game.HttpGet, game, url)
+        if ok and type(src) == "string" and src ~= "" then
+            local ok2, fn = pcall(loadstring, src)
+            if ok2 and type(fn) == "function" then
+                local ok3, lib = pcall(fn)
+                if ok3 and lib ~= nil then return lib end
+            end
+        end
+        task.wait(1.5)
+    end
+    return nil
+end
 
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
@@ -65480,7 +65492,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return _G.__CHOI_GET_ZZZZ()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -65532,7 +65544,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return _G.__CHOI_GET_ZZZZ()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67655,7 +67667,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return _G.__CHOI_GET_ZZZZ()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67707,7 +67719,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return _G.__CHOI_GET_ZZZZ()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -69830,7 +69842,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return _G.__CHOI_GET_ZZZZ()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -69882,7 +69894,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return _G.__CHOI_GET_ZZZZ()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -71992,7 +72004,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return _G.__CHOI_GET_ZZZZ()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -72044,7 +72056,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                        return _G.__CHOI_GET_ZZZZ()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end

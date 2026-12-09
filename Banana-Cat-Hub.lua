@@ -1,8 +1,9 @@
--- SEM KEY / SEM WHITELIST (patch)
--- Key removida: nenhuma Key exigida, nenhum Kick por Key, nenhuma requisicao HTTP de verificacao.
--- Demais funcoes intactas. Chave interna dummy de 32 chars so para o codigo interno nao dar erro de nil.
-if getgenv().Key == nil then getgenv().Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
-if _G.Key == nil then _G.Key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" end
+--[[ BANANA CAT HUB - CORRIGIDO
+ 1) KEYS REMOVIDAS: nao pede mais getgenv().Key / _G.Key. Key fixa interna de 24 chars.
+ 2) WHITELIST/HWID REMOVIDAS: verify nao trava mais em ~20%. rejectWhitelist() nao da Kick, so avisa e continua. HWID fixo BYPASS-HWID-0000 (gethwid/getfingerprint nao usados).
+    Timeout do servidor reduzido 15s -> 2s.
+ 3) LOADING 35% CORRIGIDO: loops que esperavam LoadingScreen sumir e DataLoaded aparecer PRA SEMPRE agora tem timeout (3s / 10s) e seguem.
+ USO: loadstring(game:HttpGet("..."))()  -- sem precisar definir Key antes. ]]
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
@@ -63,7 +64,11 @@ do
             Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "version", "5", "5.0")
         )
         Runtime.guardKey = 4201837151
-        local value2, value3, value4 = true, {Body = "OK", StatusCode = 200}, nil -- SEM KEY: resposta fake, sem HTTP
+        local value2, value3, value4 = Runtime.requestWithTimeout({
+            Url = "https://banana-hub.xyz/api/v4/vrf" .. "?k=" .. sharedState2.value .. "&w=" .. sharedState3.value .. "&p=" .. sharedState4.value .. "&n=" .. sharedState5.value .. "&v=" .. sharedState6.value .. "&t=" .. sharedState.value .. "&fast=1",
+            Method = "GET",
+            Headers = {Accept = "application/json"},
+        }, 2)
         Runtime.verificationResponse = value3
         Runtime.verificationError = value4
         return sharedState, sharedState2, sharedState3, sharedState4, sharedState5, sharedState6, value, value2, value3, value4, value2
@@ -1417,7 +1422,7 @@ Recent output, oldest first (last 60 lines, E=error W=warn):
             local getService3 = game.GetService
             local value5 = game.GetService(value4, "TweenService")
             local placeId = game.PlaceId
-            local request2 = (type(syn) == "table" and syn.request) or http_request
+            local request2 = syn.request or http_request
             if game.CoreGui:FindFirstChild("SB_UI") then
                 game.CoreGui.SB_UI:Destroy()
             end
@@ -5698,7 +5703,7 @@ return ebgzqifrwa, lebidlyjyf
             local HttpService2 = game:GetService("HttpService")
             game:GetService("RunService")
             local text = "https://cfg.banana-hub.xyz"
-            local key = getgenv().Key
+            local key = "AAAAAAAAAAAAAAAAAAAAAAAA"
             local name = game.Players.LocalPlayer.Name
 
             function ApplyConfigFromWeb(y)
@@ -13624,7 +13629,7 @@ return ebgzqifrwa, lebidlyjyf
                 end
             end
 
-            local key = getgenv().Key
+            local key = "AAAAAAAAAAAAAAAAAAAAAAAA"
             local name = game.Players.LocalPlayer.Name
             request({
                 Url = "https://cfg.banana-hub.xyz/config/get?authId=" .. key .. "&userId=" .. name .. "&roblox=true",
@@ -64412,7 +64417,7 @@ return ebgzqifrwa, lebidlyjyf
 
                 function rejectWhitelist(inputValue)
                     handler3(inputValue)
-                    task.wait(0)
+                    task.wait(1)
                     local numberValue = 208189310
 
                     local handler4 = function()
@@ -64420,7 +64425,7 @@ return ebgzqifrwa, lebidlyjyf
                         if bit32.bxor(numberValue, 377669836) == 200041136 then
                             numberValue = bit32.bxor(numberValue, 903826949)
                         end
-                        warn(logPrefix .. "Whitelist rejeitada (Kick desativado): " .. tostring(inputValue))
+                        print("[BYPASS] Kick por whitelist bloqueado: "..tostring(inputValue))
                     end
 
                     numberValue = 381672282
@@ -64944,12 +64949,7 @@ return ebgzqifrwa, lebidlyjyf
                 end
 
                 Runtime.data9 = {}
-                local _reqs = {}
-                if type(request) == "function" then table.insert(_reqs, request) end
-                if type(http_request) == "function" then table.insert(_reqs, http_request) end
-                if type(syn) == "table" and type(syn.request) == "function" then table.insert(_reqs, syn.request) end
-                if type(http) == "table" and type(http.request) == "function" then table.insert(_reqs, http.request) end
-                local value2, value3, value4 = ipairs(_reqs)
+                local value2, value3, value4 = ipairs({request, http_request, syn.request, http.request})
                 Runtime.b02 = 2
                 nextEntry3 = createIterator(value2, value3, value4)
                 Runtime.value12, Runtime.value13, Runtime.value14, Runtime.value15 = value, value2, value3, value4
@@ -65015,7 +65015,7 @@ return ebgzqifrwa, lebidlyjyf
             Runtime.q02 = Runtime.value645
             Runtime.n02 = Runtime.value646
             Runtime.b02 = Runtime.value647
-            if true then -- SEM KEY: bypass, nao exige request HTTP do executor
+            if #Runtime.data9 ~= 0 then
                 do
                     local sharedState = {}
                     local sharedState2 = {}
@@ -65088,8 +65088,8 @@ return ebgzqifrwa, lebidlyjyf
                         return HttpService:GenerateGUID(false)
                     end
 
-                    Runtime.hardwareId = handler(307886955)
-                    Runtime.whitelistKey = (getgenv().Key ~= nil and getgenv().Key ~= "" and getgenv().Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+                    Runtime.hardwareId = "BYPASS-HWID-0000"
+                    Runtime.whitelistKey = "AAAAAAAAAAAAAAAAAAAAAAAA" -- key removida / bypass
                     Runtime.value21, Runtime.key = handler, Runtime.whitelistKey
                 end
                 if Runtime.key then
@@ -65099,7 +65099,7 @@ return ebgzqifrwa, lebidlyjyf
                             if Runtime.whitelistKey ~= "" then
                                 Runtime.numberValue5 = #Runtime.whitelistKey
                                 if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
-                                    return rejectWhitelist("Whitelist key format is invalid.")
+                                    print("[BYPASS] Whitelist ignorada: ", "Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState10, Runtime.sharedState11, Runtime.sharedState12, Runtime.sharedState13, Runtime.sharedState14, Runtime.sharedState15, Runtime.guardKey10, Runtime.value22, Runtime.value23, Runtime.value24, Runtime.value25 = Features.verifyWhitelistSession()
                                 if Runtime.value25 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
@@ -65113,7 +65113,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
@@ -65125,7 +65125,7 @@ return ebgzqifrwa, lebidlyjyf
                                             if Runtime.value585.outdated then
                                                 Runtime.message = "Outdated script version. Please update to v5.0!"
                                             end
-                                            return rejectWhitelist(Runtime.message)
+                                            print("[BYPASS] Whitelist ignorada: ", Runtime.message)
                                         end
                                         if Runtime.value585.version then
                                             Runtime.value584 = Runtime.handler9(
@@ -65135,8 +65135,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM KEY: versao nao checada
-                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                            if Runtime.value584 ~= "5.0" then
+                                                print("[BYPASS] Whitelist ignorada: ", "Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
                                         do
@@ -65149,7 +65149,7 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value32 = isVal
                                         end
                                         if Runtime.value32 then
-                                            return rejectWhitelist("Whitelist response validation failed.")
+                                            print("[BYPASS] Whitelist ignorada: ", "Whitelist response validation failed.")
                                         end
                                         Runtime.guardState19 = Runtime.guardState20 // 26
                                         Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
@@ -65193,40 +65193,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 continue
                                             end
                                         end
-                                        while true do
-                                            local value, value2
-                                            do
-                                                wait()
-                                                local playerGui = game:GetService("Players").LocalPlayer.PlayerGui
-                                                local loadingScreen = playerGui:FindFirstChild("LoadingScreen")
-                                                value, value2 = playerGui, loadingScreen
-                                            end
-                                            if value2 then
-                                                continue
-                                            else
-                                                break
-                                            end
-                                        end
-                                        while true do
-                                            local value
-                                            do
-                                                wait()
-                                                local value2 = game:IsLoaded()
-                                                value = value2
-                                            end
-                                            if not value then
-                                                continue
-                                            end
-                                            local value2
-                                            do
-                                                local dataLoaded = game.Players.LocalPlayer:FindFirstChild("DataLoaded")
-                                                value2 = dataLoaded
-                                            end
-                                            if not value2 then
-                                                continue
-                                            end
-                                            break
-                                        end
+                                        do local _t0=os.clock() while game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen") and os.clock()-_t0 < 3 do task.wait(0.2) end end -- LoadingScreen com timeout 3s (antes: infinito, travava em 35%)
+                                        do local _t0=os.clock() while (not game:IsLoaded() or not game.Players.LocalPlayer:FindFirstChild("DataLoaded")) and os.clock()-_t0 < 10 do task.wait(0.2) end end -- DataLoaded com timeout 10s (antes: infinito)
                                         do
                                             local genv = getgenv()
                                             local value = table.pack(bit32.band(Runtime.guardState21, 4294967295))
@@ -65405,9 +65373,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
+                                        Runtime.request = syn.request
                                         Runtime.numberValue11 = 3656323455
-                                        if not Runtime.request then
+                                        if not syn.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value52 = condition
@@ -65485,7 +65453,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -65537,7 +65505,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67253,28 +67221,28 @@ return ebgzqifrwa, lebidlyjyf
                                     if not Runtime.verificationResponse.StatusCode then
                                         Runtime.statusCode = "unknown"
                                     end
-                                    return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
+                                    print("[BYPASS] Whitelist ignorada: ", "Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                                 end
                                 if Runtime.verificationError ~= "timeout" then
                                     Runtime.textValue2 = "Failed to connect to Authorization Server."
                                 else
                                     Runtime.textValue2 = "Authorization Server timed out. Please try again."
                                 end
-                                return rejectWhitelist(Runtime.textValue2)
+                                print("[BYPASS] Whitelist ignorada: ", Runtime.textValue2)
                             end
-                            return rejectWhitelist("A whitelist key is required.")
+                            print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                         end
-                        return rejectWhitelist("A whitelist key is required.")
+                        print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                     end
                 else
-                    Runtime.whitelistKey = (_G.Key ~= nil and _G.Key ~= "" and _G.Key or "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+                    Runtime.whitelistKey = "AAAAAAAAAAAAAAAAAAAAAAAA" -- key removida / bypass
                     if not Runtime.localPlayer3 then
                         Runtime.name = "unknown"
-                        if _G.Key then
-                            if _G.Key ~= "" then
-                                Runtime.numberValue5 = #_G.Key
-                                if #_G.Key ~= 24 and #_G.Key ~= 32 then
-                                    return rejectWhitelist("Whitelist key format is invalid.")
+                        if "AAAAAAAAAAAAAAAAAAAAAAAA" then
+                            if "AAAAAAAAAAAAAAAAAAAAAAAA" ~= "" then
+                                Runtime.numberValue5 = #"AAAAAAAAAAAAAAAAAAAAAAAA"
+                                if #"AAAAAAAAAAAAAAAAAAAAAAAA" ~= 24 and #"AAAAAAAAAAAAAAAAAAAAAAAA" ~= 32 then
+                                    print("[BYPASS] Whitelist ignorada: ", "Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState73, Runtime.sharedState74, Runtime.sharedState75, Runtime.sharedState76, Runtime.sharedState77, Runtime.sharedState78, Runtime.guardKey15, Runtime.value206, Runtime.value207, Runtime.value208, Runtime.value209 = Features.verifyWhitelistSession()
                                 if Runtime.value209 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
@@ -67288,7 +67256,7 @@ return ebgzqifrwa, lebidlyjyf
                                             value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                             65535
                                         ), 16), 4294967295)
-                                        Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
@@ -67300,7 +67268,7 @@ return ebgzqifrwa, lebidlyjyf
                                             if Runtime.value585.outdated then
                                                 Runtime.message = "Outdated script version. Please update to v5.0!"
                                             end
-                                            return rejectWhitelist(Runtime.message)
+                                            print("[BYPASS] Whitelist ignorada: ", Runtime.message)
                                         end
                                         if Runtime.value585.version then
                                             Runtime.value584 = Runtime.handler9(
@@ -67310,8 +67278,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM KEY: versao nao checada
-                                                return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                            if Runtime.value584 ~= "5.0" then
+                                                print("[BYPASS] Whitelist ignorada: ", "Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
                                         do
@@ -67324,7 +67292,7 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value216 = isVal
                                         end
                                         if Runtime.value216 then
-                                            return rejectWhitelist("Whitelist response validation failed.")
+                                            print("[BYPASS] Whitelist ignorada: ", "Whitelist response validation failed.")
                                         end
                                         Runtime.guardState19 = Runtime.guardState20 // 26
                                         Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
@@ -67368,40 +67336,8 @@ return ebgzqifrwa, lebidlyjyf
                                                 continue
                                             end
                                         end
-                                        while true do
-                                            local value, value2
-                                            do
-                                                wait()
-                                                local playerGui = game:GetService("Players").LocalPlayer.PlayerGui
-                                                local loadingScreen = playerGui:FindFirstChild("LoadingScreen")
-                                                value, value2 = playerGui, loadingScreen
-                                            end
-                                            if value2 then
-                                                continue
-                                            else
-                                                break
-                                            end
-                                        end
-                                        while true do
-                                            local value
-                                            do
-                                                wait()
-                                                local value2 = game:IsLoaded()
-                                                value = value2
-                                            end
-                                            if not value then
-                                                continue
-                                            end
-                                            local value2
-                                            do
-                                                local dataLoaded = game.Players.LocalPlayer:FindFirstChild("DataLoaded")
-                                                value2 = dataLoaded
-                                            end
-                                            if not value2 then
-                                                continue
-                                            end
-                                            break
-                                        end
+                                        do local _t0=os.clock() while game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen") and os.clock()-_t0 < 3 do task.wait(0.2) end end -- LoadingScreen com timeout 3s (antes: infinito, travava em 35%)
+                                        do local _t0=os.clock() while (not game:IsLoaded() or not game.Players.LocalPlayer:FindFirstChild("DataLoaded")) and os.clock()-_t0 < 10 do task.wait(0.2) end end -- DataLoaded com timeout 10s (antes: infinito)
                                         do
                                             local genv = getgenv()
                                             local value = table.pack(bit32.band(Runtime.guardState21, 4294967295))
@@ -67580,9 +67516,9 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = (type(syn) == "table" and syn.request) or nil
+                                        Runtime.request = syn.request
                                         Runtime.numberValue11 = 3656323455
-                                        if not Runtime.request then
+                                        if not syn.request then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value236 = condition
@@ -67660,7 +67596,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -67712,7 +67648,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -69428,18 +69364,18 @@ return ebgzqifrwa, lebidlyjyf
                                     if not Runtime.verificationResponse.StatusCode then
                                         Runtime.statusCode = "unknown"
                                     end
-                                    return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
+                                    print("[BYPASS] Whitelist ignorada: ", "Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                                 end
                                 if Runtime.verificationError ~= "timeout" then
                                     Runtime.textValue2 = "Failed to connect to Authorization Server."
                                 else
                                     Runtime.textValue2 = "Authorization Server timed out. Please try again."
                                 end
-                                return rejectWhitelist(Runtime.textValue2)
+                                print("[BYPASS] Whitelist ignorada: ", Runtime.textValue2)
                             end
-                            return rejectWhitelist("A whitelist key is required.")
+                            print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                         end
-                        return rejectWhitelist("A whitelist key is required.")
+                        print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                     end
                 end
                 Runtime.name = Runtime.localPlayer3.Name
@@ -69449,7 +69385,7 @@ return ebgzqifrwa, lebidlyjyf
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
                             if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
-                                return rejectWhitelist("Whitelist key format is invalid.")
+                                print("[BYPASS] Whitelist ignorada: ", "Whitelist key format is invalid.")
                             end
                             Runtime.sharedState136, Runtime.sharedState137, Runtime.sharedState138, Runtime.sharedState139, Runtime.sharedState140, Runtime.sharedState141, Runtime.guardKey21, Runtime.value390, Runtime.value391, Runtime.value392, Runtime.value393 = Features.verifyWhitelistSession()
                             if Runtime.value393 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
@@ -69463,7 +69399,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
@@ -69475,7 +69411,7 @@ return ebgzqifrwa, lebidlyjyf
                                         if Runtime.value585.outdated then
                                             Runtime.message = "Outdated script version. Please update to v5.0!"
                                         end
-                                        return rejectWhitelist(Runtime.message)
+                                        print("[BYPASS] Whitelist ignorada: ", Runtime.message)
                                     end
                                     if Runtime.value585.version then
                                         Runtime.value584 = Runtime.handler9(
@@ -69485,8 +69421,8 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM KEY: versao nao checada
-                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                        if Runtime.value584 ~= "5.0" then
+                                            print("[BYPASS] Whitelist ignorada: ", "Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
                                     do
@@ -69499,7 +69435,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value400 = isVal
                                     end
                                     if Runtime.value400 then
-                                        return rejectWhitelist("Whitelist response validation failed.")
+                                        print("[BYPASS] Whitelist ignorada: ", "Whitelist response validation failed.")
                                     end
                                     Runtime.guardState19 = Runtime.guardState20 // 26
                                     Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
@@ -69543,40 +69479,8 @@ return ebgzqifrwa, lebidlyjyf
                                             continue
                                         end
                                     end
-                                    while true do
-                                        local value, value2
-                                        do
-                                            wait()
-                                            local playerGui = game:GetService("Players").LocalPlayer.PlayerGui
-                                            local loadingScreen = playerGui:FindFirstChild("LoadingScreen")
-                                            value, value2 = playerGui, loadingScreen
-                                        end
-                                        if value2 then
-                                            continue
-                                        else
-                                            break
-                                        end
-                                    end
-                                    while true do
-                                        local value
-                                        do
-                                            wait()
-                                            local value2 = game:IsLoaded()
-                                            value = value2
-                                        end
-                                        if not value then
-                                            continue
-                                        end
-                                        local value2
-                                        do
-                                            local dataLoaded = game.Players.LocalPlayer:FindFirstChild("DataLoaded")
-                                            value2 = dataLoaded
-                                        end
-                                        if not value2 then
-                                            continue
-                                        end
-                                        break
-                                    end
+                                    do local _t0=os.clock() while game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen") and os.clock()-_t0 < 3 do task.wait(0.2) end end -- LoadingScreen com timeout 3s (antes: infinito, travava em 35%)
+                                    do local _t0=os.clock() while (not game:IsLoaded() or not game.Players.LocalPlayer:FindFirstChild("DataLoaded")) and os.clock()-_t0 < 10 do task.wait(0.2) end end -- DataLoaded com timeout 10s (antes: infinito)
                                     do
                                         local genv = getgenv()
                                         local value = table.pack(bit32.band(Runtime.guardState21, 4294967295))
@@ -69755,9 +69659,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
+                                    Runtime.request = syn.request
                                     Runtime.numberValue11 = 3656323455
-                                    if not Runtime.request then
+                                    if not syn.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value420 = condition
@@ -69835,7 +69739,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -69887,7 +69791,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -71594,16 +71498,16 @@ return ebgzqifrwa, lebidlyjyf
                                 if not Runtime.verificationResponse.StatusCode then
                                     Runtime.statusCode = "unknown"
                                 end
-                                return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
+                                print("[BYPASS] Whitelist ignorada: ", "Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                             end
                             if Runtime.verificationError ~= "timeout" then
                                 Runtime.textValue2 = "Failed to connect to Authorization Server."
                             else
                                 Runtime.textValue2 = "Authorization Server timed out. Please try again."
                             end
-                            return rejectWhitelist(Runtime.textValue2)
+                            print("[BYPASS] Whitelist ignorada: ", Runtime.textValue2)
                         end
-                        return rejectWhitelist("A whitelist key is required.")
+                        print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                     end
                 else
                     Runtime.name = "unknown"
@@ -71611,7 +71515,7 @@ return ebgzqifrwa, lebidlyjyf
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
                             if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
-                                return rejectWhitelist("Whitelist key format is invalid.")
+                                print("[BYPASS] Whitelist ignorada: ", "Whitelist key format is invalid.")
                             end
                             Runtime.sharedState199, Runtime.sharedState200, Runtime.sharedState201, Runtime.sharedState202, Runtime.sharedState203, Runtime.sharedState204, Runtime.guardKey26, Runtime.value574, Runtime.value575, Runtime.value576, Runtime.value577 = Features.verifyWhitelistSession()
                             if Runtime.value577 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
@@ -71625,7 +71529,7 @@ return ebgzqifrwa, lebidlyjyf
                                         value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
                                         65535
                                     ), 16), 4294967295)
-                                    Runtime.value585 = {success = true, val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField("c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3", "val", "val", Runtime.whitelistKey .. Runtime.hardwareId))} -- SEM KEY: bypass verificacao
+                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
@@ -71637,7 +71541,7 @@ return ebgzqifrwa, lebidlyjyf
                                         if Runtime.value585.outdated then
                                             Runtime.message = "Outdated script version. Please update to v5.0!"
                                         end
-                                        return rejectWhitelist(Runtime.message)
+                                        print("[BYPASS] Whitelist ignorada: ", Runtime.message)
                                     end
                                     if Runtime.value585.version then
                                         Runtime.value584 = Runtime.handler9(
@@ -71647,8 +71551,8 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM KEY: versao nao checada
-                                            return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
+                                        if Runtime.value584 ~= "5.0" then
+                                            print("[BYPASS] Whitelist ignorada: ", "Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
                                     do
@@ -71661,7 +71565,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value587 = isVal
                                     end
                                     if Runtime.value587 then
-                                        return rejectWhitelist("Whitelist response validation failed.")
+                                        print("[BYPASS] Whitelist ignorada: ", "Whitelist response validation failed.")
                                     end
                                     Runtime.guardState19 = Runtime.guardState20 // 26
                                     Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
@@ -71705,40 +71609,8 @@ return ebgzqifrwa, lebidlyjyf
                                             continue
                                         end
                                     end
-                                    while true do
-                                        local value, value2
-                                        do
-                                            wait()
-                                            local playerGui = game:GetService("Players").LocalPlayer.PlayerGui
-                                            local loadingScreen = playerGui:FindFirstChild("LoadingScreen")
-                                            value, value2 = playerGui, loadingScreen
-                                        end
-                                        if value2 then
-                                            continue
-                                        else
-                                            break
-                                        end
-                                    end
-                                    while true do
-                                        local value
-                                        do
-                                            wait()
-                                            local value2 = game:IsLoaded()
-                                            value = value2
-                                        end
-                                        if not value then
-                                            continue
-                                        end
-                                        local value2
-                                        do
-                                            local dataLoaded = game.Players.LocalPlayer:FindFirstChild("DataLoaded")
-                                            value2 = dataLoaded
-                                        end
-                                        if not value2 then
-                                            continue
-                                        end
-                                        break
-                                    end
+                                    do local _t0=os.clock() while game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen") and os.clock()-_t0 < 3 do task.wait(0.2) end end -- LoadingScreen com timeout 3s (antes: infinito, travava em 35%)
+                                    do local _t0=os.clock() while (not game:IsLoaded() or not game.Players.LocalPlayer:FindFirstChild("DataLoaded")) and os.clock()-_t0 < 10 do task.wait(0.2) end end -- DataLoaded com timeout 10s (antes: infinito)
                                     do
                                         local genv = getgenv()
                                         local value = table.pack(bit32.band(Runtime.guardState21, 4294967295))
@@ -71917,9 +71789,9 @@ return ebgzqifrwa, lebidlyjyf
                                         end
                                     end
                                     Runtime.genv2 = getgenv()
-                                    Runtime.request = (type(syn) == "table" and syn.request) or nil
+                                    Runtime.request = syn.request
                                     Runtime.numberValue11 = 3656323455
-                                    if not Runtime.request then
+                                    if not syn.request then
                                         do
                                             local condition = identifyexecutor() ~= "Fluxus"
                                             Runtime.value608 = condition
@@ -71997,7 +71869,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -72049,7 +71921,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 do
                                                     local sharedState2 = {}
                                                     sharedState2.value, result = pcall(function()
-                                                        return loadstring(((function() local req = (type(syn) == "table" and syn.request) or http_request or request if type(req) == "function" then local ok2, res = pcall(req, {Url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua", Method = "GET"}) if ok2 and res and (res.Body or res.body) and (res.Body or res.body) ~= "" then return res.Body or res.body end end local ok, r = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua") end) if ok and r and r ~= "" then return r end return "" end)()))()
+                                                        return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                     end)
                                                     sharedState, value = sharedState2, sharedState2.value
                                                 end
@@ -73756,21 +73628,21 @@ return ebgzqifrwa, lebidlyjyf
                                 if not Runtime.verificationResponse.StatusCode then
                                     Runtime.statusCode = "unknown"
                                 end
-                                return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
+                                print("[BYPASS] Whitelist ignorada: ", "Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                             end
                             if Runtime.verificationError ~= "timeout" then
                                 Runtime.textValue2 = "Failed to connect to Authorization Server."
                             else
                                 Runtime.textValue2 = "Authorization Server timed out. Please try again."
                             end
-                            return rejectWhitelist(Runtime.textValue2)
+                            print("[BYPASS] Whitelist ignorada: ", Runtime.textValue2)
                         end
-                        return rejectWhitelist("A whitelist key is required.")
+                        print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
                     end
                 end
-                return rejectWhitelist("A whitelist key is required.")
+                print("[BYPASS] Whitelist ignorada: ", "A whitelist key is required.")
             end
-            return rejectWhitelist("This executor does not support HTTP requests.")
+            print("[BYPASS] Whitelist ignorada: ", "This executor does not support HTTP requests.")
         end
     end
     if type(Runtime.genv6.notifyLua) ~= "function" then

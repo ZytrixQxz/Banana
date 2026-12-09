@@ -6,7 +6,7 @@ pcall(function() getgenv().ReadyExecute = nil end)
 pcall(function() getgenv().__BF_LOADED = nil end)
 pcall(function() getgenv().__BF_RESULT = nil end)
 local Features = {}
-local blackScreen, blackScreen2, HttpService, nextEntry2, nextEntry3, nextEntry
+local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
 local result, entryKey3, hasEntry4, entryValue3, entryKey4, hasEntry5, entryValue4, entryKey5
 local hasEntry6, entryValue5, entryKey6, hasEntry7, entryValue6, entryKey7, hasEntry8, entryKey8
@@ -1379,7 +1379,7 @@ Recent output, oldest first (last 60 lines, E=error W=warn):
             local getService3 = game.GetService
             local value5 = game.GetService(value4, "TweenService")
             local placeId = game.PlaceId
-            local request2 = syn.request or http_request
+            local request2 = ((type(syn) == "table") and syn.request) or http_request
             if game.CoreGui:FindFirstChild("SB_UI") then
                 game.CoreGui.SB_UI:Destroy()
             end
@@ -64015,7 +64015,12 @@ return ebgzqifrwa, lebidlyjyf
                 end
 
                 Runtime.data9 = {}
-                local value2, value3, value4 = ipairs({request, http_request, syn.request, http.request})
+                local reqList = {}
+                if type(request) == "function" then reqList[#reqList + 1] = request end
+                if type(http_request) == "function" then reqList[#reqList + 1] = http_request end
+                if type(syn) == "table" and type(syn.request) == "function" then reqList[#reqList + 1] = syn.request end
+                if type(http) == "table" and type(http.request) == "function" then reqList[#reqList + 1] = http.request end
+                local value2, value3, value4 = ipairs(reqList)
                 Runtime.b02 = 2
                 nextEntry3 = createIterator(value2, value3, value4)
                 Runtime.value12, Runtime.value13, Runtime.value14, Runtime.value15 = value, value2, value3, value4
@@ -64340,9 +64345,10 @@ return ebgzqifrwa, lebidlyjyf
                                             end
                                         end
                                         Runtime.genv2 = getgenv()
-                                        Runtime.request = syn.request
+                                        local synRequest = (type(syn) == "table") and syn.request or nil
+                                        Runtime.request = synRequest
                                         Runtime.numberValue11 = 3656323455
-                                        if not syn.request then
+                                        if not synRequest then
                                             do
                                                 local condition = identifyexecutor() ~= "Fluxus"
                                                 Runtime.value52 = condition

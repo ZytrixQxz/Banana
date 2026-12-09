@@ -5999,6 +5999,7 @@ local function _()
 		and (V.Size == UDim2.new(0, 0, 1, -1) or V.Size == UDim2.new(1, 0, 1, -1))
 end
 local function o(V)
+	if not Settings["Use Portal Teleport"] then return false end
 	local N = t.Character:FindFirstChild("Portal-Portal") or (t.Backpack:FindFirstChild("Portal-Portal"))
 	if not N then
 		return false
@@ -7415,7 +7416,6 @@ function toTarget(P, e)
 		then (CFrame.new(0, 200, 0))
 		else if G then (CFrame.new(0, Settings["Distance Teleport Y"] or 800, 0)) else Z
 	Y, e = math.max((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 1), P * Z
-	end
 	if (e.Position - H.Position).Magnitude < 3 and not ReadyToDodge and not G then
 		TweenManager.CancelTweenOnly()
 		H.CFrame = e
@@ -8395,24 +8395,7 @@ end
 task.wait(1)
 SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
 SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
-SettingFarmMainSection.CreateLabel({ Title = "=== SETTING FARM DO CHOI - TROCA TOTAL ===" })
--- Visivel do Choi (segunda copia): Portal / Regiao / Canhao
-SettingFarmMainSection.CreateToggle(
-	{ Title = "Use Portal Teleport", Desc = nil, Default = Settings["Use Portal Teleport"] or false },
-	function(I) SaveSettings("Use Portal Teleport", I) end
-)
-do
-	local regions = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar" }
-	SettingFarmMainSection.CreateDropdown(
-		{ Title = "Select Region to Hop", List = regions, Search = true, Selected = false, Default = Settings["Hop Server Region"] or nil },
-		function(I) SaveSettings("Hop Server Region", I) end
-	)
-end
-SettingFarmMainSection.CreateToggle(
-	{ Title = "Use Cannon to Break Vases", Desc = nil, Default = Settings["Use Cannon to Break Vases"] ~= false },
-	function(I) SaveSettings("Use Cannon to Break Vases", I) end
-)
-
+SettingFarmMainSection.CreateLabel({ Title = "=== SETTING FARM DO CHOI ===" })
 local Q, d =
 	false,
 	SettingFarmMainSection.CreateDropdown(
@@ -8491,7 +8474,7 @@ SettingFarmMainSection.CreateToggle(
 		if I and not getgenv().__DSAuraRunning then
 			getgenv().__DSAuraRunning = true
 			spawn(function()
-				while Settings["Kill Aura With DragonStorm"] and task.wait(getgenv().ShootGunDelay or 0.02) do
+				while (Settings["Kill Aura With DragonStorm"] or Settings["Fast Kill Aura Dragon Storm (RISK)"]) and task.wait(getgenv().ShootGunDelay or 0.02) do
 					pcall(function()
 						-- only runs while holding Dragonstorm and there is a target within the shootgun range
 						if t.Character and t.Character:FindFirstChild("Dragonstorm") then
@@ -8508,6 +8491,28 @@ SettingFarmMainSection.CreateToggle(
 		SaveSettings("Kill Aura With DragonStorm", I)
 	end
 )
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Fast Kill Aura Dragon Storm (RISK)", Desc = nil, Default = Settings["Fast Kill Aura Dragon Storm (RISK)"] or false },
+	function(I)
+		if I and not getgenv().__DSAuraRunning then
+			getgenv().__DSAuraRunning = true
+			spawn(function()
+				while (Settings["Kill Aura With DragonStorm"] or Settings["Fast Kill Aura Dragon Storm (RISK)"]) and task.wait(getgenv().ShootGunDelay or 0.02) do
+					pcall(function()
+						if t.Character and t.Character:FindFirstChild("Dragonstorm") then
+							local part = getgenv().GetShootGunTarget()
+							if part then
+								getgenv().ShootGunDS(part)
+							end
+						end
+					end)
+				end
+				getgenv().__DSAuraRunning = false
+			end)
+		end
+		SaveSettings("Fast Kill Aura Dragon Storm (RISK)", I)
+	end
+)
 -- Use Dragonstorm For Sea Event: runs the shoot-gun logic by itself while farming sea events (does not depend on the Kill Aura With DragonStorm toggle)
 getgenv().SeaEventDSFarmTick = 0
 if not getgenv().__SeaEventDSAuraRunning then
@@ -8518,7 +8523,7 @@ if not getgenv().__SeaEventDSAuraRunning then
 				-- if Kill Aura With DragonStorm is on, it already shoots by itself, so do not shoot twice
 				if
 					Settings["Use Dragonstorm For Sea Event"]
-					and not Settings["Kill Aura With DragonStorm"]
+					and not Settings["Kill Aura With DragonStorm"] and not Settings["Fast Kill Aura Dragon Storm (RISK)"]
 					and tick() - (getgenv().SeaEventDSFarmTick or 0) < 0.5
 					and t.Character
 					and t.Character:FindFirstChild("Dragonstorm")
@@ -8774,6 +8779,12 @@ SettingFarmMainSection.CreateToggle(
 		SaveSettings("Bring Mob", I)
 	end
 )
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Use Portal Teleport", Desc = nil, Default = Settings["Use Portal Teleport"] or false },
+	function(I)
+		SaveSettings("Use Portal Teleport", I)
+	end
+)
 -- Removed from Setting Farm: Use Teleport Home / Reset Teleport [ Beta ] / Use Submarine Teleport.
 -- Forced off so a saved config cannot re-enable them.
 Settings["Use Teleport Home"] = false
@@ -8796,7 +8807,6 @@ SettingFarmMainSection.CreateSlider(
 -- Click Power: how many times each click is sent to the server
 getgenv().ClickPower = 4
 -- Use Portals removed
-
 
 -- ===== Settings Boat: page below Setting Farm (Raise/Protect Boat + the whole Boat Setting) =====
 SettingsBoatMain = Main.CreatePage({ Page_Name = "Settings Boat", Page_Title = "Settings Boat" })
@@ -8947,11 +8957,7 @@ end
 -- ==================== FIM USE SKILLS ====================
 FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 SettingAutoFarmSection = FarmMain.CreateSection("Setting Farm")
-SettingAutoFarmSection.CreateLabel({ Title = "=== FARMING DO CHOI - TROCA TOTAL ===" })
-SettingAutoFarmSection.CreateToggle(
-	{ Title = "Auto Eat Fruit", Desc = nil, Default = Settings["Auto Eat Fruit"] or false },
-	function(I) SaveSettings("Auto Eat Fruit", I) end
-)
+SettingAutoFarmSection.CreateLabel({ Title = "=== FARMING DO CHOI - AUTO QUEST ===" })
 -- "Farming" section right below "Setting Farm": Select Method Farm + Start Auto Farm + Auto Quest + Aura Farm
 FarmingStartSection = FarmMain.CreateSection("Farming")
 -- Individual farm toggles. Each method keeps its own state; no Select Method Farm dropdown.
@@ -11079,7 +11085,6 @@ spawn(function()
 		end)
 	end
 end)
-
 stackFarmMain = Main.CreatePage({ Page_Name = "Stack Farming", Page_Title = "Stack Farming" })
 AutoWorldSection = stackFarmMain.CreateSection("Auto World")
 AutoWorldSection.CreateToggle(

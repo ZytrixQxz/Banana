@@ -1,23 +1,6 @@
---------------------------------------------------
--- HỆ THỐNG XÁC NHẬN MỌI KEY (AZC HUB)
---------------------------------------------------
-
--- 1. Kiểm tra xem người dùng đã tạo biến Key hay chưa (ngay cả khi chưa nhập chữ gì)
-if getgenv().Key == nil then
-    game.Players.LocalPlayer:Kick("[AZC Hub] Vui lòng nhập Key trước khi chạy Script!")
-    return
-end
-
--- 2. Chấp nhận mọi Key được nhập (chỉ cần không để trống)
-local userKey = tostring(getgenv().Key)
-
-if userKey == "123456" then
-    game.Players.LocalPlayer:Kick("[AZC Hub] Key không được để trống!")
-    return
-end
-
--- Thông báo xác nhận thành công ra cửa sổ Output
-print("[AZC Hub] Đã xác nhận Key thành công: " .. userKey)
+Key = "MN"
+_G.Key = "MN"
+pcall(function() getgenv().Key = "MN" end)
 
 --------------------------------------------------
 -- CODE GIAO DIỆN & CHỨC NĂNG CỦA BẠN ĐẶT BÊN DƯỚI

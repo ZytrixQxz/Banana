@@ -7414,9 +7414,7 @@ function toTarget(P, e)
 	Z = if ReadyToDodge
 		then (CFrame.new(0, 200, 0))
 		else if G then (CFrame.new(0, Settings["Distance Teleport Y"] or 800, 0)) else Z
-	Y, e = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 0, 220), P * Z
-	if getgenv().__FastTweenOn and getgenv().__FastTweenActive then
-		Y = math.clamp(tonumber(getgenv().__FastTweenSpeed) or 350, 50, 350)
+	Y, e = math.max((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 1), P * Z
 	end
 	if (e.Position - H.Position).Magnitude < 3 and not ReadyToDodge and not G then
 		TweenManager.CancelTweenOnly()

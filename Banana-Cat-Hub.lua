@@ -42116,10 +42116,7 @@ __CHOI_LOAD_EXTRAS = function()
         warn("[Choi Hub] Main do Choi nao encontrado, abas extras nao carregadas")
         return
     end
-    if not setfenv or not getfenv then
-        warn("[Choi Hub] executor sem setfenv, abas extras nao carregadas")
-        return
-    end
+    getgenv().__CHOI_EXTRAS_OK = false
     local fn, err = loadstring(__CHOI_MYSTIC_SRC)
     if not fn then
         warn("[Choi Hub] erro de sintaxe nas abas extras: " .. tostring(err))
@@ -42143,11 +42140,17 @@ __CHOI_LOAD_EXTRAS = function()
         if name and hidden[name] then return dummy end
         return ChoiMain.CreatePage(info)
     end)
-    local env = setmetatable({__CHOI_WRAP_MAIN = wrapper}, {__index = getfenv(1)})
-    setfenv(fn, env)
+    if setfenv and getfenv then
+        local env = setmetatable({__CHOI_WRAP_MAIN = wrapper}, {__index = getfenv(1)})
+        pcall(setfenv, fn, env)
+    end
+    getgenv().__CHOI_WRAP_MAIN = wrapper -- fallback para executores sem setfenv
+    pcall(getgenv().__BF_PROGRESS, 96)
     local ok, e = pcall(fn)
     if not ok then
         warn("[Choi Hub] erro nas abas extras: " .. tostring(e))
+    else
+        getgenv().__CHOI_EXTRAS_OK = true
     end
 end
 local Features = {}
@@ -108371,9 +108374,7 @@ return ebgzqifrwa, lebidlyjyf
                                             end)
                                         end
                                         print("[Banana Cat Hub] loadHub concluido")
-                                        pcall(getgenv().__BF_PROGRESS, 100)
-                                        pcall(getgenv().__BF_PROGRESS_CLOSE)
-                                        pcall(function() local cg = game:GetService("CoreGui") local g = cg:FindFirstChild("BananaCatLoading") if g then g:Destroy() end end)
+                                        pcall(getgenv().__BF_PROGRESS, 92)
                                         return Runtime.localPlayer3
                 end
                 local Players = game:GetService("Players")
@@ -108466,8 +108467,15 @@ return ebgzqifrwa, lebidlyjyf
                         task.wait(0.5)
                         screenGui:Destroy()
                         loadHub()
-                        pcall(__CHOI_LOAD_EXTRAS)
-                        task.wait(1)
+                        task.wait(0.3)
+                        local okExtras = pcall(__CHOI_LOAD_EXTRAS)
+                        if not okExtras or not getgenv().__CHOI_EXTRAS_OK then
+                            task.wait(1)
+                            pcall(__CHOI_LOAD_EXTRAS)
+                        end
+                        pcall(getgenv().__BF_PROGRESS, 100)
+                        pcall(getgenv().__BF_PROGRESS_CLOSE)
+                        task.wait(0.3)
                         pcall(function() local cg = game:GetService("CoreGui") local g = cg:FindFirstChild("BananaCatLoading") if g then g:Destroy() end end)
                         print("[Banana Cat Hub] Hub aberto")
                         return true

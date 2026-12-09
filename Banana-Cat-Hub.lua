@@ -7415,6 +7415,7 @@ function toTarget(P, e)
 		then (CFrame.new(0, 200, 0))
 		else if G then (CFrame.new(0, Settings["Distance Teleport Y"] or 800, 0)) else Z
 	Y, e = math.max((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 1), P * Z
+	end
 	if (e.Position - H.Position).Magnitude < 3 and not ReadyToDodge and not G then
 		TweenManager.CancelTweenOnly()
 		H.CFrame = e
@@ -8394,6 +8395,24 @@ end
 task.wait(1)
 SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
 SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
+SettingFarmMainSection.CreateLabel({ Title = "=== SETTING FARM DO CHOI - TROCA TOTAL ===" })
+-- Visivel do Choi (segunda copia): Portal / Regiao / Canhao
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Use Portal Teleport", Desc = nil, Default = Settings["Use Portal Teleport"] or false },
+	function(I) SaveSettings("Use Portal Teleport", I) end
+)
+do
+	local regions = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar" }
+	SettingFarmMainSection.CreateDropdown(
+		{ Title = "Select Region to Hop", List = regions, Search = true, Selected = false, Default = Settings["Hop Server Region"] or nil },
+		function(I) SaveSettings("Hop Server Region", I) end
+	)
+end
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Use Cannon to Break Vases", Desc = nil, Default = Settings["Use Cannon to Break Vases"] ~= false },
+	function(I) SaveSettings("Use Cannon to Break Vases", I) end
+)
+
 local Q, d =
 	false,
 	SettingFarmMainSection.CreateDropdown(
@@ -8928,6 +8947,11 @@ end
 -- ==================== FIM USE SKILLS ====================
 FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 SettingAutoFarmSection = FarmMain.CreateSection("Setting Farm")
+SettingAutoFarmSection.CreateLabel({ Title = "=== FARMING DO CHOI - TROCA TOTAL ===" })
+SettingAutoFarmSection.CreateToggle(
+	{ Title = "Auto Eat Fruit", Desc = nil, Default = Settings["Auto Eat Fruit"] or false },
+	function(I) SaveSettings("Auto Eat Fruit", I) end
+)
 -- "Farming" section right below "Setting Farm": Select Method Farm + Start Auto Farm + Auto Quest + Aura Farm
 FarmingStartSection = FarmMain.CreateSection("Farming")
 -- Individual farm toggles. Each method keeps its own state; no Select Method Farm dropdown.

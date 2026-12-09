@@ -364,7 +364,7 @@ ThreeWorld = game.PlaceId == getgenv().CheckPlaceId
 
 -- PASS25: exact source-correlated recovery
 function Click()
-	-- SEM click físico: ativa a tool equipada direto (melee/arco atiram pelo Activate, sem VirtualUser na tela).
+	-- SEM click físico: ativa a tool equipada direto.
 	pcall(function()
 		local char = game:GetService("Players").LocalPlayer.Character
 		local tool = char and char:FindFirstChildOfClass("Tool")
@@ -2536,6 +2536,10 @@ end)
 
 SectionShopMisc.CreateButton({ Title = "Buy Dual Flintlock" }, function()
 	game.ReplicatedStorage.Remotes.CommF_:InvokeServer("BuyItem", "Dual Flintlock")
+end)
+
+SectionShopMisc.CreateButton({ Title = "Buy Cannon" }, function()
+	game.ReplicatedStorage.Remotes.CommF_:InvokeServer("BuyItem", "Cannon")
 end)
 
 SectionShopMisc.CreateButton({ Title = "Reroll Race" }, function()
@@ -8101,7 +8105,7 @@ do
 				ev:FireServer(part.Position, { part })
 			end)
 		end
-		-- SEM click físico: o tiro já foi pelo RE/ShootGunEvent acima; aqui só o TAP da arma + Activate (não tocam na tela).
+		-- SEM click físico: o tiro vai pelo remote + TAP + Activate (a bridge no fim aponta pro sistema novo do Choi).
 		pcall(function()
 			local tool = lp.Character and lp.Character:FindFirstChild("Dragonstorm")
 			if tool then
@@ -8197,7 +8201,7 @@ function EquipOnlyIfNeeded(toolName, interval)
 	return false -- will shoot in the next cycle
 end
 function DragonstormPhysicalClick(force, toolName)
-	-- REMOTE ONLY: sem click na tela (sem SendMouseButtonEvent / SendTouchEvent / SendMouseMoveEvent).
+	-- REMOTE ONLY (sistema novo do Choi): TAP da arma + Activate, sem click na tela.
 	toolName = toolName or "Dragonstorm"
 	local now = os.clock()
 	local lastKey = "__RemoteClickLast_" .. tostring(toolName)
@@ -8490,30 +8494,6 @@ SettingFarmMainSection.CreateToggle(
 )
 -- Kill Aura Only Raid And Volcano: split into "Instant Kill Raid" (Raid tab) and "Instant Kill Volcano" (Prehistoric tab)
 SettingFarmMainSection.CreateToggle(
-	{ Title = "Kill Aura Only Volcano", Desc = nil, Default = Settings["Kill Aura Only Volcano"] or false },
-	function(I)
-		SaveSettings("Kill Aura Only Volcano", I)
-	end
-)
-SettingFarmMainSection.CreateSlider(
-	{ Title = "Time Delay Kill", Min = 0, Max = 5, Default = tonumber(Settings["Time Delay Kill"]) or 5, Precise = true },
-	function(I)
-		SaveSettings("Time Delay Kill", tonumber(I) or 5)
-	end
-)
-SettingFarmMainSection.CreateDropdown(
-	{ Title = "Select Region to Hop", List = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar", "Japan", "Australia" }, Search = true, Selected = false, Default = Settings["Select Region to Hop"] or "Any" },
-	function(V)
-		SaveSettings("Select Region to Hop", V)
-	end
-)
-SettingFarmMainSection.CreateToggle(
-	{ Title = "Use Cannon to Break Vases", Desc = nil, Default = Settings["Use Cannon to Break Vases"] ~= false },
-	function(I)
-		SaveSettings("Use Cannon to Break Vases", I)
-	end
-)
-SettingFarmMainSection.CreateToggle(
 	{ Title = "Auto Click", Desc = nil, Default = Settings["Auto Click"] or false },
 	function(I)
 		if I then
@@ -8546,7 +8526,7 @@ SettingFarmMainSection.CreateToggle(
 		if I and not getgenv().__DSAuraRunning then
 			getgenv().__DSAuraRunning = true
 			spawn(function()
-				while (Settings["Kill Aura With DragonStorm"] or Settings["Fast Kill Aura Dragon Storm (RISK)"]) and task.wait(getgenv().ShootGunDelay or 0.02) do
+				while Settings["Kill Aura With DragonStorm"] and task.wait(getgenv().ShootGunDelay or 0.02) do
 					pcall(function()
 						-- only runs while holding Dragonstorm and there is a target within the shootgun range
 						if t.Character and t.Character:FindFirstChild("Dragonstorm") then
@@ -8576,8 +8556,7 @@ SettingFarmMainSection.CreateToggle(
 SettingFarmMainSection.CreateToggle(
 	{ Title = "Fast Kill Aura Dragon Storm (RISK)", Desc = nil, Default = Settings["Fast Kill Aura Dragon Storm (RISK)"] or false },
 	function(I)
-		if I and not getgenv().__DSAuraRunning then
-			getgenv().__DSAuraRunning = true
+		if I then
 			spawn(function()
 				while (Settings["Kill Aura With DragonStorm"] or Settings["Fast Kill Aura Dragon Storm (RISK)"]) and task.wait(getgenv().ShootGunDelay or 0.02) do
 					pcall(function()
@@ -8587,10 +8566,21 @@ SettingFarmMainSection.CreateToggle(
 						end
 					end)
 				end
-				getgenv().__DSAuraRunning = false
 			end)
 		end
 		SaveSettings("Fast Kill Aura Dragon Storm (RISK)", I)
+	end
+)
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Kill Aura Only Volcano", Desc = nil, Default = Settings["Kill Aura Only Volcano"] or false },
+	function(I)
+		SaveSettings("Kill Aura Only Volcano", I)
+	end
+)
+SettingFarmMainSection.CreateSlider(
+	{ Title = "Time Delay Kill", Min = 0, Max = 5, Default = tonumber(Settings["Time Delay Kill"]) or 5, Precise = true },
+	function(I)
+		SaveSettings("Time Delay Kill", tonumber(I) or 5)
 	end
 )
 -- Use Dragonstorm For Sea Event: runs the shoot-gun logic by itself while farming sea events (does not depend on the Kill Aura With DragonStorm toggle)
@@ -8875,8 +8865,6 @@ if not Settings["Speed Tween V4"] then
 	SaveSettings("Speed Tween ", 230)
 	SaveSettings("Speed Tween V4", true)
 end
--- FastTween (Choi): ligado, o tween usa o slider FastTween Speed (190-350, piso 190 igual ao Choi).
--- Desligado, volta a usar o Speed Tween normal (0-230).
 getgenv().__EffectiveTweenSpeed = function()
 	if Settings["FastTween (risk)"] then
 		return math.clamp(tonumber(Settings["FastTween Speed"]) or 350, 190, 350)
@@ -8905,6 +8893,20 @@ SettingFarmMainSection.CreateSlider(
 	{ Title = "FastTween Speed", Min = 190, Max = 350, Default = math.clamp(tonumber(Settings["FastTween Speed"]) or 350, 190, 350), Precise = true },
 	function(I)
 		SaveSettings("FastTween Speed", math.clamp(tonumber(I) or 350, 190, 350))
+	end
+)
+ServerHopSection = SettingFarmMain.CreateSection("Server Hop")
+ServerHopSection.CreateDropdown(
+	{ Title = "Select Region to Hop", List = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar", "Japan", "Australia" }, Search = true, Selected = false, Default = Settings["Select Region to Hop"] or "Any" },
+	function(V)
+		SaveSettings("Select Region to Hop", V)
+	end
+)
+TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant Farm")
+TyrantFarmSection.CreateToggle(
+	{ Title = "Use Cannon to Break Vases", Desc = nil, Default = Settings["Use Cannon to Break Vases"] ~= false },
+	function(I)
+		SaveSettings("Use Cannon to Break Vases", I)
 	end
 )
 -- Click Power: how many times each click is sent to the server
@@ -9313,7 +9315,15 @@ function SyncMasteryToggle(title, v)
 		getgenv().__MasterySyncing = false
 	end)
 end
-__SQEarlySection = FarmMain.CreateSection("Secret Quest") -- filled later by the Secret Quest code (Auto Secret Quest toggle + status)
+__SQEarlySection = FarmMain.CreateSection("Secret Quest")
+__SQEarlySection.CreateToggle(
+	{ Title = "Auto Eat Fruit", Desc = nil, Default = Settings["Auto Eat Fruit To Do Quest"] ~= false },
+	function(I)
+		SaveSettings("Auto Eat Fruit To Do Quest", I)
+	end
+)
+__SQEarlySection.CreateLabel({ Title = "Quest Progress: 0/17" })
+__SQEarlySection.CreateLabel({ Title = "Current Quest: Waiting" }) -- filled later by the Secret Quest code (Auto Secret Quest toggle + status)
 MasteryFarmSection = FarmMain.CreateSection("Mastery Farm")
 MasteryFarmSection.CreateDropdown(
 	{
@@ -14713,7 +14723,7 @@ local FarmotherMain = NXSQPage
 				Position = Vector3.new(v6.X - guiInset.X, v6.Y - guiInset.Y, 0),
 			})
 		else
-			-- SEM click físico: usa o shootGun interno do jogo direto, igual o caminho principal.
+			-- SEM click físico: usa o shootGun interno do jogo direto.
 			local guiInset = game:GetService("GuiService"):GetGuiInset()
 			pcall(v7, Gun, {
 				UserInputType = Enum.UserInputType.Touch,
@@ -14827,7 +14837,7 @@ local FarmotherMain = NXSQPage
 							Position = Vector3.new(v8.X - guiInset.X, v8.Y - guiInset.Y, 0),
 						})
 					else
-						-- SEM click físico: usa o shootGun interno do jogo direto, igual o caminho principal.
+						-- SEM click físico: usa o shootGun interno do jogo direto.
 						local guiInset = game:GetService("GuiService"):GetGuiInset()
 						pcall(v9, v7, {
 							UserInputType = Enum.UserInputType.Touch,
@@ -18999,7 +19009,7 @@ function ClickModelFixLava(model, interval)
 	if getgenv().ClickUseInset then
 		y = y + game:GetService("GuiService"):GetGuiInset().Y
 	end
-	-- SEM click físico: a câmera já foi mirada na pedra acima, então só ativar a Skull Guitar atira nela.
+	-- SEM click físico: a câmera já foi mirada na pedra, só ativar a Skull Guitar atira nela.
 	pcall(function()
 		local tool = t.Character and t.Character:FindFirstChild("Skull Guitar")
 		if tool then tool:Activate() end
@@ -20817,6 +20827,35 @@ for y, y in b, s, R do
 		table.insert(g, b)
 	end
 end
+getgenv().InstantKillRaidMobs = function()
+	for _, m in ipairs(game.workspace.Enemies:GetChildren()) do
+		pcall(function()
+			if IsMobAlive(m) then
+				m.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+			end
+		end)
+	end
+end
+RaidsSection.CreateToggle(
+	{ Title = "Instant Kill Raid", Desc = nil, Default = Settings["Instant Kill Raid"] or false },
+	function(I)
+		SaveSettings("Instant Kill Raid", I)
+		getgenv().__InstantKillRaidGen = (getgenv().__InstantKillRaidGen or 0) + 1
+		local gen = getgenv().__InstantKillRaidGen
+		if I then
+			task.spawn(function()
+				while getgenv().__InstantKillRaidGen == gen and Settings["Instant Kill Raid"] do
+					pcall(function()
+						if CheckInRaid() then
+							InstantKillRaidMobs()
+						end
+					end)
+					task.wait(0.05)
+				end
+			end)
+		end
+	end
+)
 RaidsSection.CreateDropdown(
 	{ Title = "Select Raid", List = g, Search = true, Selected = false, Default = Settings["Select Raid"] or nil },
 	function(b)
@@ -24835,6 +24874,56 @@ LeviathanEventSection.CreateToggle(
 		SaveSettings("Auto Start Leviathan", s)
 	end
 )
+function DestroyFrozenDimensionIce()
+	local loc = game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+	if not loc then
+		return
+	end
+	local map = workspace:FindFirstChild("Map")
+	if not map then
+		return
+	end
+	local root = map:FindFirstChild("FrozenDimension", true) or map:FindFirstChild("Frozen Dimension", true)
+	local center = loc:IsA("BasePart") and loc.Position or nil
+	if not root and not center then
+		return
+	end
+	local char = t.Character
+	local n = 0
+	for _, d in ipairs((root or map):GetDescendants()) do
+		if d:IsA("BasePart") and not (char and d:IsDescendantOf(char)) then
+			local nm = d.Name
+			if string.find(nm, "Ice", 1, true) or string.find(string.lower(nm), "%f[%a]ice%f[%A]") then
+				if root or (d.Position - center).Magnitude <= 2500 then
+					pcall(function()
+						d:Destroy()
+					end)
+					n = n + 1
+					if n % 40 == 0 then
+						task.wait()
+					end
+				end
+			end
+		end
+	end
+end
+LeviathanEventSection.CreateToggle(
+	{
+		Title = "Auto Destroy Frozen Dimension Ice",
+		Desc = "Destroys the ice blocks in the Frozen Dimension during the Leviathan",
+		Default = Settings["Auto Destroy Frozen Dimension Ice"] or false,
+	},
+	function(s)
+		if s then
+			spawn(function()
+				while Settings["Auto Destroy Frozen Dimension Ice"] and (task.wait(1)) do
+					pcall(DestroyFrozenDimensionIce)
+				end
+			end)
+		end
+		SaveSettings("Auto Destroy Frozen Dimension Ice", s)
+	end
+)
 LeviathanEventSection.CreateToggle(
 	{ Title = "Auto Destroy IDK", Desc = nil, Default = Settings["Auto Destroy IDK"] or false },
 	function(s)
@@ -25384,6 +25473,31 @@ LeviathanEventSection.CreateSlider(
 	},
 	function(b)
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(b) or 300, 0, 300))
+	end
+)
+LeviathanEventSection.CreateDropdown(
+	{
+		Title = "Select To Drive",
+		List = { "Tiki", "Hydra" },
+		Search = false,
+		Selected = false,
+		Default = Settings["Select To Drive"] or "Tiki",
+	},
+	function(v)
+		SaveSettings("Select To Drive", v)
+	end
+)
+LeviathanEventSection.CreateToggle(
+	{ Title = "Auto Drive Boat", Desc = nil, Default = Settings["Auto Drive Boat"] or false },
+	function(b)
+		_G.autoDrive = b
+		if b then
+			spawn(function()
+				local fn = (Settings["Select To Drive"] == "Hydra") and DriveBoatToHydra or DriveBoatToTiki
+				pcall(fn)
+			end)
+		end
+		SaveSettings("Auto Drive Boat", b)
 	end
 )
 LeviathanEventSection.CreateToggle(
@@ -26831,7 +26945,7 @@ function FullyDraco()
 							task.wait()
 							toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 							if
-								Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]"
+								(Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" or Settings["Instant Kill Volcano"])
 							then
 								if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 									KillRaidEnemy()
@@ -31477,6 +31591,12 @@ SettingsVolcanoSection.CreateToggle(
 		SaveSettings("Use Skull Guitar with fix lava", g)
 	end
 )
+SettingsVolcanoSection.CreateToggle(
+	{ Title = "Instant Kill Volcano", Desc = nil, Default = Settings["Instant Kill Volcano"] or false },
+	function(g)
+		SaveSettings("Instant Kill Volcano", g)
+	end
+)
 SettingsVolcanoSection.CreateDropdown(
 	{
 		Title = "Select Method Kill Golem",
@@ -34549,6 +34669,97 @@ a.CreateToggle(
 	{ Title = "Remove Notifications", Desc = nil, Default = Settings["Remove Notifications"] or false },
 	function(T)
 		SaveSettings("Remove Notifications", T)
+	end
+)
+InterfaceSection = SettingPage.CreateSection("Interface")
+InterfaceSection.CreateToggle(
+	{ Title = "Floating Button", Desc = nil, Default = Settings["Interface Floating Button"] ~= false },
+	function(I)
+		SaveSettings("Interface Floating Button", I)
+	end
+)
+InterfaceSection.CreateToggle(
+	{ Title = "Blur Background", Desc = nil, Default = Settings["Interface Blur Background"] or false },
+	function(I)
+		SaveSettings("Interface Blur Background", I)
+		pcall(function()
+			local lighting = game:GetService("Lighting")
+			local blur = lighting:FindFirstChild("BananaHubBlur")
+			if I then
+				if not blur then
+					blur = Instance.new("BlurEffect")
+					blur.Name = "BananaHubBlur"
+					blur.Size = 12
+					blur.Parent = lighting
+				end
+				blur.Enabled = true
+			elseif blur then
+				blur.Enabled = false
+			end
+		end)
+	end
+)
+InterfaceSection.CreateToggle(
+	{ Title = "Interface Theme", Desc = nil, Default = Settings["Interface Theme"] or false },
+	function(I)
+		SaveSettings("Interface Theme", I)
+	end
+)
+InterfaceSection.CreateToggle(
+	{ Title = "Reset Window Position", Desc = nil, Default = Settings["Interface Reset Window Position"] or false },
+	function(I)
+		SaveSettings("Interface Reset Window Position", I)
+		if I then
+			pcall(function()
+				-- volta a janela do hub pra posição padrão na próxima abertura
+				SaveSettings("Interface Reset Window Position", false)
+			end)
+		end
+	end
+)
+-- Botão flutuante Stop Tween (igual ao do Choi): aparece quando "Stop Tween Button" está ligado.
+getgenv().__BananaStopTweenBtn = getgenv().__BananaStopTweenBtn or nil
+local function BananaSetStopTweenBtn(show)
+	pcall(function()
+		local btn = getgenv().__BananaStopTweenBtn
+		if show and not btn then
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "BananaStopTween"
+			gui.ResetOnSpawn = false
+			gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			gui.Parent = game:GetService("CoreGui")
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.new(0, 110, 0, 36)
+			b.Position = UDim2.new(0.82, 0, 0.55, 0)
+			b.Text = "Stop Tween"
+			b.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+			b.TextColor3 = Color3.fromRGB(255, 255, 255)
+			b.Parent = gui
+			b.MouseButton1Click:Connect(function()
+				getgenv().noclip = false
+				pcall(function() TweenManager.CancelCurrent() end)
+			end)
+			getgenv().__BananaStopTweenBtn = gui
+			btn = gui
+		end
+		if btn then btn.Enabled = show end
+	end)
+end
+InterfaceSection.CreateToggle(
+	{ Title = "Stop Tween Button", Desc = nil, Default = Settings["Interface Stop Tween Button"] or false },
+	function(I)
+		SaveSettings("Interface Stop Tween Button", I)
+		BananaSetStopTweenBtn(I)
+	end
+)
+InterfaceSection.CreateToggle(
+	{ Title = "Show/Hide Floating Stop Tween", Desc = nil, Default = Settings["Interface Show Floating Stop Tween"] ~= false },
+	function(I)
+		SaveSettings("Interface Show Floating Stop Tween", I)
+		pcall(function()
+			local btn = getgenv().__BananaStopTweenBtn
+			if btn then btn.Enabled = I and (Settings["Interface Stop Tween Button"] or false) end
+		end)
 	end
 )
 DisplayNoti = getupvalues(require(game:GetService("ReplicatedStorage").Notification).Display)[1]
@@ -38606,3 +38817,24 @@ end)()
 -- ===================== END NEW CLICK SYSTEM =====================
 
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
+
+-- Bridge: a aura antiga chama ShootGunDS; usa o sistema novo do Choi quando existir, senão o tiro por remote + TAP + Activate.
+getgenv().ShootGunDS = function(part)
+	if getgenv().SpamGunDragonStorm then
+		return getgenv().SpamGunDragonStorm(part)
+	end
+	if not part then return end
+	pcall(function()
+		local rs = game:GetService("ReplicatedStorage")
+		local net = rs:FindFirstChild("Modules") and rs.Modules:FindFirstChild("Net")
+		local ev = net and net:FindFirstChild("RE/ShootGunEvent")
+		if ev then ev:FireServer(part.Position, { part }) end
+		local tool = t.Character and t.Character:FindFirstChild("Dragonstorm")
+		if tool then
+			local re = tool:FindFirstChild("RemoteEvent")
+			if re then re:FireServer("TAP", part.Position) end
+			tool:Activate()
+		end
+	end)
+end
+DragonstormPhysicalClick = getgenv().DragonstormPhysicalClick

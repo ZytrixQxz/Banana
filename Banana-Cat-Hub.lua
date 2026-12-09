@@ -9322,8 +9322,6 @@ __SQEarlySection.CreateToggle(
 		SaveSettings("Auto Eat Fruit To Do Quest", I)
 	end
 )
-__SQEarlySection.CreateLabel({ Title = "Quest Progress: 0/17" })
-__SQEarlySection.CreateLabel({ Title = "Current Quest: Waiting" }) -- filled later by the Secret Quest code (Auto Secret Quest toggle + status)
 MasteryFarmSection = FarmMain.CreateSection("Mastery Farm")
 MasteryFarmSection.CreateDropdown(
 	{
@@ -14610,6 +14608,10 @@ local FarmotherMain = NXSQPage
 		end
 		if localPlayer.Data.DevilFruit.Value ~= "" then
 			return false, "your eaten fruit has no M1 attack"
+		end
+		-- Auto Eat Fruit (do Choi): só come a fruta quando o toggle está ligado. Default ligado.
+		if Settings["Auto Eat Fruit To Do Quest"] == false then
+			return false, "Auto Eat Fruit is off, skipping this quest"
 		end
 		local v6 = FindHiddenFruitTool()
 		if not v6 then
@@ -26455,7 +26457,7 @@ function BuyGearDracoV4()
 end
 -- ===== Fully Trial Draco: pause training while V4 is active =====
 -- Waiting spot: the fountain in front of the Haunted Castle.
--- Priority: 1) getgenv().DracoV4SafeSpot (CFrame)  2) spot saved with the "Save Pause Spot Here" button
+-- Priority: 1) getgenv().DracoV4SafeSpot (CFrame)  2) spot salvo no config ("V4 Safe Spot")
 --           3) a part/model named "fountain" inside Map["Haunted Castle"]  4) castle entrance
 function DracoV4GetSafeSpot()
 	if typeof(getgenv().DracoV4SafeSpot) == "CFrame" then
@@ -27126,12 +27128,6 @@ RaceDracoSection.CreateToggle(
 	},
 	function(g)
 		SaveSettings("Draco V4 Safe Pause", g)
-	end
-)
-RaceDracoSection.CreateButton(
-	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press" },
-	function()
-		SaveV4PauseSpotHere()
 	end
 )
 
@@ -28339,12 +28335,6 @@ RaceV4Section.CreateToggle(
 	},
 	function(g)
 		SaveSettings("Race V4 Safe Pause", g)
-	end
-)
-RaceV4Section.CreateButton(
-	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press (used by Draco and normal races)" },
-	function()
-		SaveV4PauseSpotHere()
 	end
 )
 RaceV4Section.CreateToggle(

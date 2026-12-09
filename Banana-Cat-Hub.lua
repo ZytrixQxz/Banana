@@ -8188,41 +8188,25 @@ function EquipOnlyIfNeeded(toolName, interval)
 	return false -- will shoot in the next cycle
 end
 function DragonstormPhysicalClick(force, toolName)
+	-- REMOTE ONLY: sem click na tela (sem SendMouseButtonEvent, sem SendTouchEvent, sem SendMouseMoveEvent).
+	-- O tiro vai direto pelo remote TAP da arma + Activate, igual ao sistema novo do fim do arquivo.
 	toolName = toolName or "Dragonstorm"
 	local now = os.clock()
-	local lastKey = "__PhysicalClickLast_" .. tostring(toolName)
-	local interval = getgenv().PhysicalGunClickInterval or getgenv().DSClickInterval or (toolName == "Dragonstorm" and 1 or 0.4)
-	if not force and now - (getgenv()[lastKey] or 0) < interval then
+	local lastKey = "__RemoteClickLast_" .. tostring(toolName)
+	if not force and now - (getgenv()[lastKey] or 0) < 0.05 then
 		return false
 	end
 	getgenv()[lastKey] = now
-	task.spawn(function()
-		pcall(function()
-			local Camera = workspace.CurrentCamera
-			if not Camera then return end
-			local vp = Camera.ViewportSize
-			local x, y = math.floor(vp.X / 2), 2
-			local VIM = game:GetService("VirtualInputManager")
-			-- 1 CLICK PER SECOND SEA EVENT
-			VIM:SendMouseMoveEvent(x, y, game)
-			task.wait(0.03)
-			VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
-			task.wait(0.05)
-			VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
-			pcall(function()
-				local tx, ty = x, math.max(64, math.floor(vp.Y * 0.12))
-				VIM:SendTouchEvent(1, 0, tx, ty)
-				task.wait(0.05)
-				VIM:SendTouchEvent(1, 2, tx, ty)
-			end)
-			pcall(function()
-				local tool = t.Character and t.Character:FindFirstChild(toolName)
-				if tool then tool:Activate() end
-			end)
-		end)
+	pcall(function()
+		local tool = t.Character and t.Character:FindFirstChild(toolName)
+		local remote = tool and tool:FindFirstChild("RemoteEvent")
+		local aim = getgenv().AimPos
+		if remote and aim then remote:FireServer("TAP", aim.Position) end
+		if tool then tool:Activate() end
 	end)
 	return true
 end
+getgenv().DragonstormPhysicalClick = DragonstormPhysicalClick
 local function m(E, l)
 	local Q, d, I, _, o, V, N =
 		require(game:GetService("ReplicatedStorage").Modules.CombatUtil),

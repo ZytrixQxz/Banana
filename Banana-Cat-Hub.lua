@@ -64126,6 +64126,7 @@ return ebgzqifrwa, lebidlyjyf
                     return game:HttpGet(url)
                 end
                 local function loadHub()
+    print("[Banana Cat Hub] v8 carregado")
                                         Runtime.guardKey = 4201837151
                                         local gs18 = table.pack(bit32.band(Runtime.guardState18, 4294967295))
                                         local nv6 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
@@ -65678,7 +65679,7 @@ return ebgzqifrwa, lebidlyjyf
                                                         return
                                                     end
                                                     do
-                                                        StartAutoSecretQuest()
+                                                        pcall(StartAutoSecretQuest)
                                                         return
                                                     end
                                                 end)
@@ -65965,7 +65966,7 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value187 = false
                                         end
                                         if Runtime.value187 then
-                                            StartAutoSecretQuest()
+                                            pcall(StartAutoSecretQuest)
                                         end
                                         print("[Banana Cat Hub] Loading 06_stack_farming.lua (41%)")
                                         stackFarmMain = Main.CreatePage({Page_Name = "Stack Farming", Page_Title = "Stack Farming"})
@@ -66214,6 +66215,7 @@ return ebgzqifrwa, lebidlyjyf
                                             data.Desc = nil
                                             Runtime.value200, Runtime.value201, Runtime.value202, Runtime.value203, Runtime.value204, Runtime.value205 = data, value, value2, value3, value4, value5
                                         end
+                                        print("[Banana Cat Hub] loadHub concluido")
                                         return Runtime.localPlayer3
                 end
                 local Players = game:GetService("Players")

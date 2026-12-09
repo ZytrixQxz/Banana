@@ -6,7 +6,7 @@ pcall(function() getgenv().ReadyExecute = nil end)
 pcall(function() getgenv().__BF_LOADED = nil end)
 pcall(function() getgenv().__BF_RESULT = nil end)
 local Features = {}
-local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
+local blackScreen, blackScreen2, HttpService, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
 local result, entryKey3, hasEntry4, entryValue3, entryKey4, hasEntry5, entryValue4, entryKey5
 local hasEntry6, entryValue5, entryKey6, hasEntry7, entryValue6, entryKey7, hasEntry8, entryKey8
@@ -30,11 +30,6 @@ do
     Runtime.features = {}
 
     -- Verify whitelist session
-    function Features.verifyWhitelistSession()
-        Runtime.verificationResponse = {Body = '{"success":true}'}
-        Runtime.verificationError = nil
-        return {}, {}, {}, {}, {}, {}, 0, true, Runtime.verificationResponse, nil, true
-    end
 
     -- Initialize settings
     function Features.initializeSettings()
@@ -64361,200 +64356,10 @@ return ebgzqifrwa, lebidlyjyf
                     handler2(inputValue, "warning")
                 end
 
-                function rejectWhitelist(inputValue)
-                    handler3(inputValue)
-                    task.wait(1)
-                    local numberValue = 208189310
-
-                    local handler4 = function()
-                        local Players = game:GetService("Players")
-                        if bit32.bxor(numberValue, 377669836) == 200041136 then
-                            numberValue = bit32.bxor(numberValue, 903826949)
-                        end
-                        return
-                    end
-
-                    numberValue = 381672282
-                    pcall(handler4)
-                    return
-                end
 
                 Runtime.now2 = os.clock()
                 Runtime.updateWhitelistStatus("Whitelist v5.0 starting...")
 
-                function Runtime.transformWhitelistField(inputValue, inputValue2, inputValue3, inputValue4)
-                    local text = tostring(inputValue) .. "|" .. tostring(inputValue2) .. "|" .. tostring(inputValue3)
-                    local data2 = {}
-                    local numberValue = #text
-                    local numberValue2 = 1
-                    local numberValue3 = #text + 0
-                    local numberValue4 = 0
-                    numberValue4 += 1
-                    local value
-                    if numberValue4 <= #text + 0 then
-                        value = numberValue4
-                        while true do
-                            data2[value] = string.byte(text, value)
-                            numberValue4 += numberValue2
-                            if numberValue2 <= 0 then
-                                if numberValue4 >= numberValue3 then
-                                    value = numberValue4
-                                    continue
-                                end
-                            else
-                                if numberValue4 <= numberValue3 then
-                                    value = numberValue4
-                                    continue
-                                end
-                            end
-                            break
-                        end
-                    end
-                    local value2
-                    numberValue4 = value2
-                    local value3
-                    numberValue3 = value3
-                    local value4
-                    numberValue2 = value4
-                    local b_0
-                    local b_1 = b_0
-                    local data3 = {}
-                    numberValue2 = 1
-                    numberValue3 = 255
-                    numberValue4 = -1
-                    numberValue4 += 1
-                    local value5
-                    if numberValue4 <= 255 then
-                        value5 = numberValue4
-                        while true do
-                            data3[value5] = value5
-                            numberValue4 += numberValue2
-                            if numberValue2 <= 0 then
-                                if numberValue4 >= numberValue3 then
-                                    value5 = numberValue4
-                                    continue
-                                end
-                            else
-                                if numberValue4 <= numberValue3 then
-                                    value5 = numberValue4
-                                    continue
-                                end
-                            end
-                            break
-                        end
-                    end
-                    numberValue4 = value2
-                    numberValue3 = value3
-                    numberValue2 = value4
-                    b_1 = b_0
-                    local numberValue5 = 0
-                    numberValue2 = 1
-                    numberValue3 = 255
-                    numberValue4 = -1
-                    numberValue4 += 1
-                    local value6, value7
-                    if numberValue4 <= 255 then
-                        value6 = numberValue4
-                        while true do
-                            numberValue5 = (numberValue5 + data3[value6] + data2[value6 % numberValue + 1] + value6 * 3) % 256
-                            value7 = data3[value6]
-                            data3[value6] = data3[numberValue5]
-                            data3[numberValue5] = value7
-                            numberValue4 += numberValue2
-                            if numberValue2 <= 0 then
-                                if numberValue4 >= numberValue3 then
-                                    value6 = numberValue4
-                                    continue
-                                end
-                            else
-                                if numberValue4 <= numberValue3 then
-                                    value6 = numberValue4
-                                    continue
-                                end
-                            end
-                            break
-                        end
-                    end
-                    numberValue4 = value2
-                    numberValue3 = value3
-                    numberValue2 = value4
-                    b_1 = b_0
-                    local numberValue6 = 0
-                    local numberValue7 = 0
-                    numberValue2 = 1
-                    numberValue3 = 384
-                    numberValue4 = 0
-                    numberValue4 += 1
-                    local value8
-                    if numberValue4 <= 384 then
-                        while true do
-                            numberValue6 = (numberValue6 + 1) % 256
-                            numberValue7 = (numberValue7 + data3[numberValue6]) % 256
-                            value8 = data3[numberValue6]
-                            data3[numberValue6] = data3[numberValue7]
-                            data3[numberValue7] = value8
-                            numberValue4 += numberValue2
-                            if numberValue2 <= 0 then
-                                if numberValue4 >= numberValue3 then
-                                    continue
-                                end
-                            else
-                                if numberValue4 <= numberValue3 then
-                                    continue
-                                end
-                            end
-                            break
-                        end
-                    end
-                    numberValue4 = value2
-                    numberValue3 = value3
-                    numberValue2 = value4
-                    b_1 = b_0
-                    local data4
-                    if table.create then
-                        data4 = table.create(#inputValue4) or ({})
-                    else
-                        data4 = {}
-                    end
-                    local value9 = sharedState.value(#tostring(inputValue2), #tostring(inputValue3))
-                    local numberValue8 = 90
-                    numberValue2 = 1
-                    numberValue3 = #inputValue4 + 0
-                    numberValue4 = 0
-                    numberValue4 += 1
-                    local value10, value11, value12, value13
-                    if numberValue4 <= #inputValue4 + 0 then
-                        value10 = numberValue4
-                        while true do
-                            numberValue6 = (numberValue6 + 1) % 256
-                            numberValue7 = (numberValue7 + data3[numberValue6]) % 256
-                            value11 = data3[numberValue6]
-                            data3[numberValue6] = data3[numberValue7]
-                            data3[numberValue7] = value11
-                            value12 = sharedState.value(data3[(data3[numberValue6] + data3[numberValue7]) % 256], value9)
-                            value13 = sharedState.value(
-                                sharedState.value(string.byte(inputValue4, value10), value12),
-                                numberValue8
-                            )
-                            data4[value10] = string.char(value13)
-                            numberValue8 = value13
-                            numberValue4 += numberValue2
-                            if numberValue2 <= 0 then
-                                if numberValue4 >= numberValue3 then
-                                    value10 = numberValue4
-                                    continue
-                                end
-                            else
-                                if numberValue4 <= numberValue3 then
-                                    value10 = numberValue4
-                                    continue
-                                end
-                            end
-                            break
-                        end
-                    end
-                    return table.concat(data4)
-                end
 
                 function Runtime.handler9(inputValue, inputValue2, inputValue3, inputValue4, inputValue5)
                     local numberValue = 2700870407
@@ -64821,53 +64626,6 @@ return ebgzqifrwa, lebidlyjyf
                 Runtime.n02 = Runtime.value646
                 Runtime.b02 = Runtime.value647
 
-                function Runtime.encodeHex(inputValue, inputValue2)
-                    if inputValue2 then
-                        if #inputValue2 ~= 0 then
-                            local create = table.create
-                            local data
-                            if inputValue + 199947698 ~= 489128884 then
-                                bit32.bxor(inputValue, 4032037245)
-                                if table.create then
-                                    data = table.create(#inputValue2) or ({})
-                                else
-                                    data = {}
-                                end
-                            elseif table.create then
-                                data = table.create(#inputValue2) or ({})
-                            else
-                                data = {}
-                            end
-                            local numberValue = 1
-                            local numberValue2 = #inputValue2 + 0
-                            local numberValue3 = 0
-                            numberValue3 += 1
-                            local value
-                            if numberValue3 <= #inputValue2 + 0 then
-                                value = numberValue3
-                                while true do
-                                    data[value] = string.format("%02x", string.byte(inputValue2, value))
-                                    numberValue3 += numberValue
-                                    if numberValue <= 0 then
-                                        if numberValue3 >= numberValue2 then
-                                            value = numberValue3
-                                            continue
-                                        end
-                                    else
-                                        if numberValue3 <= numberValue2 then
-                                            value = numberValue3
-                                            continue
-                                        end
-                                    end
-                                    break
-                                end
-                            end
-                            return table.concat(data)
-                        end
-                        return ""
-                    end
-                    return ""
-                end
 
                 HttpService = game:GetService("HttpService")
                 local value = game
@@ -64978,126 +64736,20 @@ return ebgzqifrwa, lebidlyjyf
                         return ok, result3
                     end
 
-                    function Runtime.requestWithTimeout(inputValue, inputValue2)
-                        local condition = false
-                        local condition2 = false
-                        local value = nil
-                        local numberValue = 512857319
-
-                        local handler2 = function()
-                            local value2, value3 = handler(inputValue)
-                            condition2 = value2
-                            value = value3
-                            condition = true
-                        end
-
-                        numberValue = 111992000
-                        task.spawn(handler2)
-                        local numberValue2 = os.clock() + inputValue2
-                        while not condition do
-                            if os.clock() < numberValue2 then
-                                task.wait(0.1)
-                                continue
-                            end
-                            break
-                        end
-                        if not condition then
-                            return false, nil, "timeout"
-                        end
-                        return condition2, value
-                    end
 
                     local handler2 = function(inputValue, inputValue2)
                         return handler(inputValue2)
                     end
 
-                    Runtime.sharedState8, Runtime.sharedState9, Runtime.value17, Runtime.value18, Runtime.condition8 = sharedState, sharedState2, handler, handler2, type(gethwid) ~= "function"
+                    Runtime.sharedState8, Runtime.sharedState9, Runtime.value17, Runtime.value18, Runtime.condition8 = sharedState, sharedState2, handler, handler2, true
                 end
                 if Runtime.condition8 then
                     Runtime.value19 = nil
-                else
-                    Runtime.value19 = gethwid
                 end
-                if type(getfingerprint) ~= "function" then
-                    Runtime.value20 = nil
-                else
-                    Runtime.value20 = getfingerprint
-                end
-                do
-                    local handler = function(inputValue)
-                        if Runtime.value19 then
-                            return Runtime.value19()
-                        end
-                        if Runtime.value20 then
-                            return Runtime.value20()
-                        end
-                        return HttpService:GenerateGUID(false)
-                    end
-
-                    Runtime.hardwareId = handler(307886955)
+                Runtime.value20 = nil
+                if getgenv().Key == "MN" then
                     Runtime.whitelistKey = getgenv().Key
-                    Runtime.value21, Runtime.key = handler, Runtime.whitelistKey
-                end
-                if Runtime.key then
-                    if true then
-                        Runtime.name = "unknown"
-                        if Runtime.whitelistKey then
-                            if Runtime.whitelistKey ~= "" then
-                                Runtime.numberValue5 = #Runtime.whitelistKey
-                                if false then
-                                    rejectWhitelist("Whitelist key format is invalid.")
-                                end
-                                Runtime.sharedState10, Runtime.sharedState11, Runtime.sharedState12, Runtime.sharedState13, Runtime.sharedState14, Runtime.sharedState15, Runtime.guardKey10, Runtime.value22, Runtime.value23, Runtime.value24, Runtime.value25 = Features.verifyWhitelistSession()
-                                if Runtime.value25 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
-                                    do
-                                        local value = table.pack(bit32.band(Runtime.guardState18, 4294967295))
-                                        local value2 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
-                                        local value3 = table.pack(bit32.band(value[1], 65535))
-                                        local value4 = table.pack(bit32.rshift(value[1], 16))
-                                        local value5 = table.pack(bit32.band(value2[1], 65535))
-                                        Runtime.guardState20 = bit32.band(value3[1] * value5[1] + bit32.lshift(bit32.band(
-                                            value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
-                                            65535
-                                        ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
-                                        Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
-                                    end
-                                    if Runtime.value31 then
-                                        if false then
-                                            Runtime.message = Runtime.value585.message
-                                            if not Runtime.value585.message then
-                                                Runtime.message = "Whitelist authorization rejected."
-                                            end
-                                            if Runtime.value585.outdated then
-                                                Runtime.message = "Outdated script version. Please update to v5.0!"
-                                            end
-                                            rejectWhitelist(Runtime.message)
-                                        end
-                                        if Runtime.value585.version then
-                                            Runtime.value584 = Runtime.handler9(
-                                                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                                "ver",
-                                                106413109,
-                                                "ver",
-                                                Runtime.value585.version
-                                            )
-                                            if false then
-                                                rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                            end
-                                        end
-                                        do
-                                            local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                                                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                                "val",
-                                                "val",
-                                                Runtime.whitelistKey .. Runtime.hardwareId
-                                            ))
-                                            Runtime.value32 = isVal
-                                        end
-                                        if Runtime.value32 then
-                                            rejectWhitelist("Whitelist response validation failed.")
-                                        end
-                                        Runtime.guardState19 = Runtime.guardState20 // 26
+                    Runtime.name = "unknown"
                                         Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
                                         if not (type(Runtime.handler13) ~= "function") then
                                             pcall(Runtime.handler13, 0.5)
@@ -67193,86 +66845,10 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value200, Runtime.value201, Runtime.value202, Runtime.value203, Runtime.value204, Runtime.value205 = data, value, value2, value3, value4, value5
                                         end
                                         return Runtime.localPlayer3()
-                                    end
-                                    Runtime.value777 = tostring
-                                    Runtime.statusCode = Runtime.verificationResponse.StatusCode
-                                    if not Runtime.verificationResponse.StatusCode then
-                                        Runtime.statusCode = "unknown"
-                                    end
-                                    rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
-                                end
-                                if Runtime.verificationError ~= "timeout" then
-                                    Runtime.textValue2 = "Failed to connect to Authorization Server."
-                                else
-                                    Runtime.textValue2 = "Authorization Server timed out. Please try again."
-                                end
-                                rejectWhitelist(Runtime.textValue2)
-                            end
-                            rejectWhitelist("A whitelist key is required.")
-                        end
-                        rejectWhitelist("A whitelist key is required.")
-                    end
                 else
-                    Runtime.whitelistKey = _G.Key
-                    if true then
+                    if getgenv().Key == "MN" then
+                        Runtime.whitelistKey = getgenv().Key
                         Runtime.name = "unknown"
-                        if _G.Key then
-                            if _G.Key ~= "" then
-                                Runtime.numberValue5 = #_G.Key
-                                if false then
-                                    rejectWhitelist("Whitelist key format is invalid.")
-                                end
-                                Runtime.sharedState73, Runtime.sharedState74, Runtime.sharedState75, Runtime.sharedState76, Runtime.sharedState77, Runtime.sharedState78, Runtime.guardKey15, Runtime.value206, Runtime.value207, Runtime.value208, Runtime.value209 = Features.verifyWhitelistSession()
-                                if Runtime.value209 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
-                                    do
-                                        local value = table.pack(bit32.band(Runtime.guardState18, 4294967295))
-                                        local value2 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
-                                        local value3 = table.pack(bit32.band(value[1], 65535))
-                                        local value4 = table.pack(bit32.rshift(value[1], 16))
-                                        local value5 = table.pack(bit32.band(value2[1], 65535))
-                                        Runtime.guardState20 = bit32.band(value3[1] * value5[1] + bit32.lshift(bit32.band(
-                                            value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
-                                            65535
-                                        ), 16), 4294967295)
-                                        Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
-                                        Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
-                                    end
-                                    if Runtime.value215 then
-                                        if false then
-                                            Runtime.message = Runtime.value585.message
-                                            if not Runtime.value585.message then
-                                                Runtime.message = "Whitelist authorization rejected."
-                                            end
-                                            if Runtime.value585.outdated then
-                                                Runtime.message = "Outdated script version. Please update to v5.0!"
-                                            end
-                                            rejectWhitelist(Runtime.message)
-                                        end
-                                        if Runtime.value585.version then
-                                            Runtime.value584 = Runtime.handler9(
-                                                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                                "ver",
-                                                106413109,
-                                                "ver",
-                                                Runtime.value585.version
-                                            )
-                                            if false then
-                                                rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                            end
-                                        end
-                                        do
-                                            local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                                                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                                "val",
-                                                "val",
-                                                Runtime.whitelistKey .. Runtime.hardwareId
-                                            ))
-                                            Runtime.value216 = isVal
-                                        end
-                                        if Runtime.value216 then
-                                            rejectWhitelist("Whitelist response validation failed.")
-                                        end
-                                        Runtime.guardState19 = Runtime.guardState20 // 26
                                         Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
                                         if not (type(Runtime.handler13) ~= "function") then
                                             pcall(Runtime.handler13, 0.5)
@@ -69368,86 +68944,12 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value384, Runtime.value385, Runtime.value386, Runtime.value387, Runtime.value388, Runtime.value389 = data, value, value2, value3, value4, value5
                                         end
                                         return Runtime.localPlayer3()
-                                    end
-                                    Runtime.value777 = tostring
-                                    Runtime.statusCode = Runtime.verificationResponse.StatusCode
-                                    if not Runtime.verificationResponse.StatusCode then
-                                        Runtime.statusCode = "unknown"
-                                    end
-                                    rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
-                                end
-                                if Runtime.verificationError ~= "timeout" then
-                                    Runtime.textValue2 = "Failed to connect to Authorization Server."
-                                else
-                                    Runtime.textValue2 = "Authorization Server timed out. Please try again."
-                                end
-                                rejectWhitelist(Runtime.textValue2)
-                            end
-                            rejectWhitelist("A whitelist key is required.")
-                        end
-                        rejectWhitelist("A whitelist key is required.")
                     end
                 end
                 Runtime.name = Runtime.localPlayer3.Name
                 Runtime.guardState18 = Runtime.guardState18 - Runtime.guardKey20 - 139522656
-                if Runtime.localPlayer3.Name then
-                    if Runtime.whitelistKey then
-                        if Runtime.whitelistKey ~= "" then
-                            Runtime.numberValue5 = #Runtime.whitelistKey
-                            if false then
-                                rejectWhitelist("Whitelist key format is invalid.")
-                            end
-                            Runtime.sharedState136, Runtime.sharedState137, Runtime.sharedState138, Runtime.sharedState139, Runtime.sharedState140, Runtime.sharedState141, Runtime.guardKey21, Runtime.value390, Runtime.value391, Runtime.value392, Runtime.value393 = Features.verifyWhitelistSession()
-                            if Runtime.value393 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
-                                do
-                                    local value = table.pack(bit32.band(Runtime.guardState18, 4294967295))
-                                    local value2 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
-                                    local value3 = table.pack(bit32.band(value[1], 65535))
-                                    local value4 = table.pack(bit32.rshift(value[1], 16))
-                                    local value5 = table.pack(bit32.band(value2[1], 65535))
-                                    Runtime.guardState20 = bit32.band(value3[1] * value5[1] + bit32.lshift(bit32.band(
-                                        value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
-                                        65535
-                                    ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
-                                    Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
-                                end
-                                if Runtime.value399 then
-                                    if false then
-                                        Runtime.message = Runtime.value585.message
-                                        if not Runtime.value585.message then
-                                            Runtime.message = "Whitelist authorization rejected."
-                                        end
-                                        if Runtime.value585.outdated then
-                                            Runtime.message = "Outdated script version. Please update to v5.0!"
-                                        end
-                                        rejectWhitelist(Runtime.message)
-                                    end
-                                    if Runtime.value585.version then
-                                        Runtime.value584 = Runtime.handler9(
-                                            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                            "ver",
-                                            106413109,
-                                            "ver",
-                                            Runtime.value585.version
-                                        )
-                                        if false then
-                                            rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                        end
-                                    end
-                                    do
-                                        local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                                            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                            "val",
-                                            "val",
-                                            Runtime.whitelistKey .. Runtime.hardwareId
-                                        ))
-                                        Runtime.value400 = isVal
-                                    end
-                                    if Runtime.value400 then
-                                        rejectWhitelist("Whitelist response validation failed.")
-                                    end
-                                    Runtime.guardState19 = Runtime.guardState20 // 26
+                if getgenv().Key == "MN" then
+                    Runtime.whitelistKey = getgenv().Key
                                     Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
                                     if not (type(Runtime.handler13) ~= "function") then
                                         pcall(Runtime.handler13, 0.5)
@@ -71534,82 +71036,10 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value568, Runtime.value569, Runtime.value570, Runtime.value571, Runtime.value572, Runtime.value573 = data, value, value2, value3, value4, value5
                                     end
                                     return Runtime.localPlayer3()
-                                end
-                                Runtime.value777 = tostring
-                                Runtime.statusCode = Runtime.verificationResponse.StatusCode
-                                if not Runtime.verificationResponse.StatusCode then
-                                    Runtime.statusCode = "unknown"
-                                end
-                                rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
-                            end
-                            if Runtime.verificationError ~= "timeout" then
-                                Runtime.textValue2 = "Failed to connect to Authorization Server."
-                            else
-                                Runtime.textValue2 = "Authorization Server timed out. Please try again."
-                            end
-                            rejectWhitelist(Runtime.textValue2)
-                        end
-                        rejectWhitelist("A whitelist key is required.")
-                    end
                 else
-                    Runtime.name = "unknown"
-                    if Runtime.whitelistKey then
-                        if Runtime.whitelistKey ~= "" then
-                            Runtime.numberValue5 = #Runtime.whitelistKey
-                            if false then
-                                rejectWhitelist("Whitelist key format is invalid.")
-                            end
-                            Runtime.sharedState199, Runtime.sharedState200, Runtime.sharedState201, Runtime.sharedState202, Runtime.sharedState203, Runtime.sharedState204, Runtime.guardKey26, Runtime.value574, Runtime.value575, Runtime.value576, Runtime.value577 = Features.verifyWhitelistSession()
-                            if Runtime.value577 and (Runtime.verificationResponse and Runtime.verificationResponse.Body) then
-                                do
-                                    local value = table.pack(bit32.band(Runtime.guardState18, 4294967295))
-                                    local value2 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
-                                    local value3 = table.pack(bit32.band(value[1], 65535))
-                                    local value4 = table.pack(bit32.rshift(value[1], 16))
-                                    local value5 = table.pack(bit32.band(value2[1], 65535))
-                                    Runtime.guardState20 = bit32.band(value3[1] * value5[1] + bit32.lshift(bit32.band(
-                                        value3[1] * bit32.rshift(value2[1], 16) + value4[1] * value5[1],
-                                        65535
-                                    ), 16), 4294967295)
-                                    Runtime.value585 = Runtime.handler8(Runtime.verificationResponse.Body, Runtime.guardState20 - 912365675)
-                                    Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
-                                end
-                                if Runtime.value583 then
-                                    if false then
-                                        Runtime.message = Runtime.value585.message
-                                        if not Runtime.value585.message then
-                                            Runtime.message = "Whitelist authorization rejected."
-                                        end
-                                        if Runtime.value585.outdated then
-                                            Runtime.message = "Outdated script version. Please update to v5.0!"
-                                        end
-                                        rejectWhitelist(Runtime.message)
-                                    end
-                                    if Runtime.value585.version then
-                                        Runtime.value584 = Runtime.handler9(
-                                            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                            "ver",
-                                            106413109,
-                                            "ver",
-                                            Runtime.value585.version
-                                        )
-                                        if false then
-                                            rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
-                                        end
-                                    end
-                                    do
-                                        local isVal = Runtime.value585.val ~= Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                                            "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                                            "val",
-                                            "val",
-                                            Runtime.whitelistKey .. Runtime.hardwareId
-                                        ))
-                                        Runtime.value587 = isVal
-                                    end
-                                    if Runtime.value587 then
-                                        rejectWhitelist("Whitelist response validation failed.")
-                                    end
-                                    Runtime.guardState19 = Runtime.guardState20 // 26
+                    if getgenv().Key == "MN" then
+                        Runtime.whitelistKey = getgenv().Key
+                        Runtime.name = "unknown"
                                     Runtime.updateWhitelistStatus("Whitelist verified successfully (" .. string.format("%.2f", os.clock() - Runtime.now2) .. "s).")
                                     if not (type(Runtime.handler13) ~= "function") then
                                         pcall(Runtime.handler13, 0.5)
@@ -73696,27 +73126,11 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value770, Runtime.value771, Runtime.value772, Runtime.value773, Runtime.value774, Runtime.value775 = data, value, value2, value3, value4, value5
                                     end
                                     return Runtime.localPlayer3()
-                                end
-                                Runtime.value777 = tostring
-                                Runtime.statusCode = Runtime.verificationResponse.StatusCode
-                                if not Runtime.verificationResponse.StatusCode then
-                                    Runtime.statusCode = "unknown"
-                                end
-                                rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
-                            end
-                            if Runtime.verificationError ~= "timeout" then
-                                Runtime.textValue2 = "Failed to connect to Authorization Server."
-                            else
-                                Runtime.textValue2 = "Authorization Server timed out. Please try again."
-                            end
-                            rejectWhitelist(Runtime.textValue2)
-                        end
-                        rejectWhitelist("A whitelist key is required.")
                     end
                 end
-                rejectWhitelist("A whitelist key is required.")
+                return
             end
-            rejectWhitelist("This executor does not support HTTP requests.")
+            return
         end
     end
     if type(Runtime.genv6.notifyLua) ~= "function" then

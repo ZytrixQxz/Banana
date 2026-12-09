@@ -66214,7 +66214,7 @@ return ebgzqifrwa, lebidlyjyf
                                             data.Desc = nil
                                             Runtime.value200, Runtime.value201, Runtime.value202, Runtime.value203, Runtime.value204, Runtime.value205 = data, value, value2, value3, value4, value5
                                         end
-                                        return Runtime.localPlayer3()
+                                        return Runtime.localPlayer3
                 end
                 local Players = game:GetService("Players")
                 local LocalPlayer = Players.LocalPlayer

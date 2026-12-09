@@ -1,17 +1,5 @@
--- Banana Cat Hub -V2 Blox Fruit
--- INTERFACE REAL BANANA HUB
-_G.BANANA_REAL_LIB = nil
-_G.BANANA_REAL_LIB_RAW = nil
-pcall(function()
-    local src = game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/obiiyeuem.lua")
-    _G.BANANA_REAL_LIB_RAW = src
-    local fn = loadstring(src)
-    if fn then _G.BANANA_REAL_LIB = fn() end
-end)
--- Biblioteca Interface Original Banana Hub
--- Banana Cat Hub -V2 Blox Fruit | Credits: Rox Goat
 -- ============================================================================
--- MYSTIC HUB - INDEX (search for the title to jump to a section)
+-- BANANA CAT HUB - INDEX (search for the title to jump to a section)
 --   Status And Server / Status Boss Server ... status labels, boss list per sea, server tools
 --   Auto Quest (state machine) ............... auto farm level + quest logic
 --   Secret Quest + Halloween ................. hidden quests (HiddenGoToIsland: vortex -> Underwater City)
@@ -32,7 +20,7 @@ function BuildSchema()
 		elseif Q.type == "button" then
 			m[d] = { name = l, type = "button", value = l, text = l, page = S, section = L }
 		elseif Q.type == "textlabel" then
-			local I = (Q.FunctionCreate and Q.FunctionCreate.GetText and (function() local __t = Q.FunctionCreate.GetText() if typeof(__t) == "Instance" then __t = __t.Text end return __t end)())
+			local I = Q.FunctionCreate and Q.FunctionCreate.GetText and (Q.FunctionCreate.GetText())
 				or Q.text
 				or l
 			m[d] = {
@@ -172,7 +160,7 @@ function SaveSettings(b, t, A)
 		Settings[b][t] = A
 	elseif b ~= nil then
 		Settings[b] = t
-		if t == false and not (b == "Raise Boat Manual Drive" and Settings["Auto Find Leviathan"]) then
+		if t == false then
 			pcall(function()
 				-- WHEN ANY TOGGLE IS DISABLED, RETURN TO NORMAL SO THE PLAYER DOES NOT STAY STUCK IN THE AIR
 				ResetAirState()
@@ -202,53 +190,27 @@ function SaveSettings(b, t, A)
 	if not isfolder(FolderName) then
 		makefolder(FolderName)
 	end
-	-- call with no arguments (file creation / first write): writes immediately
-	if b == nil and A == nil then
-		pcall(function()
-			writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
-		end)
-		return
-	end
-	-- batched write: several consecutive changes become a single disk write
-	getgenv().__SaveDirty = true
-	if getgenv().__SaveQueued then
-		return
-	end
-	getgenv().__SaveQueued = true
-	task.delay(0.4, function()
-		getgenv().__SaveQueued = false
-		if not getgenv().__SaveDirty then
-			return
-		end
-		getgenv().__SaveDirty = false
-		pcall(function()
-			writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
-		end)
-	end)
+	writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
 end
 if getgenv().Config then
 	Settings = getgenv().Config
 	SaveSettings()
 end
-function ReadSetting(__tries)
-	__tries = (__tries or 0) + 1
+function ReadSetting()
 	local b, t = pcall(function()
 		if not isfolder(FolderName) then
 			makefolder(FolderName)
 		end
 		return HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))
 	end)
-	if b and type(t) == "table" then
+	if b then
 		return t
-	elseif __tries >= 3 then
-		-- could not read/create the file: continues with an empty config instead of hanging
-		return {}
 	else
 		SaveSettings()
-		return ReadSetting(__tries)
+		return ReadSetting()
 	end
 end
--- Imports the saved Nexora Hub config (once) into the Banana Cat Hub -V2 Blox Fruit folder
+-- Imports the saved Nexora Hub config (once) into the Banana Cat Hub folder
 pcall(function()
 	if not isfolder(FolderName) then makefolder(FolderName) end
 	local dst = FolderName .. "/" .. SaveFileName
@@ -1837,7 +1799,6 @@ do
 	gui.DisplayOrder = 2147483647
 	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
 	if not okParent or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
-	gui.Enabled = false -- loading screen removed (the check keeps running in the background)
 
 	local function new(class, props, parent)
 		local o = Instance.new(class)
@@ -1981,6 +1942,7 @@ do
 
 	log("Game check v2 starting...", AMBER)
 	setPct(10)
+	task.wait(0.4)
 	local failed
 	for i, c in ipairs(checks) do
 		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
@@ -1988,10 +1950,10 @@ do
 		if not ok then failed = msg break end
 		log(msg, GREEN)
 		setPct(10 + math.floor(90 * i / #checks))
+		task.wait(0.3)
 	end
 
 	if failed then
-		pcall(function() gui.Enabled = true end) -- only shows the screen if the check fails
 		log(failed, RED)
 		setState(RED, failed, "FAILED", "Game check failed")
 		task.wait(5)
@@ -2003,10 +1965,12 @@ do
 	setPct(100)
 	setState(GREEN, "Game verified. Starting Banana Hub...", "VERIFIED", "All game parameters verified")
 	log("Starting Banana Loading...", GREEN)
+	task.wait(0.9)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 	end)
+	task.wait(0.4)
 	pcall(function() gui:Destroy() end)
 end
 
@@ -2037,7 +2001,6 @@ do
 	if not okParent or not gui.Parent then
 		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	end
-	gui.Enabled = false -- loading screen removed
 	local box = Instance.new("Frame")
 	box.AnchorPoint = Vector2.new(0.5, 0)
 	box.Position = UDim2.new(0.5, 0, 0, 22)
@@ -2130,12 +2093,13 @@ do
 			pct.Text = "100%"
 			TweenService:Create(fill, TweenInfo.new(0.3), { Size = UDim2.new(1, 0, 1, 0) }):Play()
 		end)
-		task.delay(0, function()
+		task.delay(0.45, function()
 			-- full bar: shows "Ready" and only then releases the script interface
 			pcall(function()
 				pct.Text = "Ready"
 				pct.TextColor3 = Color3.fromRGB(120, 255, 140)
 			end)
+			task.wait(0.5)
 			for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
 			L.conns = {}
 			for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
@@ -2147,6 +2111,7 @@ do
 					elseif o:IsA("Frame") then TweenService:Create(o, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play() end
 				end
 			end)
+			task.wait(0.4)
 			pcall(function() gui:Destroy() end)
 			L.closed = true
 		end)
@@ -2166,6 +2131,7 @@ do
 	if L then
 		local steps = 20
 		for i = 1, steps do
+			task.wait(5 / steps)
 			L.Set(3 + 96 * i / steps)
 		end
 		L.Done()
@@ -2180,3402 +2146,35 @@ pcall(function()
 		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
 	end
 end)
--- ===== Banana Cat Hub -V2 Blox Fruit | Biblioteca Interface Original Banana Hub (Vxeze style) - Credits: Rox Goat =====
-local A = (function()
-	local Players = game:GetService("Players")
-	local TweenService = game:GetService("TweenService")
-	local UserInputService = game:GetService("UserInputService")
-	local CoreGui = game:GetService("CoreGui")
-	local env = (getgenv and getgenv()) or _G
-
-	-- removes a previous instance of the interface
-	pcall(function()
-		if env.__MysticHubUILib and env.__MysticHubUILib.Destroy then
-			env.__MysticHubUILib.Destroy()
-		end
-	end)
-
-	local Lib = { Options = {}, Version = "1.0" }
-	env.__MysticHubUILib = Lib
-	local conns = {}
-	local guis = {}
-	local toggleList = {}
-
-	local function connect(signal, fn)
-		local c = signal:Connect(fn)
-		table.insert(conns, c)
-		return c
-	end
-
-	-- ====================================================================
-	-- Utilidades
-	-- ====================================================================
-	local function mountGui(g)
-		table.insert(guis, g)
-		pcall(function()
-			if syn and syn.protect_gui then
-				syn.protect_gui(g)
-			end
-		end)
-		local ok = pcall(function()
-			g.Parent = (gethui and gethui()) or CoreGui
-		end)
-		if not ok or not g.Parent then
-			g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		end
-	end
-
-	local function New(class, props, parent)
-		local o = Instance.new(class)
-		for k, v in pairs(props or {}) do
-			o[k] = v
-		end
-		if parent then
-			o.Parent = parent
-		end
-		return o
-	end
-
-	local function Corner(o, r)
-		return New("UICorner", { CornerRadius = UDim.new(0, r or 6) }, o)
-	end
-
-	local function Stroke(o, color, thickness, transparency)
-		return New("UIStroke", {
-			Color = color,
-			Thickness = thickness or 1,
-			Transparency = transparency or 0,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, o)
-	end
-
-	local function Pad(o, l, t, r, b)
-		return New("UIPadding", {
-			PaddingLeft = UDim.new(0, l or 0),
-			PaddingTop = UDim.new(0, t or 0),
-			PaddingRight = UDim.new(0, r or 0),
-			PaddingBottom = UDim.new(0, b or 0),
-		}, o)
-	end
-
-	local function tween(o, t, props)
-		if not o or not o.Parent then return end
-		-- Centralized animation: smoother, more noticeable transitions across the whole UI.
-		-- The higher limit keeps toggles, buttons and tabs from looking instant.
-		local duration = math.clamp((tonumber(t) or 0.16) * 1.55, 0.12, 0.42)
-		local ok, animation = pcall(function()
-			return TweenService:Create(o, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
-		end)
-		if ok and animation then animation:Play() else
-			for k, v in pairs(props) do pcall(function() o[k] = v end) end
-		end
-	end
-
-	local function safeCall(label, cb, ...)
-		if type(cb) ~= "function" then
-			return
-		end
-		local args = table.pack(...)
-		task.spawn(function()
-			local ok, err = pcall(cb, table.unpack(args, 1, args.n))
-			if not ok then
-				warn("[Mystic UI] " .. tostring(label) .. ": " .. tostring(err))
-			end
-		end)
-	end
-
-	local function getSettings()
-		return (type(Settings) == "table" and Settings) or env.Settings or {}
-	end
-
-	local function saveSetting(k, v)
-		pcall(function()
-			if SaveSettings then
-				SaveSettings(k, v)
-			end
-		end)
-	end
-
-	local function viewport()
-		local cam = workspace.CurrentCamera
-		return cam and cam.ViewportSize or Vector2.new(1280, 720)
-	end
-
-	-- ====================================================================
-	-- Lucide icons (drawn with vectors; they do not depend on the internet)
-	-- ====================================================================
-	local Icons = { Defs = {} }
-	do
-		local function arc(cx, cy, r, a0, a1, n)
-			local t = {}
-			for i = 0, n do
-				local a = math.rad(a0 + (a1 - a0) * i / n)
-				t[#t + 1] = cx + r * math.cos(a)
-				t[#t + 1] = cy + r * math.sin(a)
-			end
-			return t
-		end
-		local function ell(cx, cy, rx, ry)
-			local t = {}
-			for i = 0, 28 do
-				local a = math.rad(360 * i / 28)
-				t[#t + 1] = cx + rx * math.cos(a)
-				t[#t + 1] = cy + ry * math.sin(a)
-			end
-			return t
-		end
-		local function wave(y)
-			local t = {}
-			for i = 0, 16 do
-				local x = 2 + 20 * i / 16
-				t[#t + 1] = x
-				t[#t + 1] = y + 1.3 * math.sin(i / 16 * math.pi * 4)
-			end
-			return t
-		end
-		local function concat(...)
-			local out = {}
-			for _, part in ipairs({ ... }) do
-				for _, v in ipairs(part) do
-					out[#out + 1] = v
-				end
-			end
-			return out
-		end
-		local function heart()
-			local t = {}
-			for i = 0, 36 do
-				local a = math.pi * 2 * i / 36
-				local x = 16 * math.sin(a) ^ 3
-				local y = 13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)
-				t[#t + 1] = 12 + x * 0.6
-				t[#t + 1] = 11.2 - y * 0.6
-			end
-			return t
-		end
-		local function eyeShape()
-			local t = {}
-			for i = 0, 14 do
-				local x = 2 + 20 * i / 14
-				t[#t + 1] = x
-				t[#t + 1] = 12 - 6.8 * math.sin(i / 14 * math.pi)
-			end
-			for i = 14, 0, -1 do
-				local x = 2 + 20 * i / 14
-				t[#t + 1] = x
-				t[#t + 1] = 12 + 6.8 * math.sin(i / 14 * math.pi)
-			end
-			return t
-		end
-		local function gearTicks()
-			local d = {}
-			for k = 0, 7 do
-				local a = math.rad(k * 45)
-				d[#d + 1] = { "l", { 12 + 7.6 * math.cos(a), 12 + 7.6 * math.sin(a), 12 + 10 * math.cos(a), 12 + 10 * math.sin(a) } }
-			end
-			return d
-		end
-
-		-- primitivas: { "l", pontos } polilinha | { "c", cx, cy, r } circulo | { "r", x, y, w, h, raio } retangulo | { "d", x, y } ponto
-		local D = Icons.Defs
-		D.gauge = { { "l", arc(12, 14, 10, 150, 390, 22) }, { "l", { 12, 14, 16, 10 } } }
-		D.target = { { "c", 12, 12, 10 }, { "c", 12, 12, 6 }, { "d", 12, 12 } }
-		D.globe = { { "c", 12, 12, 10 }, { "l", { 2, 12, 22, 12 } }, { "l", ell(12, 12, 4.4, 10) } }
-		D.cart = {
-			{ "d", 8, 21 },
-			{ "d", 19, 21 },
-			{ "l", { 2, 2, 4, 2, 6.7, 14.5, 8.7, 16, 18.5, 16, 20.4, 14.5, 22, 7, 5.1, 7 } },
-		}
-		D.monitor = { { "r", 2, 3, 20, 14, 2 }, { "l", { 8, 21, 16, 21 } }, { "l", { 12, 17, 12, 21 } } }
-		D.webhook = {
-			{ "c", 12, 6.2, 3 },
-			{ "c", 5.6, 17, 3 },
-			{ "c", 18.4, 17, 3 },
-			{ "l", { 10.4, 8.8, 7.2, 14.4 } },
-			{ "l", { 13.6, 8.8, 16.8, 14.4 } },
-			{ "l", { 8.6, 17, 15.4, 17 } },
-		}
-		D.settings = concat({ { "c", 12, 12, 3 }, { "c", 12, 12, 7.4 } }, gearTicks())
-		D.heart = { { "l", heart() } }
-		D.activity = { { "l", { 22, 12, 18, 12, 15, 21, 9, 3, 6, 12, 2, 12 } } }
-		D.server = {
-			{ "r", 2, 2, 20, 8, 2 },
-			{ "r", 2, 14, 20, 8, 2 },
-			{ "d", 6, 6 },
-			{ "d", 6, 18 },
-		}
-		D.skull = {
-			{ "l", concat(arc(12, 12, 8, 127, 413, 20)) },
-			{ "l", { 7.2, 18.4, 8, 20, 8, 22, 16, 22, 16, 20, 16.8, 18.4 } },
-			{ "c", 9, 12, 1.4 },
-			{ "c", 15, 12, 1.4 },
-		}
-		D.user = {
-			{ "c", 12, 8, 4 },
-			{ "l", concat({ 5, 21, 5, 19 }, arc(9, 19, 4, 180, 270, 5), arc(15, 19, 4, 270, 360, 5), { 19, 21 }) },
-		}
-		D.zap = { { "l", { 13, 2, 3, 14, 12, 14, 11, 22, 21, 10, 12, 10, 13, 2 } } }
-		D.sprout = {
-			{ "l", { 12, 21, 12, 11 } },
-			{ "l", { 12, 14, 6.5, 13.5, 4, 8, 4, 8, 9.5, 8.5, 12, 14 } },
-			{ "l", { 12, 11, 12.8, 5.5, 19.5, 4, 20, 9, 12, 11 } },
-		}
-		D.layers = {
-			{ "l", { 12, 2, 2, 7, 12, 12, 22, 7, 12, 2 } },
-			{ "l", { 2, 17, 12, 22, 22, 17 } },
-			{ "l", { 2, 12, 12, 17, 22, 12 } },
-		}
-		D.ellipsis = { { "d", 12, 12 }, { "d", 19, 12 }, { "d", 5, 12 } }
-		D.fish = {
-			{ "l", ell(14.5, 12, 7.5, 5.6) },
-			{ "l", { 7.5, 12, 2.5, 7, 2.5, 17, 7.5, 12 } },
-			{ "d", 17.8, 10.6 },
-		}
-		D.flag = {
-			{ "l", { 4, 4, 8, 3, 12, 5, 16, 5, 20, 4, 20, 15, 16, 16, 12, 14, 8, 14, 4, 15, 4, 4 } },
-			{ "l", { 4, 22, 4, 15 } },
-		}
-		D.package = {
-			{ "l", { 12, 2.3, 20.5, 7, 20.5, 17, 12, 21.7, 3.5, 17, 3.5, 7, 12, 2.3 } },
-			{ "l", { 3.5, 7, 12, 12, 20.5, 7 } },
-			{ "l", { 12, 12, 12, 21.7 } },
-		}
-		D.eye = { { "l", eyeShape() }, { "c", 12, 12, 3 } }
-		D.swords = {
-			{ "l", { 14.5, 17.5, 3, 6, 3, 3, 6, 3, 17.5, 14.5 } },
-			{ "l", { 13, 19, 19, 13 } },
-			{ "l", { 16, 16, 20, 20 } },
-			{ "l", { 19, 21, 21, 19 } },
-			{ "l", { 14.5, 6.5, 18, 3, 21, 3, 21, 6, 17.5, 9.5 } },
-			{ "l", { 5, 14, 9, 18 } },
-			{ "l", { 7, 17, 4, 20 } },
-			{ "l", { 3, 19, 5, 21 } },
-		}
-		D.waves = { { "l", wave(6) }, { "l", wave(12) }, { "l", wave(18) } }
-		D.sailboat = {
-			{ "l", { 22, 18, 2, 18, 3.2, 20.4, 5, 21.8, 6.5, 22, 17.5, 22, 19, 21.8, 20.8, 20.4, 22, 18 } },
-			{ "l", { 21, 14, 10, 2, 3, 14, 21, 14 } },
-			{ "l", { 10, 2, 10, 18 } },
-		}
-		D.shield = {
-			{ "l", { 4, 6, 4, 13, 5.2, 16, 8, 19, 12, 21.6, 16, 19, 18.8, 16, 20, 13, 20, 6, 19, 5, 16, 4.4, 12, 2.6, 8, 4.4, 5, 5, 4, 6 } },
-		}
-		D.door = {
-			{ "l", { 18, 20, 18, 6, 16, 4, 8, 4, 6, 6, 6, 20 } },
-			{ "l", { 2, 20, 22, 20 } },
-			{ "d", 14, 12 },
-		}
-		D.flame = {
-			{ "l", { 12, 2.5, 9, 7, 7, 10, 5.5, 13.5, 5.8, 17, 8, 19.8, 12, 21.6, 16, 19.8, 18.2, 17, 18.5, 13.5, 17, 10.5, 15, 8, 13.6, 5.5, 12, 2.5 } },
-			{ "l", { 12, 21.6, 10, 19, 10, 16.5, 12, 14, 14, 16.5, 14, 19, 12, 21.6 } },
-		}
-		D.cherry = {
-			{ "c", 7, 17, 5 },
-			{ "c", 17, 17, 5 },
-			{ "l", { 7, 12, 12, 2, 17, 12 } },
-			{ "l", { 12, 2, 22, 8, 15.5, 8, 12, 2 } },
-		}
-		D.search = { { "c", 11, 11, 8 }, { "l", { 21, 21, 16.65, 16.65 } } }
-		D.minus = { { "l", { 5, 12, 19, 12 } } }
-		D.maximize = {
-			{ "l", { 3, 8, 3, 5, 5, 3, 8, 3 } },
-			{ "l", { 16, 3, 19, 3, 21, 5, 21, 8 } },
-			{ "l", { 21, 16, 21, 19, 19, 21, 16, 21 } },
-			{ "l", { 8, 21, 5, 21, 3, 19, 3, 16 } },
-		}
-		D.x = { { "l", { 18, 6, 6, 18 } }, { "l", { 6, 6, 18, 18 } } }
-		D.chevron = { { "l", { 6, 9, 12, 15, 18, 9 } } }
-		D.sparkle = { { "l", { 12, 3, 14.2, 9.8, 21, 12, 14.2, 14.2, 12, 21, 9.8, 14.2, 3, 12, 9.8, 9.8, 12, 3 } } }
-		D.dot = { { "d", 12, 12 } }
-	end
-
-	-- Creates an icon. Returns { Frame = ..., SetColor = function(Color3) }
-	function Icons.new(name, parent, size, color, props)
-		local def = Icons.Defs[name] or Icons.Defs.dot
-		size = size or 18
-		local u = size / 24
-		local sw = math.max(1.2, 1.9 * u)
-		local root = New("Frame", {
-			Name = "Icon_" .. tostring(name),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(size, size),
-		}, parent)
-		for k, v in pairs(props or {}) do
-			root[k] = v
-		end
-		local fills, strokes = {}, {}
-		local function seg(x1, y1, x2, y2)
-			local dx, dy = (x2 - x1) * u, (y2 - y1) * u
-			local len = math.sqrt(dx * dx + dy * dy)
-			local f = New("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset((x1 + x2) / 2 * u, (y1 + y2) / 2 * u),
-				Size = UDim2.fromOffset(math.max(len + sw * 0.5, sw), sw),
-				Rotation = math.deg(math.atan2(dy, dx)),
-				BackgroundColor3 = color,
-				BorderSizePixel = 0,
-			}, root)
-			New("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
-			fills[#fills + 1] = f
-		end
-		local function shape(x, y, w, h, radius, round)
-			local f = New("Frame", {
-				Position = UDim2.fromOffset(x * u, y * u),
-				Size = UDim2.fromOffset(w * u, h * u),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-			}, root)
-			New("UICorner", { CornerRadius = round and UDim.new(0.5, 0) or UDim.new(0, radius * u) }, f)
-			strokes[#strokes + 1] = New("UIStroke", {
-				Color = color,
-				Thickness = sw,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}, f)
-		end
-		for _, p in ipairs(def) do
-			local k = p[1]
-			if k == "l" then
-				local pts = p[2]
-				for i = 1, #pts - 3, 2 do
-					seg(pts[i], pts[i + 1], pts[i + 2], pts[i + 3])
-				end
-			elseif k == "c" then
-				shape(p[2] - p[4], p[3] - p[4], p[4] * 2, p[4] * 2, 0, true)
-			elseif k == "r" then
-				shape(p[2], p[3], p[4], p[5], p[6] or 0, false)
-			elseif k == "d" then
-				seg(p[2], p[3], p[2], p[3])
-			end
-		end
-		local ic = { Frame = root }
-		function ic.SetColor(c)
-			for _, f in ipairs(fills) do
-				f.BackgroundColor3 = c
-			end
-			for _, s in ipairs(strokes) do
-				s.Color = c
-			end
-		end
-		return ic
-	end
-
-	-- ====================================================================
-	-- Tema
-	-- ====================================================================
-	local Themes = {
-		Original = Color3.fromRGB(0, 190, 255),
-		Teal = Color3.fromRGB(0, 224, 200),
-		Blue = Color3.fromRGB(86, 136, 255),
-		Banana = Color3.fromRGB(250, 204, 21),
-		Purple = Color3.fromRGB(150, 100, 255),
-		Green = Color3.fromRGB(60, 200, 120),
-		Red = Color3.fromRGB(240, 80, 90),
-		Orange = Color3.fromRGB(250, 150, 60),
-		Pink = Color3.fromRGB(240, 100, 170),
-		Cyan = Color3.fromRGB(40, 200, 255),
-		Sky = Color3.fromRGB(130, 190, 255),
-		Navy = Color3.fromRGB(60, 90, 220),
-		Lime = Color3.fromRGB(170, 230, 50),
-		Mint = Color3.fromRGB(120, 240, 190),
-		Gold = Color3.fromRGB(255, 190, 40),
-		Coral = Color3.fromRGB(255, 120, 100),
-		Crimson = Color3.fromRGB(200, 30, 60),
-		Magenta = Color3.fromRGB(230, 60, 220),
-		Violet = Color3.fromRGB(120, 70, 220),
-		Lavender = Color3.fromRGB(190, 160, 255),
-		Brown = Color3.fromRGB(170, 110, 70),
-		Silver = Color3.fromRGB(200, 205, 215),
-		White = Color3.fromRGB(245, 245, 250),
-	}
-	local ThemeNames = {
-		"Original", "Green", "Teal", "Blue", "Banana", "Purple", "Red", "Orange", "Pink",
-		"Cyan", "Sky", "Navy", "Lime", "Mint", "Gold", "Coral", "Crimson",
-		"Magenta", "Violet", "Lavender", "Brown", "Silver", "White",
-	}
-
-	local C = {
-		Bg = Color3.fromRGB(12, 15, 18),
-		Side = Color3.fromRGB(15, 18, 21),
-		Panel = Color3.fromRGB(28, 31, 35),
-		Elem = Color3.fromRGB(33, 37, 41),
-		Hover = Color3.fromRGB(48, 52, 57),
-		Stroke = Color3.fromRGB(52, 58, 62),
-		Text = Color3.fromRGB(238, 238, 243),
-		Sub = Color3.fromRGB(150, 152, 162),
-		Off = Color3.fromRGB(34, 38, 42),
-		White = Color3.fromRGB(255, 255, 255),
-		Accent = Themes.Original,
-		Success = Color3.fromRGB(60, 200, 120),
-		Warning = Color3.fromRGB(250, 170, 60),
-		Error = Color3.fromRGB(240, 80, 90),
-	}
-
-	-- cores de fundo da interface (os textos/labels continuam brancos e nao sao alterados)
-	local SURF_KEYS = { "Bg", "Side", "Panel", "Elem", "Hover", "Stroke", "Off" }
-	local SURF_W = { Bg = 0.10, Side = 0.10, Panel = 0.14, Elem = 0.16, Hover = 0.22, Stroke = 0.30, Off = 0.12 }
-	local ORIG_SURF = {}
-	for _, k in ipairs(SURF_KEYS) do
-		ORIG_SURF[k] = C[k]
-	end
-	-- aplica o tema nas cores da interface; recolor = true repinta tambem o que ja esta na tela
-	local function applySurfaces(name, accent, recolor)
-		local new, old = {}, {}
-		for _, k in ipairs(SURF_KEYS) do
-			new[k] = (name == "Original") and ORIG_SURF[k] or ORIG_SURF[k]:Lerp(accent, SURF_W[k])
-			old[k] = C[k]
-			C[k] = new[k]
-		end
-		local root = recolor and Lib.Gui
-		if not root then
-			return
-		end
-		for _, d in ipairs(root:GetDescendants()) do
-			local prop = (d:IsA("GuiObject") and "BackgroundColor3") or (d:IsA("UIStroke") and "Color") or nil
-			if prop then
-				local cur = d[prop]
-				for _, k in ipairs(SURF_KEYS) do
-					if cur == old[k] then
-						d[prop] = new[k]
-						break
-					end
-				end
-			end
-		end
-	end
-
-	local hooks = {}
-	local function accentHook(fn)
-		pcall(fn, C.Accent)
-		table.insert(hooks, fn)
-	end
-	local function setTheme(name)
-		local c = Themes[name]
-		if not c then
-			return
-		end
-		C.Accent = c
-		applySurfaces(name, c, true)
-		for _, fn in ipairs(hooks) do
-			pcall(fn, c)
-		end
-	end
-
-	-- ====================================================================
-	-- Banana page routes (same group scheme as Vxeze)
-	-- ====================================================================
-	local GroupOrder = { Main = 1, Farm = 2, World = 3, Shop = 4, Visual = 5, Discord = 6, Webhook = 7, Setting = 8 }
-	local GroupIcons = {
-		Main = "gauge", Farm = "target", World = "globe", Shop = "cart", Visual = "monitor", Discord = "heart", Webhook = "webhook", Setting = "settings",
-	}
-	local SubIcons = {
-		Status = "activity", Server = "server", ["Boss Status"] = "skull", ["Local Player"] = "user",
-		Setting = "settings", Skills = "zap", Farming = "sprout", Stack = "layers", Boss = "skull",
-		Other = "ellipsis", Fishing = "fish", ["Sea Events"] = "waves", Kitsune = "sparkle", Prehistoric = "flame", Leviathan = "skull", Boat = "sailboat", Raid = "shield",
-		Dungeon = "door", Race = "flag", Items = "package", Shop = "cart",
-		ESP = "eye", PVP = "swords", Webhook = "webhook", ["Discord Server"] = "heart",
-	}
-	local SectionIconRules = {
-		{ "fruit", "cherry" }, { "boss", "skull" }, { "boat", "sailboat" }, { " sea ", "waves" },
-		{ "raid", "shield" }, { "dungeon", "door" }, { "volcan", "flame" }, { "fish", "fish" },
-		{ "server", "server" }, { " race", "flag" }, { " esp ", "eye" }, { "webhook", "webhook" },
-		{ "interface", "monitor" }, { "credit", "heart" },
-	}
-	local function sectionIcon(name)
-		local n = " " .. string.lower(tostring(name)) .. " "
-		for _, r in ipairs(SectionIconRules) do
-			if string.find(n, r[1], 1, true) then
-				return r[2]
-			end
-		end
-		return nil
-	end
-	local SubOrder = {
-		Main = { "Status", "Server", "Boss Status", "Local Player" },
-		Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other", "Fishing" },
-		World = { "Sea Events", "Kitsune", "Prehistoric", "Leviathan", "Boat", "Raid", "Dungeon", "Race", "Items" },
-		Shop = { "Shop" },
-		Visual = { "ESP", "PVP" },
-		Discord = { "Discord Server" },
-		Webhook = { "Webhook" },
-		Setting = { "Setting" },
-	}
-	local PageGroups = {
-		["Status And Server"] = { "Main", "Status" },
-		["Status Boss Server"] = { "Main", "Boss Status" },
-		["LocalPlayer"] = { "Main", "Local Player" },
-		["Setting Farm"] = { "Farm", "Setting" },
-		["Hold and Select Skill"] = { "Farm", "Skills" },
-		["Farming"] = { "Farm", "Farming" },
-		["Stack Farming"] = { "Farm", "Stack" },
-		["Farming Other"] = { "Farm", "Other" },
-		["Fishing"] = { "Farm", "Fishing" },
-		["Sea Event"] = { "World", "Sea Events" },
-		["Sea Islands"] = { "World", "Kitsune" }, -- the Sea Islands tab no longer exists: its sections go to Kitsune / Leviathan
-		["Settings Boat"] = { "World", "Boat" },
-		["Fruits and Raid,Dunge"] = { "World", "Raid" },
-		["Upgrade Race"] = { "World", "Race" },
-		["Race Draco"] = { "World", "Race" },
-		["Get and Upgrade Items"] = { "World", "Items" },
-		["Volcano Event"] = { "World", "Prehistoric" },
-		["Shop"] = { "Shop", "Shop" },
-		["ESP"] = { "Visual", "ESP" },
-		["PVP"] = { "Visual", "PVP" },
-		["Tab Webhook"] = { "Webhook", "Webhook" },
-		["Setting"] = { "Setting", "Setting" },
-	}
-	local SectionRoutes = {
-		["Status And Server/Server"] = { "Main", "Server" },
-		["Farming Other/Auto Boss"] = { "Farm", "Boss" },
-		["Farming Other/Raid Law"] = { "World", "Raid" },
-		["Stack Farming/Boss Darkbeard"] = { "Farm", "Boss" },
-		["Stack Farming/Boss Dough King"] = { "Farm", "Boss" },
-		["Stack Farming/Boss Rip Indra"] = { "Farm", "Boss" },
-		["Stack Farming/Boss Soul Reaper"] = { "Farm", "Boss" },
-		["Fruits and Raid,Dunge/Join Dungeon"] = { "World", "Dungeon" },
-		["Fruits and Raid,Dunge/Dungeon"] = { "World", "Dungeon" },
-		["Sea Islands/Kitsune Event"] = { "World", "Kitsune" },
-		["Sea Islands/Leviathan Event"] = { "World", "Leviathan" },
-	}
-
-	-- ====================================================================
-	-- Dragging (window, floating button)
-	-- ====================================================================
-	local function isPointer(i)
-		return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch
-	end
-
-	local function makeDrag(handle, onStart, onMove, onEnd)
-		local active, origin
-		connect(handle.InputBegan, function(i)
-			if isPointer(i) then
-				active = i
-				origin = i.Position
-				if onStart then
-					onStart()
-				end
-			end
-		end)
-		connect(UserInputService.InputChanged, function(i)
-			if not active then
-				return
-			end
-			local moving = i == active
-				or i.UserInputType == Enum.UserInputType.MouseMovement
-				or (i.UserInputType == Enum.UserInputType.Touch and active.UserInputType == Enum.UserInputType.Touch)
-			if moving then
-				onMove(i.Position - origin)
-			end
-		end)
-		connect(UserInputService.InputEnded, function(i)
-			if not active then
-				return
-			end
-			local ended = i == active
-				or (i.UserInputType == Enum.UserInputType.MouseButton1 and active.UserInputType == Enum.UserInputType.MouseButton1)
-				or (i.UserInputType == Enum.UserInputType.Touch and active.UserInputType == Enum.UserInputType.Touch)
-			if ended then
-				active = nil
-				if onEnd then
-					onEnd()
-				end
-			end
-		end)
-	end
-
-	-- ====================================================================
-	-- Notificacoes (estilo "BF - Notification!": cartao escuro arredondado no canto
-	-- inferior direito, icone play, titulo, texto e barra de progresso azul)
-	-- ====================================================================
-	local notiHolder
-	local notiCount = 0
-	local lastNoti = {}
-	local activeNotis = {} -- visible cards that follow the interface color
-	local notiHooked = false
-
-	local function ensureNoti()
-		if not notiHooked then
-			notiHooked = true
-			-- when the player changes the interface color, the notifications on screen change too
-			accentHook(function(c)
-				for card, e in pairs(activeNotis) do
-					if card.Parent then
-						e.icon.TextColor3 = c
-						e.fill.BackgroundColor3 = c
-					else
-						activeNotis[card] = nil
-					end
-				end
-			end)
-		end
-		if notiHolder and notiHolder.Parent then
-			return
-		end
-		local g = New("ScreenGui", {
-			Name = "MysticHubNoti",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			DisplayOrder = 60,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		})
-		mountGui(g)
-		notiHolder = New("Frame", {
-			Name = "Holder",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -14, 1, -14),
-			Size = UDim2.new(0, 300, 1, -28),
-			BackgroundTransparency = 1,
-		}, g)
-		New("UIListLayout", {
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		}, notiHolder)
-	end
-
-	function Lib.CreateNoti(a, b)
-		local cfg = a
-		if a == Lib then
-			cfg = b
-		end
-		if type(cfg) == "string" then
-			cfg = { Title = "Banana Cat Hub -V2 Blox Fruit", Desc = cfg, ShowTime = tonumber(b) }
-		end
-		if type(cfg) ~= "table" then
-			return
-		end
-		local title = tostring(cfg.Title or "Banana Cat Hub -V2 Blox Fruit")
-		if title == "Banana Cat Hub -V2 Blox Fruit" then
-			title = "Banana Cat Hub -V2 Blox Fruit - Notification!"
-		end
-		local desc = tostring(cfg.Desc or cfg.Text or "")
-		if cfg.SubContent then
-			desc = desc .. "\n" .. tostring(cfg.SubContent)
-		end
-		local showTime = tonumber(cfg.ShowTime) or tonumber(cfg.Duration) or 5
-		local key = tostring(cfg.Key or (title .. "|" .. desc))
-		local now = os.clock()
-		if lastNoti[key] and now - lastNoti[key] < 1.5 then
-			return
-		end
-		lastNoti[key] = now
-
-		local ok = pcall(function()
-			ensureNoti()
-			local themed = typeof(cfg.Color) ~= "Color3"
-			local color = themed and C.Accent or cfg.Color
-
-			-- limits how many appear on screen
-			local cards = {}
-			for _, ch in ipairs(notiHolder:GetChildren()) do
-				if ch:IsA("CanvasGroup") then
-					table.insert(cards, ch)
-				end
-			end
-			if #cards >= 6 then
-				table.sort(cards, function(x, y)
-					return x.LayoutOrder < y.LayoutOrder
-				end)
-				cards[1]:Destroy()
-			end
-
-			notiCount = notiCount + 1
-			local card = New("CanvasGroup", {
-				Name = "Noti",
-				LayoutOrder = notiCount,
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = Color3.fromRGB(33, 38, 48),
-				BackgroundTransparency = 0.06,
-				BorderSizePixel = 0,
-				GroupTransparency = 1,
-			}, notiHolder)
-			Corner(card, 12)
-			local cardScale = New("UIScale", { Scale = 0.92 }, card)
-
-			local body = New("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-			}, card)
-			Pad(body, 14, 12, 14, 26) -- bottom space is for the progress bar
-			New("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, body)
-
-			-- header: play icon + title
-			local head = New("Frame", {
-				LayoutOrder = 1,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 22),
-			}, body)
-			local icon = New("TextLabel", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(0, 22, 1, 0),
-				Text = "▷",
-				Font = Enum.Font.GothamBold,
-				TextSize = 20,
-				TextColor3 = color,
-			}, head)
-			New("TextLabel", {
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 30, 0, 0),
-				Size = UDim2.new(1, -30, 1, 0),
-				Text = title,
-				Font = Enum.Font.GothamBold,
-				TextSize = 16,
-				TextColor3 = Color3.fromRGB(255, 255, 255),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-			}, head)
-
-			-- description
-			if desc ~= "" then
-				New("TextLabel", {
-					LayoutOrder = 2,
-					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 0),
-					AutomaticSize = Enum.AutomaticSize.Y,
-					Text = desc,
-					Font = Enum.Font.Gotham,
-					TextSize = 14,
-					TextColor3 = Color3.fromRGB(175, 180, 190),
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextYAlignment = Enum.TextYAlignment.Top,
-				}, body)
-			end
-
-			-- progress bar (gray track + blue fill that starts full and shrinks until the notification disappears)
-			local track = New("Frame", {
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 14, 1, -12),
-				Size = UDim2.new(1, -28, 0, 4),
-				BackgroundColor3 = Color3.fromRGB(78, 84, 96),
-				BorderSizePixel = 0,
-			}, card)
-			Corner(track, 2)
-			local fill = New("Frame", {
-				Size = UDim2.new(1, 0, 1, 0),
-				BackgroundColor3 = color,
-				BorderSizePixel = 0,
-			}, track)
-			Corner(fill, 2)
-
-			if themed then
-				activeNotis[card] = { icon = icon, fill = fill }
-			end
-			tween(card, 0.25, { GroupTransparency = 0 })
-			tween(cardScale, 0.25, { Scale = 1 })
-			tween(fill, showTime, { Size = UDim2.new(0, 0, 1, 0) })
-			task.delay(showTime, function()
-				if card and card.Parent then
-					pcall(function()
-						tween(card, 0.2, { GroupTransparency = 1 })
-					end)
-					task.wait(0.22)
-					activeNotis[card] = nil
-					pcall(function()
-						card:Destroy()
-					end)
-				end
-			end)
-		end)
-		return ok
-	end
-	Lib.CreateNotification = Lib.CreateNoti
-
-	-- ====================================================================
-	-- Confirmation window
-	-- ====================================================================
-	function Lib.Confirm(a, b)
-		local o = a
-		if a == Lib then
-			o = b
-		end
-		o = type(o) == "table" and o or {}
-		local g = New("ScreenGui", {
-			Name = "MysticHubConfirm",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			DisplayOrder = 70,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		})
-		mountGui(g)
-		local shade = New("TextButton", {
-			Text = "",
-			AutoButtonColor = false,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.45,
-			BorderSizePixel = 0,
-		}, g)
-		local box = New("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(300, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = C.Panel,
-			BorderSizePixel = 0,
-		}, shade)
-		Corner(box, 10)
-		Stroke(box, C.Stroke, 1, 0.2)
-		Pad(box, 16, 14, 16, 14)
-		New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, box)
-		New("TextLabel", {
-			LayoutOrder = 1,
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 18),
-			Text = tostring(o.Title or "Confirm"),
-			Font = Enum.Font.GothamBold,
-			TextSize = 15,
-			TextColor3 = C.Text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		}, box)
-		New("TextLabel", {
-			LayoutOrder = 2,
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			Text = tostring(o.Text or o.Desc or ""),
-			Font = Enum.Font.Gotham,
-			TextSize = 13,
-			TextColor3 = C.Sub,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-		}, box)
-		local row = New("Frame", {
-			LayoutOrder = 3,
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 32),
-		}, box)
-		local function finish(v)
-			pcall(function()
-				g:Destroy()
-			end)
-			safeCall("Confirm", o.Callback, v)
-		end
-		local cancel = New("TextButton", {
-			Size = UDim2.new(0.5, -4, 1, 0),
-			BackgroundColor3 = C.Elem,
-			Text = tostring(o.CancelText or "Cancel"),
-			Font = Enum.Font.GothamMedium,
-			TextSize = 13,
-			TextColor3 = C.Text,
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-		}, row)
-		Corner(cancel, 6)
-		local ok = New("TextButton", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 0),
-			Size = UDim2.new(0.5, -4, 1, 0),
-			BackgroundColor3 = C.Accent,
-			Text = tostring(o.ConfirmText or "Confirm"),
-			Font = Enum.Font.GothamBold,
-			TextSize = 13,
-			TextColor3 = C.White,
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-		}, row)
-		Corner(ok, 6)
-		cancel.MouseButton1Click:Connect(function()
-			finish(false)
-		end)
-		ok.MouseButton1Click:Connect(function()
-			finish(true)
-		end)
-	end
-
-	-- ====================================================================
-	-- Main window
-	-- ====================================================================
-	local State = {
-		groups = {},
-		panes = {},
-		userPicked = false,
-		tick = 0,
-	}
-
-	function Lib.Toggle()
-		if Lib.Window then
-			if Lib.SetOpen then
-				Lib.SetOpen(not Lib.OpenState)
-			else
-				Lib.Window.Visible = not Lib.Window.Visible
-			end
-		end
-	end
-
-	function Lib.SetVisible(v)
-		if Lib.Window then
-			if Lib.SetOpen then
-				Lib.SetOpen(v and true or false)
-			else
-				Lib.Window.Visible = v and true or false
-			end
-		end
-	end
-
-	function Lib.Destroy()
-		for _, c in ipairs(conns) do
-			pcall(function()
-				c:Disconnect()
-			end)
-		end
-		table.clear(conns)
-		for _, g in ipairs(guis) do
-			pcall(function()
-				g:Destroy()
-			end)
-		end
-		table.clear(guis)
-		Lib.Window = nil
-		Lib.Main = nil
-	end
-
-	function Lib.RestoreSavedToggles()
-		task.spawn(function()
-			local n = 0
-			for _, t in ipairs(toggleList) do
-				if t.get() and not t.rec.fired then
-					t.run()
-					n = n + 1
-					if n % 4 == 0 then
-						task.wait()
-					end
-				end
-			end
-		end)
-	end
-
-	function Lib.CreateMain(a, b)
-		local cfg = a
-		if a == Lib then
-			cfg = b
-		end
-		if Lib.Main then
-			return Lib.Main
-		end
-		cfg = type(cfg) == "table" and cfg or {}
-		local S = getSettings()
-		if Themes[S["Interface Theme"]] then
-			C.Accent = Themes[S["Interface Theme"]]
-			applySurfaces(S["Interface Theme"], C.Accent, false)
-		end
-
-		local gui = New("ScreenGui", {
-			Name = "MysticHubUI",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			DisplayOrder = 50,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		})
-		mountGui(gui)
-
-		local WIN_W, WIN_H, MIN_W, MIN_H = 540, 380, 420, 300
-		local vp = viewport()
-		local w0 = math.clamp(tonumber(S["Interface Width"]) or WIN_W, math.min(MIN_W, vp.X - 24), vp.X - 12)
-		local h0 = math.clamp(tonumber(S["Interface Height"]) or WIN_H, math.min(MIN_H, vp.Y - 30), vp.Y - 12)
-		local x0 = math.clamp(tonumber(S["Interface X"]) or 0, -(vp.X / 2 - 60), vp.X / 2 - 60)
-		local y0 = math.clamp(tonumber(S["Interface Y"]) or 0, -(vp.Y / 2 - 40), vp.Y / 2 - 40)
-		-- Position/size the window had when the script was executed (used by "Reset Window Position")
-		local INIT_POS = UDim2.new(0.5, x0, 0.5, y0)
-		local INIT_SIZE = UDim2.fromOffset(w0, h0)
-
-		local win = New("CanvasGroup", {
-			Name = "Window",
-			-- Original position: centered on the screen.
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, x0, 0.5, y0),
-			Size = UDim2.fromOffset(w0, h0),
-			BackgroundColor3 = C.Bg,
-			BackgroundTransparency = 0.2,
-			BorderSizePixel = 0,
-			ClipsDescendants = true,
-		}, gui)
-		Corner(win, 14)
-		-- Window border uses the interface's own neutral color (no accent/cyan glow at the corners)
-		local winStroke = Stroke(win, C.Stroke, 1, 0.3)
-		Lib.Window = win
-		Lib.Gui = gui
-
-		-- Open/close animation (like the video): a dark panel with the image covers the window,
-		-- the window fades in under it and the image fades away on open; the reverse on close.
-		local TweenService = game:GetService("TweenService")
-		local SPLASH_URL = "https://i.postimg.cc/m2ZDYCk5/file-0000000071c081f5836f848622e37bfd.png"
-		local FLOAT_ICON_URL = "https://postimg.cc/9wrhj28f" -- icone novo do botao abrir/fechar
-		local splash = New("Frame", {
-			Name = "Splash",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Visible = false,
-			ClipsDescendants = true,
-			ZIndex = 200,
-		}, win)
-		Corner(splash, 14)
-		-- two halves that meet in the middle and slide apart (open) / together (close)
-		local splashImgs = {}
-		local function makeHalf(name, startX, innerX)
-			local half = New("Frame", {
-				Name = name,
-				Position = UDim2.new(startX, 0, 0, 0),
-				Size = UDim2.new(0.5, 0, 1, 0),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				ClipsDescendants = true,
-				Active = true,
-				ZIndex = 200,
-			}, splash)
-			local full = New("Frame", {
-				Position = UDim2.new(innerX, 0, 0, 0),
-				Size = UDim2.new(2, 0, 1, 0),
-				BackgroundColor3 = Color3.fromRGB(8, 9, 14),
-				BorderSizePixel = 0,
-				ZIndex = 200,
-			}, half)
-			local img = New("ImageLabel", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.9, 0.9),
-				BackgroundTransparency = 1,
-				ScaleType = Enum.ScaleType.Fit,
-				ZIndex = 201,
-			}, full)
-			table.insert(splashImgs, img)
-			return half
-		end
-		local leftHalf = makeHalf("Left", 0, 0)
-		local rightHalf = makeHalf("Right", 0.5, -1)
-		-- downloads the image once and keeps it in the hub folder
-		task.spawn(function()
-			local ok, asset = pcall(function()
-				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticSplash5.png"
-				if not (isfile and isfile(path)) then
-					pcall(function()
-						if makefolder and isfolder and not isfolder(folder) then
-							makefolder(folder)
-						end
-					end)
-					local function get(url)
-						local body
-						local okGet = pcall(function() body = game:HttpGet(url) end)
-						if not okGet or not body or #body < 100 then
-							local req = (syn and syn.request) or http_request or request
-							local r = req and req({ Url = url, Method = "GET" })
-							body = r and r.Body
-						end
-						return body
-					end
-					local direct = SPLASH_URL
-					if not direct:lower():match("%.png$") and not direct:lower():match("%.jpe?g$") then
-						-- page link: extracts the original image address
-						local page = get(SPLASH_URL)
-						direct = page and (
-							page:match('<meta property="og:image" content="([^"]+)"')
-							or page:match('<meta name="twitter:image" content="([^"]+)"')
-						)
-						if not direct then error("Could not find the image on the page") end
-					end
-					local data = get(direct)
-					if not data or #data < 100 then error("Failed to download the image") end
-					writefile(path, data)
-				end
-				return (getcustomasset or getsynasset)(path)
-			end)
-			if ok and asset then
-				Lib.SplashAsset = asset -- used only by the floating button; the open/close animation no longer shows the image
-			end
-		end)
-
-		-- icone novo do botao flutuante (imagem do link postimg): baixa 1x e guarda em Lib.FloatIconAsset
-		task.spawn(function()
-			local ok, asset = pcall(function()
-				local folder = (type(FolderName) == "string" and FolderName) or "Banana Cat Hub"
-				local path = folder .. "/MysticFloatIcon2.png"
-				if not (isfile and isfile(path)) then
-					pcall(function()
-						if makefolder and isfolder and not isfolder(folder) then makefolder(folder) end
-					end)
-					local function get(url)
-						local body
-						local okGet = pcall(function() body = game:HttpGet(url) end)
-						if not okGet or not body or #body < 100 then
-							local req = (syn and syn.request) or http_request or request
-							local r = req and req({ Url = url, Method = "GET" })
-							body = r and r.Body
-						end
-						return body
-					end
-					local direct = FLOAT_ICON_URL
-					if not direct:lower():match("%.png$") and not direct:lower():match("%.jpe?g$") then
-						local page = get(FLOAT_ICON_URL)
-						direct = page and (page:match('<meta property="og:image" content="([^"]+)"') or page:match('<meta name="twitter:image" content="([^"]+)"'))
-						if not direct then error("Could not find the float icon on the page") end
-					end
-					local data = get(direct)
-					if not data or #data < 100 then error("Failed to download the float icon") end
-					writefile(path, data)
-				end
-				return (getcustomasset or getsynasset)(path)
-			end)
-			if ok and asset then Lib.FloatIconAsset = asset end
-		end)
-
-		local animTok = 0
-		local activeTweens = {}
-		Lib.OpenState = true
-		local function play(obj, time, props, style, dir)
-			local tw = TweenService:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
-			table.insert(activeTweens, tw)
-			tw:Play()
-			return tw
-		end
-		local function cancelTweens()
-			for _, tw in ipairs(activeTweens) do
-				pcall(function() tw:Cancel() end)
-			end
-			activeTweens = {}
-		end
-		local function setOpen(v)
-			v = v and true or false
-			animTok = animTok + 1
-			Lib.OpenState = v
-			if Lib.FloatPulse then
-				Lib.FloatPulse(v)
-			end
-			cancelTweens()
-			-- SEM animacao nenhuma: abrir e fechar sao instantaneos, sem o painel/imagem cobrindo a UI
-			splash.Visible = false
-			win.GroupTransparency = 0
-			win.Visible = v
-		end
-		Lib.SetOpen = setOpen
-		setOpen(true)
-
-		-- Simple Lighting blur: avoids the smudge/light artifacts caused by the 3D glass and DoF.
-		local Lighting = game:GetService("Lighting")
-		local blurOn = S["Interface Blur"] ~= false
-		local oldBlur = Lighting:FindFirstChild("MysticHubBlur")
-		if oldBlur then
-			oldBlur:Destroy()
-		end
-		-- Removes leftovers from earlier versions that used DepthOfField and a glass part.
-		local oldDoF = Lighting:FindFirstChild("MysticHubDoF")
-		if oldDoF then
-			oldDoF:Destroy()
-		end
-		local oldGlass = workspace.CurrentCamera and workspace.CurrentCamera:FindFirstChild("MysticHubGlass")
-		if oldGlass then
-			oldGlass:Destroy()
-		end
-		local blur = New("BlurEffect", {
-			Name = "MysticHubBlur",
-			Enabled = false,
-			Size = 12,
-		}, Lighting)
-		table.insert(guis, blur)
-		local function updateBlur()
-			local show = blurOn and win.Visible
-			blur.Enabled = show and true or false
-		end
-		connect(win:GetPropertyChangedSignal("Visible"), updateBlur)
-		pcall(updateBlur)
-
-		-- title bar
-		local top = New("Frame", {
-			Name = "TitleBar",
-			Size = UDim2.new(1, 0, 0, 56),
-			BackgroundColor3 = C.Side,
-			BackgroundTransparency = 0.5,
-			BorderSizePixel = 0,
-		}, win)
-		local dot = New("Frame", {
-			Visible = false,
-			Size = UDim2.fromOffset(8, 8),
-			Position = UDim2.new(0, 14, 0.5, -4),
-			BackgroundColor3 = C.Accent,
-			BorderSizePixel = 0,
-		}, top)
-		Corner(dot, 4)
-		accentHook(function(c)
-			dot.BackgroundColor3 = c
-		end)
-		local titleText = tostring(cfg.Title or "Banana Cat Hub -V2 Blox Fruit")
-		local applySearch
-		local descText = tostring(cfg.Desc or cfg.Subtitle or "")
-		local titleLabel = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Position = UDim2.new(0, 20, 0, 8),
-			Size = UDim2.new(1, -190, 0, 24),
-			Text = titleText,
-			Font = Enum.Font.GothamMedium,
-			TextSize = 20,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		}, top)
-		local descLabel = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Position = UDim2.new(0, 20, 0, 32),
-			Size = UDim2.new(1, -190, 0, 18),
-			Text = descText,
-			Font = Enum.Font.Gotham,
-			TextSize = 13,
-			TextColor3 = C.Sub,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		}, top)
-		local headLine = New("Frame", {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 1),
-			BackgroundColor3 = C.Accent,
-			BackgroundTransparency = 0.5,
-			BorderSizePixel = 0,
-		}, top)
-		accentHook(function(c)
-			headLine.BackgroundColor3 = c
-		end)
-		local closeBtn = New("TextButton", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -14, 0.5, 0),
-			Size = UDim2.fromOffset(30, 30),
-			BackgroundColor3 = C.Elem,
-			BackgroundTransparency = 1,
-			Text = "",
-			AutoButtonColor = false,
-			ZIndex = 3,
-		}, top)
-		Corner(closeBtn, 6)
-		Icons.new("x", closeBtn, 18, C.Sub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-		closeBtn.MouseEnter:Connect(function()
-			tween(closeBtn, 0.1, { BackgroundTransparency = 0 })
-		end)
-		closeBtn.MouseLeave:Connect(function()
-			tween(closeBtn, 0.1, { BackgroundTransparency = 1 })
-		end)
-		closeBtn.MouseButton1Click:Connect(function()
-			setOpen(false)
-		end)
-		local function headerButton(text, xOff, onClick)
-			local btn = New("TextButton", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, xOff, 0.5, 0),
-				Size = UDim2.fromOffset(30, 30),
-				BackgroundColor3 = C.Elem,
-				BackgroundTransparency = 1,
-				Text = "",
-				AutoButtonColor = false,
-				ZIndex = 3,
-			}, top)
-			Corner(btn, 6)
-			Icons.new(text, btn, 18, C.Sub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-			btn.MouseEnter:Connect(function()
-				tween(btn, 0.1, { BackgroundTransparency = 0 })
-			end)
-			btn.MouseLeave:Connect(function()
-				tween(btn, 0.1, { BackgroundTransparency = 1 })
-			end)
-			btn.MouseButton1Click:Connect(onClick)
-			return btn
-		end
-		local minimized = false
-		local minimizeToggle
-		local maxed = false
-		local maxBtn = headerButton("maximize", -50, function()
-			if minimized then
-				-- in the compact bar this button expands the interface back
-				if minimizeToggle then
-					minimizeToggle()
-				end
-				return
-			end
-			local v = viewport()
-			maxed = not maxed
-			local target
-			if maxed then
-				target = UDim2.fromOffset(v.X - 24, v.Y - 30)
-			else
-				target = UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30))
-			end
-			win.Size = target
-			win.Position = UDim2.new(0.5, 0, 0, 32)
-		end)
-		headerButton("minus", -86, function()
-			if minimizeToggle then
-				minimizeToggle()
-			end
-		end)
-
-		-- search (filters the controls by name)
-		local searchBox = New("TextBox", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 16, 0.5, 0),
-			Size = UDim2.new(1, -186, 0, 32),
-			BackgroundColor3 = C.Elem,
-			BorderSizePixel = 0,
-			Text = "",
-			PlaceholderText = "Search...",
-			PlaceholderColor3 = C.Sub,
-			Font = Enum.Font.Gotham,
-			TextSize = 14,
-			TextColor3 = C.Text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ClearTextOnFocus = false,
-			Visible = false,
-			ZIndex = 3,
-		}, top)
-		Corner(searchBox, 8)
-		Pad(searchBox, 12, 0, 12, 0)
-		local searching = false
-		headerButton("search", -122, function()
-			searching = not searching
-			searchBox.Visible = searching
-			titleLabel.Visible = not searching
-			descLabel.Visible = not searching
-			if searching then
-				searchBox:CaptureFocus()
-			else
-				searchBox.Text = ""
-			end
-		end)
-		connect(searchBox:GetPropertyChangedSignal("Text"), function()
-			if applySearch then
-				applySearch(searchBox.Text)
-			end
-		end)
-
-		-- Minimize: keeps only the title bar (script name + search + minimize + X). It can be dragged anywhere;
-		-- clicking minimize again restores the full interface back at the center of the screen.
-		do
-			local savedSize, savedVis, titlePos0 = nil, {}, nil
-			minimizeToggle = function()
-				minimized = not minimized
-				local v = viewport()
-				if minimized then
-					local old = win.AbsoluteSize
-					local miniW = math.min(300, v.X - 24)
-					savedSize = win.Size
-					savedVis = {}
-					for _, ch in ipairs(win:GetChildren()) do
-						if ch:IsA("GuiObject") and ch ~= top and ch ~= splash then
-							savedVis[ch] = ch.Visible
-							ch.Visible = false
-						end
-					end
-					titlePos0 = titleLabel.Position
-					titleLabel.Position = UDim2.new(0, 20, 0.5, -12)
-					descLabel.Visible = false
-					-- keeps the top-left corner where it is while shrinking
-					local p = win.Position
-					tween(win, 0.2, {
-						Size = UDim2.fromOffset(miniW, 56),
-						Position = UDim2.new(p.X.Scale, p.X.Offset - (old.X - miniW) / 2, p.Y.Scale, p.Y.Offset - (old.Y - 56) / 2),
-					})
-				else
-					for ch, vis in pairs(savedVis) do
-						if ch.Parent then
-							ch.Visible = vis
-						end
-					end
-					savedVis = {}
-					if titlePos0 then
-						titleLabel.Position = titlePos0
-					end
-					descLabel.Visible = not searching
-					maxBtn.Visible = true
-					tween(win, 0.22, {
-						Size = savedSize or UDim2.fromOffset(math.min(640, v.X - 24), math.min(470, v.Y - 30)),
-						Position = UDim2.new(0.5, 0, 0.5, 0),
-					})
-				end
-			end
-		end
-
-		-- saves window size and position when the player moves it
-		local function saveWindowState()
-			if minimized then
-				return
-			end
-			pcall(function()
-				saveSetting("Interface Width", math.floor(win.AbsoluteSize.X))
-				saveSetting("Interface Height", math.floor(win.AbsoluteSize.Y))
-				saveSetting("Interface X", math.floor(win.Position.X.Offset))
-				saveSetting("Interface Y", math.floor(win.Position.Y.Offset))
-			end)
-		end
-
-		-- drag by the title bar
-		do
-			local startPos
-			makeDrag(top, function()
-				startPos = win.Position
-			end, function(d)
-				if startPos then
-					win.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-				end
-			end, function()
-				saveWindowState()
-			end)
-		end
-
-		-- barra lateral (grupos)
-		local side = New("Frame", {
-			Name = "Sidebar",
-			Position = UDim2.new(0, 0, 0, 56),
-			Size = UDim2.new(0, 128, 1, -56),
-			BackgroundColor3 = C.Side,
-			BackgroundTransparency = 0.5,
-			BorderSizePixel = 0,
-		}, win)
-		New("Frame", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 0),
-			Size = UDim2.new(0, 1, 1, 0),
-			BackgroundColor3 = C.Stroke,
-			BackgroundTransparency = 0.4,
-			BorderSizePixel = 0,
-		}, side)
-		local sideList = New("ScrollingFrame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 1, -54),
-			BorderSizePixel = 0,
-			ScrollBarThickness = 0,
-			CanvasSize = UDim2.new(),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		}, side)
-		New("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, sideList)
-		Pad(sideList, 8, 8, 8, 8)
-		New("Frame", {
-			LayoutOrder = 6 * 2,
-			Size = UDim2.new(1, 0, 0, 1),
-			BackgroundColor3 = C.Stroke,
-			BackgroundTransparency = 0.4,
-			BorderSizePixel = 0,
-		}, sideList)
-
-		local credit = New("TextButton", {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 10, 1, -10),
-			Size = UDim2.fromOffset(44, 34),
-			BackgroundColor3 = C.Hover,
-			Text = "",
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-		}, side)
-		Corner(credit, 8)
-		Icons.new("heart", credit, 20, C.Text, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-		credit.MouseButton1Click:Connect(function()
-			Lib.CreateNoti({ Title = titleText, Desc = "Credits: Rox Goat (creator)", ShowTime = 5 })
-		end)
-
-		-- conteudo
-		local content = New("Frame", {
-			Name = "Content",
-			Position = UDim2.new(0, 128, 0, 56),
-			Size = UDim2.new(1, -128, 1, -56),
-			BackgroundTransparency = 1,
-		}, win)
-		local subBar = New("ScrollingFrame", {
-			Size = UDim2.new(1, 0, 0, 44),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			ScrollBarThickness = 0,
-			CanvasSize = UDim2.new(),
-			AutomaticCanvasSize = Enum.AutomaticSize.X,
-			ScrollingDirection = Enum.ScrollingDirection.X,
-		}, content)
-		New("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-		}, subBar)
-		Pad(subBar, 10, 0, 10, 0)
-		local pages = New("Frame", {
-			Position = UDim2.new(0, 0, 0, 44),
-			Size = UDim2.new(1, 0, 1, -44),
-			BackgroundTransparency = 1,
-			ClipsDescendants = true,
-		}, content)
-
-		-- redimensionar (canto inferior direito)
-		local grip = New("TextButton", {
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, 0, 1, 0),
-			Size = UDim2.fromOffset(22, 22),
-			BackgroundTransparency = 1,
-			Text = "",
-			ZIndex = 10,
-		}, win)
-		for i = 1, 2 do
-			New("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 3 + (i - 1) * 3, 0.5, 3 + (i - 1) * 3),
-				Size = UDim2.fromOffset(i == 1 and 10 or 5, 2),
-				Rotation = -45,
-				BackgroundColor3 = C.Sub,
-				BackgroundTransparency = 0.4,
-				BorderSizePixel = 0,
-			}, grip)
-		end
-		do
-			local startSize, startPos
-			makeDrag(grip, function()
-				startSize = win.AbsoluteSize
-				startPos = win.Position
-			end, function(d)
-				if not startSize then
-					return
-				end
-				local v = viewport()
-				local nw = math.clamp(startSize.X + d.X, math.min(MIN_W, v.X - 24), v.X - 12)
-				local nh = math.clamp(startSize.Y + d.Y, math.min(MIN_H, v.Y - 30), v.Y - 12)
-				win.Size = UDim2.fromOffset(nw, nh)
-				win.Position = UDim2.new(
-					startPos.X.Scale,
-					startPos.X.Offset + (nw - startSize.X) / 2,
-					startPos.Y.Scale,
-					startPos.Y.Offset
-				)
-			end, function()
-				saveWindowState()
-			end)
-		end
-
-		-- ----------------------------------------------------------------
-		-- Grupos / sub-abas
-		-- ----------------------------------------------------------------
-		local function refreshStyles()
-			for _, g in pairs(State.groups) do
-				local on = State.current and State.current.Group == g
-				tween(g.Btn, 0.30, { BackgroundTransparency = on and 0 or 1 })
-				g.Btn.BackgroundColor3 = C.Hover
-				g.Bar.Visible = true
-				tween(g.Bar, 0.34, { Size = UDim2.fromOffset(3, on and 20 or 0) })
-				g.Bar.BackgroundColor3 = C.Accent
-				tween(g.Label, 0.30, { TextColor3 = on and C.Text or C.Sub })
-				if g.Icon then
-					g.Icon.SetColor(on and C.Text or C.Sub)
-				end
-				for _, p in ipairs(g.Subs) do
-					p.Pill.Visible = on and true or false
-					local sel = State.current == p
-					p.Pill.BackgroundColor3 = C.Hover
-					tween(p.Pill, 0.30, { BackgroundTransparency = sel and 0 or 1 })
-					tween(p.Pill, 0.30, { TextColor3 = sel and C.Text or C.Sub })
-					if p.Icon then
-						p.Icon.SetColor(sel and C.Text or C.Sub)
-					end
-				end
-			end
-		end
-		accentHook(function()
-			refreshStyles()
-		end)
-
-		local paneAnimToken = 0
-		local function selectPane(p)
-			State.current = p
-			p.Group.Last = p
-			paneAnimToken = paneAnimToken + 1
-			local token = paneAnimToken
-			for _, q in pairs(State.panes) do
-				q.Scroll.Visible = q == p
-			end
-			p.Scroll.Position = UDim2.fromOffset(12, 0)
-			TweenService:Create(p.Scroll, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Position = UDim2.fromOffset(0, 0)
-			}):Play()
-			-- Smooth entrance of the tab's cards/controls, with a small delay between rows.
-			for _, holder in ipairs(p.Scroll:GetChildren()) do
-				if holder:IsA("Frame") then
-					for _, row in ipairs(holder:GetChildren()) do
-						if row:IsA("Frame") and row:GetAttribute("MysticAnimated") then
-							local scale = row:FindFirstChildOfClass("UIScale")
-							if scale then
-								local order = math.max(0, tonumber(row.LayoutOrder) or 0)
-								scale.Scale = 0.965
-								row.BackgroundTransparency = 0.28
-								task.delay(math.min(order * 0.018, 0.22), function()
-									if token == paneAnimToken and row.Parent and row.Visible then
-										TweenService:Create(scale, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-										TweenService:Create(row, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.08 }):Play()
-									end
-								end)
-							end
-						end
-					end
-				end
-			end
-			refreshStyles()
-		end
-
-		local function getGroup(name)
-			local g = State.groups[name]
-			if g then
-				return g
-			end
-			local idx = GroupOrder[name] or (20 + #sideList:GetChildren())
-			g = { Name = name, Subs = {} }
-			g.Btn = New("TextButton", {
-				Name = name,
-				LayoutOrder = idx * 2,
-				Size = UDim2.new(1, 0, 0, 40),
-				BackgroundColor3 = C.Elem,
-				BackgroundTransparency = 1,
-				Text = "",
-				AutoButtonColor = false,
-				Visible = false,
-			}, sideList)
-			Corner(g.Btn, 7)
-			g.Bar = New("Frame", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 0, 0.5, 0),
-				Size = UDim2.fromOffset(3, 16),
-				BackgroundColor3 = C.Accent,
-				BorderSizePixel = 0,
-				Visible = false,
-			}, g.Btn)
-			Corner(g.Bar, 2)
-			g.Icon = Icons.new(GroupIcons[name] or "dot", g.Btn, 20, C.Sub, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 12, 0.5, 0),
-			})
-			g.Label = New("TextLabel", {
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 42, 0, 0),
-				Size = UDim2.new(1, -46, 1, 0),
-				Text = name,
-				Font = Enum.Font.GothamMedium,
-				TextSize = 15,
-				TextColor3 = C.Sub,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-			}, g.Btn)
-			g.Btn.MouseButton1Click:Connect(function()
-				State.userPicked = true
-				local p = g.Last or g.Subs[1]
-				if p then
-					selectPane(p)
-				end
-			end)
-			State.groups[name] = g
-			return g
-		end
-
-		local function selectDefault()
-			local bestG
-			for _, g in pairs(State.groups) do
-				if #g.Subs > 0 then
-					local o = GroupOrder[g.Name] or 99
-					if not bestG or o < (GroupOrder[bestG.Name] or 99) then
-						bestG = g
-					end
-				end
-			end
-			if not bestG then
-				return
-			end
-			local bestP
-			for _, p in ipairs(bestG.Subs) do
-				if not bestP or p.Order < bestP.Order then
-					bestP = p
-				end
-			end
-			if bestP then
-				selectPane(bestP)
-			end
-		end
-
-		local function scheduleDefault()
-			State.tick = State.tick + 1
-			local t = State.tick
-			task.delay(0.6, function()
-				if State.tick == t and not State.userPicked then
-					selectDefault()
-				end
-			end)
-		end
-
-		local function getPane(groupName, subName)
-			local key = groupName .. "/" .. subName
-			local p = State.panes[key]
-			if p then
-				return p
-			end
-			local g = getGroup(groupName)
-			g.Btn.Visible = true
-			local order = 100 + #g.Subs
-			for i, nme in ipairs(SubOrder[groupName] or {}) do
-				if nme == subName then
-					order = i
-				end
-			end
-			local scroll = New("ScrollingFrame", {
-				Name = key,
-				Size = UDim2.fromScale(1, 1),
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				ScrollBarThickness = 3,
-				ScrollBarImageColor3 = C.Stroke,
-				CanvasSize = UDim2.new(),
-				AutomaticCanvasSize = Enum.AutomaticSize.Y,
-				Visible = false,
-			}, pages)
-			New("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-			Pad(scroll, 10, 4, 14, 14)
-			local pill = New("TextButton", {
-				Name = key,
-				LayoutOrder = order,
-				Size = UDim2.new(0, 0, 0, 32),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundColor3 = C.Elem,
-				Text = subName,
-				Font = Enum.Font.GothamMedium,
-				TextSize = 14,
-				TextColor3 = C.Sub,
-				AutoButtonColor = false,
-				BorderSizePixel = 0,
-				Visible = false,
-			}, subBar)
-			Corner(pill, 9)
-			Pad(pill, 38, 0, 14, 0)
-			local pillIcon = Icons.new(SubIcons[subName] or "dot", pill, 16, C.Sub, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, -24, 0.5, 0),
-			})
-			p = { Key = key, Group = g, Name = subName, Scroll = scroll, Pill = pill, Order = order, Count = 0, Icon = pillIcon }
-			pill.MouseButton1Click:Connect(function()
-				State.userPicked = true
-				selectPane(p)
-			end)
-			table.insert(g.Subs, p)
-			State.panes[key] = p
-			scheduleDefault()
-			return p
-		end
-
-		-- search: hides the controls that do not match the typed text
-		applySearch = function(query)
-			local q = string.lower(tostring(query or ""))
-			local firstHit
-			for _, p in pairs(State.panes) do
-				local paneHit = false
-				for _, holder in ipairs(p.Scroll:GetChildren()) do
-					if holder:IsA("Frame") then
-						local any = false
-						for _, row in ipairs(holder:GetChildren()) do
-							if row:IsA("Frame") and row.Name ~= "Frame" then
-								local hit = q == "" or string.find(string.lower(row.Name), q, 1, true) ~= nil
-								row:SetAttribute("SearchHidden", not hit)
-								row.Visible = hit and not holder:GetAttribute("Collapsed")
-								if hit then
-									any = true
-								end
-							end
-						end
-						holder.Visible = q == "" or any
-						if q ~= "" and any then
-							paneHit = true
-						end
-					end
-				end
-				if paneHit and (not firstHit or p == State.current) then
-					firstHit = p
-				end
-			end
-			if q ~= "" and firstHit and State.current ~= firstHit then
-				selectPane(firstHit)
-			end
-		end
-
-		-- ----------------------------------------------------------------
-		-- Sections and controls
-		-- ----------------------------------------------------------------
-		local function Label(parent, text, size, color, bold)
-			return New("TextLabel", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				Text = tostring(text),
-				Font = bold and Enum.Font.GothamMedium or Enum.Font.Gotham,
-				TextSize = size or 13,
-				TextColor3 = color or C.Text,
-				TextWrapped = true,
-				RichText = false,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextYAlignment = Enum.TextYAlignment.Top,
-			}, parent)
-		end
-
-		local function Row(holder, order, minH)
-			local row = New("Frame", {
-				Size = UDim2.new(1, 0, 0, minH or 38),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = C.Elem,
-				BackgroundTransparency = 0.08,
-				BorderSizePixel = 0,
-				LayoutOrder = order,
-			}, holder)
-			Corner(row, 7)
-			Stroke(row, C.Stroke, 1, 0.55)
-			local rowScale = New("UIScale", { Scale = 1 }, row)
-			row:SetAttribute("MysticAnimated", true)
-			row:SetAttribute("MysticRowScale", rowScale.Scale)
-			return row
-		end
-
-		local function TextBlock(row, title, desc, rightPad, asHelp)
-			local box = New("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-			}, row)
-			Pad(box, 12, 10, rightPad or 12, 10)
-			New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, box)
-			local t, d
-			if asHelp and desc and tostring(desc) ~= "" then
-				-- Maru style: title + "?" icon; the description opens when the "?" is clicked
-				local line = New("Frame", {
-					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 0),
-					AutomaticSize = Enum.AutomaticSize.Y,
-					LayoutOrder = 1,
-				}, box)
-				New("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
-					Padding = UDim.new(0, 8),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-				}, line)
-				t = Label(line, title, 13, C.Text, true)
-				t.Size = UDim2.new(0, 0, 0, 0)
-				t.AutomaticSize = Enum.AutomaticSize.XY
-				t.LayoutOrder = 1
-				local cons = New("UISizeConstraint", {}, t)
-				local function fit()
-					local w = line.AbsoluteSize.X - 26
-					if w > 40 then
-						cons.MaxSize = Vector2.new(w, math.huge)
-					end
-				end
-				line:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-				fit()
-				local help = New("TextLabel", {
-					LayoutOrder = 2,
-					Size = UDim2.fromOffset(16, 16),
-					BackgroundTransparency = 1,
-					Text = "?",
-					Font = Enum.Font.GothamMedium,
-					TextSize = 10,
-					TextColor3 = C.Sub,
-					Active = true,
-				}, line)
-				Corner(help, 8)
-				Stroke(help, C.Sub, 1, 0.4)
-				d = Label(box, desc, 11, C.Sub, false)
-				d.LayoutOrder = 2
-				d.Visible = false
-				help.InputBegan:Connect(function(i)
-					if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-						d.Visible = not d.Visible
-					end
-				end)
-				return box, t, d
-			end
-			t = Label(box, title, 13, C.Text, true)
-			t.LayoutOrder = 1
-			if desc and tostring(desc) ~= "" then
-				d = Label(box, desc, 11, C.Sub, false)
-				d.LayoutOrder = 2
-			end
-			return box, t, d
-		end
-
-		local function newSection(pane, name, pageName, forcedOrder)
-			local holder = New("Frame", {
-				Name = name,
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				LayoutOrder = forcedOrder or pane.Count,
-			}, pane.Scroll)
-			pane.Count = pane.Count + 1
-			New("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, holder)
-			local header = New("TextButton", {
-				LayoutOrder = 0,
-				Size = UDim2.new(1, 0, 0, 30),
-				BackgroundTransparency = 1,
-				Text = "",
-				AutoButtonColor = false,
-			}, holder)
-			New("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}, header)
-			local function headLine(order)
-				local l = New("Frame", {
-					LayoutOrder = order,
-					Size = UDim2.fromOffset(46, 2),
-					BackgroundColor3 = C.Accent,
-					BackgroundTransparency = 0.35,
-					BorderSizePixel = 0,
-				}, header)
-				Corner(l, 1)
-				accentHook(function(c)
-					l.BackgroundColor3 = c
-				end)
-			end
-			headLine(1)
-			local secIconName = sectionIcon(name)
-			if secIconName then
-				local secIcon = Icons.new(secIconName, header, 18, C.Accent, { LayoutOrder = 2 })
-				accentHook(function(c)
-					secIcon.SetColor(c)
-				end)
-			end
-			New("TextLabel", {
-				LayoutOrder = 3,
-				Size = UDim2.fromOffset(0, 30),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundTransparency = 1,
-				Text = tostring(name),
-				Font = Enum.Font.GothamMedium,
-				TextSize = 15,
-				TextColor3 = C.Text,
-			}, header)
-			headLine(4)
-			local chevHolder = New("Frame", {
-				LayoutOrder = 5,
-				Size = UDim2.fromOffset(16, 30),
-				BackgroundTransparency = 1,
-			}, header)
-			local chev = Icons.new("chevron", chevHolder, 16, C.Sub, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-			}).Frame
-			local collapsed = false
-			local collapseToken = 0
-			header.MouseButton1Click:Connect(function()
-				collapsed = not collapsed
-				collapseToken = collapseToken + 1
-				local token = collapseToken
-				tween(chev, 0.18, { Rotation = collapsed and -90 or 0 })
-				holder:SetAttribute("Collapsed", collapsed)
-				local idx = 0
-				for _, ch in ipairs(holder:GetChildren()) do
-					if ch:IsA("GuiObject") and ch ~= header then
-						local scale = ch:FindFirstChildOfClass("UIScale")
-						if collapsed then
-							if scale and ch.Visible then
-								TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
-								task.delay(0.14, function()
-									if token == collapseToken and ch.Parent then
-										ch.Visible = false
-										scale.Scale = 1
-									end
-								end)
-							else
-								ch.Visible = false
-							end
-						else
-							local show = not ch:GetAttribute("SearchHidden")
-							ch.Visible = show
-							if show and scale then
-								idx = idx + 1
-								scale.Scale = 0.92
-								task.delay(math.min(idx * 0.025, 0.25), function()
-									if token == collapseToken and ch.Parent then
-										TweenService:Create(scale, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-									end
-								end)
-							end
-						end
-					end
-				end
-			end)
-
-			local sec = {}
-			local n = 0
-			local function nextOrder()
-				n = n + 1
-				return n
-			end
-			local function register(title, data, opts)
-				data.Title = title
-				data.Page_Name = pageName
-				data.Section_Name = name
-				if not (opts and opts.__internal) then
-					Lib.Options[title] = data
-				end
-			end
-
-			-- ---------------- Toggle ----------------
-			function sec.CreateToggle(opts, cb)
-				if type(opts) == "string" then
-					opts = { Title = opts }
-				end
-				opts = opts or {}
-				local title = tostring(opts.Title or "Toggle")
-				local row = Row(holder, nextOrder(), 38)
-				row.Name = title
-				TextBlock(row, title, opts.Desc, 64, true)
-				local sw = New("Frame", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -12, 0.5, 0),
-					Size = UDim2.fromOffset(38, 20),
-					BackgroundColor3 = C.Off,
-					BorderSizePixel = 0,
-				}, row)
-				Corner(sw, 10)
-				local swStroke = Stroke(sw, C.Accent, 1, 0.45)
-				local knob = New("Frame", {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 3, 0.5, 0),
-					Size = UDim2.fromOffset(14, 14),
-					BackgroundColor3 = C.White,
-					BorderSizePixel = 0,
-				}, sw)
-				Corner(knob, 7)
-				-- Hitbox limited to the switch: clicking the title/description/row does not change the state.
-				local click = New("TextButton", {
-					Name = "ToggleHitbox",
-					BackgroundTransparency = 1,
-					Text = "",
-					Size = UDim2.fromScale(1, 1),
-					Position = UDim2.fromScale(0, 0),
-					AutoButtonColor = false,
-					ZIndex = 5,
-				}, sw)
-
-				local swScale = New("UIScale", { Scale = 1 }, sw)
-				click.MouseEnter:Connect(function()
-					tween(swScale, 0.12, { Scale = 1.07 })
-				end)
-				click.MouseLeave:Connect(function()
-					tween(swScale, 0.12, { Scale = 1 })
-				end)
-				click.MouseButton1Down:Connect(function()
-					tween(swScale, 0.08, { Scale = 0.9 })
-				end)
-				click.MouseButton1Up:Connect(function()
-					tween(swScale, 0.14, { Scale = 1.07 })
-				end)
-
-				local state = opts.Default and true or false
-				local ctrl = {}
-				local rec = { fired = false }
-				local opt = { type = "toggle", value = state, FunctionCreate = ctrl, Desc = opts.Desc }
-
-				local function paint(animate)
-					local t = animate and 0.2 or 0
-					local function go(o, props)
-						if t <= 0 then
-							for k, v in pairs(props) do
-								o[k] = v
-							end
-						else
-							TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
-						end
-					end
-					go(sw, { BackgroundColor3 = state and C.Accent or C.Off })
-					go(swStroke, { Transparency = state and 1 or 0.45, Color = C.Accent })
-					go(knob, { BackgroundColor3 = state and Color3.fromRGB(16, 18, 20) or C.White })
-					go(knob, { Position = state and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
-				end
-				accentHook(function()
-					paint(false)
-				end)
-
-				local function set(v, runCb)
-					v = v and true or false
-					if v == state then
-						return
-					end
-					state = v
-					opt.value = v
-					paint(true)
-					if runCb then
-						if v then
-							rec.fired = true
-						end
-						safeCall(title, cb, v)
-					end
-				end
-				click.Activated:Connect(function()
-					set(not state, true)
-				end)
-
-				function ctrl.SetStage(a2, b2)
-					local v = a2
-					if a2 == ctrl then
-						v = b2
-					end
-					set(v, true)
-				end
-				ctrl.SetValue = ctrl.SetStage
-				ctrl.Set = ctrl.SetStage
-				function ctrl.GetValue()
-					return state
-				end
-
-				register(title, opt, opts)
-				if not opts.__internal then
-					table.insert(toggleList, {
-						get = function()
-							return state
-						end,
-						rec = rec,
-						run = function()
-							rec.fired = true
-							safeCall(title, cb, true)
-						end,
-					})
-				end
-				return ctrl
-			end
-
-			-- ---------------- Button ----------------
-			function sec.CreateButton(opts, cb)
-				if type(opts) == "string" then
-					opts = { Title = opts }
-				end
-				opts = opts or {}
-				local title = tostring(opts.Title or "Button")
-				local row = Row(holder, nextOrder(), 38)
-				row.Name = title
-				TextBlock(row, title, opts.Desc, 36)
-				local arrow = New("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -12, 0.5, 0),
-					Size = UDim2.fromOffset(14, 20),
-					BackgroundTransparency = 1,
-					Text = "›",
-					Font = Enum.Font.GothamBold,
-					TextSize = 20,
-					TextColor3 = C.Accent,
-				}, row)
-				accentHook(function(c)
-					arrow.TextColor3 = c
-				end)
-				local click = New("TextButton", {
-					BackgroundTransparency = 1,
-					Text = "",
-					Size = UDim2.fromScale(1, 1),
-					ZIndex = 3,
-				}, row)
-				click.MouseEnter:Connect(function()
-					tween(row, 0.12, { BackgroundColor3 = C.Hover })
-				end)
-				click.MouseLeave:Connect(function()
-					tween(row, 0.12, { BackgroundColor3 = C.Elem })
-				end)
-				local function press()
-					row.BackgroundColor3 = C.Accent:Lerp(C.Elem, 0.55)
-					tween(row, 0.25, { BackgroundColor3 = C.Elem })
-					safeCall(title, cb)
-				end
-				click.MouseButton1Click:Connect(press)
-				local ctrl = {}
-				function ctrl.Fire()
-					press()
-				end
-				register(title, { type = "button", FunctionCreate = ctrl }, opts)
-				return ctrl
-			end
-
-			-- ---------------- Label ----------------
-			function sec.CreateLabel(opts)
-				if type(opts) ~= "table" then
-					opts = { Title = tostring(opts or "") }
-				end
-				local text = tostring(opts.Title or opts.Text or "")
-				local row = Row(holder, nextOrder(), 30)
-				Pad(row, 12, 7, 12, 7)
-				local lab = Label(row, text, 13, C.Text, false)
-				if typeof(opts.Color) == "Color3" then
-					lab.TextColor3 = opts.Color
-				end
-				local ctrl = {}
-				local opt = { type = "textlabel", text = text, FunctionCreate = ctrl, color = opts.Color }
-				function ctrl.SetText(a2, b2)
-					local t = a2
-					if a2 == ctrl then
-						t = b2
-					end
-					t = tostring(t == nil and "" or t)
-					if lab.Text ~= t then
-						lab.Text = t
-					end
-					opt.text = t
-				end
-				function ctrl.GetText()
-					return lab
-				end
-				function ctrl.SetColor(a2, b2)
-					local c = a2
-					if a2 == ctrl then
-						c = b2
-					end
-					if typeof(c) == "Color3" then
-						lab.TextColor3 = c
-					end
-				end
-				register(text, opt, opts)
-				return ctrl
-			end
-
-			-- ---------------- Box ----------------
-			function sec.CreateBox(opts, cb)
-				opts = opts or {}
-				local title = tostring(opts.Title or "Input")
-				local row = Row(holder, nextOrder(), 38)
-				row.Name = title
-				local box = TextBlock(row, title, opts.Desc, 12)
-				local tb = New("TextBox", {
-					LayoutOrder = 3,
-					Size = UDim2.new(1, 0, 0, 28),
-					BackgroundColor3 = C.Panel,
-					BorderSizePixel = 0,
-					Text = opts.Default ~= nil and tostring(opts.Default) or "",
-					PlaceholderText = tostring(opts.Placeholder or ""),
-					PlaceholderColor3 = C.Sub,
-					TextColor3 = C.Text,
-					Font = Enum.Font.Gotham,
-					TextSize = 12,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ClearTextOnFocus = false,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-				}, box)
-				Corner(tb, 5)
-				Pad(tb, 8, 0, 8, 0)
-				local stroke = Stroke(tb, C.Stroke, 1, 0.4)
-				tb.Focused:Connect(function()
-					tween(stroke, 0.12, { Color = C.Accent, Transparency = 0 })
-				end)
-				local ctrl = {}
-				local opt = { type = "box", value = tb.Text, FunctionCreate = ctrl }
-				if opts.Number then
-					tb:GetPropertyChangedSignal("Text"):Connect(function()
-						local clean = tb.Text:gsub("[^%d%.%-]", "")
-						if clean ~= tb.Text then
-							tb.Text = clean
-						end
-					end)
-				end
-				local function commit()
-					local v = tb.Text
-					if opts.Number then
-						v = tonumber(v)
-						if v == nil then
-							tb.Text = tostring(opt.value or "")
-							return
-						end
-					end
-					opt.value = v
-					safeCall(title, cb, v)
-				end
-				tb.FocusLost:Connect(function()
-					tween(stroke, 0.12, { Color = C.Stroke, Transparency = 0.4 })
-					commit()
-				end)
-				function ctrl.SetValue(a2, b2)
-					local v = a2
-					if a2 == ctrl then
-						v = b2
-					end
-					tb.Text = v == nil and "" or tostring(v)
-					commit()
-				end
-				function ctrl.GetValue()
-					return opt.value
-				end
-				register(title, opt, opts)
-				return ctrl
-			end
-
-			-- ---------------- Slider ----------------
-			function sec.CreateSlider(opts, cb)
-				opts = opts or {}
-				local title = tostring(opts.Title or "Slider")
-				local minV = tonumber(opts.Min) or 0
-				local maxV = tonumber(opts.Max) or 100
-				if maxV <= minV then
-					maxV = minV + 1
-				end
-				local step = tonumber(opts.Step) or ((opts.Precise and minV == 0 and maxV <= 10) and 0.1 or 1)
-				local function snap(v)
-					v = math.clamp(tonumber(v) or minV, minV, maxV)
-					v = minV + math.floor((v - minV) / step + 0.5) * step
-					v = math.clamp(v, minV, maxV)
-					return math.floor(v * 1000 + 0.5) / 1000
-				end
-				local function fmt(v)
-					if step < 1 then
-						return string.format("%.1f", v)
-					end
-					return tostring(math.floor(v + 0.5))
-				end
-				local value = snap(opts.Default or minV)
-
-				local row = Row(holder, nextOrder(), 54)
-				row.Name = title
-				local titleLabel = New("TextLabel", {
-					BackgroundTransparency = 1,
-					Position = UDim2.new(0, 12, 0, 8),
-					Size = UDim2.new(1, -100, 0, 18),
-					Text = title,
-					Font = Enum.Font.GothamMedium,
-					TextSize = 13,
-					TextColor3 = C.Text,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-				}, row)
-				local valBox = New("TextBox", {
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -12, 0, 7),
-					Size = UDim2.fromOffset(64, 20),
-					BackgroundColor3 = C.Panel,
-					BorderSizePixel = 0,
-					Text = fmt(value),
-					Font = Enum.Font.GothamMedium,
-					TextSize = 12,
-					TextColor3 = C.Text,
-					ClearTextOnFocus = false,
-				}, row)
-				Corner(valBox, 5)
-				local track = New("Frame", {
-					Position = UDim2.new(0, 12, 0, 38),
-					Size = UDim2.new(1, -24, 0, 6),
-					BackgroundColor3 = C.Off,
-					BorderSizePixel = 0,
-				}, row)
-				Corner(track, 3)
-				local fill = New("Frame", {
-					Size = UDim2.new(0, 0, 1, 0),
-					BackgroundColor3 = C.Accent,
-					BorderSizePixel = 0,
-				}, track)
-				Corner(fill, 3)
-				local thumb = New("Frame", {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(0, 0, 0.5, 0),
-					Size = UDim2.fromOffset(12, 12),
-					BackgroundColor3 = C.White,
-					BorderSizePixel = 0,
-				}, track)
-				Corner(thumb, 6).CornerRadius = UDim.new(0.5, 0)
-				accentHook(function(c)
-					fill.BackgroundColor3 = c
-				end)
-				local hit = New("TextButton", {
-					Position = UDim2.new(0, 0, 0, 26),
-					Size = UDim2.new(1, 0, 0, 28),
-					BackgroundTransparency = 1,
-					Text = "",
-					ZIndex = 3,
-				}, row)
-
-				local ctrl = {}
-				local opt = { type = "slider", min = minV, max = maxV, step = step, value = value, FunctionCreate = ctrl }
-				local lastSent = value
-				local lastFire = 0
-
-				local function visual(animate)
-					local r = (value - minV) / (maxV - minV)
-					if animate then
-						tween(fill, 0.2, { Size = UDim2.new(r, 0, 1, 0) })
-						tween(thumb, 0.2, { Position = UDim2.new(r, 0, 0.5, 0) })
-					else
-						fill.Size = UDim2.new(r, 0, 1, 0)
-						thumb.Position = UDim2.new(r, 0, 0.5, 0)
-					end
-					valBox.Text = fmt(value)
-					opt.value = value
-				end
-				visual()
-
-				local function send(force)
-					if value == lastSent then
-						return
-					end
-					if force or os.clock() - lastFire > 0.15 then
-						lastSent = value
-						lastFire = os.clock()
-						safeCall(title, cb, value)
-					end
-				end
-
-				local dragging
-				local function fromX(x)
-					local r = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-					value = snap(minV + r * (maxV - minV))
-					visual()
-					send(false)
-				end
-				hit.MouseEnter:Connect(function()
-					if not dragging then
-						tween(thumb, 0.12, { Size = UDim2.fromOffset(15, 15) })
-					end
-				end)
-				hit.MouseLeave:Connect(function()
-					if not dragging then
-						tween(thumb, 0.12, { Size = UDim2.fromOffset(12, 12) })
-					end
-				end)
-				hit.InputBegan:Connect(function(i)
-					if isPointer(i) then
-						dragging = i
-						tween(thumb, 0.1, { Size = UDim2.fromOffset(17, 17) })
-						fromX(i.Position.X)
-					end
-				end)
-				connect(UserInputService.InputChanged, function(i)
-					if
-						dragging
-						and (
-							i == dragging
-							or i.UserInputType == Enum.UserInputType.MouseMovement
-							or (i.UserInputType == Enum.UserInputType.Touch and dragging.UserInputType == Enum.UserInputType.Touch)
-						)
-					then
-						fromX(i.Position.X)
-					end
-				end)
-				connect(UserInputService.InputEnded, function(i)
-					if
-						dragging
-						and (
-							i == dragging
-							or (i.UserInputType == Enum.UserInputType.MouseButton1 and dragging.UserInputType == Enum.UserInputType.MouseButton1)
-							or (i.UserInputType == Enum.UserInputType.Touch and dragging.UserInputType == Enum.UserInputType.Touch)
-						)
-					then
-						dragging = nil
-						tween(thumb, 0.18, { Size = UDim2.fromOffset(12, 12) })
-						send(true)
-					end
-				end)
-				valBox.FocusLost:Connect(function()
-					local v = tonumber(valBox.Text)
-					if v then
-						value = snap(v)
-						visual(true)
-						send(true)
-					else
-						visual(true)
-					end
-				end)
-
-				function ctrl.SetValue(a2, b2)
-					local v = a2
-					if a2 == ctrl then
-						v = b2
-					end
-					value = snap(v)
-					visual(true)
-					send(true)
-				end
-				function ctrl.GetValue()
-					return value
-				end
-				register(title, opt, opts)
-				return ctrl
-			end
-
-			-- ---------------- Dropdown ----------------
-			function sec.CreateDropdown(opts, cb)
-				opts = opts or {}
-				local title = tostring(opts.Title or "Dropdown")
-				local multi = opts.Selected == true
-				local items, sel, value = {}, {}, nil
-				local ctrl = {}
-				local opt = { type = multi and "multi_toggle" or "dropdown", FunctionCreate = ctrl }
-
-				local function load(list)
-					local names, states = {}, {}
-					if type(list) == "table" then
-						if #list > 0 then
-							for _, v in ipairs(list) do
-								table.insert(names, tostring(v))
-							end
-						else
-							for k, v in pairs(list) do
-								table.insert(names, tostring(k))
-								states[tostring(k)] = v == true
-							end
-							table.sort(names)
-						end
-					end
-					items = names
-					if multi then
-						local new = {}
-						for _, nme in ipairs(names) do
-							if states[nme] ~= nil then
-								new[nme] = states[nme]
-							else
-								new[nme] = sel[nme] or false
-							end
-						end
-						sel = new
-					end
-					opt.list = items
-				end
-				load(opts.List)
-				if multi then
-					local d = opts.Default
-					if type(d) == "table" then
-						if #d > 0 then
-							for _, v in ipairs(d) do
-								if sel[tostring(v)] ~= nil then
-									sel[tostring(v)] = true
-								end
-							end
-						else
-							for k, v in pairs(d) do
-								if sel[tostring(k)] ~= nil then
-									sel[tostring(k)] = v == true
-								end
-							end
-						end
-					end
-					opt.value = sel
-				else
-					if opts.Default ~= nil then
-						value = tostring(opts.Default)
-					end
-					opt.value = value
-				end
-
-				local row = New("Frame", {
-					Name = title,
-					Size = UDim2.new(1, 0, 0, 0),
-					AutomaticSize = Enum.AutomaticSize.Y,
-					BackgroundColor3 = C.Elem,
-					BorderSizePixel = 0,
-					LayoutOrder = nextOrder(),
-				}, holder)
-				Corner(row, 6)
-				Stroke(row, C.Stroke, 1, 0.55)
-				New("UIScale", { Scale = 1 }, row)
-				New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, row)
-
-				local head = New("TextButton", {
-					LayoutOrder = 1,
-					Size = UDim2.new(1, 0, 0, 38),
-					BackgroundTransparency = 1,
-					Text = "",
-					AutoButtonColor = false,
-				}, row)
-				New("TextLabel", {
-					BackgroundTransparency = 1,
-					Position = UDim2.new(0, 12, 0, 0),
-					Size = UDim2.new(0.5, -12, 1, 0),
-					Text = title,
-					Font = Enum.Font.GothamMedium,
-					TextSize = 13,
-					TextColor3 = C.Text,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-				}, head)
-				local valueLabel = New("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -30, 0, 0),
-					Size = UDim2.new(0.5, -36, 1, 0),
-					BackgroundTransparency = 1,
-					Text = "",
-					Font = Enum.Font.Gotham,
-					TextSize = 12,
-					TextColor3 = C.Sub,
-					TextXAlignment = Enum.TextXAlignment.Right,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-				}, head)
-				local arrow = New("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -10, 0, 0),
-					Size = UDim2.fromOffset(16, 38),
-					BackgroundTransparency = 1,
-					Text = "▼",
-					Font = Enum.Font.Gotham,
-					TextSize = 9,
-					TextColor3 = C.Sub,
-				}, head)
-
-				local body = New("Frame", {
-					LayoutOrder = 2,
-					Size = UDim2.new(1, 0, 0, 0),
-					AutomaticSize = Enum.AutomaticSize.Y,
-					BackgroundTransparency = 1,
-					Visible = false,
-				}, row)
-				Pad(body, 8, 0, 8, 8)
-				New("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, body)
-
-				local searchBox
-				if opts.Search then
-					searchBox = New("TextBox", {
-						LayoutOrder = 1,
-						Size = UDim2.new(1, 0, 0, 26),
-						BackgroundColor3 = C.Panel,
-						BorderSizePixel = 0,
-						Text = "",
-						PlaceholderText = "Search...",
-						PlaceholderColor3 = C.Sub,
-						TextColor3 = C.Text,
-						Font = Enum.Font.Gotham,
-						TextSize = 12,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						ClearTextOnFocus = false,
-					}, body)
-					Corner(searchBox, 5)
-					Pad(searchBox, 8, 0, 8, 0)
-				end
-				local listFrame = New("ScrollingFrame", {
-					LayoutOrder = 2,
-					Size = UDim2.new(1, 0, 0, 34),
-					BackgroundTransparency = 1,
-					BorderSizePixel = 0,
-					ScrollBarThickness = 3,
-					ScrollBarImageColor3 = C.Stroke,
-					CanvasSize = UDim2.new(),
-					AutomaticCanvasSize = Enum.AutomaticSize.Y,
-				}, body)
-				New("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, listFrame)
-
-				local buttons = {}
-				local isOpen = false
-
-				local function display()
-					if multi then
-						local t = {}
-						for _, nme in ipairs(items) do
-							if sel[nme] then
-								table.insert(t, nme)
-							end
-						end
-						return #t == 0 and "None" or table.concat(t, ", ")
-					end
-					return value or "None"
-				end
-				local function refresh()
-					local newText = display()
-					if valueLabel.Text ~= newText then
-						local hadText = valueLabel.Text ~= ""
-						valueLabel.Text = newText
-						if hadText then
-							valueLabel.TextTransparency = 0.75
-							tween(valueLabel, 0.22, { TextTransparency = 0 })
-						end
-					end
-					for _, b in ipairs(buttons) do
-						local on
-						if multi then
-							on = sel[b.name] == true
-						else
-							on = value == b.name
-						end
-						local col = on and C.Elem:Lerp(C.Accent, 0.3) or C.Panel
-						if b.on == nil or not isOpen then
-							b.btn.BackgroundColor3 = col
-						else
-							tween(b.btn, 0.14, { BackgroundColor3 = col })
-						end
-						local becameOn = b.on ~= nil and b.on ~= on and on
-						b.on = on
-						b.mark.Text = on and "✓" or ""
-						b.mark.TextColor3 = C.Accent
-						if becameOn and isOpen then
-							b.mark.TextTransparency = 1
-							tween(b.mark, 0.18, { TextTransparency = 0 })
-						end
-					end
-				end
-				accentHook(function()
-					refresh()
-				end)
-
-				local function applyFilter()
-					local q = searchBox and searchBox.Text:lower() or ""
-					for _, b in ipairs(buttons) do
-						b.btn.Visible = q == "" or b.name:lower():find(q, 1, true) ~= nil
-					end
-				end
-				if searchBox then
-					searchBox:GetPropertyChangedSignal("Text"):Connect(applyFilter)
-				end
-
-				-- ===== open/close animation =====
-				local bodyLayout = body:FindFirstChildOfClass("UIListLayout")
-				local bodyPad = body:FindFirstChildOfClass("UIPadding")
-				body.ClipsDescendants = true
-				arrow.Text = "▼"
-				local openToken = 0
-				local function targetHeight()
-					local h = bodyLayout.AbsoluteContentSize.Y
-					if bodyPad then
-						h = h + bodyPad.PaddingTop.Offset + bodyPad.PaddingBottom.Offset
-					end
-					return h
-				end
-				-- if the list changes while animating (search / rebuild), follows the new height
-				bodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-					if isOpen and body.AutomaticSize == Enum.AutomaticSize.None then
-						tween(body, 0.15, { Size = UDim2.new(1, 0, 0, targetHeight()) })
-					end
-				end)
-				local function playItems()
-					local shown = 0
-					for _, b in ipairs(buttons) do
-						if b.btn.Visible then
-							shown = shown + 1
-							if shown > 10 then
-								break
-							end
-							b.btn.BackgroundTransparency = 1
-							b.lbl.TextTransparency = 1
-							b.mark.TextTransparency = 1
-							task.delay(shown * 0.03, function()
-								if b.btn.Parent then
-									tween(b.btn, 0.2, { BackgroundTransparency = 0 })
-									tween(b.lbl, 0.2, { TextTransparency = 0 })
-									tween(b.mark, 0.2, { TextTransparency = 0 })
-								end
-							end)
-						end
-					end
-				end
-				local function setOpen(v)
-					isOpen = v
-					openToken = openToken + 1
-					local token = openToken
-					tween(arrow, 0.2, { Rotation = v and 180 or 0 })
-					if v then
-						body.AutomaticSize = Enum.AutomaticSize.None
-						body.Size = UDim2.new(1, 0, 0, 0)
-						body.Visible = true
-						playItems()
-						task.defer(function()
-							if token == openToken then
-								tween(body, 0.22, { Size = UDim2.new(1, 0, 0, targetHeight()) })
-							end
-						end)
-						task.delay(0.55, function()
-							-- finished: goes back to automatic size (follows the search/list)
-							if token == openToken and isOpen then
-								body.Size = UDim2.new(1, 0, 0, 0)
-								body.AutomaticSize = Enum.AutomaticSize.Y
-							end
-						end)
-					else
-						body.AutomaticSize = Enum.AutomaticSize.None
-						body.Size = UDim2.new(1, 0, 0, body.AbsoluteSize.Y)
-						tween(body, 0.2, { Size = UDim2.new(1, 0, 0, 0) })
-						task.delay(0.36, function()
-							if token == openToken and not isOpen then
-								body.Visible = false
-							end
-						end)
-					end
-				end
-				head.MouseEnter:Connect(function()
-					tween(row, 0.12, { BackgroundColor3 = C.Hover })
-				end)
-				head.MouseLeave:Connect(function()
-					tween(row, 0.12, { BackgroundColor3 = C.Elem })
-				end)
-				head.MouseButton1Click:Connect(function()
-					setOpen(not isOpen)
-				end)
-
-				local function choose(nme)
-					if multi then
-						sel[nme] = not sel[nme]
-						refresh()
-						safeCall(title, cb, nme, sel[nme])
-					else
-						value = nme
-						opt.value = value
-						refresh()
-						setOpen(false)
-						safeCall(title, cb, nme)
-					end
-				end
-
-				local function rebuild()
-					for _, b in ipairs(buttons) do
-						b.btn:Destroy()
-					end
-					table.clear(buttons)
-					listFrame.Size = UDim2.new(1, 0, 0, math.clamp(#items * 31 + 2, 34, 186))
-					for i, nme in ipairs(items) do
-						local b = New("TextButton", {
-							LayoutOrder = i,
-							Size = UDim2.new(1, 0, 0, 28),
-							BackgroundColor3 = C.Panel,
-							Text = "",
-							AutoButtonColor = false,
-							BorderSizePixel = 0,
-						}, listFrame)
-						Corner(b, 5)
-						local nameLbl = New("TextLabel", {
-							BackgroundTransparency = 1,
-							Position = UDim2.new(0, 10, 0, 0),
-							Size = UDim2.new(1, -36, 1, 0),
-							Text = nme,
-							Font = Enum.Font.Gotham,
-							TextSize = 12,
-							TextColor3 = C.Text,
-							TextXAlignment = Enum.TextXAlignment.Left,
-							TextTruncate = Enum.TextTruncate.AtEnd,
-						}, b)
-						local mark = New("TextLabel", {
-							AnchorPoint = Vector2.new(1, 0),
-							Position = UDim2.new(1, -8, 0, 0),
-							Size = UDim2.fromOffset(18, 28),
-							BackgroundTransparency = 1,
-							Text = "",
-							Font = Enum.Font.GothamBold,
-							TextSize = 13,
-							TextColor3 = C.Accent,
-						}, b)
-						b.MouseButton1Click:Connect(function()
-							choose(nme)
-						end)
-						b.MouseEnter:Connect(function()
-							local on = multi and sel[nme] == true or (not multi and value == nme)
-							tween(b, 0.1, { BackgroundColor3 = on and C.Elem:Lerp(C.Accent, 0.45) or C.Hover })
-						end)
-						b.MouseLeave:Connect(function()
-							local on = multi and sel[nme] == true or (not multi and value == nme)
-							tween(b, 0.12, { BackgroundColor3 = on and C.Elem:Lerp(C.Accent, 0.3) or C.Panel })
-						end)
-						table.insert(buttons, { btn = b, name = nme, mark = mark, lbl = nameLbl })
-					end
-					applyFilter()
-					refresh()
-				end
-				rebuild()
-
-				function ctrl.GetNewList(a2, b2)
-					local list = a2
-					if a2 == ctrl then
-						list = b2
-					end
-					load(list)
-					if multi then
-						opt.value = sel
-					end
-					rebuild()
-				end
-				ctrl.Refresh = ctrl.GetNewList
-				ctrl.SetList = ctrl.GetNewList
-
-				function ctrl.SetValue(a2, b2)
-					local v = a2
-					if a2 == ctrl then
-						v = b2
-					end
-					if multi then
-						if type(v) ~= "table" then
-							return
-						end
-						local want = {}
-						if #v > 0 then
-							for _, nme in ipairs(v) do
-								want[tostring(nme)] = true
-							end
-						else
-							for k, x in pairs(v) do
-								want[tostring(k)] = x == true
-							end
-						end
-						for _, nme in ipairs(items) do
-							local nv = want[nme] or false
-							if sel[nme] ~= nv then
-								sel[nme] = nv
-								safeCall(title, cb, nme, nv)
-							end
-						end
-						refresh()
-					else
-						if v ~= nil then
-							v = tostring(v)
-						end
-						value = v
-						opt.value = v
-						refresh()
-						if v ~= nil then
-							safeCall(title, cb, v)
-						end
-					end
-				end
-				function ctrl.GetValue()
-					if multi then
-						return sel
-					end
-					return value
-				end
-
-				register(title, opt, opts)
-				return ctrl
-			end
-
-			-- ---------------- Bind ----------------
-			function sec.CreateBind(opts, cb)
-				opts = opts or {}
-				local title = tostring(opts.Title or "Bind")
-				local key = opts.Key or opts.Default
-				if typeof(key) ~= "EnumItem" then
-					key = nil
-				end
-				local row = Row(holder, nextOrder(), 38)
-				row.Name = title
-				TextBlock(row, title, opts.Desc, 96)
-				local kb = New("TextButton", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -12, 0.5, 0),
-					Size = UDim2.fromOffset(74, 24),
-					BackgroundColor3 = C.Panel,
-					BorderSizePixel = 0,
-					Text = key and key.Name or "None",
-					Font = Enum.Font.GothamMedium,
-					TextSize = 11,
-					TextColor3 = C.Text,
-					AutoButtonColor = false,
-					ZIndex = 3,
-				}, row)
-				Corner(kb, 5)
-				local listening = false
-				local ctrl = {}
-				local opt = { type = "bind", value = key and key.Name or "None", FunctionCreate = ctrl }
-				kb.MouseEnter:Connect(function()
-					if not listening then
-						tween(kb, 0.12, { BackgroundColor3 = C.Hover })
-					end
-				end)
-				kb.MouseLeave:Connect(function()
-					if not listening then
-						tween(kb, 0.12, { BackgroundColor3 = C.Panel })
-					end
-				end)
-				kb.MouseButton1Click:Connect(function()
-					listening = true
-					kb.Text = "..."
-					tween(kb, 0.15, { BackgroundColor3 = C.Elem:Lerp(C.Accent, 0.4) })
-				end)
-				connect(UserInputService.InputBegan, function(i)
-					if i.UserInputType ~= Enum.UserInputType.Keyboard then
-						return
-					end
-					if listening then
-						listening = false
-						if i.KeyCode ~= Enum.KeyCode.Escape then
-							key = i.KeyCode
-						end
-						kb.Text = key and key.Name or "None"
-						opt.value = kb.Text
-						tween(kb, 0.2, { BackgroundColor3 = C.Panel })
-						return
-					end
-					if key and i.KeyCode == key and not UserInputService:GetFocusedTextBox() then
-						safeCall(title, cb, key)
-					end
-				end)
-				function ctrl.SetValue(a2, b2)
-					local v = a2
-					if a2 == ctrl then
-						v = b2
-					end
-					if typeof(v) == "EnumItem" then
-						key = v
-						kb.Text = v.Name
-						opt.value = v.Name
-					end
-				end
-				register(title, opt, opts)
-				return ctrl
-			end
-
-			sec.CreateNoti = Lib.CreateNoti
-			return sec
-		end
-
-		-- ----------------------------------------------------------------
-		-- Main object (Banana API)
-		-- ----------------------------------------------------------------
-		local Main = {}
-		function Main.CreatePage(a2, b2)
-			local info = a2
-			if a2 == Main then
-				info = b2
-			end
-			if type(info) ~= "table" then
-				info = { Page_Name = tostring(info or "Page") }
-			end
-			local pageName = tostring(info.Page_Name or info.Page_Title or "Page")
-			local route = PageGroups[pageName] or { "Main", pageName }
-			local page = { Name = pageName }
-			function page.CreateSection(a3, b3)
-				local nm = a3
-				if a3 == page then
-					nm = b3
-				end
-				local sName
-				if type(nm) == "table" then
-					sName = tostring(nm.Title or nm.Name or "Section")
-				else
-					sName = tostring(nm or "Section")
-				end
-				local r = SectionRoutes[pageName .. "/" .. sName] or route
-				return newSection(getPane(r[1], r[2]), sName, pageName)
-			end
-			return page
-		end
-		Main.CreateNoti = Lib.CreateNoti
-		Main.CreateNotification = Lib.CreateNoti
-		Main.Toggle = Lib.Toggle
-		Main.Window = win
-		Main.Gui = gui
-		Lib.Main = Main
-
-		-- ----------------------------------------------------------------
-		-- Floating button
-		-- ----------------------------------------------------------------
-		local fg = New("ScreenGui", {
-			Name = "MysticHubButton",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			DisplayOrder = 55,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		})
-		mountGui(fg)
-		local ring = New("Frame", {
-			Name = "Ring",
-			Size = UDim2.fromOffset(46, 46),
-			Position = UDim2.fromOffset(tonumber(S["Interface Button X"]) or 40, tonumber(S["Interface Button Y"]) or 160),
-			BackgroundColor3 = C.Accent,
-			BorderSizePixel = 0,
-			Visible = S["Interface Floating Button"] ~= false,
-		}, fg)
-		Corner(ring, 13)
-		accentHook(function(c)
-			ring.BackgroundColor3 = c
-		end)
-		local fbtn = New("TextButton", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, -4, 1, -4),
-			BackgroundColor3 = Color3.fromRGB(18, 18, 20),
-			BackgroundTransparency = 0.1,
-			AutoButtonColor = false,
-			Text = "",
-			ClipsDescendants = true,
-		}, ring)
-		Corner(fbtn, 11)
-		-- border with a spinning glow + button spin when opening/closing the UI
-		do
-			local ringGrad = New("UIGradient", {
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 90, 90)),
-					ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-				}),
-			}, ring)
-			local lastRing = 0
-			connect(game:GetService("RunService").Heartbeat, function()
-				local now = os.clock()
-				if now - lastRing < 0.033 then
-					return
-				end
-				lastRing = now
-				ringGrad.Rotation = (now * 120) % 360
-			end)
-			-- SO a imagem de dentro cresce: abrir = maior, fechar = normal. O botao inteiro nao muda de tamanho.
-			Lib.FloatPulse = function(open)
-				pcall(function()
-					if not Lib.FloatIconScale or not Lib.FloatIconScale.Parent then return end
-					local s = Lib.FloatIconScale
-					if s then TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = open and 1.2 or 1 }):Play() end
-				end)
-			end
-		end
-		-- o botao inteiro NAO aumenta mais no hover/clique; so a imagem de dentro (via FloatPulse). ClipsDescendants impede a imagem de sair pra fora.
-		pcall(function() fbtn.ClipsDescendants = true end)
-		-- icone do botao: a mesma imagem da animacao de abrir/fechar (sem estrela)
-		do
-			local letter = New("TextLabel", {
-				Size = UDim2.fromScale(1, 1),
-				BackgroundTransparency = 1,
-				Text = "M",
-				Font = Enum.Font.GothamBold,
-				TextSize = 20,
-				TextColor3 = C.Accent,
-			}, fbtn)
-			accentHook(function(c)
-				letter.TextColor3 = c
-			end)
-			local img = New("ImageLabel", {
-				Name = "HubIcon",
-				BackgroundTransparency = 1,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.8, 0.8), -- smaller base so it can grow without overflowing the button
-				ScaleType = Enum.ScaleType.Crop,
-				ImageTransparency = 1,
-			}, fbtn)
-			Corner(img, 11)
-			pcall(function() Lib.FloatIconScale = New("UIScale", { Scale = 1 }, img) end) -- escala SO da imagem
-			task.spawn(function()
-				local t0 = os.clock()
-				while not Lib.FloatIconAsset and not Lib.SplashAsset and os.clock() - t0 < 30 do
-					task.wait(0.2)
-				end
-				local iconAsset = Lib.FloatIconAsset or Lib.SplashAsset
-				if iconAsset and img.Parent then
-					img.Image = iconAsset
-					letter.Visible = false
-					tween(img, 0.3, { ImageTransparency = 0 })
-				end
-			end)
-		end
-
-		do
-			local startX, startY, moved = 0, 0, false
-			makeDrag(fbtn, function()
-				startX, startY, moved = ring.Position.X.Offset, ring.Position.Y.Offset, false
-			end, function(d)
-				if d.Magnitude > 6 then
-					moved = true
-				end
-				if moved then
-					local v = viewport()
-					ring.Position = UDim2.fromOffset(
-						math.clamp(startX + d.X, 0, v.X - 46),
-						math.clamp(startY + d.Y, 0, v.Y - 46)
-					)
-				end
-			end, function()
-				if moved then
-					saveSetting("Interface Button X", ring.Position.X.Offset)
-					saveSetting("Interface Button Y", ring.Position.Y.Offset)
-				else
-					Lib.Toggle()
-				end
-			end)
-		end
-
-		-- ----------------------------------------------------------------
-		-- Floating "Stop Tween" button: draggable, cyan-blue glow near the bottom
-		-- ----------------------------------------------------------------
-		local STOP_COLOR = Color3.fromRGB(0, 190, 255)
-		local sg = New("ScreenGui", {
-			Name = "MysticHubStopTween",
-			ResetOnSpawn = false,
-			IgnoreGuiInset = true,
-			DisplayOrder = 56,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		})
-		mountGui(sg)
-		local stopBtn = New("TextButton", {
-			Name = "StopTween",
-			Size = UDim2.fromOffset(108, 38),
-			Position = UDim2.fromOffset(tonumber(S["Stop Tween Button X"]) or 40, tonumber(S["Stop Tween Button Y"]) or 220),
-			BackgroundColor3 = Color3.fromRGB(20, 22, 27),
-			BackgroundTransparency = 0.05,
-			AutoButtonColor = false,
-			Text = "",
-			ClipsDescendants = true,
-			Visible = S["Stop Tween Button"] ~= false,
-		}, sg)
-		Corner(stopBtn, 10)
-		Stroke(stopBtn, STOP_COLOR, 1, 0.65)
-		local stopScale = New("UIScale", { Scale = 1 }, stopBtn)
-		local glow = New("Frame", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = STOP_COLOR,
-			BorderSizePixel = 0,
-		}, stopBtn)
-		New("UIGradient", {
-			Rotation = 90,
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.5, 0.93),
-				NumberSequenceKeypoint.new(1, 0.5),
-			}),
-		}, glow)
-		local stopBar = New("Frame", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -5),
-			Size = UDim2.new(1, -24, 0, 3),
-			BackgroundColor3 = STOP_COLOR,
-			BorderSizePixel = 0,
-		}, stopBtn)
-		Corner(stopBar, 2)
-		local stopLabel = New("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 1, -8),
-			Text = "Stop Tween",
-			Font = Enum.Font.GothamBold,
-			TextSize = 14,
-			TextColor3 = Color3.fromRGB(240, 248, 255),
-		}, stopBtn)
-		stopBtn.MouseEnter:Connect(function()
-			tween(stopScale, 0.12, { Scale = 1.05 })
-		end)
-		stopBtn.MouseLeave:Connect(function()
-			tween(stopScale, 0.12, { Scale = 1 })
-		end)
-		do
-			local startX, startY, moved = 0, 0, false
-			makeDrag(stopBtn, function()
-				startX, startY, moved = stopBtn.Position.X.Offset, stopBtn.Position.Y.Offset, false
-			end, function(d)
-				if d.Magnitude > 6 then
-					moved = true
-				end
-				if moved then
-					local v = viewport()
-					stopBtn.Position = UDim2.fromOffset(
-						math.clamp(startX + d.X, 0, v.X - 108),
-						math.clamp(startY + d.Y, 0, v.Y - 38)
-					)
-				end
-			end, function()
-				if moved then
-					saveSetting("Stop Tween Button X", stopBtn.Position.X.Offset)
-					saveSetting("Stop Tween Button Y", stopBtn.Position.Y.Offset)
-				else
-					pcall(function()
-						if Lib.OnStopTween then
-							Lib.OnStopTween()
-						end
-					end)
-					stopLabel.Text = "Stopped!"
-					tween(stopScale, 0.08, { Scale = 0.93 })
-					task.delay(0.15, function()
-						tween(stopScale, 0.15, { Scale = 1 })
-					end)
-					task.delay(0.8, function()
-						if stopLabel.Parent then
-							stopLabel.Text = "Stop Tween"
-						end
-					end)
-				end
-			end)
-		end
-
-		-- ----------------------------------------------------------------
-		-- "Interface" section (Setting tab), same as Vxeze
-		-- ----------------------------------------------------------------
-		task.defer(function()
-			local ok, err = pcall(function()
-				local sec = newSection(getPane("Setting", "Setting"), "Interface", "Setting", 10000)
-				sec.CreateToggle({
-					Title = "Floating Button",
-					Desc = "Shows the round button to open/close the menu",
-					Default = S["Interface Floating Button"] ~= false,
-					__internal = true,
-				}, function(v)
-					ring.Visible = v
-					saveSetting("Interface Floating Button", v)
-				end)
-				sec.CreateToggle({
-					Title = "Stop Tween Button",
-					Desc = "Shows the draggable Stop Tween button",
-					Default = S["Stop Tween Button"] ~= false,
-					__internal = true,
-				}, function(v)
-					stopBtn.Visible = v
-					saveSetting("Stop Tween Button", v)
-				end)
-				sec.CreateToggle({
-					Title = "Blur Background",
-					Desc = "Blurs only what is behind the menu",
-					Default = S["Interface Blur"] ~= false,
-					__internal = true,
-				}, function(v)
-					blurOn = v
-					saveSetting("Interface Blur", v)
-					updateBlur()
-				end)
-				sec.CreateDropdown({
-					Title = "Interface Theme",
-					List = ThemeNames,
-					Default = Themes[S["Interface Theme"]] and S["Interface Theme"] or "Original",
-					Selected = false,
-					__internal = true,
-				}, function(v)
-					setTheme(v)
-					saveSetting("Interface Theme", v)
-				end)
-				-- "Discord Server" tab: Discord server invite + the Credits (moved here from the Setting tab)
-				local DISCORD_LINK = "https://discord.gg/Bw6BksaZCu"
-				local discordPane = getPane("Discord", "Discord Server")
-				local join = newSection(discordPane, "Discord Server", "Discord Server", 1)
-				join.CreateLabel({ Title = "Join our Discord server!", Color = Color3.fromRGB(255, 255, 255), __internal = true })
-				join.CreateLabel({ Title = DISCORD_LINK, __internal = true })
-				join.CreateButton({ Title = "Copy Discord Link", Desc = "Copies the invite link to your clipboard", __internal = true }, function()
-					local copied = pcall(function()
-						setclipboard(DISCORD_LINK)
-					end)
-					Lib.CreateNoti({
-						Title = "Discord",
-						Desc = copied and "Link copied! Paste it in your browser to join." or DISCORD_LINK,
-						ShowTime = 5,
-					})
-				end)
-				local cred = newSection(discordPane, "Credits", "Discord Server", 2)
-				cred.CreateLabel({ Title = "Banana Cat Hub -V2 Blox Fruit", __internal = true })
-				cred.CreateLabel({ Title = "Created by Rox Goat", Color = Color3.fromRGB(255, 255, 255), __internal = true })
-				sec.CreateButton({ Title = "Reset Window Position", Desc = "Returns the window to the position and size it had when the script was executed", __internal = true }, function()
-					win.Size = INIT_SIZE
-					win.Position = INIT_POS
-					saveWindowState()
-				end)
-			end)
-			if not ok then
-				warn("[Vxeze UI] Interface section: " .. tostring(err))
-			end
-		end)
-
-		return Main
-	end
-
-	return Lib
-end)()
--- ===== end of the interface library =====
--- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub -V2 Blox Fruit : ...") =====
+local A =
+	loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+-- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub : ...") =====
 -- Notifications that used another title (Secret Quest, Hidden Event, Auto Trade Bone, Kitsune, strings sent to
 -- Main.CreateNoti, the game's red top messages...) are converted: same title, same style, the old title goes
 -- at the start of the text. The same message is not repeated within 8 seconds.
 -- The library's automatic toggle toasts ("u haved ...") stay hidden; put  getgenv().BananaShowAllNoti = true
 -- before executing the script to see them too.
--- The Hub's own notification: the game's native message "Banana Cat Hub -V2 Blox Fruit : <text>" (red text, same one used by Hop Server)
+-- The Hub's own notification: the game's native message "Banana Cat Hub : <text>" (red text, same one used by Hop Server)
 local __nativeNoti
 function BananaNativeNoti(text)
 	text = tostring(text):gsub("<[^>]+>", "")
 	local ok = pcall(function()
 		__nativeNoti = __nativeNoti or require(game:GetService("ReplicatedStorage"):WaitForChild("Notification", 5))
-		__nativeNoti.new("<Color=Red>Banana Cat Hub -V2 Blox Fruit : " .. text .. "<Color=/>"):Display()
+		__nativeNoti.new("<Color=Red>Banana Cat Hub : " .. text .. "<Color=/>"):Display()
 	end)
 	return ok
 end
--- [FIX] wrapper removed: A.CreateNoti goes back to using the Hub's original notifications (library)
+-- [FIX] wrapper removido: A.CreateNoti volta a usar as notificações originais do Hub (biblioteca)
 -- Helper for messages that used the game's own red notification: now shown as the Hub's notification
 function BananaHubNoti(text, dur)
-	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Banana Cat Hub -V2 Blox Fruit%s*:%s*", "")
-	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = text, ShowTime = dur or 4 }) end)
+	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Banana Cat Hub%s*:%s*", "")
+	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = text, ShowTime = dur or 4 }) end)
 end
 -- Original Banana behavior: notification while the hub loads (shown when the script is executed)
-Main = A.CreateMain({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "True V2" })
+pcall(function()
+	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
+end)
+Main = A.CreateMain({ Title = "Banana Cat Hub V2- Blox Fruit", Desc = "- V2 Blox Fruits" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()
 	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
@@ -5678,7 +2277,7 @@ do
 		local btn = FindHomeButton()
 		if not btn then
 			pcall(function()
-				BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Home button not found<Color=/>")
+				BananaHubNoti("<Color=Red>Banana Cat Hub : Home button not found<Color=/>")
 			end)
 			return
 		end
@@ -5693,7 +2292,7 @@ do
 		["Tab Webhook"] = true, ["Setting"] = true,
 	}
 	-- option toggles (they do not start a function on their own)
-	local skipTitle = { "^ignore", "^hop ", "^use ", "^only", "auto quest", "^hold", "^disable", "^no ", "notif", "webhook", "^show", "^save", "^select", "^raise boat" }
+	local skipTitle = { "^ignore", "^hop ", "^use ", "^only", "auto quest", "^hold", "^disable", "^no ", "notif", "webhook", "^show", "^save", "^select" }
 	local function isFunctionToggle(title)
 		if type(title) ~= "string" then return true end
 		local low = title:lower()
@@ -7700,9 +4299,9 @@ function HopServer(R)
 		end
 	end
 	local K = R or (Settings["Time Hop Server"] or 5)
-	BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Wait " .. K .. "s [Hop Server]<Color=/>")
+	BananaHubNoti("<Color=Red>Banana Cat Hub : Wait " .. K .. "s [Hop Server]<Color=/>")
 	while wait(K) do
-		BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Hop Server<Color=/>")
+		BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>")
 		m()
 	end
 end
@@ -7717,7 +4316,7 @@ SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
 	local placeId = game.PlaceId
 	local jobId = game.JobId
 	pcall(function()
-		BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Rejoining current server...<Color=/>")
+		BananaHubNoti("<Color=Red>Banana Cat Hub : Rejoining current server...<Color=/>")
 	end)
 	-- Prioritizes the game's own remote browser, already used by the Join JobId button.
 	-- This avoids some "Local restricted" errors caused by the executor local teleport.
@@ -7739,7 +4338,7 @@ SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
 	end)
 end)
 function HopLessAll()
-	BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Hop Server<Color=/>")
+	BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>")
 	local K, R, m, E = game.PlaceId, {}, "", os.date("!*t").hour
 	if
 		not pcall(function()
@@ -8225,12 +4824,9 @@ SectionLocalPlayerMain.CreateToggle(
 		SaveSettings("Auto Translate", K)
 	end
 )
-A.OnStopTween = function()
+SectionLocalPlayerMain.CreateButton({ Title = "Stop Tween" }, function()
 	getgenv().noclip = false
 	TweenManager.CancelCurrent()
-end
-SectionLocalPlayerMain.CreateButton({ Title = "Stop Tween" }, function()
-	A.OnStopTween()
 end)
 SectionLocalPlayerMain.CreateButton({ Title = "Fix UI Button Game" }, function()
 	require(game:GetService("ReplicatedStorage").Modules.LastInput).IsMobile = function()
@@ -8303,7 +4899,7 @@ SectionLocalPlayerMain.CreateButton(
 				elseif Q.type == "button" then
 					m[d] = { name = l, type = "button", value = l, text = l, page = S, section = L }
 				elseif Q.type == "textlabel" then
-					local I = (Q.FunctionCreate and Q.FunctionCreate.GetText and (function() local __t = Q.FunctionCreate.GetText() if typeof(__t) == "Instance" then __t = __t.Text end return __t end)())
+					local I = Q.FunctionCreate and Q.FunctionCreate.GetText and (Q.FunctionCreate.GetText())
 						or Q.text
 						or l
 					m[d] = {
@@ -8968,7 +5564,7 @@ pcall(function()
 	if oldSave then
 		_G.SaveSettings = function(name, value, ...)
 			pcall(oldSave, name, value, ...)
-			if value == false and not (name == "Raise Boat Manual Drive" and Settings["Auto Find Leviathan"]) then
+			if value == false then
 				task.spawn(function()
 					task.wait(0.1)
 					ForceResetAirState()
@@ -9944,16 +6540,16 @@ do
 	getgenv().Sea3Gate = Sea3Gate
 	local V3 = Vector3.new
 
-	-- ===== GENERAL RULE FOR EVERY "SHORTCUT" (Sea3 hub, submarine, portal, requestEntrance) =====
-	-- By default compares the TOTAL FLIGHT DISTANCE: if flying straight is shorter, fly straight; if the shortcut is shorter, take the shortcut.
-	-- direct = player->target, viaFly = total of the real flight legs when using the shortcut. (overheadSec/margin default to 0, they are only optional extras)
+	-- ===== QUY TAC CHUNG CHO MOI "DUONG TAT" (hub Sea3, tau ngam, portal, requestEntrance) =====
+	-- Mac dinh chi so TONG QUANG DUONG BAY: bay thang gan hon thi bay thang, qua duong tat gan hon thi qua duong tat.
+	-- direct = player->dich, viaFly = tong cac doan bay that khi dung duong tat. (overheadSec/margin mac dinh 0, chi la tuy chon tinh them)
 	getgenv().ShortcutWorth = function(direct, viaFly, overheadSec)
-		local speed = math.min(tonumber(Settings["Speed Tween "]) or 230, 230)
+		local speed = tonumber(Settings["Speed Tween "]) or 300
 		local margin = tonumber(getgenv().Sea3RouteMargin) or 0
 		return viaFly + (overheadSec or 0) * speed + margin < direct
 	end
 
-	-- each hop = 1 pair of gates: fly to `fly` -> wait 0.6 -> (requestEntrance | jump) -> wait 0.6 -> Y+100
+	-- mỗi hop = 1 cặp cổng: bay tới `fly` -> chờ 0.6 -> (requestEntrance | nhảy) -> chờ 0.6 -> Y+100
 	local HOP = {
 		["Castle>Hydra"] = { to = "Hydra", fly = V3(-5027.0302734375, 330, -3206.70361328125), ent = V3(5662, 1013, -338), need = "indra" },
 		["Hydra>Castle"] = { to = "Castle", fly = V3(5659, 1030, -334), ent = V3(-5021, 314, -3194), need = "indra" },
@@ -9961,12 +6557,12 @@ do
 		["Castle>Mansion"] = { to = "Mansion", fly = V3(-5060.41162109375, 330, -3193.224853515625), ent = V3(-12465, 374, -7554), need = "indra" },
 		["Tiki>Castle"] = { to = "Castle", fly = V3(-16800, 59, 291), jump = "Castle", need = "tiki" },
 		["Castle>Tiki"] = { to = "Tiki", fly = V3(-5098, 316, -3179), jump = "Tiki", need = "tiki" },
-		-- submarine route: Tiki -> Submerged Island (the fly-to point comes from the script's old teleport block)
+		-- tuyến tàu ngầm: Tiki -> Submerged Island (điểm bay tới lấy từ khối tele cũ của script)
 		["Tiki>Submerged"] = { to = "Submerged", fly = V3(-16269.4082, 23.9799957, 1371.66235), sub = true, need = "tiki" },
 	}
 	local LIFT = 100
 
-	-- representative point of each island (decides which island the player is "near")
+	-- điểm đại diện từng đảo (xác định player "gần" đảo nào)
 	local REFS = {
 		Hydra = { V3(3399, 72, 1572), V3(5245, 602, 251), V3(5288, 1011, 392), V3(5661, 1013, -334), V3(5659, 1030, -334) },
 		Castle = { V3(-5500, 314, -2855), V3(-5055, 314, -3179), V3(-5027, 318, -3206), V3(-5060, 330, -3193), V3(-5098, 316, -3179) },
@@ -10001,7 +6597,7 @@ do
 		return best, bd
 	end
 
-	-- can island `name` be used as an intermediate destination? (Castle can always be used)
+	-- đảo `name` có dùng được làm đích trung gian không (Castle luôn dùng được)
 	local function hubOpen(name)
 		if name == "Castle" then
 			return true
@@ -10016,7 +6612,7 @@ do
 		return true
 	end
 
-	-- nearest island among the open islands (a target near Tiki while Tiki is closed -> take the nearest remaining island, usually Castle)
+	-- đảo gần nhất trong các đảo đang mở (đích gần Tiki mà Tiki đóng -> lấy đảo gần nhất còn lại, thường là Castle)
 	local function nearestOpenHub(pos)
 		local best, bd
 		for name, refs in pairs(REFS) do
@@ -10030,7 +6626,7 @@ do
 		return best
 	end
 
-	-- islands reached by submarine (npc at Submerged Island): name used for InitiateTeleport + representative position
+	-- các đảo đi bằng tàu ngầm (npc ở Submerged Island): tên dùng cho InitiateTeleport + vị trí đại diện
 	local SUB_ISLANDS = {
 		["Turtle Mountain"] = V3(-9537, 7, -8348),
 		["Hydra Town"] = V3(3251, 5, 2431),
@@ -10044,10 +6640,10 @@ do
 		["Cake Land"] = V3(-1989, 9, -11411),
 	}
 
-	-- nearest among (submarine islands + open gate islands); returns the submarine island name if it wins
+	-- gần nhất trong (các đảo tàu ngầm + các đảo cổng đang mở); trả về tên đảo tàu ngầm nếu nó thắng
 	local CAKE_ARENA = Vector3.new(-1990.67, 4532.97, -14973.67)
 	local function nearestNode(pos, onlyOpen)
-		-- the Cake Prince arena is in the sky so "nearest" skews to Chocolate Land -> treat it as Cake Land
+		-- arena Cake Prince nằm trên trời nên "gần nhất" bị lệch sang Chocolate Land -> coi như Cake Land
 		if (pos - CAKE_ARENA).Magnitude <= 1000 then
 			return "Cake Land"
 		end
@@ -10069,13 +6665,13 @@ do
 		return best
 	end
 
-	-- used by both Sea3Gate.Step and the Submerged block in toTarget
+	-- dùng cho cả Sea3Gate.Step và khối Submerged trong toTarget
 	getgenv().SubmarineDest = function(pos)
 		if not Settings["Use Submarine Teleport"] then
 			return nil
 		end
 		if not getgenv().IsTikiBossKilled() then
-			return nil -- the Tiki gate is closed, so the submarine cannot be used
+			return nil -- cổng Tiki đóng thì không đi tàu ngầm được
 		end
 		local best = nearestNode(pos, true)
 		if SUB_ISLANDS[best] then
@@ -10084,7 +6680,7 @@ do
 		return nil
 	end
 
-	-- Castle as the hub: A -> Castle -> B
+	-- Castle làm trung tâm: A -> Castle -> B
 	local function route(ph, dh)
 		local hops = {}
 		if ph ~= "Castle" then
@@ -10107,12 +6703,12 @@ do
 	local function why(msg)
 		if getgenv().DebugSea3 and tick() - lastWhy > 3 then
 			lastWhy = tick()
-			print("[Sea3] skipping gate:", msg)
+			print("[Sea3] bỏ qua cổng:", msg)
 		end
 	end
 
-	-- the script watchdog will CancelCurrent (clears FloatForce, enables CanCollide) if toTarget
-	-- is not called within 2s. Since Sea3 runs blocking, it must refresh LastCall itself.
+	-- watchdog của script sẽ CancelCurrent (xoá FloatForce, bật CanCollide) nếu toTarget
+	-- không được gọi trong 2s. Vì Sea3 chạy blocking nên phải tự làm mới LastCall.
 	local function alive()
 		k.LastCall = tick()
 		getgenv().noclip = true
@@ -10145,10 +6741,10 @@ do
 				return true
 			end
 			alive()
-			B(hrp, CFrame.new(pos), math.min(tonumber(Settings["Speed Tween "]) or 230, 230), 8)
+			B(hrp, CFrame.new(pos), tonumber(Settings["Speed Tween "]) or 300, 8)
 			task.wait(0.15)
 		end
-		dbg("flyTo timeout/cancelled", pos)
+		dbg("flyTo timeout/huỷ", pos)
 		return false
 	end
 
@@ -10169,7 +6765,7 @@ do
 		vim:SendKeyEvent(false, "Space", false, game)
 	end
 
-	-- if already near, stop; if not, keep jumping ("near" = the nearest island is `name`)
+	-- đã gần thì thôi, chưa gần thì nhảy lặp lại ("gần" = đảo gần nhất là `name`)
 	local function jumpUntilNear(name, timeout)
 		local t0 = tick()
 		while tick() - t0 < (timeout or 25) do
@@ -10181,19 +6777,19 @@ do
 				return false
 			end
 			if nearestHub(hrp.Position) == name then
-				dbg("already near", name, "after", math.floor((tick() - t0) * 10) / 10, "s")
+				dbg("đã gần", name, "sau", math.floor((tick() - t0) * 10) / 10, "s")
 				return true
 			end
-			dbg("not near yet", name, "(currently near", nearestHub(hrp.Position) .. ") -> jump")
+			dbg("chưa gần", name, "(đang gần", nearestHub(hrp.Position) .. ") -> nhảy")
 			doJump()
 			hold(0.6)
 		end
-		dbg("jump timeout, still not there", name)
+		dbg("nhảy timeout, vẫn chưa tới", name)
 		return false
 	end
 
 	local function runHop(h)
-		dbg("hop ->", h.to, "fly to", h.fly)
+		dbg("hop ->", h.to, "bay tới", h.fly)
 		if not flyTo(h.fly) then
 			return false
 		end
@@ -10212,7 +6808,7 @@ do
 			hold(0.6)
 			local c0 = getHRP()
 			local moved = c0 and b0 and (c0.Position - b0).Magnitude > 500
-			dbg("TravelToSubmergedIsland teleported:", moved)
+			dbg("TravelToSubmergedIsland dịch chuyển:", moved)
 			return moved and true or false
 		end
 		if h.ent then
@@ -10224,17 +6820,17 @@ do
 				local ok, res = pcall(function()
 					return game.ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", h.ent)
 				end)
-				dbg("requestEntrance attempt", attempt, h.ent, "ok=", ok, "res=", typeof(res), tostring(res))
+				dbg("requestEntrance lần", attempt, h.ent, "ok=", ok, "res=", typeof(res), tostring(res))
 				hold(0.6)
 				local cur = getHRP()
 				if cur and before and (cur.Position - before).Magnitude > 500 then
 					moved = true
 					break
 				end
-				dbg("not teleported yet, current position", cur and cur.Position)
+				dbg("chưa bị dịch chuyển, vị trí hiện tại", cur and cur.Position)
 			end
 			if not moved then
-				dbg("requestEntrance did NOT teleport after 3 tries ->", h.to)
+				dbg("requestEntrance KHÔNG dịch chuyển sau 3 lần ->", h.to)
 				return false
 			end
 		else
@@ -10249,7 +6845,7 @@ do
 		end
 		hrp.CFrame = hrp.CFrame + Vector3.new(0, LIFT, 0)
 		local hub = nearestHub(hrp.Position)
-		dbg("hop done, currently at", hub, "expected", h.to, hrp.Position)
+		dbg("xong hop, đang ở", hub, "mong đợi", h.to, hrp.Position)
 		return hub == h.to
 	end
 
@@ -10257,10 +6853,10 @@ do
 		cancelled = true
 	end
 
-	-- ===== DISTANCE CHECK: is going through the hub worth it? =====
-	-- Each hop = fly to `fly` -> get teleported (almost instant) -> land at `ent` (a `jump` hop has no ent,
-	-- so it uses the target island's representative point). Total REAL FLIGHT = player->fly1 + ent1->fly2 + ... + entN->target.
-	-- Only go through the hub when (total flight legs + wait time per hop converted to studs) is shorter than flying straight player->target.
+	-- ===== CHECK QUANG DUONG: di qua hub co dang khong? =====
+	-- Moi hop = bay toi `fly` -> bi dich chuyen (tele gan nhu tuc thoi) -> ha canh o `ent` (hop `jump` khong co ent
+	-- thi lay diem dai dien cua dao dich). Tong doan BAY THAT = player->fly1 + ent1->fly2 + ... + entN->dich.
+	-- Chi di hub khi (tong doan bay + thoi gian cho moi hop quy ra stud) ngan hon bay thang player->dich.
 	local function landingOf(h)
 		if h.ent then
 			return h.ent + V3(0, LIFT, 0)
@@ -10268,7 +6864,7 @@ do
 		local r = REFS[h.to]
 		return r and r[1] or h.fly
 	end
-	-- submarine: after the "Tiki>Submerged" hop, lands in the Submerged pocket, flies to the npc and then InitiateTeleport to island `island`
+	-- tau ngam: sau hop "Tiki>Submerged" ha canh trong pocket Submerged, bay toi npc roi InitiateTeleport toi dao `island`
 	local SUB_POCKET, SUB_NPC = V3(11538.6, -2154.7, 9827.3), V3(11427.9, -2156.4, 9726.2)
 	local function routeFlyDist(pos, hops, targetPos, island)
 		local cur, dist = pos, 0
@@ -10284,7 +6880,7 @@ do
 		return dist + (cur - targetPos).Magnitude
 	end
 
-	-- return true = gate handled (or busy), toTarget must return
+	-- return true = cổng đã xử lý (hoặc đang bận), toTarget phải return
 	function Sea3Gate.Step(H, targetPos)
 		if running then
 			return true
@@ -10293,15 +6889,15 @@ do
 			return false
 		end
 		if (targetPos - Vector3.new(28282.5703125, 14896.8505859375, 105.1042709350586)).Magnitude <= 3000 then
-			return false -- target is Temple of Time: the temple-entry block handles it, no gate/submarine
+			return false -- đích là Temple of Time: khối vào đền lo, không dùng cổng/tàu ngầm
 		end
 		local pos = H.Position
 		local hops
 		local island = getgenv().SubmarineDest(targetPos)
 		if island then
-			-- target near a submarine island: reach Submerged via the intermediate logic, then the Submerged block in toTarget handles the npc part
+			-- đích gần đảo đi tàu ngầm: tới Submerged bằng logic trung gian, rồi khối Submerged trong toTarget lo phần npc
 			if nearestNode(pos, false) == island then
-				why("player and target are both near " .. island)
+				why("player và đích cùng gần " .. island)
 				return false
 			end
 			local ph = nearestHub(pos)
@@ -10313,44 +6909,44 @@ do
 				hops[#hops + 1] = "Castle>Tiki"
 			end
 			hops[#hops + 1] = "Tiki>Submerged"
-			dbg("submarine ->", island, "route", ph, table.concat(hops, " | "))
+			dbg("tàu ngầm ->", island, "route", ph, table.concat(hops, " | "))
 		else
-			local dh = nearestOpenHub(targetPos) -- which (open) island the target is near
-			local ph = nearestHub(pos) -- which island the player is near
+			local dh = nearestOpenHub(targetPos) -- đích gần đảo (đang mở) nào
+			local ph = nearestHub(pos) -- player gần đảo nào
 			if getgenv().DebugSea3 and nearestHub(targetPos) ~= dh then
-				dbg("target near", nearestHub(targetPos), "but its gate is closed -> using", dh)
+				dbg("đích gần", nearestHub(targetPos), "nhưng cổng đang đóng -> dùng", dh)
 			end
 			if ph == dh then
-				why("player and target are both near island " .. ph)
+				why("player và đích cùng gần đảo " .. ph)
 				return false
 			end
 			hops = route(ph, dh)
 			dbg("route", ph, "->", dh, table.concat(hops, " | "))
 		end
-		-- check unlock: if even 1 hop is still closed, drop the whole chain and fly straight
+		-- check unlock: chỉ cần 1 hop còn đóng là bỏ cả chuỗi và bay thẳng
 		for _, key in ipairs(hops) do
 			local need = HOP[key].need
 			if need == "indra" and not getgenv().IsUnlocked("DefeatedIndraTrueForm") then
-				why("Indra not open (" .. key .. ")")
+				why("Indra chưa mở (" .. key .. ")")
 				return false
 			end
 			if need == "tiki" and not getgenv().IsTikiBossKilled() then
-				why("Tiki boss not open (" .. key .. "), raw=" .. tostring(getgenv().TikiBossRaw))
+				why("boss Tiki chưa mở (" .. key .. "), raw=" .. tostring(getgenv().TikiBossRaw))
 				return false
 			end
 		end
 
-		-- distance check (applies to both the hub route and the submarine route): if not shorter than flying straight, drop it and fly straight to the target
+		-- check quang duong (ap dung ca route hub lan route tau ngam): khong ngan hon bay thang thi bo, bay thang toi dich
 		do
 			local direct = (pos - targetPos).Magnitude
 			local viaFly = routeFlyDist(pos, hops, targetPos, island)
-			local steps = #hops + (island and 1 or 0) -- the submarine adds 1 InitiateTeleport step
+			local steps = #hops + (island and 1 or 0) -- tau ngam them 1 buoc InitiateTeleport
 			local overheadSec = steps * (tonumber(getgenv().Sea3HopOverheadSec) or 0)
 			if not getgenv().ShortcutWorth(direct, viaFly, overheadSec) then
-				why(string.format("route %s is longer than flying straight (via tele: fly %.0f + wait %.0fs >= straight %.0f) -> fly straight", table.concat(hops, " | "), viaFly, overheadSec, direct))
+				why(string.format("route %s dai hon bay thang (qua tele: bay %.0f + cho %.0fs >= thang %.0f) -> bay thang", table.concat(hops, " | "), viaFly, overheadSec, direct))
 				return false
 			end
-			dbg(string.format("shortcut is better: fly %.0f + wait %.0fs < straight %.0f", viaFly, overheadSec, direct))
+			dbg(string.format("di duong tat loi hon: bay %.0f + cho %.0fs < thang %.0f", viaFly, overheadSec, direct))
 		end
 
 		running, cancelled = true, false
@@ -10365,21 +6961,21 @@ do
 		end
 		running = false
 
-		dbg("chain result:", allOk)
+		dbg("kết quả chuỗi:", allOk)
 		if allOk then
 			fails = 0
 		else
 			fails = fails + 1
 			if fails >= 2 then
 				fails = 0
-				cool = tick() + 30 -- fail 2 times in a row: rest 30s so toTarget flies normally
+				cool = tick() + 30 -- fail 2 lần liên tiếp: nghỉ 30s để toTarget bay bình thường
 			end
 		end
 		return true
 	end
 end
 
--- ---- Tiki boss check (unlocks the submarine) (original: lines 5006-5029) ----
+-- ---- Checagem do boss Tiki (libera o submarino) (original: linhas 5006-5029) ----
 do
 	local cache, lastAsk = false, 0
 	getgenv().IsTikiBossKilled = function()
@@ -10394,7 +6990,7 @@ do
 			local ev = game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/SubmarineWorkerSpeak")
 			return ev and ev:InvokeServer("AskKilledTikiBoss")
 		end)
-		getgenv().TikiBossRaw = res -- value returned by the server, used for checking
+		getgenv().TikiBossRaw = res -- giá trị server trả về, dùng để kiểm tra
 		if getgenv().DebugTikiBoss then
 			print("[TikiBoss]", ok, typeof(res), tostring(res))
 		end
@@ -10818,7 +7414,10 @@ function toTarget(P, e)
 	Z = if ReadyToDodge
 		then (CFrame.new(0, 200, 0))
 		else if G then (CFrame.new(0, Settings["Distance Teleport Y"] or 800, 0)) else Z
-	Y, e = math.max((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 1), P * Z
+	Y, e = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 0, 220), P * Z
+	if getgenv().__FastTweenOn and getgenv().__FastTweenActive then
+		Y = math.clamp(tonumber(getgenv().__FastTweenSpeed) or 350, 50, 350)
+	end
 	if (e.Position - H.Position).Magnitude < 3 and not ReadyToDodge and not G then
 		TweenManager.CancelTweenOnly()
 		H.CFrame = e
@@ -10865,7 +7464,7 @@ spawn(function()
 		end)
 	end
 end)
--- Stubs for the Luraph macros (the Options M1 calls LPH_ATTRIBUTES(VM(NONE)); the hub does not define it)
+-- Stubs das macros Luraph (o M1 do Opções chama LPH_ATTRIBUTES(VM(NONE)); o hub não define)
 LPH_ATTRIBUTES = LPH_ATTRIBUTES or function(...)
 	return ...
 end
@@ -11030,48 +7629,6 @@ function attackMelee(m)
 		end
 	end
 end
--- Click anti-lag: measures ping every 1s and reduces sends when it rises
-getgenv().__ClickPing = 0
-if not getgenv().__ClickPingLoop then
-	getgenv().__ClickPingLoop = true
-	task.spawn(function()
-		while true do
-			pcall(function()
-				getgenv().__ClickPing = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
-			end)
-			task.wait(1)
-		end
-	end)
-end
-function ClickRepsNow()
-	local ping = tonumber(getgenv().__ClickPing) or 0
-	local reps = math.clamp(tonumber(getgenv().ClickPower) or 4, 1, 8)
-	if ping > 0 and ping < 70 then
-		reps = math.min(8, reps + 2)
-	end
-	if ping > 300 then
-		return 1
-	elseif ping > 200 then
-		return math.min(reps, 2)
-	elseif ping > 120 then
-		return math.min(reps, 3)
-	end
-	return reps
-end
--- Per-second send budget (token bucket): smooth bursts without exceeding the network limit.
--- The better the ping, the larger the budget; if ping rises, the budget drops on its own.
-function ClickFiresNow()
-	local now = os.clock()
-	local ping = tonumber(getgenv().__ClickPing) or 0
-	local rate = (ping < 70 and 140) or (ping < 120 and 110) or (ping < 200 and 70) or 40
-	local bucket = getgenv().__ClickBucket or 6
-	local last = getgenv().__ClickLast or now
-	bucket = math.min(8, bucket + (now - last) * rate)
-	getgenv().__ClickLast = now
-	local n = math.min(ClickRepsNow(), math.floor(bucket))
-	getgenv().__ClickBucket = bucket - n
-	return n
-end
 AttackFunction = function(G)
 	LPH_ATTRIBUTES(VM(NONE))
 	if t.Character.Stun.Value ~= 0 then
@@ -11080,19 +7637,12 @@ AttackFunction = function(G)
 	if not Settings["Attack No Animation "] then
 		attackMelee(G)
 	else
-		local fires = ClickFiresNow()
-		if fires < 1 then
-			return
-		end
 		local m = AttackAOE(G, false)
 		if not m then
 			return
 		end
-		local mainHit = table.remove(m, 1)[2]
-		for _ = 1, fires do
-			E:FireServer(0)
-			l:FireServer(mainHit, m)
-		end
+		E:FireServer(0)
+		l:FireServer(table.remove(m, 1)[2], m)
 		table.clear(m)
 	end
 end
@@ -11101,19 +7651,12 @@ getgenv().AttackFunctionnhungSuperTrial = function()
 	if t.Character.Stun.Value ~= 0 then
 		return
 	end
-	local fires = ClickFiresNow()
-	if fires < 1 then
-		return
-	end
 	local G = AttackAOE(80, true)
 	if not G then
 		return
 	end
-	local mainHit = table.remove(G, 1)[2]
-	for _ = 1, fires do
-		E:FireServer(0)
-		l:FireServer(mainHit, G)
-	end
+	E:FireServer(0)
+	l:FireServer(table.remove(G, 1)[2], G)
 	table.clear(G)
 end
 getgenv().AttackFunctionnhungSuper = getgenv().AttackFunctionnhungSuperTrial
@@ -11400,7 +7943,7 @@ getgenv().SpamGunDragonStorm = function(E)
 	L.Remotes.Validator2:FireServer(math.floor(d / V * 16777215), P)
 	m.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(E.Position, { E })
 end
--- Target: mob, ship (Engine), sea beast, leviathan (Leviathan / Tail / Segment). Does not shoot players.
+-- Target: mob, ship (Engine), sea beast, leviathan (Leviathan / Tail / Segment). Không bắn người chơi.
 do
 	local RS = game:GetService("ReplicatedStorage")
 	local VIM = game:GetService("VirtualInputManager")
@@ -11426,13 +7969,13 @@ do
 		end
 	end
 
-	-- returns the part to shoot if the model is still alive, otherwise nil
+	-- trả về part để bắn nếu model còn sống, không thì nil
 	local function shootPart(m)
 		if not m:IsA("Model") then
 			return
 		end
 		local hum = m:FindFirstChildOfClass("Humanoid")
-		if hum then -- regular mob, Terrorshark
+		if hum then -- mob thường, Terrorshark
 			if hum.Health <= 0 then
 				return
 			end
@@ -11460,7 +8003,7 @@ do
 		end
 	end
 
-	-- nearest target within the shootgun range (default 500 studs)
+	-- target gần nhất trong phạm vi shootgun (mặc định 500 studs)
 	getgenv().GetShootGunTarget = function(range)
 		local char = lp.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -11484,7 +8027,7 @@ do
 		return best
 	end
 
-	-- fire 1 shot: only while holding Dragonstorm
+	-- bắn 1 phát: chỉ khi đang cầm Dragonstorm
 	getgenv().ShootGunDS = function(part)
 		if not part then
 			return
@@ -11566,7 +8109,7 @@ getgenv().SpamGunSkullGuitar = function(E)
 	m.RemoteEvent:FireServer("TAP", E.Position)
 end
 
--- Kept from the original hub (they are called from other parts of the hub): EquipOnlyIfNeeded / DragonstormPhysicalClick
+-- Mantidos do hub original (têm chamadas em outras partes do hub): EquipOnlyIfNeeded / DragonstormPhysicalClick
 function EquipOnlyIfNeeded(toolName, interval)
 	local char = t.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -11852,23 +8395,6 @@ function BringMob(Q)
 	end
 end
 task.wait(1)
-
--- Mystic UI: Setting Farm + Farming sao criados na interface real, nao aqui
-do
-    local _OrigCP = Main.CreatePage
-    Main.CreatePage = function(self, cfg)
-        if type(cfg)=="table" and (cfg.Page_Name=="Setting Farm" or cfg.Page_Name=="Farming") then
-            local dummy = {}
-            local d = {}
-            local function dm(...) return d end
-            d.CreateToggle=dm; d.CreateDropdown=dm; d.CreateButton=dm; d.CreateSlider=dm; d.CreateLabel=dm; d.CreateTextBox=dm; d.CreateBox=dm
-            dummy.CreateSection=function(...) return d end
-            return dummy
-        end
-        return _OrigCP(self, cfg)
-    end
-end
-
 SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
 SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
 local Q, d =
@@ -12255,6 +8781,7 @@ SettingFarmMainSection.CreateSlider(
 getgenv().ClickPower = 4
 -- Use Portals removed
 
+
 -- ===== Settings Boat: page below Setting Farm (Raise/Protect Boat + the whole Boat Setting) =====
 SettingsBoatMain = Main.CreatePage({ Page_Name = "Settings Boat", Page_Title = "Settings Boat" })
 BoatProtectSection = SettingsBoatMain.CreateSection("Raise And Protect Boat")
@@ -12402,41 +8929,6 @@ getgenv().UseSkullGuitarSkillAttack = function(hitPart)
     return used
 end
 -- ==================== FIM USE SKILLS ====================
-
--- BANANA V2 FILTER: aba Farming so Setting Farm + Auto Quest + Click Fruta/Arma
-do
-    local _OrigCreatePage = Main.CreatePage
-    local _Dummy = {}
-    local function _dummyMethod(...) return _Dummy end
-    _Dummy.CreateToggle = _dummyMethod
-    _Dummy.CreateDropdown = _dummyMethod
-    _Dummy.CreateButton = _dummyMethod
-    _Dummy.CreateSlider = _dummyMethod
-    _Dummy.CreateLabel = _dummyMethod
-    _Dummy.CreateTextBox = _dummyMethod
-    _Dummy.CreateBox = _dummyMethod
-    local _AllowedFarmingSections = {
-        ["Setting Farm"] = true,
-        ["Farming"] = true,
-        ["Select Skills"] = true,
-        ["Hold Skills"] = true,
-    }
-    Main.CreatePage = function(self, cfg)
-        local page = _OrigCreatePage(self, cfg)
-        if type(cfg) == "table" and cfg.Page_Name == "Farming" then
-            Main.CreatePage = _OrigCreatePage
-            local _OrigCreateSection = page.CreateSection
-            page.CreateSection = function(self2, sectionName)
-                if _AllowedFarmingSections[sectionName] then
-                    return _OrigCreateSection(self2, sectionName)
-                end
-                return _Dummy
-            end
-        end
-        return page
-    end
-end
-
 FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 SettingAutoFarmSection = FarmMain.CreateSection("Setting Farm")
 -- "Farming" section right below "Setting Farm": Select Method Farm + Start Auto Farm + Auto Quest + Aura Farm
@@ -12753,7 +9245,7 @@ FarmingMaterialSection.CreateToggle(
 	function(V)
 		SaveSettings("Farm Material", V)
 		if V and not Settings["Start Farm"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Mystic Hub", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
 		end
 	end
 )
@@ -13888,7 +10380,7 @@ function AFQ.Accept(questName, questId)
 	if AFQ.fails >= 5 then
 		AFQ.giveUpUntil = tick() + 30
 		AFQ.fails = 0
-		warn("[Banana Cat Hub -V2 Blox Fruit][Auto Quest] could not accept " .. tostring(questName) .. "; farming without it for 30s")
+		warn("[Mystic Hub][Auto Quest] could not accept " .. tostring(questName) .. "; farming without it for 30s")
 	end
 	return false
 end
@@ -14566,6 +11058,7 @@ spawn(function()
 		end)
 	end
 end)
+
 stackFarmMain = Main.CreatePage({ Page_Name = "Stack Farming", Page_Title = "Stack Farming" })
 AutoWorldSection = stackFarmMain.CreateSection("Auto World")
 AutoWorldSection.CreateToggle(
@@ -14734,6 +11227,11 @@ EventGameSection.CreateToggle(
 	{ Title = "Auto Pirate Raid", Desc = nil, Default = Settings["Auto Pirate Raid"] or false },
 	function(f)
 		SaveSettings("Auto Pirate Raid", f)
+		getgenv().__PirateCastleReady = false
+		if f then
+			getgenv().__PirateDestinationName = "Castle on the Sea"
+			BananaMoveToDestination(CFrame.new(-5074, 314, -3150), "Auto Pirate Raid", "__PirateCastleReady", 120)
+		end
 	end
 )
 BossRipIndraSection = stackFarmMain.CreateSection("Boss Rip Indra")
@@ -14782,7 +11280,7 @@ BossSoulReaperSection.CreateToggle(
 	{ Title = "Summon Soul Reaper", Desc = nil, Default = Settings["Summon Soul Reaper"] or false },
 	function(f)
 		if f and not Settings["Attack Soul Reaper"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Attack Soul Reaper Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Soul Reaper Plz", ShowTime = 5 })
 		end
 		SaveSettings("Summon Soul Reaper", f)
 	end
@@ -14798,7 +11296,7 @@ BossDoughKingSection.CreateToggle(
 	{ Title = "Summon Dough King", Desc = nil, Default = Settings["Summon Dough King"] or false },
 	function(f)
 		if f and not Settings["Attack Dough King"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
 		end
 		if f then
 			spawn(function()
@@ -14816,7 +11314,7 @@ BossDoughKingSection.CreateToggle(
 	{ Title = "Hop Find Dough King", Desc = nil, Default = Settings["Hop Find Dough King"] or false },
 	function(f)
 		if f and not Settings["Attack Dough King"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Dough King Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Find Dough King", f)
 	end
@@ -14832,7 +11330,7 @@ BossDarkbeardSection.CreateToggle(
 	{ Title = "Summon Darkbeard", Desc = nil, Default = Settings["Summon Darkbeard"] or false },
 	function(f)
 		if f and not Settings["Attack Darkbeard"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
 		end
 		SaveSettings("Summon Darkbeard", f)
 	end
@@ -14841,7 +11339,7 @@ BossDarkbeardSection.CreateToggle(
 	{ Title = "Hop Find Darkbeard", Desc = nil, Default = Settings["Hop Find Darkbeard"] or false },
 	function(f)
 		if f and not Settings["Attack Darkbeard"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Attack Darkbeard Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Find Darkbeard", f)
 	end
@@ -15801,7 +12299,7 @@ task.spawn(function()
 										return
 									else
 										A.CreateNoti({
-											Title = "Banana Cat Hub -V2 Blox Fruit",
+											Title = "Banana Cat Hub",
 											Desc = "Waiting Elite Hunter",
 											ShowTime = 5,
 										})
@@ -15976,7 +12474,7 @@ task.spawn(function()
 					elseif DetectItemPlr("God's Chalice") then
 						toTarget(CFrame.new(-12463.8740234375, 374.9144592285156, -7523.77392578125))
 					else
-						A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Searching Elite spawn", ShowTime = 5 })
+						A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Searching Elite spawn", ShowTime = 5 })
 					end
 				end
 			end
@@ -15995,7 +12493,7 @@ task.spawn(function()
 					return
 				end
 			end
-			if Settings["Auto Pirate Raid"] then
+			if Settings["Auto Pirate Raid"] and getgenv().__PirateCastleReady then
 				local raidActive = t.PlayerGui.Main.TopHUDList.RaidTimer.Visible
 				local warnFresh = getgenv().__PirateRaidWarn and tick() - getgenv().__PirateRaidWarn < 300
 				local y = GetPirateRaid()
@@ -16025,20 +12523,11 @@ task.spawn(function()
 						ClickM1(y)
 						toTarget(y.HumanoidRootPart.CFrame * P)
 					until not IsMobAlive(y) or not Settings["Auto Pirate Raid"]
-				elseif (raidActive or warnFresh or getgenv().DetectRaidCastle) and (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089) then
+				elseif (raidActive or warnFresh or getgenv().DetectRaidCastle) and game.PlaceId == getgenv().CheckPlaceId3 then
 					StackFarm = false
 					StackFarmOther = false
 					getgenv().DetectRaidCastle = true
 					toTarget(CFrame.new(-5543, 313, -2964))
-				elseif (game.PlaceId == 7449423635 or game.PlaceId == 100117331123089) then
-					-- raid not started yet: goes to the Castle on the Sea and waits there for the Pirate Raid
-					local castleCF = CFrame.new(-5543, 313, -2964)
-					local myRoot = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-					if myRoot and (myRoot.Position - castleCF.Position).Magnitude > 150 then
-						StackFarm = false
-						StackFarmOther = false
-						toTarget(castleCF)
-					end
 				end
 			end
 
@@ -16599,7 +13088,7 @@ local FarmotherMain = NXSQPage
 			local UWDest = Vector3.new(61163.8515625, 11.6796875, 1819.7841796875)
 			local UWVortex = Vector3.new(3864.8515625, 6.6796875, -1926.7841796875)
 			if localPlayer:DistanceFromCharacter(UWDest) > 8000 then
-				-- outside Underwater City: goes to the vortex and uses the Teleport instead of going straight to the island
+				-- fora da Underwater City: vai ao vórtice e dá o Teleport em vez de ir direto pra ilha
 				if HiddenGoTo(UWVortex, 12) then
 					SetHiddenStep("Teleport to Underwater City")
 					HiddenRelease()
@@ -22225,10 +18714,10 @@ function DecectPartRoughSea()
 		end
 	end
 end
--- ===== Helpers brought over from Options.lua (HasQuest / EnsureEliteQuest / BananaOwner / FixLava) =====
+-- ===== Helpers trazidos do Opções.lua (HasQuest / EnsureEliteQuest / BananaOwner / FixLava) =====
 do
 	-- Quest UI check: V1 (PlayerGui.Main.Quest) + V2 (PlayerGui.TrackedQuestFrame)
-	-- V3 (StarterGui.Main.Quest) is not used: it is a template and does not reflect the current quest.
+	-- V3 (StarterGui.Main.Quest) khong dung: day la ban mau, khong phan anh quest dang co.
 	local function readText(inst)
 		if not inst then
 			return nil
@@ -22276,9 +18765,9 @@ do
 	end
 	local _questSeenUntil = 0
 	function HasQuest()
-		-- Keeps the "has quest" state for 1s after the last time the quest UI was seen,
-		-- to avoid reading the UI while it is animating/lagging -> mistaken for a lost quest
-		-- and then calling TakeQuestLevel again midway, which makes level farm stutter.
+		-- Giu trang thai "co quest" trong 1s sau lan cuoi thay UI hien quest,
+		-- de tranh doc UI ngay luc dang animation/lag -> tuong nham la mat quest
+		-- roi goi lai TakeQuestLevel giua chung, gay farm level chap chon.
 		if _rawHasQuest() then
 			_questSeenUntil = tick() + 1
 			return true
@@ -22286,8 +18775,8 @@ do
 		return tick() < _questSeenUntil
 	end
 
-	-- Gets ALL the text of the quest UI (V1 + V2), not just the title.
-	-- Used by modes that need boss/mob names (Elite Hunter, Rainbow Haki, CDK...)
+	-- Lay TOAN BO text cua UI quest (V1 + V2), khong chi moi title.
+	-- Dung cho cac che do can so ten boss/mob (Elite Hunter, Rainbow Haki, CDK...)
 	local function collectText(root)
 		local out = {}
 		if not root then
@@ -22329,7 +18818,7 @@ do
 		end
 		return table.concat(parts, " | ")
 	end
-	-- Does the current quest mention `name` (case-insensitive, plain find)
+	-- Quest hien tai co nhac toi `name` khong (khong phan biet hoa thuong, plain find)
 	function QuestHas(name)
 		if not name then
 			return false
@@ -22343,8 +18832,8 @@ do
 		end
 		return false
 	end
-	-- Used for Elite Hunter: makes sure the quest for boss `name` is held.
-	-- Returns true = can fight the boss now. Has a cooldown so it does not abandon/accept repeatedly while the UI updates slowly.
+	-- Dung cho Elite Hunter: dam bao dang giu quest cua boss `name`.
+	-- Tra ve true = co the danh boss ngay. Co cooldown de khong abandon/nhan lien tuc khi UI cap nhat cham.
 	local _lastEliteTake = 0
 	function EnsureEliteQuest(name)
 		if QuestHas(name) then
@@ -22365,7 +18854,7 @@ do
 		return QuestHas(name)
 	end
 end
--- Use Skull Guitar with fix lava: mouse click on the stone model (world -> screen), once every `interval` seconds
+-- Use Skull Guitar with fix lava: click chuot vao model da (world -> screen), moi `interval` giay click 1 lan
 function ClickModelFixLava(model, interval)
 	if not model or tick() - (getgenv().__LastRockClick or 0) < (interval or 0.6) then
 		return
@@ -22407,7 +18896,7 @@ function UseSkullGuitarFixLava(rock)
 		ClickModelFixLava(rock, 0.6)
 	end
 end
-BananaOwner = BananaOwner or function(name) end -- the hub has no owner system; this is a no-op
+BananaOwner = BananaOwner or function(name) end -- no hub não existe o sistema de owner; aqui é no-op
 
 function AutoQuestDojo()
 	local y, P =
@@ -22437,7 +18926,7 @@ function AutoQuestDojo()
 				getgenv().QuestTrainer = { BeltName = "Red", CountKillMob = 0 }
 			else
 				A.CreateNoti({
-					Title = "Banana Cat Hub -V2 Blox Fruit",
+					Title = "Banana Cat Hub",
 					Desc = "That's enough training for today... Come back tomorrow and we can continue.\10 or dont support Belt Currently",
 					ShowTime = 5,
 				})
@@ -22761,7 +19250,7 @@ function DetectEmberTemplate()
 end
 function AutoDragonHunter()
 	local y = DetectNpc("Dragon Hunter")
-	-- pick up the ember first (both right after the quest finishes and before a new quest is accepted)
+	-- nhặt ember trước (cả lúc quest vừa xong và chưa nhận quest mới)
 	local ember = DetectEmberTemplate()
 	if ember then
 		Instance.new("IntValue", ember).Name = "Ignored"
@@ -22859,7 +19348,7 @@ function AutoDragonHunter()
 			if Y then
 				Instance.new("IntValue", Y).Name = "Ignored"
 				local H = tick()
-				-- has Skull Guitar: use the Tyrant farm tree-breaking logic (hold the guitar + click on the tree); otherwise spam skills as before
+				-- có Skull Guitar: dùng logic phá tree của farm Tyrant (cầm đàn + click vào tree); không có thì spam skill như cũ
 				local hasGuitar = CheckItemInventory("Skull Guitar")
 				local timeout = hasGuitar and 30 or 15
 				repeat
@@ -22873,7 +19362,7 @@ function AutoDragonHunter()
 								:InvokeServer(unpack({ [1] = "LoadItem", [2] = "Skull Guitar" }))
 						else
 							equiptool(NameWeapon("Gun"))
-							-- click on the player model (HumanoidRootPart) instead of clicking the tree model
+							-- click vào model player (HumanoidRootPart) thay vì click vào model tree
 							local hrp = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
 							if hrp then
 								getgenv().ClickWorldPos(hrp.Position)
@@ -23182,7 +19671,7 @@ end
 function AutoCraftingVolcanicMagnet()
     pcall(function()
         if CheckItemInventory("Volcanic Magnet") then
-            A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Volcanic Magnet already crafted!", ShowTime = 5 })
+            A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Volcanic Magnet already crafted!", ShowTime = 5 })
             if ToggleAutoCraftingVolcanicMagnet then ToggleAutoCraftingVolcanicMagnet:SetStage(false) end
             return
         end
@@ -23228,7 +19717,7 @@ function AutoCraftingVolcanicMagnet()
                 end)
                 task.wait(2)
                 if CheckItemInventory("Volcanic Magnet") then
-                    A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
+                    A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
                     ToggleAutoCraftingVolcanicMagnet:SetStage(false)
                 end
             end
@@ -23381,7 +19870,7 @@ BerrySection.CreateToggle(
 				if dist < 0.5 then
 					return
 				end
-				local speed = math.clamp((getgenv().__TweenSpeedNow and getgenv().__TweenSpeedNow()) or 220, 50, 230)
+				local speed = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 50, 220)
 				pcall(function()
 					TweenManager.CancelTweenOnly()
 				end)
@@ -23475,7 +19964,7 @@ BerrySection.CreateToggle(
 						if tick() - lastNoti > 10 then
 							lastNoti = tick()
 							pcall(function()
-								A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting Berry spawn", ShowTime = 5 })
+								A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Berry spawn", ShowTime = 5 })
 							end)
 						end
 						if Settings["Hop Find Berry"] then
@@ -23755,7 +20244,7 @@ function ObservationV2()
 					equiptool(NameWeapon(Settings["Select Weapon"]))
 				until not IsMobAlive(y) or not Settings["Auto UP Observation V2"]
 			else
-				A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting Boss Captain Elephant", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Captain Elephant", ShowTime = 5 })
 				wait(5)
 			end
 		elseif t:DistanceFromCharacter(Vector3.new(-12441.5908203125, 331.4884948730469, -7676.197265625)) < 10 then
@@ -23790,7 +20279,7 @@ function ObservationV2()
 								0
 							)
 						else
-							A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Wating Fruit", ShowTime = 5 })
+							A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Wating Fruit", ShowTime = 5 })
 							wait(3)
 						end
 					end
@@ -23864,7 +20353,7 @@ FarmObservationSection.CreateToggle(
 	},
 	function(y)
 		if y and not Settings["Farm Observation"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Farm Observation plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Farm Observation plz", ShowTime = 5 })
 		end
 		SaveSettings("Farm Observation [ Hop Server ]", y)
 	end
@@ -24093,7 +20582,7 @@ AutoKillBossSection.CreateToggle(
 	{ Title = "Kill All Boss", Desc = nil, Default = Settings["Kill All Boss"] or false },
 	function(y)
 		if y and not Settings["Kill Boss"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Kill Boss plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Kill Boss plz", ShowTime = 5 })
 		end
 		SaveSettings("Kill All Boss", y)
 	end
@@ -24118,13 +20607,13 @@ DevilFruitSection.CreateToggle(
 			getgenv().__GachaTimers = getgenv().__GachaTimers or {}
 			getgenv().__GachaTimers.ZiolesGacha = nil
 			pcall(function()
-				A.CreateNoti({Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Random Devil Fruit enabled", ShowTime = 4})
+				A.CreateNoti({Title = "Banana Cat Hub", Desc = "Random Devil Fruit enabled", ShowTime = 4})
 			end)
 		else
 			getgenv().__RandomFruitBusy = false
 			getgenv().__SpinOpenedAt = nil
 			pcall(function()
-				A.CreateNoti({Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Random Devil Fruit disabled", ShowTime = 4})
+				A.CreateNoti({Title = "Banana Cat Hub", Desc = "Random Devil Fruit disabled", ShowTime = 4})
 			end)
 		end
 	end
@@ -24193,26 +20682,6 @@ DevilFruitSection.CreateToggle(
 	end
 )
 RaidsSection = DFRaidMain.CreateSection("Raids")
-RaidsSection.CreateToggle(
-	{ Title = "Instant Kill Raid", Desc = nil, Default = Settings["Instant Kill Raid"] or false },
-	function(I)
-		SaveSettings("Instant Kill Raid", I)
-		getgenv().__InstantKillRaidGen = (getgenv().__InstantKillRaidGen or 0) + 1
-		local gen = getgenv().__InstantKillRaidGen
-		if I then
-			task.spawn(function()
-				while getgenv().__InstantKillRaidGen == gen and Settings["Instant Kill Raid"] do
-					pcall(function()
-						if CheckInRaid() and RaidIsLastTwoIslands() then
-							InstantKillRaidMobs()
-						end
-					end)
-					task.wait(0.05)
-				end
-			end)
-		end
-	end
-)
 g, b, s, R = {}, next, require(game.ReplicatedStorage.Raids)
 for y, y in b, s, R do
 	for b, b in next, y, nil do
@@ -24345,34 +20814,6 @@ function GetLastRaidIsland()
 	end
 	return E
 end
--- true when the raid island closest to the player is number 4 or 5
-function RaidIsLastTwoIslands()
-	local best, num = math.huge, 0
-	for _, y in ipairs(wOrigin.Locations:GetChildren()) do
-		if string.find(y.Name, "Island ") then
-			local d = t:DistanceFromCharacter(y.Position)
-			local k = tonumber((y.Name:gsub("Island ", "")))
-			if k and d < 3000 and d < best then
-				best, num = d, k
-			end
-		end
-	end
-	return num >= 4
-end
--- sets the health of all living mobs to zero right away (no waiting)
-function InstantKillRaidMobs()
-	for _, b in ipairs(workspace.Enemies:GetChildren()) do
-		local h = b:FindFirstChild("Humanoid")
-		if h and h.Health > 0 then
-			pcall(function()
-				h.Health = 0
-			end)
-			pcall(function()
-				h:ChangeState(Enum.HumanoidStateType.Dead)
-			end)
-		end
-	end
-end
 function CheckInRaid()
 	for b, b in ipairs(wOrigin.Locations:GetChildren()) do
 		if string.find(b.Name, "Island ") and t:DistanceFromCharacter(b.Position) < 3000 then
@@ -24446,8 +20887,13 @@ function AutoRaidStep(forceFruit)
 			repeat
 				task.wait()
 				if forceFruit then getgenv().__RaidFruitTick = tick() end
-				if Settings["Instant Kill Raid"] and RaidIsLastTwoIslands() then
-					InstantKillRaidMobs()
+				if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
+					getgenv().KillMobRaid = true
+					local y = Settings["Time Delay Kill"] or 5
+					l.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+					delay(y, function()
+						getgenv().KillMobRaid = false
+					end)
 				end
 				UsedualFlock()
 				ClickM1(l)
@@ -24523,7 +20969,7 @@ RaidsSection.CreateToggle(
 	{ Title = "Hop Sever Raid", Desc = nil, Default = Settings["Hop Sever Raid"] or false },
 	function(b)
 		if b and not Settings["Auto Raid"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Auto Raid Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Raid Plz", ShowTime = 5 })
 		end
 		SaveSettings("Hop Sever Raid", b)
 	end
@@ -25428,7 +21874,6 @@ local b, E =
 	},
 	{ Melee = false, Sword = false, Gun = false, ["Blox Fruit"] = false }
 SeaEventTab = Main.CreatePage({ Page_Name = "Sea Event", Page_Title = "Sea Event Tab" })
-SeaIslandsTab = Main.CreatePage({ Page_Name = "Sea Islands", Page_Title = "Sea Islands Tab" })
 SettingSeaEventSection = SeaEventTab.CreateSection("Setting")
 SettingSeaEventSection.CreateDropdown(
 	{
@@ -25570,10 +22015,7 @@ BoatProtectSection.CreateToggle(
 		if not l then
 			-- Disabled: returns to normal so it does not stay stuck in the air
 			getgenv().__RaisedBoat = nil
-			-- with Auto Find Leviathan running, do not reset (it would cancel its tween/noclip)
-			if not Settings["Auto Find Leviathan"] then
-				ResetAirState()
-			end
+			ResetAirState()
 		end
 	end
 )
@@ -26314,7 +22756,7 @@ function BuyBoatAndTeleBoat(P)
 		else
 			local H = Settings["Select Boat"]
 			if not H then
-				WarnOnce("SelectBoat", "Select a boat in Sea Events > Select Boat first.")
+				WarnOnce("SelectBoat", "Select a boat in Sea Event > Select Boat first.")
 				return
 			end
 			local C = H == "Brigade"
@@ -26395,7 +22837,7 @@ function WarnOnce(b, l)
 	end
 	getgenv().__BFWarned[b] = tick()
 	pcall(function()
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = l, ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = l, ShowTime = 5 })
 	end)
 end
 function DetectSeaEvents(b)
@@ -26645,7 +23087,7 @@ function AutoSeabeast()
 		b = true
 	end
 	if not b then
-		WarnOnce("NoSeaEvent", "No event selected in Sea Events > Select Sea Events.")
+		WarnOnce("NoSeaEvent", "No event selected in Sea Event > Select Sea Events.")
 		return
 	end
 	b = DetectSeaEvents(getgenv().LeavingCowdalmAll and true or nil)
@@ -26932,7 +23374,7 @@ ToggleFindMirage = FarmingSeaEventSection.CreateToggle(
 							getgenv().TweenBoat:Pause()
 							getgenv().TweenBoat:Cancel()
 						end
-						A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Mirage Island Spawned", ShowTime = 5 })
+						A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Mirage Island Spawned", ShowTime = 5 })
 						ToggleFindMirage:SetStage(false)
 						wait(5)
 					end
@@ -26943,7 +23385,7 @@ ToggleFindMirage = FarmingSeaEventSection.CreateToggle(
 	end
 )
 -- Kitsune Event page removed: its functions now live in the Sea Event tab (above Leviathan Event).
-KitsuneEventSection = SeaIslandsTab.CreateSection("Kitsune Event")
+KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
 KitsuneEventSection.CreateToggle(
 	{ Title = "Teleport To Kitsune Island", Desc = nil, Default = Settings["Teleport To Kitsune Island"] or false },
 	function(y)
@@ -26965,7 +23407,7 @@ KitsuneEventSection.CreateToggle(
 	function(y)
 		if y then
 			A.CreateNoti({
-				Title = "Banana Cat Hub -V2 Blox Fruit",
+				Title = "Banana Cat Hub",
 				Desc = "Turn On after Status Full Moon|( Will Full Moon In >= 0 Minutes )",
 				ShowTime = 5,
 			})
@@ -27058,7 +23500,7 @@ do
 		local now = tick()
 		if flags.lastKey ~= key and (now - (flags.lastTime or 0)) > 15 then
 			flags.lastKey, flags.lastTime = key, now
-			pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit - Kitsune", Desc = desc, ShowTime = time or 5 }) end)
+			pcall(function() A.CreateNoti({ Title = "Banana Cat Hub - Kitsune", Desc = desc, ShowTime = time or 5 }) end)
 		end
 	end
 
@@ -27121,7 +23563,7 @@ do
 		end
 		local selected = Settings["Select Boat"]
 		if not selected then
-			WarnOnce("SelectBoat", "Select boat in Sea Events > Select Boat first.")
+			WarnOnce("SelectBoat", "Select boat in Sea Event > Select Boat first.")
 			return
 		end
 		local boatName = (selected == "Brigade" or selected == "GrandBrigade") and ("Pirate" .. selected) or selected
@@ -27151,7 +23593,7 @@ do
 		setState("island_spawned")
 		forceProtect(false)
 		KitsuneStopBoat(checkboat())
-		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit - Kitsune", Desc = "Kitsune Island spawned! Boat stopped", ShowTime = 6 }) end)
+		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub - Kitsune", Desc = "Kitsune Island spawned! Boat stopped", ShowTime = 6 }) end)
 	end
 
 	-- ===== Sea 5 wait: the player jumps off the boat, follows it and kills any Sea Event =====
@@ -27520,7 +23962,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 				if #selectedNames == 0 then
 					if tick() - lastWaitNotice >= 5 then
 						lastWaitNotice = tick()
-						pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Select players in Select Player Multi Sea Event first", ShowTime = 5 }) end)
+						pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Select players in Select Player Multi Sea Event first", ShowTime = 5 }) end)
 					end
 					task.wait(1)
 					continue
@@ -27555,7 +23997,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 							if #missingPlayers > 0 and missingPlayers[1] ~= "Select Player Multi Sea Event" then
 								desc = "Waiting for: " .. table.concat(missingPlayers, ", ")
 							end
-							pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = desc, ShowTime = 5 }) end)
+							pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = desc, ShowTime = 5 }) end)
 						end
 					else
 						local currentCharacter = t.Character
@@ -27577,7 +24019,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 								-- V10: Robust native wait
 								if not stillSeated or not humNow or humNow.SeatPart ~= seat then
 									SetMultiSeaForward(seat, false)
-									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Player left the SEAT, pausing...", ShowTime = 3 }) end)
+									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Player left the SEAT, pausing...", ShowTime = 3 }) end)
 									repeat
 										task.wait(0.5)
 										stillSeated = areSelectedPlayersSeatedInBoat(boat)
@@ -27591,7 +24033,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 										movementValid = false
 										break
 									end
-									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Everyone back in the SEAT, continuing...", ShowTime = 3 }) end)
+									pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Everyone back in the SEAT, continuing...", ShowTime = 3 }) end)
 									SetMultiSeaForward(seat, true)
 									startPosition = seat.Position
 								end
@@ -27621,7 +24063,7 @@ FarmingMultiSeaEvent.Section.CreateToggle(
 
 end -- end of the isolated Farming Multi scope
 
-LeviathanEventSection = SeaIslandsTab.CreateSection("Leviathan Event")
+LeviathanEventSection = SeaEventTab.CreateSection("Leviathan Event")
 LeviathanEventSection.CreateButton({ Title = "Teleport your boat to current Position" }, function()
 	checkboat().VehicleSeat.CFrame = t.Character.HumanoidRootPart.CFrame
 end)
@@ -27745,12 +24187,6 @@ SaveSettings("Distance Auto Buy Boat", 1250) -- slider removed: fixed default di
 
 function AutoBuyBoatBeastHunter()
 	if not Settings["Auto Buy Boat Beast Hunter"] or not Settings["Auto Find Leviathan"] then return end
-	if getgenv().__BuyingBoat then return end
-	-- never buys if already seated in a boat
-	do
-		local hs = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-		if hs and hs.SeatPart and hs.SeatPart:FindFirstAncestorOfClass("Model") and hs.SeatPart:FindFirstAncestorOfClass("Model"):FindFirstChild("VehicleSeat", true) then return end
-	end
 	local Boats = game:GetService("Workspace"):FindFirstChild("Boats")
 	local BuyDistance = math.clamp(tonumber(Settings["Distance Auto Buy Boat"]) or 1250, 0, 5000)
 	if Boats then
@@ -27772,18 +24208,6 @@ function AutoBuyBoatBeastHunter()
 	local Root = Character and Character:FindFirstChild("HumanoidRootPart")
 	local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
 	if not Root or not Humanoid then return end
-	if Boats and game.PlaceId == getgenv().CheckPlaceId then
-		for _, Boat in ipairs(Boats:GetChildren()) do
-			local ow, bh = Boat:FindFirstChild("Owner"), Boat:FindFirstChild("Humanoid")
-			if ow and bh and tostring(ow.Value) == t.Name and bh.Value <= 0 then
-				local far = (Vector3.new(-16204.9668, 9.2812, 474.9888) - Root.Position).Magnitude > 1000
-				if far and Humanoid.Health > 0 then
-					Humanoid.Health = 0
-					return
-				end
-			end
-		end
-	end
 	local BoatShop = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 	if game.PlaceId ~= getgenv().CheckPlaceId then BoatShop = CFrame.new(-13.488054275512695, 10.311711311340332, 2927.692) end
 	if (BoatShop.Position - Root.Position).Magnitude > 8 then
@@ -27801,18 +24225,8 @@ function AutoBuyBoatBeastHunter()
 		toTarget(BoatShop)
 		return
 	end
-	getgenv().__LeviPatrol.State = 1
-	getgenv().__BuyingBoat = true
-	pcall(function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "Beast Hunter")
-	end)
-	-- waits for the boat to appear (up to 3s) before allowing a new purchase
-	local waited = 0
-	while waited < 3 and not checkboat() do
-		task.wait(0.25)
-		waited = waited + 0.25
-	end
-	getgenv().__BuyingBoat = false
+	game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "Beast Hunter")
+	task.wait(0.1)
 	return checkboat()
 end
 
@@ -27900,34 +24314,7 @@ function DetectSeaEventDodge(g)
 	end
 	return false
 end
--- [Kaitun] Find Leviathan patrol route (sea1 -> sea6 <-> sea9999), same as Kaitun
-getgenv().__LeviPatrol = {
-	Spawn = Vector3.new(-16204.9668, 0, 474.9888),
-	Sea1 = Vector3.new(-14202.8643, 0, 447.1369),
-	Sea6 = Vector3.new(-16143.5469, 0, 37085.2148),
-	Sea9999 = Vector3.new(-16256.7344, 0, 106649.3828),
-	State = 1,
-}
-getgenv().__LeviPatrol.Target = function(pos, height)
-	local P = getgenv().__LeviPatrol
-	local flat = Vector3.new(pos.X, 0, pos.Z)
-	local st = P.State
-	if not st or (flat - P.Spawn).Magnitude < 500 then st = 1 end
-	if st == 1 then
-		if (flat - P.Sea1).Magnitude <= 200 then st = 3 end
-	elseif st == 3 then
-		if pos.Z >= P.Sea6.Z or (flat - P.Sea6).Magnitude <= 200 then st = 4 end
-	elseif st == 4 then
-		if pos.Z >= P.Sea9999.Z or (flat - P.Sea9999).Magnitude <= 200 then st = 5 end
-	elseif st == 5 then
-		if pos.Z <= P.Sea6.Z or (flat - P.Sea6).Magnitude <= 200 then st = 4 end
-	end
-	P.State = st
-	local wp = (st == 1 and P.Sea1) or ((st == 3 or st == 5) and P.Sea6) or P.Sea9999
-	return CFrame.new(wp.X, height, wp.Z)
-end
 function AutoFindLeviathan()
-	-- Same flow as Auto Find Prehistoric Island: get a boat -> sit -> patrol loop -> stop when the event spawns
 	if Settings["Auto Destroy IDK"] and getgenv().DesIdk then
 		getgenv().DesIdk2 = true
 		return
@@ -27939,183 +24326,167 @@ function AutoFindLeviathan()
 		end
 		return
 	end
-	local function stopBoatTweens()
+	local g = checkboatFind()
+	if not game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
+		getgenv().RespawnLeviathan = true
+		local I = checkboat()
+		if not I and Settings["Auto Buy Boat Beast Hunter"] then
+			AutoBuyBoatBeastHunter()
+			return
+		elseif g then
+			getgenv().noclip = false
+			local y, P, Y, H, Z =
+				CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+				CFrame.new(-32975.9921875, 160, 25963.7109375),
+				if Settings["Will Back When over 10km"]
+					then if DistanceFindLeviathan() >= 12000
+						then true
+						else if DistanceFindLeviathan() <= 4800 then false else false
+					else false,
+				g.VehicleSeat.Position.Y,
+				g.VehicleSeat.BodyVelocity.MaxForce
+			wait(0.5)
+			local C = false
+			g.VehicleSeat.BodyVelocity.MaxForce = Vector3.new(1 / 0, 1 / 0, 1 / 0)
+			local J = s(g.VehicleSeat.Position.Y, 1000)
+			if not t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible then
+				wait(0.2)
+				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, J, 0)
+				wait(1)
+				C = true
+			else
+				wait(0.2)
+				g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+				wait(1)
+			end
+			J = false
+			repeat
+				task.wait(0.5)
+				-- Dodge/skill of the boat in progress: does not touch the boat (no tween, no height, no noclip).
+				if getgenv().Doding or getgenv().ReadyToDodge then
+					if getgenv().TweenBoat then pcall(function() getgenv().TweenBoat:Pause(); getgenv().TweenBoat:Cancel() end) end
+					if getgenv().TweenBoatBack then pcall(function() getgenv().TweenBoatBack:Pause(); getgenv().TweenBoatBack:Cancel() end) end
+					continue
+				end
+				NoclipBoat(g)
+				if t.Character:FindFirstChild("HumanoidRootPart") and (t.Character:FindFirstChild("Humanoid")) then
+					local F, q, c = next, t.Character:GetDescendants()
+					for D, D in F, q, c do
+						if (D:IsA("MeshPart") or (D:IsA("Part"))) and D.CanCollide then
+							D.CanCollide = false
+						end
+					end
+				end
+				if
+					C
+					and (
+						t.PlayerGui.Main.Compass.Frame.DangerLevel.Visible
+							and t.PlayerGui.Main.Compass.Frame.DangerText.Visible
+							and tonumber(
+								game:GetService("Players").LocalPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.TextLabel.Text
+							) >= 1
+						or _(t.Character.HumanoidRootPart.CFrame) >= 4000
+					)
+				then
+					getgenv().TweenBoat:Pause()
+					getgenv().TweenBoat:Cancel()
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+					wait(0.5)
+					C = false
+				end
+				if not C and g.VehicleSeat.Position.Y < 150 then
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+				end
+				if not J and (DetectSeaEventDodge(true)) and g.VehicleSeat.Position.Y < 500 then
+					y, P =
+						CFrame.new(-118834.515625, 500, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+						CFrame.new(-32975.9921875, 500, 25963.7109375)
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 500), 0)
+					wait(0.5)
+					J = true
+				elseif J and not DetectSeaEventDodge(true) then
+					y, P =
+						CFrame.new(-118834.515625, 160, -78.9505844116211) * CFrame.new(0, 0, 99999999),
+						CFrame.new(-32975.9921875, 160, 25963.7109375)
+					if getgenv().TweenBoat then
+						getgenv().TweenBoat:Pause()
+						getgenv().TweenBoat:Cancel()
+					end
+					if getgenv().TweenBoatBack then
+						getgenv().TweenBoatBack:Pause()
+						getgenv().TweenBoatBack:Cancel()
+					end
+					wait(0.5)
+					g.VehicleSeat.CFrame = g.VehicleSeat.CFrame * CFrame.new(0, s(g.VehicleSeat.Position.Y, 160), 0)
+					wait(0.5)
+					J = false
+				end
+				if Settings["Will Back When over 10km"] then
+					Y = if DistanceFindLeviathan() >= 10000
+						then true
+						else if DistanceFindLeviathan() <= 4800 then false else Y
+					if Y then
+						manageTween(g.VehicleSeat, P, 350, "TweenBoatBack")
+					end
+				end
+				if not Y or not Settings["Will Back When over 10km"] then
+					manageTween(g.VehicleSeat, y, 350, "TweenBoat")
+				end
+			until not Settings["Auto Find Leviathan"]
+				or not t.Character.Humanoid.Sit
+				or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
+				or Settings["Auto Destroy IDK"] and getgenv().DesIdk
+			g.VehicleSeat.BodyVelocity.MaxForce = Z
+			getgenv().OldBoat = g
+			if getgenv().TweenBoat then
+				getgenv().TweenBoat:Pause()
+				getgenv().TweenBoat:Cancel()
+			end
+			if getgenv().TweenBoatBack then
+				getgenv().TweenBoatBack:Pause()
+				getgenv().TweenBoatBack:Cancel()
+			end
+			g.VehicleSeat.CFrame = CFrame.new(g.VehicleSeat.Position.X, H, g.VehicleSeat.Position.Z)
+		elseif I and Settings["Auto Buy Boat Beast Hunter"] then
+			if not t.Character.Humanoid.Sit then
+				toTarget(I.VehicleSeat.CFrame)
+			end
+		end
+	else
 		if getgenv().TweenBoat then
-			pcall(function() getgenv().TweenBoat:Pause(); getgenv().TweenBoat:Cancel() end)
+			getgenv().TweenBoat:Pause()
+			getgenv().TweenBoat:Cancel()
 		end
 		if getgenv().TweenBoatBack then
-			pcall(function() getgenv().TweenBoatBack:Pause(); getgenv().TweenBoatBack:Cancel() end)
+			getgenv().TweenBoatBack:Pause()
+			getgenv().TweenBoatBack:Cancel()
 		end
-	end
-	if game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
-		stopBoatTweens()
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Frozen Dimension Spawned", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Frozen Dimension Spawned", ShowTime = 5 })
 		if getgenv().RespawnLeviathan and Settings["Webhook Find Leviathan"] then
 			getgenv().RespawnLeviathan = false
 			WebhookFindLeviathan()
 		end
 		wait(5)
-		return
 	end
-	getgenv().RespawnLeviathan = true
-	getgenv().noclip = false
-	local g = checkboatFind()
-	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-	if not g then
-		-- no boat nearby: uses yours if it exists, otherwise buys ONLY if Buy Boat is on
-		local I = checkboat()
-		if I and I:FindFirstChild("VehicleSeat") and t:DistanceFromCharacter(I.VehicleSeat.Position) <= 5000 then
-			if hum and not hum.Sit then
-				toTarget(I.VehicleSeat.CFrame)
-			end
-		elseif Settings["Auto Buy Boat Beast Hunter"] then
-			AutoBuyBoatBeastHunter()
-		end
-		return
-	end
-	if not (hum and hum.Sit) then
-		-- boat next to you: only sits in it (never buys another)
-		stopBoatTweens()
-		toTarget(g.VehicleSeat.CFrame)
-		return
-	end
-	local seat = g.VehicleSeat
-	local startY = seat.Position.Y
-	local FIND_HEIGHT, EVENT_HEIGHT = 175, 500
-	-- the boat is held in place while the sea is calm or a Sea Event is near
-	local bv = seat:FindFirstChild("BodyVelocity")
-	local oldForce = bv and bv.MaxForce
-	if bv then
-		bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-	end
-	-- distance to the nearest Sea Beast / Ship / Terrorshark (math.huge when there is none)
-	local DETECT_RANGE, SAFE_RANGE = 2000, 2100
-	local function eventDistance()
-		local nearest = math.huge
-		pcall(function()
-			local function check(pos)
-				local d = t:DistanceFromCharacter(pos)
-				if d < nearest then
-					nearest = d
-				end
-			end
-			for _, b in ipairs(workspace.SeaBeasts:GetChildren()) do
-				local hrp = b:FindFirstChild("HumanoidRootPart")
-				if hrp then
-					check(hrp.Position)
-				end
-			end
-			local shark = CheckNameBoss("Terrorshark")
-			if shark and shark:FindFirstChild("HumanoidRootPart") then
-				check(shark.HumanoidRootPart.Position)
-			end
-			for _, e in ipairs(workspace.Enemies:GetChildren()) do
-				if e:FindFirstChild("Engine") and e:FindFirstChild("Health") and e.Health.Value > 0 then
-					check(e.Engine.Position)
-				end
-			end
-		end)
-		return nearest
-	end
-	local function seaEventNear()
-		return eventDistance() < DETECT_RANGE
-	end
-	-- upright rotation that keeps the boat's current direction (never turns/flips it)
-	local function yawRot()
-		local look = seat.CFrame.LookVector
-		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0.01 then
-			return CFrame.lookAt(Vector3.zero, flat.Unit)
-		end
-		return CFrame.new()
-	end
-	-- the boat's own engine (BodyVelocity) is zeroed so it never pushes the boat forward by itself
-	local function freeze()
-		pcall(function()
-			if bv then
-				bv.Velocity = Vector3.zero
-			end
-			seat.AssemblyLinearVelocity = Vector3.zero
-		end)
-	end
-	-- sets the boat height directly (same X/Z) - the travel tween never has to climb
-	local function setHeight(h)
-		stopBoatTweens()
-		local pos = seat.Position
-		seat.CFrame = CFrame.new(pos.X, h, pos.Z) * yawRot()
-		freeze()
-	end
-	local cooldownUntil = 0
-	-- the boat always stays at FIND_HEIGHT (175) while patrolling; there is no island detection/avoidance
-	local curHeight = nil
-	local function updateHeight()
-		local want = FIND_HEIGHT
-		if curHeight ~= want or math.abs(seat.Position.Y - want) > 5 then
-			curHeight = want
-			setHeight(want)
-		end
-	end
-	updateHeight()
-	repeat
-		task.wait(0.5)
-		-- Dodge/skill of the boat in progress: does not touch the boat
-		if getgenv().Doding or getgenv().ReadyToDodge then
-			stopBoatTweens()
-			continue
-		end
-		NoclipBoat(g)
-		freeze()
-		if t.Character and t.Character:FindFirstChild("HumanoidRootPart") then
-			for _, D in ipairs(t.Character:GetDescendants()) do
-				if (D:IsA("MeshPart") or D:IsA("Part")) and D.CanCollide then
-					D.CanCollide = false
-				end
-			end
-		end
-		if os.clock() >= cooldownUntil and seaEventNear() then
-			-- Sea Event: goes up to 500 (or stays higher if on an island), keeps moving along the route until it is far from the event
-			local evH = math.max(EVENT_HEIGHT, curHeight or FIND_HEIGHT)
-			setHeight(evH)
-			local startPos = seat.Position
-			local wp = getgenv().__LeviPatrol.Target(startPos, evH).Position
-			local dir = Vector3.new(wp.X - startPos.X, 0, wp.Z - startPos.Z)
-			if dir.Magnitude < 1 then
-				local look = seat.CFrame.LookVector
-				dir = Vector3.new(look.X, 0, look.Z)
-			end
-			dir = dir.Unit
-			local goal = Vector3.new(startPos.X + dir.X * 8000, evH, startPos.Z + dir.Z * 8000)
-			local t0 = os.clock()
-			repeat
-				task.wait(0.1)
-				manageTween(seat, CFrame.new(goal) * yawRot(), 350, "TweenBoat")
-			until eventDistance() >= SAFE_RANGE
-				or os.clock() - t0 > 30
-				or not Settings["Auto Find Leviathan"]
-				or not t.Character.Humanoid.Sit
-			stopBoatTweens()
-			freeze()
-			curHeight = nil
-			updateHeight()
-			cooldownUntil = os.clock() + 3
-			continue
-		end
-		updateHeight()
-		local target = getgenv().__LeviPatrol.Target(seat.Position, curHeight)
-		target = CFrame.new(target.Position) * yawRot()
-		manageTween(seat, target, 350, "TweenBoat")
-	until not Settings["Auto Find Leviathan"]
-		or not t.Character.Humanoid.Sit
-		or (game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension"))
-		or Settings["Auto Destroy IDK"] and getgenv().DesIdk
-	if bv and oldForce then
-		bv.MaxForce = oldForce
-	end
-	getgenv().OldBoat = g
-	stopBoatTweens()
-	pcall(function()
-		seat.CFrame = CFrame.new(seat.Position.X, startY, seat.Position.Z)
-	end)
 end
 function DestroyIDK()
 	if StatusCheckLeviathan() == "I DONT KNOW" then
@@ -28297,7 +24668,7 @@ LeviathanEventSection.CreateToggle(
 	function(s)
 		if s then
 			spawn(function()
-				while Settings["Auto Find Leviathan"] and (task.wait(0.1)) do
+				while Settings["Auto Find Leviathan"] and (task.wait()) do
 					local g, g = pcall(function()
 						AutoFindLeviathan()
 					end)
@@ -28335,59 +24706,6 @@ LeviathanEventSection.CreateToggle(
 		SaveSettings("Auto Start Leviathan", s)
 	end
 )
-
--- Destroys the ice blocks of the Frozen Dimension (only runs while the dimension exists).
--- Uses the dimension's own map folder; if there is none, only parts near the "Frozen Dimension" location are touched.
-function DestroyFrozenDimensionIce()
-	local loc = game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
-	if not loc then
-		return
-	end
-	local map = workspace:FindFirstChild("Map")
-	if not map then
-		return
-	end
-	local root = map:FindFirstChild("FrozenDimension", true) or map:FindFirstChild("Frozen Dimension", true)
-	local center = loc:IsA("BasePart") and loc.Position or nil
-	if not root and not center then
-		return
-	end
-	local char = t.Character
-	local n = 0
-	for _, d in ipairs((root or map):GetDescendants()) do
-		if d:IsA("BasePart") and not (char and d:IsDescendantOf(char)) then
-			local nm = d.Name
-			if string.find(nm, "Ice", 1, true) or string.find(string.lower(nm), "%f[%a]ice%f[%A]") then
-				if root or (d.Position - center).Magnitude <= 2500 then
-					pcall(function()
-						d:Destroy()
-					end)
-					n = n + 1
-					if n % 40 == 0 then
-						task.wait()
-					end
-				end
-			end
-		end
-	end
-end
-LeviathanEventSection.CreateToggle(
-	{
-		Title = "Auto Destroy Frozen Dimension Ice",
-		Desc = "Destroys the ice blocks in the Frozen Dimension during the Leviathan",
-		Default = Settings["Auto Destroy Frozen Dimension Ice"] or false,
-	},
-	function(s)
-		if s then
-			spawn(function()
-				while Settings["Auto Destroy Frozen Dimension Ice"] and (task.wait(1)) do
-					pcall(DestroyFrozenDimensionIce)
-				end
-			end)
-		end
-		SaveSettings("Auto Destroy Frozen Dimension Ice", s)
-	end
-)
 LeviathanEventSection.CreateToggle(
 	{ Title = "Auto Destroy IDK", Desc = nil, Default = Settings["Auto Destroy IDK"] or false },
 	function(s)
@@ -28411,7 +24729,7 @@ LeviathanEventSection.CreateToggle(
 	},
 	function(s)
 		if s and not Settings["Auto Attack Leviathan"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Auto Attack Leviathan, plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Attack Leviathan, plz", ShowTime = 5 })
 		end
 		SaveSettings("Attack Multi Segments Leviathan", s)
 	end
@@ -28854,7 +25172,7 @@ function ShootHeartLeviathan()
 				toTarget(b.Harpoon.Seat.CFrame)
 			end
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Successfully Fire Shoot Heart Leviathan", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Successfully Fire Shoot Heart Leviathan", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -28939,29 +25257,28 @@ LeviathanEventSection.CreateSlider(
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(b) or 300, 0, 300))
 	end
 )
-LeviathanEventSection.CreateDropdown(
-	{
-		Title = "Select To Drive",
-		List = { "Tiki", "Hydra" },
-		Search = false,
-		Selected = false,
-		Default = Settings["Select To Drive"] or "Tiki",
-	},
-	function(v)
-		SaveSettings("Select To Drive", v)
-	end
-)
 LeviathanEventSection.CreateToggle(
-	{ Title = "Auto Drive Boat", Desc = nil, Default = Settings["Auto Drive Boat"] or false },
+	{ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false },
 	function(b)
 		_G.autoDrive = b
 		if b then
 			spawn(function()
-				local fn = (Settings["Select To Drive"] == "Hydra") and DriveBoatToHydra or DriveBoatToTiki
-				local s, X = pcall(fn)
+				local s, X = pcall(DriveBoatToTiki)
 			end)
 		end
-		SaveSettings("Auto Drive Boat", b)
+		SaveSettings("Drive Boat To Tiki", b)
+	end
+)
+LeviathanEventSection.CreateToggle(
+	{ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false },
+	function(b)
+		_G.autoDrive = b
+		if b then
+			spawn(function()
+				local s, X = pcall(DriveBoatToHydra)
+			end)
+		end
+		SaveSettings("Drive Boat To Hydra", b)
 	end
 )
 -- Boat Setting moved to the "Settings Boat" page (created below Setting Farm)
@@ -29439,11 +25756,11 @@ end
 local b = { "V2InProgress", "V3InProgress", "V2TurnInReady", "V3TurnInReady" }
 function AutoUpgradeRaceDraco()
 	if game.Players.LocalPlayer.Data.Race.Value ~= "Draco" then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Change Race Draco plz", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Change Race Draco plz", ShowTime = 5 })
 		wait(5)
 		return
 	elseif DetectItemPlr("Primordial Reign") then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done V3 Draco", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done V3 Draco", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -29700,7 +26017,7 @@ ToggleAutoTrialDraco = RaceDracoSection.CreateToggle(
 							end
 						else
 							if getgenv().DoneTrialDraco then
-								A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Trial", ShowTime = 5 })
+								A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Trial", ShowTime = 5 })
 								getgenv().DoneTrialDraco = false
 								ToggleAutoTrialDraco:SetStage(false)
 								return
@@ -29717,7 +26034,7 @@ ToggleAutoTrialDraco = RaceDracoSection.CreateToggle(
 								end
 							else
 								A.CreateNoti({
-									Title = "Banana Cat Hub -V2 Blox Fruit",
+									Title = "Banana Cat Hub",
 									Desc = "Not have Prehistoric Island",
 									ShowTime = 5,
 								})
@@ -29939,7 +26256,7 @@ function V4PauseStep(settingKey, statusFn, flagKey)
 		if getgenv()[flagKey] then
 			getgenv()[flagKey] = false
 			pcall(function()
-				A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "V4 ended: training resumed", ShowTime = 4 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 ended: training resumed", ShowTime = 4 })
 			end)
 		end
 		return false
@@ -29954,7 +26271,7 @@ function V4PauseStep(settingKey, statusFn, flagKey)
 	if not getgenv()[flagKey] then
 		getgenv()[flagKey] = true
 		pcall(function()
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "V4 active: training paused, waiting at the Haunted Castle fountain", ShowTime = 4 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 active: training paused, waiting at the Haunted Castle fountain", ShowTime = 4 })
 		end)
 	end
 	local spot = DracoV4GetSafeSpot()
@@ -29984,7 +26301,7 @@ function SaveV4PauseSpotHere()
 	local p = hrp.Position
 	SaveSettings("V4 Safe Spot", { x = p.X, y = p.Y, z = p.Z })
 	pcall(function()
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "V4 pause spot saved here", ShowTime = 4 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "V4 pause spot saved here", ShowTime = 4 })
 	end)
 end
 
@@ -30000,7 +26317,7 @@ function DracoRaidForFragments(need)
 	if not getgenv().__DracoRaidNoti then
 		getgenv().__DracoRaidNoti = true
 		pcall(function()
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Draco: not enough Fragments (need " .. tostring(need) .. "), running Raid", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Draco: not enough Fragments (need " .. tostring(need) .. "), running Raid", ShowTime = 5 })
 		end)
 	end
 	AutoRaidStep(true)
@@ -30385,7 +26702,7 @@ function FullyDraco()
 							task.wait()
 							toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 							if
-								Settings["Instant Kill Volcano"]
+								Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]"
 							then
 								if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 									KillRaidEnemy()
@@ -30394,9 +26711,9 @@ function FullyDraco()
 								equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 								getgenv().ClickM1Volcano(g)
 							end
-							if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
+							if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
 								getgenv().KillMobRaid = true
-								local R = 5
+								local R = Settings["Time Delay Kill"] or 5
 								g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
 								delay(R, function()
 									getgenv().KillMobRaid = false
@@ -30568,6 +26885,14 @@ RaceDracoSection.CreateToggle(
 		SaveSettings("Draco V4 Safe Pause", g)
 	end
 )
+RaceDracoSection.CreateButton(
+	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press" },
+	function()
+		SaveV4PauseSpotHere()
+	end
+)
+
+
 -- AUTO BUY RACE DRACO
 local HydraEntranceDraco = CFrame.new(5661.5302734375, 1013.4113159179688, -334.9619140625)
 
@@ -30582,7 +26907,7 @@ function AutoBuyRaceDraco()
     if tostring(race.Value) == "Draco" then
         if not getgenv().AutoBuyRaceDracoEquippedNoti then
             getgenv().AutoBuyRaceDracoEquippedNoti = true
-            A.CreateNoti({Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "You Equipped Draco Race", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
         end
         SaveSettings("Auto Buy Race Draco", false)
         if ToggleAutoBuyRaceDraco then pcall(function() ToggleAutoBuyRaceDraco:SetStage(false) end) end
@@ -30594,7 +26919,7 @@ function AutoBuyRaceDraco()
         getgenv().AutoBuyRaceDracoHydraStarted = true
         if not getgenv().AutoBuyRaceDracoMovingNoti then
             getgenv().AutoBuyRaceDracoMovingNoti = true
-            A.CreateNoti({Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Moving to Dragon Wizard...", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "Moving to Dragon Wizard...", ShowTime = 5})
         end
         -- Try the game's entrance remote first, then use the hub's own movement
         -- routine to reach the Hydra destination if the entrance request does not move us.
@@ -30642,7 +26967,7 @@ function AutoBuyRaceDraco()
     if tostring(race.Value) == "Draco" then
         if not getgenv().AutoBuyRaceDracoEquippedNoti then
             getgenv().AutoBuyRaceDracoEquippedNoti = true
-            A.CreateNoti({Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "You Equipped Draco Race", ShowTime = 5})
+            A.CreateNoti({Title = "Banana Cat Hub", Desc = "You Equipped Draco Race", ShowTime = 5})
         end
         SaveSettings("Auto Buy Race Draco", false)
         if ToggleAutoBuyRaceDraco then pcall(function() ToggleAutoBuyRaceDraco:SetStage(false) end) end
@@ -30891,7 +27216,7 @@ end
 function UpgradeRaceV2AndV3()
 	local m = CheckRace()
 	if m == " V3" then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done V3", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done V3", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -30901,7 +27226,7 @@ function UpgradeRaceV2AndV3()
 	end
 	if m == " V1" then
 		if t.Data.Beli.Value < 500000 then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Beli >= 500k", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beli >= 500k", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -30965,7 +27290,7 @@ function UpgradeRaceV2AndV3()
 			game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad", "3")
 			return
 		elseif l == -1 then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Beli >= 2m", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beli >= 2m", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -30993,7 +27318,7 @@ function UpgradeRaceV2AndV3()
 					end
 				end
 			else
-				A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting Boss Spawn", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
 				wait(5)
 			end
 		elseif l == "Mink V2" then
@@ -31131,7 +27456,7 @@ ToggleAutoGetFullyCyborg = RaceNormalSection.CreateToggle(
 	function(l)
 		SaveSettings("Auto Get Fully Cyborg", l)
 		if l and not Settings["Auto Get Cyborg"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Turn On Auto Get Cyborg plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Auto Get Cyborg plz", ShowTime = 5 })
 		end
 	end
 )
@@ -31147,7 +27472,7 @@ RaceNormalSection.CreateToggle(
 )
 function GetCyborg()
 	if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer", "Check") == 2 then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Plz Turn Off", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Plz Turn Off", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -31299,7 +27624,7 @@ function GetRaceGhoul()
 		or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm", "BuyCheck", 4, true) == 2
 		or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm", "Change", 4, true) == 1
 	then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Plz Turn Off", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Plz Turn Off", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -31409,7 +27734,7 @@ function GetRaceGhoul()
 			if Settings["Hop Server Get Ghoul"] then
 				SpecialHop("Cursed Captain")
 			end
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Wating Boss Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Wating Boss Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -31579,7 +27904,7 @@ function CollectBlueGear()
 end
 function PullLeverV4()
 	if not CheckItemInventory("Valkyrie Helm") or not CheckItemInventory("Mirror Fractal") then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Not Valkyrie Helm or not Mirror Fractal", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Not Valkyrie Helm or not Mirror Fractal", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -31647,7 +27972,7 @@ function PullLeverV4()
 				fireproximityprompt(l.Lever.Prompt.ProximityPrompt, 1)
 			end
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Pull Lever", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Pull Lever", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -31771,6 +28096,12 @@ RaceV4Section.CreateToggle(
 	},
 	function(g)
 		SaveSettings("Race V4 Safe Pause", g)
+	end
+)
+RaceV4Section.CreateButton(
+	{ Title = "Save Pause Spot Here", Desc = "Stand on the Haunted Castle fountain and press (used by Draco and normal races)" },
+	function()
+		SaveV4PauseSpotHere()
 	end
 )
 RaceV4Section.CreateToggle(
@@ -32541,7 +28872,7 @@ function DetectQuestRainBowHaki(R)
 end
 function GetRainBowHaki()
 	if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan") == 1 then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Get Rainbow Haki", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Get Rainbow Haki", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -32570,7 +28901,7 @@ function GetRainBowHaki()
 				UsedualFlock()
 			until not IsMobAlive(g) or not Settings["Auto Get Rainbow Haki"]
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting Boss Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting Boss Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -32637,7 +28968,7 @@ function GuitarPuzzleProgress()
 			CommF:InvokeServer("gravestoneEvent", 2, true)
 			task.wait(1)
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Hop Full Moon", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Hop Full Moon", ShowTime = 5 })
 			SpecialHop("FullMoon")
 		end
 	else
@@ -32752,12 +29083,12 @@ function AutoSoulGuitar()
 		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy", true)
 		== "[You already own this item.]"
 	then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "[You already own this item.]", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "[You already own this item.]", ShowTime = 5 })
 		task.wait(5)
 		return
 	end
 	if t.Data.Fragments.Value < 5000 then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Frag >= 5k", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Frag >= 5k", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -32985,7 +29316,7 @@ function QuestGood4()
 				(Settings["Select Method Hop CDK1"] or {})["Hop Raid Castle [ Delay 20s Hop Because check Raids Castle ]"]
 			then
 				A.CreateNoti({
-					Title = "Banana Cat Hub -V2 Blox Fruit",
+					Title = "Banana Cat Hub",
 					Desc = "Waiting 20s for check raid castle if dont have will Server",
 					ShowTime = 5,
 				})
@@ -32997,7 +29328,7 @@ function QuestGood4()
 					SpecialHop("Raid Castle")
 				end
 			else
-				A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waint Raid Castle", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waint Raid Castle", ShowTime = 5 })
 			end
 			wait(5)
 		end
@@ -33101,10 +29432,10 @@ function Questgood5()
 		TweenManager.CancelCurrent()
 	else
 		if Settings["Select Method Hop CDK1"] and Settings["Select Method Hop CDK1"]["Find Cake Queen"] then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = 'Hop Server Find Cake Queen"', ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = 'Hop Server Find Cake Queen"', ShowTime = 5 })
 			HopServer()
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = 'Wating Cake Queen"', ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = 'Wating Cake Queen"', ShowTime = 5 })
 		end
 		wait(5)
 	end
@@ -33320,13 +29651,13 @@ function CheckMasterSword(g, R)
 end
 function GetCDK()
 	if not CheckItemInventory("Tushita") or not CheckItemInventory("Yama") then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Get Tushita and Yama", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Get Tushita and Yama", ShowTime = 5 })
 		wait(5)
 		return
 	end
 	if CheckItemInventory("Tushita") and (CheckItemInventory("Yama")) then
 		if not CheckMasterSword("Yama", 350) or not CheckMasterSword("Tushita", 350) then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Mastery >= 350", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Mastery >= 350", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -33583,7 +29914,7 @@ function GetTushita()
 				end
 			end
 		else
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Rip Indra Dont Spawn", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Rip Indra Dont Spawn", ShowTime = 5 })
 			wait(5)
 		end
 	end
@@ -33976,7 +30307,7 @@ GetItemsSection.CreateToggle(
 )
 function autoCraftSharkAnchor()
 	if CheckItemInventory("Shark Anchor") then
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Shark Anchor", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Shark Anchor", ShowTime = 5 })
 		wait(5)
 		return
 	end
@@ -34030,7 +30361,7 @@ GetItemsSection.CreateToggle(
 )
 function AutoYorumini()
 	if CheckItemInventory("Dark Dagger") then
-		-- (notification "u haved Yoru Mini" removed)
+		-- (notificação "u haved Yoru Mini" removida)
 		return
 	end
 	local g = CheckNameBoss("rip_indra True Form")
@@ -34267,7 +30598,7 @@ do
 		end
 		pcall(function()
 			A.CreateNoti({
-				Title = "Banana Cat Hub -V2 Blox Fruit",
+				Title = "Banana Cat Hub",
 				Desc = "Missing 600 mastery — " .. (hud.labels[kind] or tostring(kind)) .. "\n" .. table.concat(lines, "\n") .. (total and ("\nTotal mastery left: " .. total) or "") .. "\n" .. act,
 				ShowTime = 8,
 			})
@@ -34295,7 +30626,7 @@ do
 		local total = hud.total(missing, pick, lv)
 		pcall(function()
 			A.CreateNoti({
-				Title = "Banana Cat Hub -V2 Blox Fruit",
+				Title = "Banana Cat Hub",
 				Desc = "Equipped " .. (hud.labels[kind] or tostring(kind)) .. ": " .. tostring(pick.name)
 					.. "\nMastery: " .. lv .. "/600 — " .. math.max(0, 600 - lv) .. " left to level up"
 					.. "\nTotal mastery left: " .. total,
@@ -34883,7 +31214,7 @@ function AutoUpgradeWeapon(R)
 	if m then
 		R = NameMaterials[m]
 		if not R then
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Not Support Material" .. m .. "Sorry", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Not Support Material" .. m .. "Sorry", ShowTime = 5 })
 			wait(5)
 			return
 		end
@@ -35017,10 +31348,16 @@ SettingsVolcanoSection.CreateToggle(
 		SaveSettings("Use Skull Guitar with fix lava", g)
 	end
 )
-SettingsVolcanoSection.CreateToggle(
-	{ Title = "Instant Kill Volcano", Desc = nil, Default = Settings["Instant Kill Volcano"] or false },
+SettingsVolcanoSection.CreateDropdown(
+	{
+		Title = "Select Method Kill Golem",
+		List = { "Click M1", "Instant Kill [ Risk and can bug no die mob ]" },
+		Search = true,
+		Selected = false,
+		Default = Settings["Select Method Kill Golem"] or nil,
+	},
 	function(g)
-		SaveSettings("Instant Kill Volcano", g)
+		SaveSettings("Select Method Kill Golem", g)
 	end
 )
 FarmingVolcanoSection = VolcanoTab.CreateSection("Farming Volcano")
@@ -35200,7 +31537,7 @@ function AutoCraftinMagnetVol()
 			wait(2)
 		end
 	else
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Done Craft Volcanic Magnet", ShowTime = 5 })
 		ToggleAutoCraftingVolcanicMagnet:SetStage(false)
 	end
 end
@@ -35346,7 +31683,7 @@ function AutoMultiFindPrehistoric()
 		getgenv().MultiPrehistoricTwoMeterDone = false
 		if not getgenv().MultiPrehistoricSpawnNoti then
 			getgenv().MultiPrehistoricSpawnNoti = true
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Prehistoric Island Spawned", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Prehistoric Island Spawned", ShowTime = 5 })
 		end
 		return
 	else
@@ -35454,7 +31791,7 @@ function AutoMultiFindPrehistoric()
 			if #missingPlayers > 0 then
 				desc = "Waiting for: " .. table.concat(missingPlayers, ", ")
 			end
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = desc, ShowTime = 2 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = desc, ShowTime = 2 })
 		end
 		local localHumanoid = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
 		if localHumanoid and not localHumanoid.Sit then
@@ -35555,7 +31892,7 @@ function BuyMultiPrehistoricBoat()
 	if not checkboat() then
 		-- Without Beast Hunter (unavailable/no access): buys the Guardian.
 		pcall(function() remote:InvokeServer("BuyBoat", "Guardian") end)
-		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Beast Hunter unavailable - buying Guardian", ShowTime = 4 }) end)
+		pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Beast Hunter unavailable - buying Guardian", ShowTime = 4 }) end)
 	end
 end
 function AutoFindPrehistoric()
@@ -35638,7 +31975,7 @@ function AutoFindPrehistoric()
 		getgenv().PrehistoricNotified = getgenv().PrehistoricNotified or false
 		if not getgenv().PrehistoricNotified then
 			getgenv().PrehistoricNotified = true
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Prehistoric Island Found! Auto disabled.", ShowTime = 6 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Prehistoric Island Found! Auto disabled.", ShowTime = 6 })
 		end
 		if Settings["Auto Multi Find Prehistoric Island"] then
 			Settings["Auto Multi Find Prehistoric Island"] = false
@@ -35783,7 +32120,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		if not getgenv().MultiPrehistoricEventWaitingNoti or not getgenv().MultiPrehistoricEventWaitingNotiTime or tick() - getgenv().MultiPrehistoricEventWaitingNotiTime >= 5 then
 			getgenv().MultiPrehistoricEventWaitingNoti = true
 			getgenv().MultiPrehistoricEventWaitingNotiTime = tick()
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting for selected players to be selected", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting for selected players to be selected", ShowTime = 5 })
 		end
 		return false
 	end
@@ -35791,7 +32128,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		if not getgenv().MultiPrehistoricEventWaitingNoti or not getgenv().MultiPrehistoricEventWaitingNotiTime or tick() - getgenv().MultiPrehistoricEventWaitingNotiTime >= 5 then
 			getgenv().MultiPrehistoricEventWaitingNoti = true
 			getgenv().MultiPrehistoricEventWaitingNotiTime = tick()
-			A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Waiting for selected players to arrive at Prehistoric Island...", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Waiting for selected players to arrive at Prehistoric Island...", ShowTime = 5 })
 		end
 		return false
 	end
@@ -35799,7 +32136,7 @@ function WaitForSelectedPlayersOnPrehistoricIsland()
 		getgenv().MultiPrehistoricEventStartedNoti = true
 		getgenv().MultiPrehistoricEventWaitingNoti = false
 		getgenv().MultiPrehistoricEventWaitingNotiTime = nil
-		A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "All selected players have arrived! Starting Auto Event Prehistoric Island...", ShowTime = 5 })
+		A.CreateNoti({ Title = "Banana Cat Hub", Desc = "All selected players have arrived! Starting Auto Event Prehistoric Island...", ShowTime = 5 })
 	end
 	return true
 end
@@ -35863,7 +32200,7 @@ function AutoAttackVolcano()
 				repeat
 					task.wait()
 					toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
-					if Settings["Instant Kill Volcano"] then
+					if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
 						if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 							KillRaidEnemy()
 						end
@@ -35871,9 +32208,9 @@ function AutoAttackVolcano()
 						equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 						getgenv().ClickM1Volcano(g)
 					end
-					if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
+					if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
 						getgenv().KillMobRaid = true
-						local f = 5
+						local f = Settings["Time Delay Kill"] or 5
 						g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
 						delay(f, function()
 							getgenv().KillMobRaid = false
@@ -36369,7 +32706,7 @@ function FullyEventVolcano()
 				repeat
 					task.wait()
 					toTarget(g.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
-					if Settings["Instant Kill Volcano"] then
+					if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
 						if t:DistanceFromCharacter(g.HumanoidRootPart.Position) < 50 then
 							KillRaidEnemy()
 						end
@@ -36377,9 +32714,9 @@ function FullyEventVolcano()
 						equiptool(NameWeapon(Settings["Select Weapon Kill Golem"] or "Melee"))
 						getgenv().ClickM1Volcano(g)
 					end
-					if not getgenv().KillMobRaid and Settings["Instant Kill Volcano"] then
+					if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"] then
 						getgenv().KillMobRaid = true
-						local f = 5
+						local f = Settings["Time Delay Kill"] or 5
 						g.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
 						delay(f, function()
 							getgenv().KillMobRaid = false
@@ -37137,11 +33474,10 @@ function ClosestPartaimbot()
 	return closestTarget
 end
 SettingsAimbotSection.CreateToggle(
-	{ Title = "Auto Aimbot", Desc = "Aimbot V76 - aims at the center of the target using its measured velocity, ping and travel time", Default = Settings["Auto Aimbot"] or false },
+	{ Title = "Auto Aimbot", Desc = "Improved melee aimbot V75 - aims at the closest target with advanced prediction", Default = Settings["Auto Aimbot"] or false },
 	function(b)
 		if b then
 			spawn(function()
-				local tr = { char = nil, pos = nil, t = 0, vel = Vector3.new(0, 0, 0) }
 				while Settings["Auto Aimbot"] and (task.wait()) do
 					pcall(function()
 						local targetChar = nil
@@ -37150,90 +33486,67 @@ SettingsAimbotSection.CreateToggle(
 						else
 							targetChar = ClosestPartaimbot()
 						end
-						if not targetChar then
-							-- no target: stop holding the last aim position (it used to stay frozen on the old spot)
-							if getgenv().__AimbotOwned then
-								getgenv().__AimbotOwned = false
-								getgenv().LastAimPos = nil
-								getgenv().AimPos = nil
-							end
-							tr.char = nil
-							return
-						end
-						local hrp = targetChar:FindFirstChild("HumanoidRootPart") or targetChar:FindFirstChild("Torso") or targetChar:FindFirstChild("UpperTorso")
-						local part = hrp or targetChar:FindFirstChild("Head")
-						if not part then
-							local ok, cf = pcall(function() return targetChar:GetPivot() end)
-							if ok then
-								G.Hit = CFrame.new(cf.Position)
-								G.Target = targetChar
-								getgenv().AimPos = CFrame.new(cf.Position)
-								getgenv().__AimbotOwned = true
-							end
-							return
-						end
-						-- velocity measured between frames: works even when the game moves players by CFrame / dash
-						local now = os.clock()
-						local pos = part.Position
-						if tr.char ~= targetChar or not tr.pos then
-							tr.char, tr.pos, tr.t, tr.vel = targetChar, pos, now, Vector3.new(0, 0, 0)
-							getgenv().LastAimPos = nil -- new target: do not drag the old aim position along
-						else
-							local dt = now - tr.t
-							if dt > 0.001 then
-								local measured = (pos - tr.pos) / dt
-								if measured.Magnitude > 400 then
-									measured = Vector3.new(0, 0, 0) -- teleport / respawn spike
+						if not targetChar then return end
+						pcall(function()
+							local hrp = targetChar:FindFirstChild("HumanoidRootPart") or targetChar:FindFirstChild("Torso") or targetChar:FindFirstChild("UpperTorso")
+							local head = targetChar:FindFirstChild("Head")
+							local upperTorso = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
+							local lowerTorso = targetChar:FindFirstChild("LowerTorso")
+							local hum = targetChar:FindFirstChildOfClass("Humanoid")
+							local humanoid = hum
+							if hrp or head then
+								local targetPart = head or upperTorso or hrp or lowerTorso
+								local vel = hrp and hrp.Velocity or head and head.Velocity or Vector3.new(0,0,0)
+								local moveDir = humanoid and humanoid.MoveDirection or Vector3.new(0,0,0)
+								local ping = 0
+								pcall(function()
+									ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+								end)
+								local dist = 0
+								pcall(function()
+									local localChar = game.Players.LocalPlayer.Character or workspace:FindFirstChild(game.Players.LocalPlayer.Name)
+									local localRoot = localChar and (localChar:FindFirstChild("HumanoidRootPart") or localChar:FindFirstChild("Torso"))
+									if localRoot and hrp then
+										dist = (localRoot.Position - hrp.Position).Magnitude
+									end
+								end)
+								local predictionFactor = 0.35 + ping * 1.6 + (dist / 1200) * 0.18
+								if vel.Magnitude > 30 then predictionFactor = predictionFactor + 0.1 end
+								local predictedPos = targetPart.Position + (vel * predictionFactor)
+								if moveDir.Magnitude > 0.15 then
+									predictedPos = predictedPos + (moveDir * (3.2 + dist/400))
 								end
-								tr.vel = tr.vel:Lerp(measured, 0.5)
-								tr.pos, tr.t = pos, now
+								if vel.Y > 10 then
+									predictedPos = predictedPos + Vector3.new(0, vel.Y * 0.28, 0)
+								elseif vel.Y < -10 then
+									predictedPos = predictedPos + Vector3.new(0, vel.Y * 0.15, 0)
+								end
+								if targetPart == head then
+									predictedPos = predictedPos + Vector3.new(0, 0.25, 0)
+								end
+								if dist > 100 then
+									predictedPos = predictedPos + Vector3.new(0, (dist / 200) * 0.5, 0)
+								end
+								if getgenv().LastAimPos then
+									local smoothFactor = dist < 50 and 0.85 or 0.75
+									predictedPos = getgenv().LastAimPos:Lerp(predictedPos, smoothFactor)
+								end
+								getgenv().LastAimPos = predictedPos
+								G.Hit = CFrame.new(predictedPos)
+								G.Target = targetChar
+								getgenv().AimPos = CFrame.new(predictedPos)
+							else
+								local ok, cf = pcall(function() return targetChar:GetPivot() end)
+								if ok then
+									G.Hit = CFrame.new(cf.Position)
+									G.Target = targetChar
+									getgenv().AimPos = CFrame.new(cf.Position)
+								end
 							end
-						end
-						local vel = tr.vel
-						local engineVel = part.AssemblyLinearVelocity
-						if engineVel.Magnitude > vel.Magnitude then
-							vel = engineVel
-						end
-						local ping = 0
-						pcall(function()
-							ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
 						end)
-						local dist = 0
-						pcall(function()
-							local lc = game.Players.LocalPlayer.Character
-							local lr = lc and (lc:FindFirstChild("HumanoidRootPart") or lc:FindFirstChild("Torso"))
-							if lr then
-								dist = (lr.Position - pos).Magnitude
-							end
-						end)
-						-- time until the skill reaches the target: one-way ping + travel time
-						local lead = ping * 0.5 + math.clamp(dist / 450, 0, 0.6)
-						local predicted = pos + vel * lead
-						local hum = targetChar:FindFirstChildOfClass("Humanoid")
-						if hum and hum.FloorMaterial == Enum.Material.Air then
-							-- airborne target follows a ballistic arc
-							predicted = predicted - Vector3.new(0, 0.5 * workspace.Gravity * lead * lead, 0)
-						end
-						local off = predicted - pos
-						if off.Magnitude > 80 then
-							predicted = pos + off.Unit * 80
-						end
-						if getgenv().LastAimPos then
-							predicted = getgenv().LastAimPos:Lerp(predicted, 0.92) -- tiny smoothing, almost no lag
-						end
-						getgenv().LastAimPos = predicted
-						G.Hit = CFrame.new(predicted)
-						G.Target = targetChar
-						getgenv().AimPos = CFrame.new(predicted)
-						getgenv().__AimbotOwned = true
 					end)
 				end
 			end)
-		end
-		if not b and getgenv().__AimbotOwned then
-			getgenv().__AimbotOwned = false
-			getgenv().LastAimPos = nil
-			getgenv().AimPos = nil
 		end
 		SaveSettings("Auto Aimbot", b)
 	end
@@ -38149,7 +34462,7 @@ a.CreateToggle({ Title = "Auto Load Script", Desc = nil, Default = Settings["Aut
 end)
 a.CreateButton({ Title = "Copy Error Log" }, function()
 	local txt = getgenv().NexoraDumpErrors and getgenv().NexoraDumpErrors() or ""
-	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = (txt == "") and "No error registered yet" or "Errors copied to the clipboard", ShowTime = 4 }) end)
+	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = (txt == "") and "No error registered yet" or "Errors copied to the clipboard", ShowTime = 4 }) end)
 end)
 a.CreateToggle({ Title = "Boost Fps", Desc = nil, Default = Settings["Boost Fps"] or false }, function(T)
 	if T then
@@ -38273,10 +34586,12 @@ spawn(function()
 end)
 a.CreateButton({ Title = "Copy Config" }, function()
 	setclipboard(b((HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName)))))
-	A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Successfully Copy Config", ShowTime = 5 })
+	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Successfully Copy Config", ShowTime = 5 })
 end)
 a.CreateBind({ Title = "Toggle GUI", Key = Enum.KeyCode.LeftControl }, function()
-	if A and A.Toggle then A.Toggle() end
+	getgenv().UIToggled = not getgenv().UIToggled
+	local ui = ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("NexoraUI")
+	if ui then ui.Enabled = getgenv().UIToggled end
 end)
 -- ===== Auto Load Script + Auto rejoin Disconnect (rewritten) =====
 do
@@ -38620,7 +34935,7 @@ do
 						if b then
 							SpecialHop(b)
 						else
-							A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Full Sword Legendary", ShowTime = 5 })
+							A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Full Sword Legendary", ShowTime = 5 })
 						end
 					end
 				end
@@ -38861,36 +35176,36 @@ function AutoChangeDragonstormWithSkullGuitar(...)local __args = {...};local b =
 -- (removed: broken override of AutoChest; the original version applies)
 
 -- TARGET-V14 FUNCTION: AutoCraftSharkAnchor (source-recovery line 385)
-function AutoCraftSharkAnchor(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end;end
+function AutoCraftSharkAnchor(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoEventPrehistoricIsland (source-recovery line 1192)
-function AutoEventPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end;end
+function AutoEventPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end;end
 
 -- (removed: broken override of AutoFireLeviathanHeart; the original version applies)
 
 -- TARGET-V14 FUNCTION: AutoGetGhoul (source-recovery line 259)
-function AutoGetGhoul(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end;end
+function AutoGetGhoul(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoPrehistoricIsland (source-recovery line 631)
-function AutoPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end;end
+function AutoPrehistoricIsland(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoSeaEvent (source-recovery line 370)
-function AutoSeaEvent(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not StackFarmOther then return;end;local Z=false;for F,c in b[1],SafeMultiSelect("Select Sea Events"),nil do if c and F~="Only Farm Ship Brigade"then Z=true;break;end;end;if not Z then WarnOnce("NoSeaEvent","No event selected in Sea Events > Select Sea Events.");return;end;Z=DetectSeaEvents();if not Z then getgenv().PathSeaBeast=false;getgenv().PathTerrorshark=false;getgenv().PathSpinBoat=false;BuyBoatAndTeleBoat();else b[2][7][b[2][6]]();if Z.Name=="Terrorshark"then getgenv().PathTerrorshark=Z;end;getgenv().PathSpinBoat=Z;repeat task.wait();TeleportSeaEvents(Z);if Z:FindFirstChildWhichIsA("Humanoid")then if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(Z.HumanoidRootPart);if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local F=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(F)and(b[3].Character[F]:FindFirstChild("LeftClickRemote"))then getgenv().UseFruitM1(Z);end;else UsedualFlock();ClickM1(Z,true);end;else local F=Z:FindFirstChild("HumanoidRootPart")or(Z:FindFirstChild("Engine"));if F then if Z.Name=="SeaBeast1"then getgenv().PathSeaBeast=Z;getgenv().AimPos=CFrame.new(F.Position.X,40,F.Position.Z);else getgenv().AimPos=CFrame.new(b[3].Character.HumanoidRootPart.Position.X,-58,b[3].Character.HumanoidRootPart.Position.Z);end;if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Skull Guitar For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));end;end;equiptool(NameWeapon("Gun"));SpamGunSkullGuitar(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Auto Change Dragonstorm When Kill Boat"]and(Z:FindFirstChild("Health"))and Z.Health.Value>0 and(Z:FindFirstChild("Engine"))then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local c=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(c)and(b[3].Character[c]:FindFirstChild("LeftClickRemote"))then if Z.Name=="SeaBeast1"then getgenv().UseFruitM1(Z);else getgenv().UseFruitM1Boat(F.CFrame*CFrame.new(0,-35,0));end;end;elseif b[3]:DistanceFromCharacter(F.Position)<400 then AutoUseSkillSeabeast();end;end;end;until not Z or not Z.Parent or not Settings["Auto Sea Event"]or Z:FindFirstChild("Health")and Z.Health.Value==0 or Z:FindFirstChildWhichIsA("Humanoid")and Z.Humanoid.Health==0 or not StackFarmOther;end;end;end
+function AutoSeaEvent(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not StackFarmOther then return;end;local Z=false;for F,c in b[1],SafeMultiSelect("Select Sea Events"),nil do if c and F~="Only Farm Ship Brigade"then Z=true;break;end;end;if not Z then WarnOnce("NoSeaEvent","No event selected in Sea Event > Select Sea Events.");return;end;Z=DetectSeaEvents();if not Z then getgenv().PathSeaBeast=false;getgenv().PathTerrorshark=false;getgenv().PathSpinBoat=false;BuyBoatAndTeleBoat();else b[2][7][b[2][6]]();if Z.Name=="Terrorshark"then getgenv().PathTerrorshark=Z;end;getgenv().PathSpinBoat=Z;repeat task.wait();TeleportSeaEvents(Z);if Z:FindFirstChildWhichIsA("Humanoid")then if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(Z.HumanoidRootPart);if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local F=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(F)and(b[3].Character[F]:FindFirstChild("LeftClickRemote"))then getgenv().UseFruitM1(Z);end;else UsedualFlock();ClickM1(Z,true);end;else local F=Z:FindFirstChild("HumanoidRootPart")or(Z:FindFirstChild("Engine"));if F then if Z.Name=="SeaBeast1"then getgenv().PathSeaBeast=Z;getgenv().AimPos=CFrame.new(F.Position.X,40,F.Position.Z);else getgenv().AimPos=CFrame.new(b[3].Character.HumanoidRootPart.Position.X,-58,b[3].Character.HumanoidRootPart.Position.Z);end;if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Skull Guitar For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));end;end;equiptool(NameWeapon("Gun"));SpamGunSkullGuitar(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Auto Change Dragonstorm When Kill Boat"]and(Z:FindFirstChild("Health"))and Z.Health.Value>0 and(Z:FindFirstChild("Engine"))then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local c=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(c)and(b[3].Character[c]:FindFirstChild("LeftClickRemote"))then if Z.Name=="SeaBeast1"then getgenv().UseFruitM1(Z);else getgenv().UseFruitM1Boat(F.CFrame*CFrame.new(0,-35,0));end;end;elseif b[3]:DistanceFromCharacter(F.Position)<400 then AutoUseSkillSeabeast();end;end;end;until not Z or not Z.Parent or not Settings["Auto Sea Event"]or Z:FindFirstChild("Health")and Z.Health.Value==0 or Z:FindFirstChildWhichIsA("Humanoid")and Z.Humanoid.Health==0 or not StackFarmOther;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoSoulGuitarPuzzle (source-recovery line 322)
-function AutoSoulGuitarPuzzle()if not CommF:InvokeServer("GuitarPuzzleProgress","Check")then local Z=CheckMoon();if Z=="Unknown Moon"then return;end;if Z=="Full Moon"and(game.Lighting.ClockTime>16 or game.Lighting.ClockTime<5)then if b[1]:DistanceFromCharacter(Vector3.new(-8654.314453125,140.9499053955078,6167.5283203125))>50 then toTarget(CFrame.new(-8654.314453125,140.9499053955078,6167.5283203125));end;CommF:InvokeServer("gravestoneEvent",2);CommF:InvokeServer("gravestoneEvent",2,true);task.wait(1);else b[2].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Hop Full Moon",ShowTime=5});SpecialHop("FullMoon");end;else if b[1].PlayerGui.Main.Dialogue.Visible then game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));end;if not CommF:InvokeServer("GuitarPuzzleProgress","Check").Swamp then if(CFrame.new(-10171.7607421875,138.62667846679688,6008.0654296875).Position-b[1].Character.HumanoidRootPart.Position).Magnitude>100 then toTarget(CFrame.new(-10171.7607421875,158.62667846679688,6008.0654296875));elseif CountZombie()==6 then repeat task.wait();local Z=(DetectHighHealthMob("Living Zombie"));repeat task.wait();Z=DetectHighHealthMob("Living Zombie");sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z);until CountZombie()==0;end;return;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Gravestones then if b[1]:DistanceFromCharacter(Vector3.new(-8761.4765625,142.10487365722656,6086.07861328125))>50 then toTarget(CFrame.new(-8761.4765625,142.10487365722656,6086.07861328125));else local Z={game.workspace.Map["Haunted Castle"].Placard1.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard2.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard3.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard4.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard5.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard6.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard7.Left.ClickDetector};for F,F in b[3](Z)do fireclickdetector(F);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Ghost then if b[1]:DistanceFromCharacter(Vector3.new(-9755.6591796875,271.0661315917969,6290.61474609375))>50 then toTarget(CFrame.new(-9755.6591796875,271.0661315917969,6290.61474609375));end;CommF:InvokeServer("GuitarPuzzleProgress","Ghost");task.wait(0.1);elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Trophies then if b[1]:DistanceFromCharacter(Vector3.new(-9530.0126953125,6.104853630065918,6054.83349609375))>50 then toTarget(CFrame.new(-9530.0126953125,6.104853630065918,6054.83349609375));end;local Z=game.workspace.Map["Haunted Castle"].Tablet;for F,c in b[3](BlankTablets)do F=Z[c];if F.Line.Position.X~=-9707.86328125 then repeat task.wait();fireclickdetector(F.ClickDetector);until F.Line.Position.X==-9707.86328125;end;end;for F,c in b[3](Trophy)do local l=b[4](game.workspace.Map["Haunted Castle"].Trophies.Quest[c].Handle.CFrame):split(", ")[4];c=if l=="1"or l=="-1"then"90"else"180";if not string.find(b[4](Z[F].Line.Rotation.Z),c)then repeat task.wait();fireclickdetector(Z[F].ClickDetector);until string.find(b[4](Z[F].Line.Rotation.Z),c);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Pipes then for Z,F in b[3](Pipes)do local b=game.workspace.Map["Haunted Castle"]["Lab Puzzle"].ColorFloor.Model[Z];if b.BrickColor.Name~=F then repeat task.wait();fireclickdetector(b.ClickDetector);until b.BrickColor.Name==F;end;end;end;end;end
+function AutoSoulGuitarPuzzle()if not CommF:InvokeServer("GuitarPuzzleProgress","Check")then local Z=CheckMoon();if Z=="Unknown Moon"then return;end;if Z=="Full Moon"and(game.Lighting.ClockTime>16 or game.Lighting.ClockTime<5)then if b[1]:DistanceFromCharacter(Vector3.new(-8654.314453125,140.9499053955078,6167.5283203125))>50 then toTarget(CFrame.new(-8654.314453125,140.9499053955078,6167.5283203125));end;CommF:InvokeServer("gravestoneEvent",2);CommF:InvokeServer("gravestoneEvent",2,true);task.wait(1);else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Hop Full Moon",ShowTime=5});SpecialHop("FullMoon");end;else if b[1].PlayerGui.Main.Dialogue.Visible then game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0));end;if not CommF:InvokeServer("GuitarPuzzleProgress","Check").Swamp then if(CFrame.new(-10171.7607421875,138.62667846679688,6008.0654296875).Position-b[1].Character.HumanoidRootPart.Position).Magnitude>100 then toTarget(CFrame.new(-10171.7607421875,158.62667846679688,6008.0654296875));elseif CountZombie()==6 then repeat task.wait();local Z=(DetectHighHealthMob("Living Zombie"));repeat task.wait();Z=DetectHighHealthMob("Living Zombie");sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z);until CountZombie()==0;end;return;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Gravestones then if b[1]:DistanceFromCharacter(Vector3.new(-8761.4765625,142.10487365722656,6086.07861328125))>50 then toTarget(CFrame.new(-8761.4765625,142.10487365722656,6086.07861328125));else local Z={game.workspace.Map["Haunted Castle"].Placard1.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard2.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard3.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard4.Right.ClickDetector,game.workspace.Map["Haunted Castle"].Placard5.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard6.Left.ClickDetector,game.workspace.Map["Haunted Castle"].Placard7.Left.ClickDetector};for F,F in b[3](Z)do fireclickdetector(F);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Ghost then if b[1]:DistanceFromCharacter(Vector3.new(-9755.6591796875,271.0661315917969,6290.61474609375))>50 then toTarget(CFrame.new(-9755.6591796875,271.0661315917969,6290.61474609375));end;CommF:InvokeServer("GuitarPuzzleProgress","Ghost");task.wait(0.1);elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Trophies then if b[1]:DistanceFromCharacter(Vector3.new(-9530.0126953125,6.104853630065918,6054.83349609375))>50 then toTarget(CFrame.new(-9530.0126953125,6.104853630065918,6054.83349609375));end;local Z=game.workspace.Map["Haunted Castle"].Tablet;for F,c in b[3](BlankTablets)do F=Z[c];if F.Line.Position.X~=-9707.86328125 then repeat task.wait();fireclickdetector(F.ClickDetector);until F.Line.Position.X==-9707.86328125;end;end;for F,c in b[3](Trophy)do local l=b[4](game.workspace.Map["Haunted Castle"].Trophies.Quest[c].Handle.CFrame):split(", ")[4];c=if l=="1"or l=="-1"then"90"else"180";if not string.find(b[4](Z[F].Line.Rotation.Z),c)then repeat task.wait();fireclickdetector(Z[F].ClickDetector);until string.find(b[4](Z[F].Line.Rotation.Z),c);end;end;elseif not CommF:InvokeServer("GuitarPuzzleProgress","Check").Pipes then for Z,F in b[3](Pipes)do local b=game.workspace.Map["Haunted Castle"]["Lab Puzzle"].ColorFloor.Model[Z];if b.BrickColor.Name~=F then repeat task.wait();fireclickdetector(b.ClickDetector);until b.BrickColor.Name==F;end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoTrial (source-recovery line 532)
 function AutoTrial()if Settings["Auto Finish Train Quest"]and Settings["Stack Train With Trial Race"]and(CheckGoTrain())then return;end;local Z,F=game.Lighting.ClockTime,CheckMoon();if F=="Unknown Moon"and Settings["Hop Server [Trial Or Pull Lever]"]then return;end;if(F=="Full Moon"and not(Z>5 and Z<12)or F=="Next Night")and Settings["Hop Server [Trial Or Pull Lever]"]then if getgenv().TurnOffHOPSVPullAndTrial then getgenv().TurnOffHOPSVPullAndTrial:SetStage(false);end;task.wait(0.1);elseif Settings["Hop Server [Trial Or Pull Lever]"]then HopServer();return;end;Z=GetTempleOfTime();if not Z and not VerifyNearbyTrial()then BorrowTempleOfTime();toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z and(Z.FFABorder:FindFirstChild("Forcefield"))and Z.FFABorder.Forcefield.Transparency==1 or(VerifyNearbyTrial())then if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if VerifyNearbyTrial()and not getgenv().VerifyTrial then getgenv().VerifyTrial=true;end;repeat wait();until VerifyNearbyTrial()or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=game.Players.LocalPlayer.Data.Race.Value;if F=="Human"then repeat task.wait();local c=TrialHuman();if c then repeat task.wait();sizepart(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(c);UsedualFlock();until not IsMobAlive(c)or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Strength"].Position).Magnitude>1000;end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Strength"].Position).Magnitude>1000;elseif F=="Skypiea"then repeat task.wait();if game:GetService("Workspace")._WorldOrigin.Locations["Trial of the King"]and(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of the King"].CFrame.Position).Magnitude<=1000 then toTarget(game:GetService("Workspace").Map.SkyTrial.Model.FinishPart.CFrame);task.wait(0.1);end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or workspace.Map:FindFirstChild("Temple of Time")and workspace.Map["Temple of Time"].FFABorder.Forcefield.Transparency==0 or b[1]:DistanceFromCharacter(game:GetService("Workspace").Map.SkyTrial.Model.FinishPart.Position)>1000;elseif F=="Fishman"then local c=if game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water")then(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water"))else nil;if c and(c.Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1500 then local c=GetSeaBeastTrial();repeat task.wait();if c then local l=c:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(l.Position.X,40,l.Position.Z);TeleportSeabeast2(c);if b[1]:DistanceFromCharacter(l.Position)<400 then AutoAllSkill();end;end;until not c or not c.Parent or c.Health.Value==0 or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or workspace.Map:FindFirstChild("Temple of Time")and workspace.Map["Temple of Time"].FFABorder.Forcefield.Transparency==0 or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Water").Position)>1000;end;elseif F=="Mink"then repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace")._WorldOrigin.Locations["Trial of Speed"].Position).Magnitude<=1000 then toTarget(game:GetService("Workspace").StartPoint.CFrame*CFrame.new(0,2,0));end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Speed").Position)>1000;elseif F=="Ghoul"then repeat task.wait();local c=TrialGhoul();if c then repeat task.wait();sizepart(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Carnage").Position)>1000;end;until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or b[1]:DistanceFromCharacter(game:GetService("Workspace")._WorldOrigin.Locations:FindFirstChild("Trial of Carnage").Position)>1000;elseif F=="Cyborg"then repeat task.wait();toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));until not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;else if not Z then return;end;local F=Z[b[1].Data.Race.Value.."Corridor"].Door.Door.RightDoor.Union;if b[1]:DistanceFromCharacter(F.Position)>8 then toTarget(F.CFrame);end;if Settings["Multi Trial"]and(CheckMultiTeleDoor())and b[1]:DistanceFromCharacter(F.Position)<=8 then game:service("VirtualInputManager"):SendKeyEvent(true,"T",false,game);task.wait();game:service("VirtualInputManager"):SendKeyEvent(false,"T",false,game);return;end;if Settings["Auto Turn On V3 Near Door"]and(CheckMultiPlayerNearDoor())then game:service("VirtualInputManager"):SendKeyEvent(true,"T",false,game);task.wait();game:service("VirtualInputManager"):SendKeyEvent(false,"T",false,game);end;end;elseif getgenv().VerifyTrial then if not Settings["Multi Trial"]and not Settings["Auto Reset Character"]then Settings["Auto Trial"]=false;ToggleAutoTrial:SetStage(false);end;getgenv().VerifyTrial=false;end;end
 
 -- TARGET-V14 FUNCTION: AutoTushita (source-recovery line 247)
-function AutoTushita(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_");if Z:InvokeServer("TushitaProgress").OpenedDoor then if CheckNameBoss("Longma")then local F=CheckNameBoss("Longma");if F then repeat task.wait();sizepart(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(F);until not IsMobAlive(F)or not Settings["Auto Tushita"];end;end;else local F=GetHitBoxTouch();if not F then toTarget((CFrame.new(5677.541015625,28.533447265625,357.9483642578125)));return;end;if F:FindFirstChild("TouchInterest")then if not b[1].Character:FindFirstChild("Holy Torch")and not b[1].Backpack:FindFirstChild("Holy Torch")then toTarget(F.CFrame);else equiptool("Holy Torch");if checkTorch()then for F=1,5,1 do Z:InvokeServer("TushitaProgress","Torch",F);end;wait(2);end;end;else b[2].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Rip Indra Dont Spawn",ShowTime=5});wait(5);end;end;end;end
+function AutoTushita(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_");if Z:InvokeServer("TushitaProgress").OpenedDoor then if CheckNameBoss("Longma")then local F=CheckNameBoss("Longma");if F then repeat task.wait();sizepart(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(F);until not IsMobAlive(F)or not Settings["Auto Tushita"];end;end;else local F=GetHitBoxTouch();if not F then toTarget((CFrame.new(5677.541015625,28.533447265625,357.9483642578125)));return;end;if F:FindFirstChild("TouchInterest")then if not b[1].Character:FindFirstChild("Holy Torch")and not b[1].Backpack:FindFirstChild("Holy Torch")then toTarget(F.CFrame);else equiptool("Holy Torch");if checkTorch()then for F=1,5,1 do Z:InvokeServer("TushitaProgress","Torch",F);end;wait(2);end;end;else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Rip Indra Dont Spawn",ShowTime=5});wait(5);end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoUpgradeRaceV2V3 (source-recovery line 556)
-function AutoUpgradeRaceV2V3(...)local __args = {...};local b = __args[1];return function()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end;end
+function AutoUpgradeRaceV2V3(...)local __args = {...};local b = __args[1];return function()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: AutoUpgradeSwordInventory (source-recovery line 724)
-function AutoUpgradeSwordInventory(Z)if NameWeapon(Z)~=DetectNameWpUpgrade(Z)then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Change Weapon"..DetectNameWpUpgrade(Z));end;game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem",DetectNameWpUpgrade(Z));return;end;if not b[1][7][b[1][6]]or b[1][7][b[1][6]].NameWp~=DetectNameWpUpgrade(Z)then if not b[2][7][b[2][6]]then for F,c in b[3](game.Workspace.NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"));if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;for F,c in b[3](game:GetService("ReplicatedStorage").NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"))and not b[2][7][b[2][6]];if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;else if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Get info Upgrade WP");end;if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)>10 then toTarget(b[2][7][b[2][6]],true);else b[1][7][b[1][6]]=DetectItemUpgrade(Z);end;end;return;end;local F=if b[1][7][b[1][6]]then(DetectMaterialsUpgrade())else nil;if b[1][7][b[1][6]]and not F then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Go Upgrade Weapon");end;toTarget(b[2][7][b[2][6]],true);if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)<10 then if game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Visible then wait(1);for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Activated))do c.Function();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Visible then for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Close.Activated))do c.Function();end;end;else local c={[1]="UpgradeItem",[2]="Check",[3]=game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(NameWeapon(Z))or(game:GetService("Players").LocalPlayer.Character:FindFirstChild(NameWeapon(Z)))};local l=game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(c));require(game.Players.LocalPlayer.PlayerGui.Main.UIController.Craft)(l.Required,l.Result,l.ResultStats);wait(1);end;end;end;if F then Z=NameMaterials[F];if not Z then b[5].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Not Support Material"..F.."Sorry",ShowTime=5});wait(5);return;end;if not NameWorldMaterials[F][game.PlaceId]then local c=NameWorldMaterials[F][getgenv().CheckPlaceId2]or NameWorldMaterials[F][getgenv().CheckPlaceId3]or NameWorldMaterials[F][getgenv().CheckPlaceId];game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);return;end;if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Farm Material "..F);end;local F=DetectMob(Z);if not F then if b[6](Z)=="table"then if#b[7][7][b[7][6]]>=#Z then b[7][7][b[7][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[7][7][b[7][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);end;else local c=DetectPartSpawnMob(Z,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];end;end;end
+function AutoUpgradeSwordInventory(Z)if NameWeapon(Z)~=DetectNameWpUpgrade(Z)then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Change Weapon"..DetectNameWpUpgrade(Z));end;game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem",DetectNameWpUpgrade(Z));return;end;if not b[1][7][b[1][6]]or b[1][7][b[1][6]].NameWp~=DetectNameWpUpgrade(Z)then if not b[2][7][b[2][6]]then for F,c in b[3](game.Workspace.NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"));if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;for F,c in b[3](game:GetService("ReplicatedStorage").NPCs:GetDescendants())do F=c:IsA("Model")and c.Name=="Blacksmith"and(c:FindFirstChild("Head"))and not b[2][7][b[2][6]];if F then b[2][7][b[2][6]]=c.Head.CFrame*CFrame.new(0,-2,2);end;end;else if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Get info Upgrade WP");end;if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)>10 then toTarget(b[2][7][b[2][6]],true);else b[1][7][b[1][6]]=DetectItemUpgrade(Z);end;end;return;end;local F=if b[1][7][b[1][6]]then(DetectMaterialsUpgrade())else nil;if b[1][7][b[1][6]]and not F then if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Go Upgrade Weapon");end;toTarget(b[2][7][b[2][6]],true);if b[4]:DistanceFromCharacter(b[2][7][b[2][6]].Position)<10 then if game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Visible then wait(1);for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Activated))do c.Function();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Confirm.Visible then for c,c in b[3](getconnections(game:GetService("Players").LocalPlayer.PlayerGui.Main.Craft.Main.Bottom.Close.Activated))do c.Function();end;end;else local c={[1]="UpgradeItem",[2]="Check",[3]=game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(NameWeapon(Z))or(game:GetService("Players").LocalPlayer.Character:FindFirstChild(NameWeapon(Z)))};local l=game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(c));require(game.Players.LocalPlayer.PlayerGui.Main.UIController.Craft)(l.Required,l.Result,l.ResultStats);wait(1);end;end;end;if F then Z=NameMaterials[F];if not Z then b[5].CreateNoti({Title="Banana Cat Hub",Desc="Not Support Material"..F.."Sorry",ShowTime=5});wait(5);return;end;if not NameWorldMaterials[F][game.PlaceId]then local c=NameWorldMaterials[F][getgenv().CheckPlaceId2]or NameWorldMaterials[F][getgenv().CheckPlaceId3]or NameWorldMaterials[F][getgenv().CheckPlaceId];game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);return;end;if getgenv().StatusUpgradeWP then StatusUpgradeWP.SetText("Farm Material "..F);end;local F=DetectMob(Z);if not F then if b[6](Z)=="table"then if#b[7][7][b[7][6]]>=#Z then b[7][7][b[7][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[7][7][b[7][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);end;else local c=DetectPartSpawnMob(Z,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Sword Inventory"]and not Settings["Auto Upgrade Gun Inventory"];end;end;end
 
 -- TARGET-V14 FUNCTION: AutoYama (source-recovery line 1594)
 function AutoYama(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter","Progress")<30 then local Z=DetectEliteHunter();if not Z or not CurrentQuestMatches(Z.Name)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest");game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter");else repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Yama"];end;else if not game.Workspace.Map:FindFirstChild("Waterfall")or not game.Workspace.Map.Waterfall:FindFirstChild("SealedKatana")then toTarget((CFrame.new(5251.900390625,17.18115234375,453.6025390625)));return;end;if(game.Workspace.Map.Waterfall.SealedKatana.WorldPivot.Position-b[1].Character.HumanoidRootPart.Position).Magnitude>50 then toTarget(game.Workspace.Map.Waterfall.SealedKatana.WorldPivot);elseif game.Workspace.Enemies:FindFirstChild("Ghost")then local b=DetectMob("Ghost");if b then repeat task.wait();sizepart(b);BringMob(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Yama"];end;else fireclickdetector(workspace.Map.Waterfall.SealedKatana.Hitbox.ClickDetector);end;end;end;end
@@ -38902,7 +35217,7 @@ function Auto_Saber_Helper(...)local __args = {...};local b = __args[1];return f
 function Auto_Saber_Helper_2()if b[1].Data.Level.Value>=200 then if not doorsaber()then if game:GetService("Workspace").Map.Jungle.QuestPlates.Door.CanCollide then toTarget(doortourch().Button.CFrame);elseif doorcup()then if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")~=0 and game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")~=1 then if not b[1].Character:FindFirstChild("Cup")and not b[1].Backpack:FindFirstChild("Cup")then if(b[1].Character.HumanoidRootPart.Position-CFrame.new(1112.46521,4.92147732,4364.55469,-0.743286014,-4.82822775E-11,-0.668973804,4.62103383E-10,1,-5.85609283E-10,0.668973804,-7.444102E-10,-0.743286014).Position).Magnitude<5 then toTarget(CFrame.new(1113.66992,7.5484705,4365.27832,-0.78613919,-2.19578524E-8,-0.618049502,1.02977182E-9,1,-3.68374984E-8,0.618049502,-2.95958493E-8,-0.78613919));firetouchinterest(game:GetService("Workspace").Map.Desert.Cup,game.Players.LocalPlayer.Character.HumanoidRootPart,0);firetouchinterest(game:GetService("Workspace").Map.Desert.Cup,game.Players.LocalPlayer.Character.HumanoidRootPart,1);return;end;toTarget(CFrame.new(1112.46521,4.92147732,4364.55469,-0.743286014,-4.82822775E-11,-0.668973804,4.62103383E-10,1,-5.85609283E-10,0.668973804,-7.444102E-10,-0.743286014));else equiptool("Cup");if b[1].Backpack:FindFirstChild("Cup")and(b[1].Backpack.Cup.Handle:FindFirstChild("TouchInterest"))or b[1].Character:FindFirstChild("Cup")and(b[1].Character.Cup.Handle:FindFirstChild("TouchInterest"))then toTarget(CFrame.new(1395.77307,37.4733238,-1324.34631,-0.999978602,-6.53588605E-9,0.00654155109,-6.57083277E-9,1,-5.32077493E-9,-0.00654155109,-5.3636442E-9,-0.999978602));elseif b[1].Backpack:FindFirstChild("Cup")and not b[1].Backpack.Cup.Handle:FindFirstChild("TouchInterest")or b[1].Character:FindFirstChild("Cup")and not b[1].Character.Cup.Handle:FindFirstChild("TouchInterest")then if(b[1].Character.HumanoidRootPart.Position-Vector3.new(1457.8768310547,88.377502441406,-1390.6892089844)).Magnitude>8 then toTarget(CFrame.new(1457.8768310547,88.377502441406,-1390.6892089844));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("ProQuestProgress","SickMan");end;end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")==0 then local Z=CheckNameBoss("Mob Leader");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Saber"];end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon")==1 then if not b[1].Character:FindFirstChild("Relic")and not b[1].Backpack:FindFirstChild("Relic")then if(b[1].Character.HumanoidRootPart.Position-CFrame.new(-1404.07996,29.8520069,5.26677656,0.888123989,-4.0340602E-9,0.459603906,7.5884703E-9,1,-5.8864642E-9,-0.459603906,8.71560069E-9,0.888123989)).Magnitude>8 then toTarget(CFrame.new(-1404.07996,29.8520069,5.26677656,0.888123989,-4.0340602E-9,0.459603906,7.5884703E-9,1,-5.8864642E-9,-0.459603906,8.71560069E-9,0.888123989));else game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ProQuestProgress","RichSon");end;else equiptool("Relic");toTarget(CFrame.new(-1405.3677978516,29.977333068848,4.5685839653015));end;end;elseif not b[1].Character:FindFirstChild("Torch")and not b[1].Backpack:FindFirstChild("Torch")then toTarget(game:GetService("Workspace").Map.Jungle.Torch.CFrame);else equiptool("Torch");if(b[1].Character.HumanoidRootPart.Position-CFrame.new(1115.23499,4.92147732,4349.36963,-0.670654476,-2.18307523E-8,0.74176991,-9.06980624E-9,1,2.1230365E-8,-0.74176991,7.51052998E-9,-0.670654476).Position).Magnitude<5 then toTarget(CFrame.new(1114.59863,4.92147732,4350.64258,-0.508235395,1.00975717E-9,0.861218214,7.77848985E-9,1,3.41788708E-9,-0.861218214,8.43606784E-9,-0.508235395));firetouchinterest(game.Players.LocalPlayer.Character.Torch.Handle,game:GetService("Workspace").Map.Desert.Burn.Fire,0);firetouchinterest(game.Players.LocalPlayer.Character.Torch.Handle,game:GetService("Workspace").Map.Desert.Burn.Fire,1);return;end;toTarget(CFrame.new(1115.23499,4.92147732,4349.36963,-0.670654476,-2.18307523E-8,0.74176991,-9.06980624E-9,1,2.1230365E-8,-0.74176991,7.51052998E-9,-0.670654476));end;else local b=CheckNameBoss("Saber Expert");if b then repeat task.wait();sizepart(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(b);until not IsMobAlive(b)or not Settings["Auto Saber"];end;end;end;end
 
 -- TARGET-V14 FUNCTION: Auto_Upgrade_Race_V2_V3_Draco (source-recovery line 1651)
-function Auto_Upgrade_Race_V2_V3_Draco()if game.Players.LocalPlayer.Data.Race.Value~="Draco"then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Change Race Draco plz",ShowTime=5});wait(5);return;elseif DetectItemPlr("Primordial Reign")then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done V3 Draco",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Dragon Wizard")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Wizard"))or NPCManager.getNPCsByName("Dragon Wizard")[1]._modelState._instance;if not getgenv().QuestDraco or getgenv().QuestDraco and not table.find(b[2],getgenv().QuestDraco.AvailableVQuest)then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});wait(1);if getgenv().QuestDraco and getgenv().QuestDraco.AvailableVQuest=="V2"or getgenv().QuestDraco.AvailableVQuest=="V3"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Begin"});getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});end;end;elseif getgenv().QuestDraco.AvailableVQuest=="V2TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V3TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V2InProgress"then if not CheckCountItem("Fire Flower",5)then local F=DetectFireFlower();if F then toTarget(F.PrimaryPart.CFrame);if b[3]:DistanceFromCharacter(F.PrimaryPart.Position)<8 then fireproximityprompt(F.ProximityPrompt,1);end;else local F=DetectMob("Forest Pirate");if not F then local c=DetectPartSpawnMob("Forest Pirate",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Forest Pirate"))or not Settings["Auto Upgrade Race V2-V3 Draco"]or(wait(1));else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];end;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;end;elseif getgenv().QuestDraco.AvailableVQuest=="V3InProgress"then SaveSettings("V3InProgress",true);if not getgenv().KilledTerroshark then local F,c=CheckNameBoss("Terrorshark"),checkboat();if not F then if not c then local l=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(l.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then toTarget(l);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");end;else local l=DecectPartRoughSea();if l then wait(1);b[4][7][b[4][6]]=if b[4][7][b[4][6]]==0 then 7000 else 0;Instance.new("IntValue",l).Name="Ignored";wait(0.5);end;getgenv().RoughSea=b[4][7][b[4][6]];l=CFrame.new(-32975.9921875,c.WorldPivot.Y,25963.7109375)*CFrame.new(0,c.WorldPivot.Y,RoughSea);if not b[3].Character.Humanoid.Sit then toTarget(c.VehicleSeat.CFrame);else manageTween(c.VehicleSeat,l,150,"TweenBoat");end;end;else repeat task.wait();TeleportSeaEvents(F);local c=F:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(c.Position.X,40,c.Position.Z);UsedualFlock();ClickM1(F,true);until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];getgenv().KilledTerroshark=true;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;getgenv().KilledTerroshark=false;end;end;end
+function Auto_Upgrade_Race_V2_V3_Draco()if game.Players.LocalPlayer.Data.Race.Value~="Draco"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Change Race Draco plz",ShowTime=5});wait(5);return;elseif DetectItemPlr("Primordial Reign")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3 Draco",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Dragon Wizard")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Wizard"))or NPCManager.getNPCsByName("Dragon Wizard")[1]._modelState._instance;if not getgenv().QuestDraco or getgenv().QuestDraco and not table.find(b[2],getgenv().QuestDraco.AvailableVQuest)then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});wait(1);if getgenv().QuestDraco and getgenv().QuestDraco.AvailableVQuest=="V2"or getgenv().QuestDraco.AvailableVQuest=="V3"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Begin"});getgenv().QuestDraco=game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Speak"});end;end;elseif getgenv().QuestDraco.AvailableVQuest=="V2TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V3TurnInReady"then game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;elseif getgenv().QuestDraco.AvailableVQuest=="V2InProgress"then if not CheckCountItem("Fire Flower",5)then local F=DetectFireFlower();if F then toTarget(F.PrimaryPart.CFrame);if b[3]:DistanceFromCharacter(F.PrimaryPart.Position)<8 then fireproximityprompt(F.ProximityPrompt,1);end;else local F=DetectMob("Forest Pirate");if not F then local c=DetectPartSpawnMob("Forest Pirate",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Forest Pirate"))or not Settings["Auto Upgrade Race V2-V3 Draco"]or(wait(1));else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];end;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;end;elseif getgenv().QuestDraco.AvailableVQuest=="V3InProgress"then SaveSettings("V3InProgress",true);if not getgenv().KilledTerroshark then local F,c=CheckNameBoss("Terrorshark"),checkboat();if not F then if not c then local l=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(l.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then toTarget(l);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");end;else local l=DecectPartRoughSea();if l then wait(1);b[4][7][b[4][6]]=if b[4][7][b[4][6]]==0 then 7000 else 0;Instance.new("IntValue",l).Name="Ignored";wait(0.5);end;getgenv().RoughSea=b[4][7][b[4][6]];l=CFrame.new(-32975.9921875,c.WorldPivot.Y,25963.7109375)*CFrame.new(0,c.WorldPivot.Y,RoughSea);if not b[3].Character.Humanoid.Sit then toTarget(c.VehicleSeat.CFrame);else manageTween(c.VehicleSeat,l,150,"TweenBoat");end;end;else repeat task.wait();TeleportSeaEvents(F);local c=F:FindFirstChild("HumanoidRootPart");getgenv().AimPos=CFrame.new(c.Position.X,40,c.Position.Z);UsedualFlock();ClickM1(F,true);until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3 Draco"];getgenv().KilledTerroshark=true;end;elseif b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else game:GetService("ReplicatedStorage").Modules.Net["RF/InteractDragonQuest"]:InvokeServer({NPC="Dragon Wizard",Command="Ascension",Action="Complete"});getgenv().QuestDraco=nil;getgenv().KilledTerroshark=false;end;end;end
 
 -- (removed: broken override of BringMob; the original version above applies)
 
@@ -39028,7 +35343,7 @@ function Speed_Boat_Auto_Drive(...)local __args = {...};local b = __args[1];loca
 function StartFarm(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local selectedToggle=GetSelectedIndividualFarm and GetSelectedIndividualFarm() or nil;local Z=({["Auto Farm Level"]="Level Farm",["Auto Farm Bones"]="Farm Bones",["Auto Farm Katakuri"]="Farm Katakuri",["Auto Farm Tyrant of the Skies"]="Farm Tyrant of the Skies",["Aura Farm"]="Aura Farm"})[selectedToggle];local F,c;local l=Z==nil or Z==""or Z=="Level Farm";if Z=="Farm Katakuri"then F,c=b[1],"CakeQuest2";elseif Z=="Farm Bones"then F,c=b[2],"HauntedQuest2";elseif Z=="Farm Tyrant of the Skies"then F,c=b[3],"TikiQuest3";elseif Z=="Aura Farm"then local H=DetectMobAura();if not H then return;end;F={H};end;if Settings["Farm Material"]then Z=Settings["Select Material"];local H,M=Z and NameMaterials[Z],Z and NameWorldMaterials[Z];if type(H)~="table"or type(M)~="table"then return;end;if not M[game.PlaceId]then local S=M[getgenv().CheckPlaceId2]or M[getgenv().CheckPlaceId3]or M[getgenv().CheckPlaceId];if S and tick()>=(FarmRuntime.NextMaterialTravelAt or 0)then FarmRuntime.NextMaterialTravelAt=tick()+5;b[4](function()game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(S);end);end;return;end;F,l=H,false;end;Z=GetNameDoubleQuest();local H=nil;if l then local M=GetBestNPC(b[5].Data.Level.Value);if not M then return;end;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=(GetNameDoubleQuest());else H=LevelFarmController.GetPendingMob(M);if not H then TakeQuestLevel();return;end;end;elseif not Settings["Farm Material"]and c and Settings["Auto Quest [Katakuri/Bone/Tyrant]"]then local M=LevelFarmController.GetQuestForGroup(c,b[5].Data.Level.Value);if M then local S,S=M.Level,M.Id;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=GetNameDoubleQuest();F=Z or M.Mob;else H=LevelFarmController.GetPendingMob(M);if not H then QuestBoneAndkatakuri(c,S);return;end;F=H;end;end;end;l=F or Z or H or"";if l==""then return;else if not Settings["Farm Material"]and Z=="Farm Tyrant of the Skies"then c=CheckNameBoss("Tyrant of the Skies");if c then repeat task.wait();sizepart(c);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(c);b[6][7][b[6][6]]=nil;return;else F=workspace:FindFirstChild("Map",true)and(workspace.Map:FindFirstChild("TikiOutpost",true))and(workspace.Map.TikiOutpost:FindFirstChild("IslandModel",true));if F then local c,M,S,Q=F:FindFirstChild("Eye1",true),F:FindFirstChild("Eye2",true),F:FindFirstChild("Eye3",true),F:FindFirstChild("Eye4",true);if c and M and S and Q and c.Transparency==0 and M.Transparency==0 and S.Transparency==0 and Q.Transparency==0 then Z=DetectModelDestroyTyrant();if Z then if b[5]:DistanceFromCharacter(Z.WorldPivot.Position)>10 then toTarget(Z.WorldPivot);elseif CheckItemInventory("Skull Guitar")then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));else equiptool(NameWeapon("Gun"));if getgenv().UseSkullGuitarSkillAttack then pcall(function() getgenv().UseSkullGuitarSkillAttack(Z) end) end getgenv().SpamGunSkullGuitar(Z);end;else getgenv().AimPos=Z.WorldPivot;AutoAllSkill();end;end;return;end;end;end;end;if not Settings["Farm Material"]and not Settings["Ignore Attack Katakuri"]then if Z=="Farm Katakuri"or Settings["Hop Find Katakuri"]then H=CheckNameBoss("Cake Prince");if H then repeat task.wait();sizepart(H);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(H);until not IsMobAlive(H)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(H);b[6][7][b[6][6]]=nil;return;elseif Settings["Hop Find Katakuri"]and(SpecialHop("Cake Prince"))then return;end;end;end;local Z=DetectMob(l);if not Z then if b[7](l)=="table"then if#b[8][7][b[8][6]]>=#l then b[8][7][b[8][6]]={};return;end;local F=DetectNameTablePart(l);local c=DetectPartSpawnMob(F);if c then local H=c.CFrame;table.insert(b[8][7][b[8][6]],F);repeat task.wait(0.05);toTarget(H*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(H.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);end;else local F=DetectPartSpawnMob(l,true);if F then local c=F.CFrame;if not F:FindFirstChild("Ignored")then Instance.new("IntValue",F).Name="Ignored";end;repeat task.wait(0.05);toTarget(c*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(c.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);else DeleteIgnoredMobSpawn();end;end;else local F,c,l,H=0,0,0,0;repeat task.wait();if not IsMobAlive(Z)then break;end;local M=tick();if M>=F then F=M + 2;sizepart(Z);end;if M>=c then c=M + 15;BringMob(Z);end;if M>=l and(Z:FindFirstChild("HumanoidRootPart"))then l=M + 04;if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;end;if M>=H then H=M + 075;FarmMastery(Z);ClickM1(Z);end;until not IsMobAlive(Z)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(Z);b[6][7][b[6][6]]=nil;if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then getgenv().QuestTrainer.CountKillMob=getgenv().QuestTrainer.CountKillMob+1;end;end;end;end;end
 
 -- TARGET-V14 FUNCTION: Time_Hop_Server (source-recovery line 409)
-function Time_Hop_Server(...)local __args = {...};local b = __args[1];local Z = __args[5];return function(Z)local function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Hop Server<Color=/>");F();end;end;end
+function Time_Hop_Server(...)local __args = {...};local b = __args[1];local Z = __args[5];return function(Z)local function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>");F();end;end;end
 
 -- TARGET-V14 FUNCTION: _uiButton (source-recovery line 1902)
 function _uiButton(section, title, callback)
@@ -39133,7 +35448,7 @@ end
 -- [BANANA CAT V15 UTILITY RECOVERED] WaitForOptionsLoad
 
 -- [PASS31 SOURCE BODY] AutoGetCyborg
-function AutoGetCyborg(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end;end
+function AutoGetCyborg(...)local __args = {...};local b = __args[1];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end;end
 
 -- [BANANA CAT RECOVERED] AutoPrehistoricIsland
 
@@ -39145,7 +35460,7 @@ function AutoYoruMini(...)local __args = {...};local b = __args[1];return functi
 -- [PASS31 SOURCE BODY] BananaCatNotify
 function BananaCatNotify(title, description, showTime)
     local payload = {
-        Title = title or "Banana Cat Hub -V2 Blox Fruit",
+        Title = title or "Banana Cat Hub",
         Desc = description or "",
         ShowTime = showTime or 5,
     }
@@ -39363,7 +35678,7 @@ function Sendhaki()
 
                         },
                         ["footer"] = {
-                            ["text"] = "Banana Cat Hub -V2 Blox Fruit"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -39420,7 +35735,7 @@ function Sendsword()
 
                         },
                         ["footer"] = {
-                            ["text"] = "Banana Cat Hub -V2 Blox Fruit"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -39924,7 +36239,7 @@ function sendboss(nameboss)
 
                         },
                         ["footer"] = {
-                            ["text"] = "Banana Cat Hub -V2 Blox Fruit"
+                            ["text"] = "Banana Cat Hub"
                         },
                         ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ"),
                         ["thumbnail"] = {
@@ -41051,37 +37366,37 @@ function AutoTushita_0024()
                 end
             end
         else
-            BananaCatNotify("Banana Cat Hub -V2 Blox Fruit", "Rip Indra Dont Spawn", 5)
+            BananaCatNotify("Banana Cat Hub", "Rip Indra Dont Spawn", 5)
             task.wait(5)
         end
     end
 end
 
-function AutoGetGhoul_0028()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end
+function AutoGetGhoul_0028()if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if not CheckCountItem("Ectoplasm",100)then local Z={"Ship Deckhand","Ship Steward","Ship Officer","Ship Engineer"};local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Get Ghoul"];elseif b[2](Z)=="table"then if#b[3][7][b[3][6]]>=#Z then b[3][7][b[3][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[3][7][b[3][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Get Ghoul"];wait(1);else DeleteIgnoredMobSpawn();end;end;return;end;if DetectItemPlr("Hellfire Torch")then if(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808).Position-b[4].Character.HumanoidRootPart.Position).Magnitude<=8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="Ectoplasm",[2]="BuyCheck",[3]=4}));v352=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Buy",4);else toTarget(CFrame.new(918.615234,122.202454,33454.3789,-0.999998808,0,0.00172644004,0,1,0,-0.00172644004,0,-0.999998808));end;else local Z=CheckNameBoss("Cursed Captain");if Z then repeat task.wait();sizepart(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto Get Ghoul"];wait(5);else if Settings["Hop Server Get Ghoul"]then SpecialHop("Cursed Captain");end;b[1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Boss Spawn",ShowTime=5});wait(5);end;end;end
 
 function ESP_Island_0050()local Z=DetectIsland();if Z then local F=Instance.new("IntValue",Z);F.Name="Ignored";local c=Drawing.new("Text");c.Visible=false;c.Transparency=1;c.Text=Z.Name;c.Color=Color3.fromRGB(255,255,255);c.Size=20;c.Outline=true;c.OutlineColor=Color3.fromRGB(0,0,0);c.Center=true;c.Font=1;spawn(function()repeat task.wait();local l,H=game.workspace.CurrentCamera:WorldToViewportPoint(Z:GetAttribute("CFrame").Position);if H then c.Text=Z.Name.." ("..math.round(b[1]:DistanceFromCharacter(Z:GetAttribute("CFrame").Position))..")";c.Position=Vector2.new(l.X,l.Y-20);c.Visible=true;else c.Visible=false;end;until not Z or not Z.Parent or not Settings["ESP Island"];c:Remove();if Z.Parent then F:Destroy();end;end);end;end
 
 function ESP_Island_0051()repeat task.wait();local l,H=game.workspace.CurrentCamera:WorldToViewportPoint(Z:GetAttribute("CFrame").Position);if H then c.Text=Z.Name.." ("..math.round(b[1]:DistanceFromCharacter(Z:GetAttribute("CFrame").Position))..")";c.Position=Vector2.new(l.X,l.Y-20);c.Visible=true;else c.Visible=false;end;until not Z or not Z.Parent or not Settings["ESP Island"];c:Remove();if Z.Parent then F:Destroy();end;end
 
-function AutoSeaEvent_0065()if not StackFarmOther then return;end;local Z=false;for F,c in b[1],SafeMultiSelect("Select Sea Events"),nil do if c and F~="Only Farm Ship Brigade"then Z=true;break;end;end;if not Z then WarnOnce("NoSeaEvent","No event selected in Sea Events > Select Sea Events.");return;end;Z=DetectSeaEvents();if not Z then getgenv().PathSeaBeast=false;getgenv().PathTerrorshark=false;getgenv().PathSpinBoat=false;BuyBoatAndTeleBoat();else b[2][7][b[2][6]]();if Z.Name=="Terrorshark"then getgenv().PathTerrorshark=Z;end;getgenv().PathSpinBoat=Z;repeat task.wait();TeleportSeaEvents(Z);if Z:FindFirstChildWhichIsA("Humanoid")then if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(Z.HumanoidRootPart);if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local F=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(F)and(b[3].Character[F]:FindFirstChild("LeftClickRemote"))then getgenv().UseFruitM1(Z);end;else UsedualFlock();ClickM1(Z,true);end;else local F=Z:FindFirstChild("HumanoidRootPart")or(Z:FindFirstChild("Engine"));if F then if Z.Name=="SeaBeast1"then getgenv().PathSeaBeast=Z;getgenv().AimPos=CFrame.new(F.Position.X,40,F.Position.Z);else getgenv().AimPos=CFrame.new(b[3].Character.HumanoidRootPart.Position.X,-58,b[3].Character.HumanoidRootPart.Position.Z);end;if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Skull Guitar For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));end;end;equiptool(NameWeapon("Gun"));SpamGunSkullGuitar(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Auto Change Dragonstorm When Kill Boat"]and(Z:FindFirstChild("Health"))and Z.Health.Value>0 and(Z:FindFirstChild("Engine"))then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local c=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(c)and(b[3].Character[c]:FindFirstChild("LeftClickRemote"))then if Z.Name=="SeaBeast1"then getgenv().UseFruitM1(Z);else getgenv().UseFruitM1Boat(F.CFrame*CFrame.new(0,-35,0));end;end;elseif b[3]:DistanceFromCharacter(F.Position)<400 then AutoUseSkillSeabeast();end;end;end;until not Z or not Z.Parent or not Settings["Auto Sea Event"]or Z:FindFirstChild("Health")and Z.Health.Value==0 or Z:FindFirstChildWhichIsA("Humanoid")and Z.Humanoid.Health==0 or not StackFarmOther;end;end
+function AutoSeaEvent_0065()if not StackFarmOther then return;end;local Z=false;for F,c in b[1],SafeMultiSelect("Select Sea Events"),nil do if c and F~="Only Farm Ship Brigade"then Z=true;break;end;end;if not Z then WarnOnce("NoSeaEvent","No event selected in Sea Event > Select Sea Events.");return;end;Z=DetectSeaEvents();if not Z then getgenv().PathSeaBeast=false;getgenv().PathTerrorshark=false;getgenv().PathSpinBoat=false;BuyBoatAndTeleBoat();else b[2][7][b[2][6]]();if Z.Name=="Terrorshark"then getgenv().PathTerrorshark=Z;end;getgenv().PathSpinBoat=Z;repeat task.wait();TeleportSeaEvents(Z);if Z:FindFirstChildWhichIsA("Humanoid")then if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(Z.HumanoidRootPart);if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local F=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(F)and(b[3].Character[F]:FindFirstChild("LeftClickRemote"))then getgenv().UseFruitM1(Z);end;else UsedualFlock();ClickM1(Z,true);end;else local F=Z:FindFirstChild("HumanoidRootPart")or(Z:FindFirstChild("Engine"));if F then if Z.Name=="SeaBeast1"then getgenv().PathSeaBeast=Z;getgenv().AimPos=CFrame.new(F.Position.X,40,F.Position.Z);else getgenv().AimPos=CFrame.new(b[3].Character.HumanoidRootPart.Position.X,-58,b[3].Character.HumanoidRootPart.Position.Z);end;if Settings["Use Dragonstorm For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Skull Guitar For Sea Event"]then if Settings["Auto Change Dragonstorm With Skull Guitar"]then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));end;end;equiptool(NameWeapon("Gun"));SpamGunSkullGuitar(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Auto Change Dragonstorm When Kill Boat"]and(Z:FindFirstChild("Health"))and Z.Health.Value>0 and(Z:FindFirstChild("Engine"))then if not NameWeapon("Gun")or NameWeapon("Gun")~="Dragonstorm"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Dragonstorm"}));end;equiptool(NameWeapon("Gun"));SpamGunDragonStorm(F);if b[3]:DistanceFromCharacter(F.Position)<400 then UseSkillGun();end;elseif Settings["Use Click M1 Fruit For Sea Event"]then equiptool(NameWeapon("Blox Fruit"));local c=NameWeapon("Blox Fruit");if b[3].Character:FindFirstChild(c)and(b[3].Character[c]:FindFirstChild("LeftClickRemote"))then if Z.Name=="SeaBeast1"then getgenv().UseFruitM1(Z);else getgenv().UseFruitM1Boat(F.CFrame*CFrame.new(0,-35,0));end;end;elseif b[3]:DistanceFromCharacter(F.Position)<400 then AutoUseSkillSeabeast();end;end;end;until not Z or not Z.Parent or not Settings["Auto Sea Event"]or Z:FindFirstChild("Health")and Z.Health.Value==0 or Z:FindFirstChildWhichIsA("Humanoid")and Z.Humanoid.Health==0 or not StackFarmOther;end;end
 
 function GetNearestBerry_0068()local Z,F=game:GetService("CollectionService"):GetTagged("BerryBush");local c=math.huge;local l=nil;for H,M in b[1],Z,F do if not M.Parent:FindFirstChild("IgnoredBerry")then H=b[2]:DistanceFromCharacter(M.Parent:GetAttribute("CFrame").Position);if c>H then c,l=H,M;end;end;end;return l;end
 
-function AutoCraftSharkAnchor_0070()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end
+function AutoCraftSharkAnchor_0070()if CheckItemInventory("Shark Anchor")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Shark Anchor",ShowTime=5});wait(5);return;end;if not CheckItemInventory("Monster Magnet")then if not CheckItemInventory("Shark Tooth Necklace")and(CheckCountItem("Mutant Tooth",1))and(CheckCountItem("Shark Tooth",5))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="ToothNecklace",[3]=1,[4]={}}));elseif not CheckItemInventory("Terror Jaw")and(CheckCountItem("Mutant Tooth",2))and(CheckCountItem("Shark Tooth",5))and(CheckCountItem("Terror Eyes",1))and(CheckCountItem("Fool's Gold",10))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="TerrorJaw",[3]=1,[4]={}}));elseif CheckItemInventory("Shark Tooth Necklace")and(CheckItemInventory("Terror Jaw"))and(CheckCountItem("Terror Eyes",2))and(CheckCountItem("Shark Tooth",10))and(CheckCountItem("Electric Wing",10))and(CheckCountItem("Fool's Gold",20))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="SharkAnchor",[3]=1,[4]={}}));end;end;end
 
-function Time_Hop_Server_0078(Z)function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub -V2 Blox Fruit : Hop Server<Color=/>");F();end;end
+function Time_Hop_Server_0078(Z)function F()for c=1,100,1 do for l,H in b[1]((game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer(c)))do if l~=game.JobId and not table.find(CheckJobIdServer(),l)then game:GetService("ReplicatedStorage").__ServerBrowser:InvokeServer("teleport",l);writefile("Banana Cat Hub/Jobid.json",game:GetService("HttpService"):JSONEncode(b[2]));getgenv().limit_type("clearAll");end;end;end;end;local b=Z or(Settings["Time Hop Server"]or 5);BananaHubNoti("<Color=Red>Banana Cat Hub : Wait "..b.."s [Hop Server]<Color=/>");while wait(b)do BananaHubNoti("<Color=Red>Banana Cat Hub : Hop Server<Color=/>");F();end;end
 
 function Start_Farm_0085()local selectedToggle=GetSelectedIndividualFarm and GetSelectedIndividualFarm() or nil;local Z=({["Auto Farm Level"]="Level Farm",["Auto Farm Bones"]="Farm Bones",["Auto Farm Katakuri"]="Farm Katakuri",["Auto Farm Tyrant of the Skies"]="Farm Tyrant of the Skies",["Aura Farm"]="Aura Farm"})[selectedToggle];local F,c;local l=Z==nil or Z==""or Z=="Level Farm";if Z=="Farm Katakuri"then F,c=b[1],"CakeQuest2";elseif Z=="Farm Bones"then F,c=b[2],"HauntedQuest2";elseif Z=="Farm Tyrant of the Skies"then F,c=b[3],"TikiQuest3";elseif Z=="Aura Farm"then local H=DetectMobAura();if not H then return;end;F={H};end;if Settings["Farm Material"]then Z=Settings["Select Material"];local H,M=Z and NameMaterials[Z],Z and NameWorldMaterials[Z];if type(H)~="table"or type(M)~="table"then return;end;if not M[game.PlaceId]then local S=M[getgenv().CheckPlaceId2]or M[getgenv().CheckPlaceId3]or M[getgenv().CheckPlaceId];if S and tick()>=(FarmRuntime.NextMaterialTravelAt or 0)then FarmRuntime.NextMaterialTravelAt=tick()+5;b[4](function()game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(S);end);end;return;end;F,l=H,false;end;Z=GetNameDoubleQuest();local H=nil;if l then local M=GetBestNPC(b[5].Data.Level.Value);if not M then return;end;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=(GetNameDoubleQuest());else H=LevelFarmController.GetPendingMob(M);if not H then TakeQuestLevel();return;end;end;elseif not Settings["Farm Material"]and c and Settings["Auto Quest [Katakuri/Bone/Tyrant]"]then local M=LevelFarmController.GetQuestForGroup(c,b[5].Data.Level.Value);if M then local S,S=M.Level,M.Id;if DontQuest()then if LevelFarmController.ReconcileQuest(M)then return;end;Z=GetNameDoubleQuest();F=Z or M.Mob;else H=LevelFarmController.GetPendingMob(M);if not H then QuestBoneAndkatakuri(c,S);return;end;F=H;end;end;end;l=F or Z or H or"";if l==""then return;else if not Settings["Farm Material"]and Z=="Farm Tyrant of the Skies"then c=CheckNameBoss("Tyrant of the Skies");if c then repeat task.wait();sizepart(c);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(c);until not IsMobAlive(c)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(c);b[6][7][b[6][6]]=nil;return;else F=workspace:FindFirstChild("Map",true)and(workspace.Map:FindFirstChild("TikiOutpost",true))and(workspace.Map.TikiOutpost:FindFirstChild("IslandModel",true));if F then local c,M,S,Q=F:FindFirstChild("Eye1",true),F:FindFirstChild("Eye2",true),F:FindFirstChild("Eye3",true),F:FindFirstChild("Eye4",true);if c and M and S and Q and c.Transparency==0 and M.Transparency==0 and S.Transparency==0 and Q.Transparency==0 then Z=DetectModelDestroyTyrant();if Z then if b[5]:DistanceFromCharacter(Z.WorldPivot.Position)>10 then toTarget(Z.WorldPivot);elseif CheckItemInventory("Skull Guitar")then if not NameWeapon("Gun")or NameWeapon("Gun")~="Skull Guitar"then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="LoadItem",[2]="Skull Guitar"}));else equiptool(NameWeapon("Gun"));if getgenv().UseSkullGuitarSkillAttack then pcall(function() getgenv().UseSkullGuitarSkillAttack(Z) end) end getgenv().SpamGunSkullGuitar(Z);end;else getgenv().AimPos=Z.WorldPivot;AutoAllSkill();end;end;return;end;end;end;end;if not Settings["Farm Material"]and not Settings["Ignore Attack Katakuri"]then if Z=="Farm Katakuri"or Settings["Hop Find Katakuri"]then H=CheckNameBoss("Cake Prince");if H then repeat task.wait();sizepart(H);if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));else toTarget(H.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(H);until not IsMobAlive(H)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(H);b[6][7][b[6][6]]=nil;return;elseif Settings["Hop Find Katakuri"]and(SpecialHop("Cake Prince"))then return;end;end;end;local Z=DetectMob(l);if not Z then if b[7](l)=="table"then if#b[8][7][b[8][6]]>=#l then b[8][7][b[8][6]]={};return;end;local F=DetectNameTablePart(l);local c=DetectPartSpawnMob(F);if c then local H=c.CFrame;table.insert(b[8][7][b[8][6]],F);repeat task.wait(0.05);toTarget(H*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(H.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);end;else local F=DetectPartSpawnMob(l,true);if F then local c=F.CFrame;if not F:FindFirstChild("Ignored")then Instance.new("IntValue",F).Name="Ignored";end;repeat task.wait(0.05);toTarget(c*CFrame.new(0,60,0));until not b[5].Character or not b[5].Character:FindFirstChild("HumanoidRootPart")or(c.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(l))or not Settings["Start Farm"]or not StackFarm;task.wait(0.25);else DeleteIgnoredMobSpawn();end;end;else local F,c,l,H=0,0,0,0;repeat task.wait();if not IsMobAlive(Z)then break;end;local M=tick();if M>=F then F=M + 2;sizepart(Z);end;if M>=c then c=M + 15;BringMob(Z);end;if M>=l and(Z:FindFirstChild("HumanoidRootPart"))then l=M + 04;if game:GetService("Players").LocalPlayer.PlayerGui.TransformationHUD.ImageLabel.Visible and(Settings["Auto Finish Train Quest"]or Settings["Auto Finish Train Draco Quest"])then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));elseif Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;end;if M>=H then H=M + 075;FarmMastery(Z);ClickM1(Z);end;until not IsMobAlive(Z)or not Settings["Start Farm"]or not StackFarm;FarmRuntime.ReleaseFrozenMob(Z);b[6][7][b[6][6]]=nil;if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then getgenv().QuestTrainer.CountKillMob=getgenv().QuestTrainer.CountKillMob+1;end;end;end;end
 
-function Auto_Upgrade_Race_V2_V3_0127()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end
+function Auto_Upgrade_Race_V2_V3_0127()local Z=CheckRace();if Z==" V3"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if Z==" V1"then if b[2].Data.Beli.Value<500000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 500k",ShowTime=5});wait(5);return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","2");elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==1 then if not DetectItemPlr("Flower 1")then toTarget(game:GetService("Workspace").Flower1.CFrame);elseif not DetectItemPlr("Flower 2")then toTarget(game:GetService("Workspace").Flower2.CFrame);elseif not DetectItemPlr("Flower 3")then local F=DetectMob("Swan Pirate");if not F then local c="Swan Pirate";if b[3](c)=="table"then if#b[4][7][b[4][6]]>=11 then b[4][7][b[4][6]]={};return;end;local l=DetectPartSpawnMob(DetectNameTablePart(c));if l then table.insert(b[4][7][b[4][6]],DetectNameTablePart(c));repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);end;else local l=DetectPartSpawnMob(c,true);if l then Instance.new("IntValue",l).Name="Ignored";repeat wait();toTarget(l.CFrame*CFrame.new(0,60,0));until(l.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(c))or not Settings["Auto Upgrade Race V2-V3"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Upgrade Race V2-V3"];end;end;elseif game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Alchemist","1")==2 then if(CFrame.new(-2777.6001,72.9661407,-3571.42285).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then toTarget(CFrame.new(-2777.6001,72.9661407,-3571.42285));else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Alchemist","3");end;else AutoQuestBarito();end;else local F=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","1");if F==0 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","2");return;elseif F==2 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3");return;elseif F==-1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 2m",ShowTime=5});wait(5);return;end;F=game:GetService("Players").LocalPlayer.Data.Race.Value..Z;if F=="Human V2"then local Z=not table.find(BlBossHuman,"Jeremy")and(CheckNameBoss("Jeremy"))or not table.find(BlBossHuman,"Orbitus")and(CheckNameBoss("Orbitus"))or not table.find(BlBossHuman,"Diamond")and(CheckNameBoss("Diamond"));if Z then local c=CheckNameBoss(Z.Name);if c then repeat task.wait();sizepart(c);UsedualFlock();ClickM1(c);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(c.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(c);if not table.find(BlBossHuman,Z.Name)then table.insert(BlBossHuman,Z.Name);end;end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;elseif F=="Mink V2"then AutoMinkV2();elseif F=="Cyborg V2"then if not CheckFruitplr()then if TakeFruitInventory(true)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadFruit",TakeFruitInventory(true));end;end;elseif F=="Fishman V2"then AutoFishV2();elseif F=="Skypiea V2"then local Z=DetectPlayerAngel();if Z then table.insert(b[5],Z.Name);local c=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-c>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;elseif F=="Ghoul V2"then local Z=DetectPlayerGhoul();if Z then table.insert(b[6],Z.Name);local F=tick();repeat wait();spawn(function()if game:GetService("Players").LocalPlayer.PlayerGui.Main.BottomHUDList.PvpDisabled.Visible then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp");end;end);spawn(function()getgenv().AimPos=CFrame.new(Z.Character.HumanoidRootPart.CFrame.p,Z.Character.HumanoidRootPart.Position+Z.Character.HumanoidRootPart.Velocity/1.2);if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then b[2].Character.HumanoidRootPart.CFrame=Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3);else toTarget(Z.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3));end;end);spawn(function()if b[2]:DistanceFromCharacter(Z.Character.HumanoidRootPart.Position)<50 then AutoAllSkill(true);end;end);until tick()-F>=70 or not Z.Character or not Z.Character.Parent or Z.Character.Humanoid.Health==0 or(CheckSafezone(Z.Character))or(CheckPlayercantAttack(Z.Character))or not Settings["Auto Upgrade Race V2-V3"];else HopServer();wait(5);end;end;end;end
 
-function Auto_Get_Cyborg_0143()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end
+function Auto_Get_Cyborg_0143()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5});wait(5);return;end;if game.PlaceId~=getgenv().CheckPlaceId2 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="TravelDressrosa"}));return;end;if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy");return;end;if not b[2][7][b[2][6]]and not DetectItemPlr("Core Brain")then repeat wait(1);fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until DetectkeyCyborg("{color1_Green}Please supply a {item1} to continue.{color1_/}")or(DetectkeyCyborg("{color1_Red}Microchip not found.{color1_/}"));local Z=DetectkeyCyborg;if Z("{color1_Red}Microchip not found.{color1_/}")then b[3][7][b[3][6]]=false;else local Z=DetectkeyCyborg;if Z("{color1_Green}Please supply a {item1} to continue.{color1_/}")then b[3][7][b[3][6]]=true;end;end;b[2][7][b[2][6]]=true;end;if Settings["Auto Get Fully Cyborg"]and not CheckNameBoss("Order")and not b[3][7][b[3][6]]then if not DetectItemPlr("Fist of Darkness")then if b[4][7][b[4][6]]>=20 and Settings["Auto Get Cyborg Hop Collect Chest"]then if not getgenv().DelayHop then task.delay(5,function()getgenv().DelayHop=true;spawn(function()HopLessAll();end);spawn(function()HopServer();end);getgenv().DelayHop=false;end);end;return;end;local Z=GetNearestChest();if Z then b[4][7][b[4][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Get Cyborg"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[5].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[6](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;else wait(1);repeat wait();fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);until not DetectItemPlr("Fist of Darkness");wait(0.5);ToggleAutoGetFullyCyborg:SetStage(false);b[3][7][b[3][6]]=true;end;return;end;if b[3][7][b[3][6]]then if DetectItemPlr("Core Brain")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);return;end;local b=CheckNameBoss("Order");if b then repeat task.wait();sizepart(b);UsedualFlock();ClickM1(b);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(b.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(b.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(b)or not Settings["Auto Get Cyborg"];elseif not DetectItemPlr("Microchip")and game.Players.LocalPlayer.Data.Fragments.Value>=1000 then BuyChipLaw();wait(2);elseif DetectItemPlr("Microchip")then fireclickdetector(game:GetService("Workspace").Map.CircleIsland.RaidSummon.Button.Main.ClickDetector);end;end;end
 
-function Auto_Prehistoric_Island_0152()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end
+function Auto_Prehistoric_Island_0152()if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")and not Settings["Ignore Craft Volcanic Magnet"]then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Event Prehistoric Island"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Event Prehistoric Island"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));until not IsMobAlive(F)or not Settings["Fully Event Prehistoric Island"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[4].Hit=CFrame.new(F.CFrame.Position,H);b[4].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(F.CFrame.Position,M);b[4].Target=c;end;until not c or not c.Parent or not Settings["Fully Event Prehistoric Island"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[3]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[3].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[3].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[3].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[3]:GetAttribute("CurrentLocation")or b[3]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;local Z=DetectDragonEggs();if Z then toTarget(Z.Molten.CFrame);if b[3]:DistanceFromCharacter(Z.Molten.Position)<8 then fireproximityprompt(Z.Molten.ProximityPrompt);end;return;end;if not Settings["Ignore Collect Bone"]then Z=DetectBone();if Z and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then toTarget(Z.CFrame);return;end;end;if b[3]:GetAttribute("CurrentLocation")=="Prehistoric Island"and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and getgenv().CanReset then Z=tick();repeat wait();until tick()-Z>=10 or not Settings["Fully Event Prehistoric Island"]or DetectBone()and not Settings["Ignore Collect Bone"]or(DetectDragonEggs());if Settings["Fully Event Prehistoric Island"]and not DetectDragonEggs()and(not DetectBone()and not Settings["Ignore Collect Bone"]or Settings["Ignore Collect Bone"])then b[3].Character.Humanoid.Health=0;getgenv().CanReset=false;end;end;if DetectLava()then local F,c=workspace.Map.PrehistoricIsland:GetDescendants();for l,l in b[5],F,c do if l.Name=="TouchInterest"and l.Parent.Name~="TrialTeleport"then l:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[3]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else getgenv().CanReset=true;if b[6][7][b[6][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[3]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[6][7][b[6][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[3].Character.HumanoidRootPart);if b[3]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[7][7][b[7][6]]=c+1;if c>=7 then b[7][7][b[7][6]]=1;end;local c=F[b[7][7][b[7][6]]];toTarget(CFrame.new(c));else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;wait(1);end;else local F=b[8][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[3]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[3]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[4].Hit=Z.WorldPivot;b[4].Target=Z;until not Z or not Z.Parent or not Settings["Fully Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[6][7][b[6][6]]=true;end;end;end;end;end;end
 
 function Bring_Mob_0162(Z)if not Settings["Bring Mob"]then return;end;if Z and b[1][7][b[1][6]]~=Z then b[1][7][b[1][6]]=Z;b[2][7][b[2][6]]=Z.HumanoidRootPart.CFrame;DeleteIgnoredMob();end;if DaBringMob then delay(0.1,function()getgenv().DaBringMob=false;end);return;end;local F={};if not Z:FindFirstChild("Ignored")then table.insert(F,Z);end;for c,c in b[3](game:GetService("Workspace").Enemies:GetChildren())do if c~=Z and c.Name==Z.Name and not c:FindFirstChild("Ignored")and(IsMobAlive(c))and(isnetworkowner2(c.HumanoidRootPart))then if(c.HumanoidRootPart.Position-b[2][7][b[2][6]].Position).Magnitude<=200 and#F<1 then table.insert(F,c);end;end;end;if b[2][7][b[2][6]]and(b[4].Character.HumanoidRootPart.Position-Z.HumanoidRootPart.Position).Magnitude<=50 and(isnetworkowner2(b[4].Character.HumanoidRootPart))then for Z,Z in b[3](F)do sizepart(Z);Z.HumanoidRootPart.CFrame=b[2][7][b[2][6]]*CFrame.new(0,math.random(0,2),math.random(0,2));task.spawn(function()local b=Z.Humanoid.Health;task.wait(3.5);if Z.Humanoid.Health==b and not Z:FindFirstChild("Ignored")then Z.HumanoidRootPart.CFrame=Z.WorldPivot;Instance.new("IntValue",Z).Name="Ignored";task.wait(0.3);end;end);getgenv().DaBringMob=true;end;end;end
 
-function Auto_Soul_Guitar_0166()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true)=="[You already own this item.]"then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="[You already own this item.]",ShowTime=5});task.wait(5);return;end;if b[2].Data.Fragments.Value<5000 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Frag >= 5k",ShowTime=5});wait(5);return;end;if CheckCountItem("Dark Fragment",1)and(CheckCountItem("Ectoplasm",250))and(CheckCountItem("Bones",500))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true);game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy");if game.PlaceId==getgenv().CheckPlaceId then GuitarPuzzleProgress();else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou");end;return;end;if not CheckCountItem("Dark Fragment",1)then if game.PlaceId==getgenv().CheckPlaceId2 then if CheckNameBoss("Darkbeard")then local Z=CheckNameBoss("Darkbeard");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Soul Guitar"];end;elseif b[2].Character:FindFirstChild("Fist of Darkness")or(b[2].Backpack:FindFirstChild("Fist of Darkness"))then if(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=5 then equiptool("Fist of Darkness");firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);else toTarget(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.CFrame);end;else local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Soul Guitar"]or(b[2].Character:FindFirstChild("Fist of Darkness"))or(b[2].Backpack:FindFirstChild("Fist of Darkness"))or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[3](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa");end;else local Z,F,c=DetectRequestSoulGuitar();if game.PlaceId==F then local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Soul Guitar"];elseif b[4](Z)=="table"then if#b[5][7][b[5][6]]>=#Z then b[5][7][b[5][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[5][7][b[5][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);else DeleteIgnoredMobSpawn();end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);end;end;end
+function Auto_Soul_Guitar_0166()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true)=="[You already own this item.]"then b[1].CreateNoti({Title="Banana Cat Hub",Desc="[You already own this item.]",ShowTime=5});task.wait(5);return;end;if b[2].Data.Fragments.Value<5000 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Frag >= 5k",ShowTime=5});wait(5);return;end;if CheckCountItem("Dark Fragment",1)and(CheckCountItem("Ectoplasm",250))and(CheckCountItem("Bones",500))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true);game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy");if game.PlaceId==getgenv().CheckPlaceId then GuitarPuzzleProgress();else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou");end;return;end;if not CheckCountItem("Dark Fragment",1)then if game.PlaceId==getgenv().CheckPlaceId2 then if CheckNameBoss("Darkbeard")then local Z=CheckNameBoss("Darkbeard");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Soul Guitar"];end;elseif b[2].Character:FindFirstChild("Fist of Darkness")or(b[2].Backpack:FindFirstChild("Fist of Darkness"))then if(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=5 then equiptool("Fist of Darkness");firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(game.Players.LocalPlayer.Character["Fist of Darkness"].Handle,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,0);firetouchinterest(b[2].Character.HumanoidRootPart,game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection,1);else toTarget(game:GetService("Workspace").Map.DarkbeardArena.Summoner.Detection.CFrame);end;else local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Soul Guitar"]or(b[2].Character:FindFirstChild("Fist of Darkness"))or(b[2].Backpack:FindFirstChild("Fist of Darkness"))or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[3](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa");end;else local Z,F,c=DetectRequestSoulGuitar();if game.PlaceId==F then local F=DetectMob(Z);if F then repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Soul Guitar"];elseif b[4](Z)=="table"then if#b[5][7][b[5][6]]>=#Z then b[5][7][b[5][6]]={};return;end;local F=DetectPartSpawnMob(DetectNameTablePart(Z));if F then table.insert(b[5][7][b[5][6]],DetectNameTablePart(Z));repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);end;else local F=DetectPartSpawnMob(Z,true);if F then Instance.new("IntValue",F).Name="Ignored";repeat wait();toTarget(F.CFrame*CFrame.new(0,60,0));until(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Soul Guitar"];wait(1);else DeleteIgnoredMobSpawn();end;end;else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(c);end;end;end
 
 function Auto_Upgrade_Race_V2_V3_0192(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()local Z=GetNearestChest();if Z then local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Upgrade Race V2-V3"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[1].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[2](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;end
 
@@ -41095,9 +37410,9 @@ function Speed_Boat_Auto_Drive_0295()for Z,F in b[1](b[2])do while _G.autoDrive 
 
 function Auto_Yoru_Mini_0334()if CheckItemInventory("Dark Dagger")then return;end;local Z=CheckNameBoss("rip_indra True Form");if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Yoru Mini"];elseif not DetectItemPlr("God's Chalice")then elitehunter=DetectEliteHunter();if elitehunter then local Z=elitehunter;if Z then if not CurrentQuestMatches(Z.Name)then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest");game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter");else repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;UsedualFlock();ClickM1(Z);until not IsMobAlive(Z)or not Settings["Auto Yoru Mini"];end;end;else local Z=Settings["Value Collect Chest to Hop"]or 20;if b[2][7][b[2][6]]and b[2][7][b[2][6]]>=Z and Settings["Auto Yoru Mini (Hop Server)"]then HopServer();return;end;Z=GetNearestChest();if Z then b[2][7][b[2][6]]+=1;local F;repeat task.wait();if(game.Players.LocalPlayer.Character.HumanoidRootPart.Position-Z.Position).Magnitude<=5 then if not F then F=(tick());elseif tick()-F>=5 then Instance.new("IntValue",Z).Name="Ignored";wait(0.5);end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"Space",false,game);wait();game:GetService("VirtualInputManager"):SendKeyEvent(false,"Space",false,game);TweenManager.CancelCurrent();end;toTarget(Z.CFrame,true);until not Z or not Z.Parent or not Settings["Auto Yoru Mini"]or(Z:GetAttribute("IsDisabled"))or(Z:FindFirstChild("Ignored"))or not Z:FindFirstChild("TouchInterest");else local Z=PathFindChest();if Z then toTarget(Z.Part.CFrame);if(Z.Part.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(GetNearestChest())then Instance.new("IntValue",Z).Name="Ignored";end;else for Z,Z in b[4](game:GetService("Workspace")._WorldOrigin.PlayerSpawns.Pirates:GetChildren())do if Z:FindFirstChild("Ignored")then Z:FindFirstChild("Ignored"):Destroy();end;end;end;end;end;else b[2][7][b[2][6]]=Settings["Value Collect Chest to Hop"]or 20;if not IsMisisngLegHaki()and(DetectButtons())then TouchPadHaki();elseif not DetectButtons()then equiptool("God's Chalice");toTarget(game:GetService("Workspace").Map["Boat Castle"].Summoner.Detection.CFrame);end;end;end
 
-function Auto_Event_Prehistoric_Island_0339()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end
+function Auto_Event_Prehistoric_Island_0339()if game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then if not b[1]:GetAttribute("CurrentLocation")or b[1]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[2],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[1]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[3][7][b[3][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[1]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[3][7][b[3][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Auto Event Prehistoric Island"];end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[1].Character.HumanoidRootPart);if b[1]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[4][7][b[4][6]]=c+1;if c>=7 then b[4][7][b[4][6]]=1;end;local c=F[b[4][7][b[4][6]]];toTarget(CFrame.new(c));else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;wait(1);end;else local F=b[5][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[1]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[1]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[6].Hit=Z.WorldPivot;b[6].Target=Z;until not Z or not Z.Parent or not Settings["Auto Event Prehistoric Island"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem());F=DetectGolem();if not F then b[3][7][b[3][6]]=true;end;end;end;end;end;end
 
-function Auto_Fire_Leviathan_Heart_0345()if workspace.Map:FindFirstChild("FrozenHeart")then if not workspace.Map.FrozenHeart.Inside:GetAttribute("Harpooned")then local Z=checkboatBeastHunter();NoclipBoat(Z);local F,c,l,H=game:service("TweenService"),CFrame.new(workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.X,Z.WorldPivot.Y,workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.Z)*CFrame.new(0,0,300),CFrame.Angles,math.rad;local H=c*l(0,6.283185307179586,0);if(H.Position-Z.VehicleSeat.Position).Magnitude>5 then if b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Name=="VehicleSeat"then l=TweenInfo.new((H.Position-Z.VehicleSeat.Position).Magnitude/150,Enum.EasingStyle.Quad);c=F:Create(Z.VehicleSeat,l,{CFrame=H});c:Play();c.Completed:wait();wait(1);b[2][7][b[2][6]](Z,workspace.Map:FindFirstChild("FrozenHeart").Inside.Position);else toTarget(Z.VehicleSeat.CFrame);end;elseif b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Parent.Name=="Harpoon"then local F={[1]="FireHarpoon",[2]=0.7853981633974483,[3]=4.4342573293783646E-4,[4]=Z.Harpoon,[5]=workspace:GetServerTimeNow()};game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(F));else toTarget(Z.Harpoon.Seat.CFrame);end;else b[3].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5});wait(5);end;end;end
+function Auto_Fire_Leviathan_Heart_0345()if workspace.Map:FindFirstChild("FrozenHeart")then if not workspace.Map.FrozenHeart.Inside:GetAttribute("Harpooned")then local Z=checkboatBeastHunter();NoclipBoat(Z);local F,c,l,H=game:service("TweenService"),CFrame.new(workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.X,Z.WorldPivot.Y,workspace.Map:FindFirstChild("FrozenHeart").Cube.Position.Z)*CFrame.new(0,0,300),CFrame.Angles,math.rad;local H=c*l(0,6.283185307179586,0);if(H.Position-Z.VehicleSeat.Position).Magnitude>5 then if b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Name=="VehicleSeat"then l=TweenInfo.new((H.Position-Z.VehicleSeat.Position).Magnitude/150,Enum.EasingStyle.Quad);c=F:Create(Z.VehicleSeat,l,{CFrame=H});c:Play();c.Completed:wait();wait(1);b[2][7][b[2][6]](Z,workspace.Map:FindFirstChild("FrozenHeart").Inside.Position);else toTarget(Z.VehicleSeat.CFrame);end;elseif b[1].Character.Humanoid.SeatPart and b[1].Character.Humanoid.SeatPart.Parent.Name=="Harpoon"then local F={[1]="FireHarpoon",[2]=0.7853981633974483,[3]=4.4342573293783646E-4,[4]=Z.Harpoon,[5]=workspace:GetServerTimeNow()};game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack(F));else toTarget(Z.Harpoon.Seat.CFrame);end;else b[3].CreateNoti({Title="Banana Cat Hub",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5});wait(5);end;end;end
 
 function Start_Farm_0347(...)local __args = {...};local b = __args[1];return function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Teleport To Fruit"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or b[1]["Teleport Mirage"]or b[1]["Teleport To Island"]or b[1]["Teleport To Npc"]or b[1]["Teleport Prehistoric Island"]or b[1]["Sanguine Art"]or b[1]["God Human"]or b[1]["Dragon Talon"]or b[1]["Electric Claw"]or b[1]["Sharkman Karate"]or b[1]["Death Step"]or b[1].SuperHuman or b[1].DragonClaw or b[1].Electro or b[1]["Fishman Karate"]or b[1]["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Chest"]or Settings["Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Kill Mob"]or Settings["Auto UP Observation V2"]or Settings["Auto New World"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Quest Dojo Trainer"]or Settings["Auto Quest Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berry"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Attack All Mob and Boss"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn God's Chalice or Fist of Darkness"]or Settings["Auto Event Magnet"]then return true;end;end;end
 
@@ -41119,13 +37434,13 @@ function Auto_Prehistoric_Island_0422()if#workspace.Map.PrehistoricIsland.Core.S
 
 function Kill_Mob_0427(b)return Settings["Kill Mob"]==true and StackFarmOther and(b==nil or b==FarmRuntime.MobHuntSession);end
 
-function Auto_Prehistoric_Island_0438(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not Settings["Auto Turn On V4"]then b[1]:SetStage(true);end;if not Settings["Auto Choose Gears"]and getgenv().ToggleAutoChooseGears then getgenv().ToggleAutoChooseGears:SetStage(true);end;if CheckAcientOneDracoStatus()=="Ready For Trial"then if getgenv().WaitingjoinTrial then wait(5);getgenv().WaitingjoinTrial=false;end;if b[2]:DistanceFromCharacter(workspace._WorldOrigin.Locations["Trial of Flames"].Position)<=3000 then if workspace.Map.DracoTrial.TrialDoor.DoorTouch:FindFirstChild("TouchInterest")then getgenv().DoneTrialDraco=true;toTarget(workspace.Map.DracoTrial.TrialDoor.DoorTouch.CFrame);wait(2);return;end;if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=CheckModelTrialDraco();local F,c=GetRelicChuaDat(Z);local l,H=GetRelicChuanbiDat(Z);if l then local l=Z["EndRelic"..H:split("RelicModel")[2]];local H=l:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(l.WorldPivot.Position)>8 then toTarget(l.WorldPivot);else wait(2);fireproximityprompt(H);wait(2);end;elseif F then local F=Z["Relic"..c:split("RelicModel")[2]];local Z=F:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(F.WorldPivot.Position)>8 then toTarget(F.WorldPivot);else wait(2);fireproximityprompt(Z);wait(2);end;end;else game.ReplicatedStorage.Remotes.DracoTrial:InvokeServer();wait(3);end;else if getgenv().DoneTrialDraco then wait(5);getgenv().DoneTrialDraco=false;return;end;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[3](Z)=="table"then if#b[4][7][b[4][6]]>=#Z then b[4][7][b[4][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[4][7][b[4][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Trial Draco"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[2]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[5].Hit=CFrame.new(F.CFrame.Position,H);b[5].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[5].Hit=CFrame.new(F.CFrame.Position,M);b[5].Target=c;end;until not c or not c.Parent or not Settings["Fully Trial Draco"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[2]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[2].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[2].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock",true).Transparency==1 then getgenv().WaitingjoinTrial=true;toTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame);return;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[6],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[2]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[7][7][b[7][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[2]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[7][7][b[7][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"]or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[2].Character.HumanoidRootPart);if b[2]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[8][7][b[8][6]]=c+1;if c>=7 then b[8][7][b[8][6]]=1;end;local c=F[b[8][7][b[8][6]]];toTarget(CFrame.new(c));else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;wait(1);end;else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;end;end;end;end;end;elseif string.find(CheckAcientOneDracoStatus(),"Can Buy Gear")then BuyGearDracoV4();else local Z=DetectMob(b[10]);if Z then repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"];elseif b[3](b[10])=="table"then if#b[4][7][b[4][6]]>=#b[10]then b[4][7][b[4][6]]={};return;end;local Z=DetectPartSpawnMob(DetectNameTablePart(b[10]));if Z then table.insert(b[4][7][b[4][6]],DetectNameTablePart(b[10]));repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);end;else local Z=DetectPartSpawnMob(b[10],true);if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);else DeleteIgnoredMobSpawn();end;end;end;end;end
+function Auto_Prehistoric_Island_0438(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not Settings["Auto Turn On V4"]then b[1]:SetStage(true);end;if not Settings["Auto Choose Gears"]and getgenv().ToggleAutoChooseGears then getgenv().ToggleAutoChooseGears:SetStage(true);end;if CheckAcientOneDracoStatus()=="Ready For Trial"then if getgenv().WaitingjoinTrial then wait(5);getgenv().WaitingjoinTrial=false;end;if b[2]:DistanceFromCharacter(workspace._WorldOrigin.Locations["Trial of Flames"].Position)<=3000 then if workspace.Map.DracoTrial.TrialDoor.DoorTouch:FindFirstChild("TouchInterest")then getgenv().DoneTrialDraco=true;toTarget(workspace.Map.DracoTrial.TrialDoor.DoorTouch.CFrame);wait(2);return;end;if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=CheckModelTrialDraco();local F,c=GetRelicChuaDat(Z);local l,H=GetRelicChuanbiDat(Z);if l then local l=Z["EndRelic"..H:split("RelicModel")[2]];local H=l:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(l.WorldPivot.Position)>8 then toTarget(l.WorldPivot);else wait(2);fireproximityprompt(H);wait(2);end;elseif F then local F=Z["Relic"..c:split("RelicModel")[2]];local Z=F:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(F.WorldPivot.Position)>8 then toTarget(F.WorldPivot);else wait(2);fireproximityprompt(Z);wait(2);end;end;else game.ReplicatedStorage.Remotes.DracoTrial:InvokeServer();wait(3);end;else if getgenv().DoneTrialDraco then wait(5);getgenv().DoneTrialDraco=false;return;end;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[3](Z)=="table"then if#b[4][7][b[4][6]]>=#Z then b[4][7][b[4][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[4][7][b[4][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Trial Draco"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[2]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[5].Hit=CFrame.new(F.CFrame.Position,H);b[5].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[5].Hit=CFrame.new(F.CFrame.Position,M);b[5].Target=c;end;until not c or not c.Parent or not Settings["Fully Trial Draco"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[2]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[2].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[2].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock",true).Transparency==1 then getgenv().WaitingjoinTrial=true;toTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame);return;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[6],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[2]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[7][7][b[7][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[2]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[7][7][b[7][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"]or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[2].Character.HumanoidRootPart);if b[2]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[8][7][b[8][6]]=c+1;if c>=7 then b[8][7][b[8][6]]=1;end;local c=F[b[8][7][b[8][6]]];toTarget(CFrame.new(c));else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;wait(1);end;else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;end;end;end;end;end;elseif string.find(CheckAcientOneDracoStatus(),"Can Buy Gear")then BuyGearDracoV4();else local Z=DetectMob(b[10]);if Z then repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"];elseif b[3](b[10])=="table"then if#b[4][7][b[4][6]]>=#b[10]then b[4][7][b[4][6]]={};return;end;local Z=DetectPartSpawnMob(DetectNameTablePart(b[10]));if Z then table.insert(b[4][7][b[4][6]],DetectNameTablePart(b[10]));repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);end;else local Z=DetectPartSpawnMob(b[10],true);if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);else DeleteIgnoredMobSpawn();end;end;end;end;end
 
-function Auto_Prehistoric_Island_0439()if not Settings["Auto Turn On V4"]then b[1]:SetStage(true);end;if not Settings["Auto Choose Gears"]and getgenv().ToggleAutoChooseGears then getgenv().ToggleAutoChooseGears:SetStage(true);end;if CheckAcientOneDracoStatus()=="Ready For Trial"then if getgenv().WaitingjoinTrial then wait(5);getgenv().WaitingjoinTrial=false;end;if b[2]:DistanceFromCharacter(workspace._WorldOrigin.Locations["Trial of Flames"].Position)<=3000 then if workspace.Map.DracoTrial.TrialDoor.DoorTouch:FindFirstChild("TouchInterest")then getgenv().DoneTrialDraco=true;toTarget(workspace.Map.DracoTrial.TrialDoor.DoorTouch.CFrame);wait(2);return;end;if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=CheckModelTrialDraco();local F,c=GetRelicChuaDat(Z);local l,H=GetRelicChuanbiDat(Z);if l then local l=Z["EndRelic"..H:split("RelicModel")[2]];local H=l:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(l.WorldPivot.Position)>8 then toTarget(l.WorldPivot);else wait(2);fireproximityprompt(H);wait(2);end;elseif F then local F=Z["Relic"..c:split("RelicModel")[2]];local Z=F:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(F.WorldPivot.Position)>8 then toTarget(F.WorldPivot);else wait(2);fireproximityprompt(Z);wait(2);end;end;else game.ReplicatedStorage.Remotes.DracoTrial:InvokeServer();wait(3);end;else if getgenv().DoneTrialDraco then wait(5);getgenv().DoneTrialDraco=false;return;end;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[3](Z)=="table"then if#b[4][7][b[4][6]]>=#Z then b[4][7][b[4][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[4][7][b[4][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Trial Draco"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[2]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[5].Hit=CFrame.new(F.CFrame.Position,H);b[5].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[5].Hit=CFrame.new(F.CFrame.Position,M);b[5].Target=c;end;until not c or not c.Parent or not Settings["Fully Trial Draco"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[2]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[2].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[2].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock",true).Transparency==1 then getgenv().WaitingjoinTrial=true;toTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame);return;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[6],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[2]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[7][7][b[7][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[2]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[7][7][b[7][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"]or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[2].Character.HumanoidRootPart);if b[2]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[8][7][b[8][6]]=c+1;if c>=7 then b[8][7][b[8][6]]=1;end;local c=F[b[8][7][b[8][6]]];toTarget(CFrame.new(c));else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;wait(1);end;else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;end;end;end;end;end;elseif string.find(CheckAcientOneDracoStatus(),"Can Buy Gear")then BuyGearDracoV4();else local Z=DetectMob(b[10]);if Z then repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"];elseif b[3](b[10])=="table"then if#b[4][7][b[4][6]]>=#b[10]then b[4][7][b[4][6]]={};return;end;local Z=DetectPartSpawnMob(DetectNameTablePart(b[10]));if Z then table.insert(b[4][7][b[4][6]],DetectNameTablePart(b[10]));repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);end;else local Z=DetectPartSpawnMob(b[10],true);if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);else DeleteIgnoredMobSpawn();end;end;end;end
+function Auto_Prehistoric_Island_0439()if not Settings["Auto Turn On V4"]then b[1]:SetStage(true);end;if not Settings["Auto Choose Gears"]and getgenv().ToggleAutoChooseGears then getgenv().ToggleAutoChooseGears:SetStage(true);end;if CheckAcientOneDracoStatus()=="Ready For Trial"then if getgenv().WaitingjoinTrial then wait(5);getgenv().WaitingjoinTrial=false;end;if b[2]:DistanceFromCharacter(workspace._WorldOrigin.Locations["Trial of Flames"].Position)<=3000 then if workspace.Map.DracoTrial.TrialDoor.DoorTouch:FindFirstChild("TouchInterest")then getgenv().DoneTrialDraco=true;toTarget(workspace.Map.DracoTrial.TrialDoor.DoorTouch.CFrame);wait(2);return;end;if game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=CheckModelTrialDraco();local F,c=GetRelicChuaDat(Z);local l,H=GetRelicChuanbiDat(Z);if l then local l=Z["EndRelic"..H:split("RelicModel")[2]];local H=l:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(l.WorldPivot.Position)>8 then toTarget(l.WorldPivot);else wait(2);fireproximityprompt(H);wait(2);end;elseif F then local F=Z["Relic"..c:split("RelicModel")[2]];local Z=F:FindFirstChildWhichIsA("ProximityPrompt",true);if b[2]:DistanceFromCharacter(F.WorldPivot.Position)>8 then toTarget(F.WorldPivot);else wait(2);fireproximityprompt(Z);wait(2);end;end;else game.ReplicatedStorage.Remotes.DracoTrial:InvokeServer();wait(3);end;else if getgenv().DoneTrialDraco then wait(5);getgenv().DoneTrialDraco=false;return;end;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")then getgenv().RespawnVolcano=true;getgenv().turnoffnoclipBoatt=true;if not CheckItemInventory("Volcanic Magnet")then if getgenv().dacoMagnet then local Z=tick();repeat wait();until tick()-Z>=5 or(game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland"));getgenv().dacoMagnet=false;return;end;if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate","Musketeer Pirate"};local F=DetectMob(Z);if not F then if b[3](Z)=="table"then if#b[4][7][b[4][6]]>=#Z then b[4][7][b[4][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[4][7][b[4][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Fully Trial Draco"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Fully Trial Draco"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Fully Trial Draco"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=workspace.CurrentCamera,DetectTree();if c then Instance.new("IntValue",c).Name="Ignored";local l=tick();repeat wait();local H=c.WorldPivot.Position;if b[2]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if c:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(c.WorldPivot);getgenv().AimPos=c.WorldPivot;b[5].Hit=CFrame.new(F.CFrame.Position,H);b[5].Target=c;else local H,M=(c.WorldPivot*CFrame.new(5,-20,0)).Position,(c.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[5].Hit=CFrame.new(F.CFrame.Position,M);b[5].Target=c;end;until not c or not c.Parent or not Settings["Fully Trial Draco"]or Z or(c:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else getgenv().dacoMagnet=true;if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then local Z=checkboat();if not Z or Z and b[2]:DistanceFromCharacter(Z.VehicleSeat.Position)>=4000 then local F=CFrame.new(-16204.0810546875,9.0863618850708,479.2259521484375);if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>8 then if(F.Position-b[2].Character.HumanoidRootPart.Position).Magnitude>1000 then if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Tiki Outpost"then if game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki"or game:GetService("Players").LocalPlayer.Data.LastSpawnPoint.Value=="Tiki2"then b[2].Character.Humanoid.Health=0;return;end;end;end;toTarget(F);else game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat","PirateBrigade");wait(3);end;elseif b[2].Character.Humanoid.Sit then task.spawn(function()NoclipBoat(Z);end);local F=CFrame.new(-118834.515625,Z.WorldPivot.Y,-78.9505844116211)*CFrame.new(0,0,99999999);manageTween(Z.VehicleSeat,F,150,"TweenBoat");else if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;toTarget(Z.VehicleSeat.CFrame);end;end;end;else if getgenv().turnoffnoclipBoatt then getgenv().turnoffnoclipBoatt=false;local Z=checkboat();if Z then TurnOffNoclipBoat(Z);end;end;if getgenv().RespawnVolcano and Settings["Webhook Find Prehistoric Island"]then getgenv().RespawnVolcano=false;WebhookFindVolcano();end;if getgenv().TweenBoat then getgenv().TweenBoat:Pause();getgenv().TweenBoat:Cancel();end;if not b[2]:GetAttribute("CurrentLocation")or b[2]:GetAttribute("CurrentLocation")~="Prehistoric Island"then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock",true).Transparency==1 then getgenv().WaitingjoinTrial=true;toTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame);return;end;if DetectLava()then local Z,F=workspace.Map.PrehistoricIsland:GetDescendants();for c,c in b[6],Z,F do if c.Name=="TouchInterest"and c.Parent.Name~="TrialTeleport"then c:Destroy();end;end;end;if#workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren()>0 then DeleteLava();end;if not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then if workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and(workspace.Map.PrehistoricIsland.Core.ActivationPrompt:FindFirstChild("ProximityPrompt"))then toTarget(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.CFrame);if b[2]:DistanceFromCharacter(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.Position)<8 then fireproximityprompt(workspace.Map.PrehistoricIsland.Core.ActivationPrompt.ProximityPrompt,1);wait(3);end;return;elseif not workspace.Map.PrehistoricIsland.Core:FindFirstChild("ActivationPrompt")and not workspace.Map.PrehistoricIsland.Core:FindFirstChild("FossilExpertSpawn")then local Z=DetectNpc("Fossil Expert");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;else if b[7][7][b[7][6]]then local Z=workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull;repeat task.wait();toTarget(Z.CFrame);until b[2]:DistanceFromCharacter(Z.Position)<=200 or(DetectGolem())or(DetectRockVolcano());b[7][7][b[7][6]]=false;return;end;local Z=DetectGolem();if Z then repeat task.wait();toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,20,7));if Settings["Select Method Kill Golem"]=="Instant Kill [ Risk and can bug no die mob ]"then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)<50 then KillRaidEnemy();end;else equiptool(NameWeapon(Settings["Select Weapon Kill Golem"]or"Melee"));getgenv().ClickM1Volcano(Z);end;if not getgenv().KillMobRaid and Settings["Kill Aura Only Raid And Volcano"]then getgenv().KillMobRaid=true;local F=Settings["Time Delay Kill"]or 5;Z.Humanoid:ChangeState(Enum.HumanoidStateType.Dead);delay(F,function()getgenv().KillMobRaid=false;end);end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"]or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;end;Z=DetectRockVolcano();if Z then if Settings["Fix Volcano Safe"]then local F=DetectPositionVolcano();local c,c=CheckPosnearRock(F,b[2].Character.HumanoidRootPart);if b[2]:DistanceFromCharacter((CheckPosnearRock(F,Z.WorldPivot)))>=400 then b[8][7][b[8][6]]=c+1;if c>=7 then b[8][7][b[8][6]]=1;end;local c=F[b[8][7][b[8][6]]];toTarget(CFrame.new(c));else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;wait(1);end;else local F=b[9][math.floor(Z.WorldPivot.Position.Y)];repeat task.wait();if b[2]:DistanceFromCharacter((Z.WorldPivot*F).Position)>8 then toTarget(Z.WorldPivot*F);end;if b[2]:DistanceFromCharacter(Z.WorldPivot.Position)<100 then AutoUseSkillFixLava();end;getgenv().AimPos=Z.WorldPivot;local c=workspace.CurrentCamera;b[5].Hit=Z.WorldPivot;b[5].Target=Z;until not Z or not Z.Parent or not Settings["Fully Trial Draco"]or not Z.VFXLayer.Specs.Enabled or(DetectGolem())or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible;F=DetectGolem();if not F then b[7][7][b[7][6]]=true;end;end;end;end;end;end;elseif string.find(CheckAcientOneDracoStatus(),"Can Buy Gear")then BuyGearDracoV4();else local Z=DetectMob(b[10]);if Z then repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Fully Trial Draco"];elseif b[3](b[10])=="table"then if#b[4][7][b[4][6]]>=#b[10]then b[4][7][b[4][6]]={};return;end;local Z=DetectPartSpawnMob(DetectNameTablePart(b[10]));if Z then table.insert(b[4][7][b[4][6]],DetectNameTablePart(b[10]));repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);end;else local Z=DetectPartSpawnMob(b[10],true);if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.CFrame*CFrame.new(0,60,0));until(Z.Position-b[2].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(b[10]))or not Settings["Fully Trial Draco"];wait(1);else DeleteIgnoredMobSpawn();end;end;end;end
 
-function Auto_CDK_0458(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(b[1].Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();b[1].Character.HumanoidRootPart.CFrame=b[1].Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then b[2].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Hop Server Find Cake Queen\"",ShowTime=5});HopServer();else b[2].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Wating Cake Queen\"",ShowTime=5});end;wait(5);end;end;end
+function Auto_CDK_0458(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-b[1].Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(b[1].Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();b[1].Character.HumanoidRootPart.CFrame=b[1].Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then b[2].CreateNoti({Title="Banana Cat Hub",Desc="Hop Server Find Cake Queen\"",ShowTime=5});HopServer();else b[2].CreateNoti({Title="Banana Cat Hub",Desc="Wating Cake Queen\"",ShowTime=5});end;wait(5);end;end;end
 
-function Auto_CDK_0459()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-LocalPlayer.Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();LocalPlayer.Character.HumanoidRootPart.CFrame=LocalPlayer.Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then BananaCatNotify("Banana Cat Hub -V2 Blox Fruit", "Hop Server Find Cake Queen", 5);HopServer();else BananaCatNotify("Banana Cat Hub -V2 Blox Fruit", "Wating Cake Queen", 5);end;wait(5);end;end
+function Auto_CDK_0459()if(game:GetService("Workspace")._WorldOrigin.Locations["Heavenly Dimension"].Position-LocalPlayer.Character.HumanoidRootPart.Position).Magnitude<1000 then if game:GetService("Workspace").Map.HeavenlyDimension.Exit.BrickColor==BrickColor.new("Cloudy grey")then game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame=game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame;toTarget(game:GetService("Workspace").Map.HeavenlyDimension.Exit.CFrame);return;end;if DetectMobCDK()then repeat task.wait();local Z=DetectMobHell();sizepart(Z);equiptool(NameWeapon("Sword"));toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));getgenv().ClickM1(Z);until not DetectMobCDK();else local Z=TourchGood5();if Z then repeat task.wait();if(LocalPlayer.Character.HumanoidRootPart.Position-game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].Position).Magnitude>5 then toTarget(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].CFrame);else fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,0);fireproximityprompt(game:GetService("Workspace").Map.HeavenlyDimension["Torch"..Z].ProximityPrompt,1);end;until DetectMobCDK();LocalPlayer.Character.HumanoidRootPart.CFrame=LocalPlayer.Character.HumanoidRootPart.CFrame*CFrame.new(0,50,0);end;end;elseif CheckNameBoss("Cake Queen")then local Z=CheckNameBoss("Cake Queen");repeat task.wait();sizepart(Z);equiptool(NameWeapon("Sword"));ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto CDK"];TweenManager.CancelCurrent();else if Settings["Select Method Hop CDK1"]and Settings["Select Method Hop CDK1"]["Find Cake Queen"]then BananaCatNotify("Banana Cat Hub", "Hop Server Find Cake Queen", 5);HopServer();else BananaCatNotify("Banana Cat Hub", "Wating Cake Queen", 5);end;wait(5);end;end
 
 function ESP_Player_0470()local Z=DetectPlayerESP();if Z then local F=Instance.new("IntValue",Z);F.Name="Ignored";local c=Drawing.new("Text");c.Visible=false;c.Transparency=1;c.Text=Z.Name;c.Color=Color3.fromRGB(255,255,255);c.Size=20;c.Outline=true;c.OutlineColor=Color3.fromRGB(0,0,0);c.Center=true;c.Font=1;spawn(function()repeat task.wait();local l,H=game.workspace.CurrentCamera:WorldToViewportPoint(Z.HumanoidRootPart.Position);if H then c.Text=Z.Name.." ("..math.round(b[1]:DistanceFromCharacter(Z.HumanoidRootPart.Position))..")".."\10"..Z.Humanoid.Health.." / "..Z.Humanoid.MaxHealth;c.Position=Vector2.new(l.X,l.Y-20);c.Visible=true;else c.Visible=false;end;until not Z or not Z.Parent or not Settings["ESP Player"];c:Remove();if Z.Parent then F:Destroy();end;end);end;end
 
@@ -41196,7 +37511,7 @@ __BC_REC36['HopServer_0516'] = HopServer_0516
 
 -- PASS38: exact recovered anonymous bodies isolated to preserve original syntax.
 do
-local function RecoveredFunction_0119()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==0 then if CurrentQuestMatches("Forest Pirate",50)then local Z=DetectMob("Forest Pirate");if not Z then local F="Forest Pirate";if b[1](F)=="table"then if#b[2][7][b[2][6]]>=13 then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(F));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(F));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);end;else local c=DetectPartSpawnMob(F,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==1 then if CurrentQuestMatches("Captain Elephant",1)then local Z=CheckNameBoss("Captain Elephant");if Z then repeat wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);equiptool(NameWeapon(Settings["Select Weapon"]));until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];else b[4].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Waiting Boss Captain Elephant",ShowTime=5});wait(5);end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==2 then toTarget(CFrame.new(-12513.8,336.167,-9872.91));elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==3 then if b[5]((string.gsub(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk","Status"),"%D","")))>=5000 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Start");if b[3].Data.Beli.Value>=5000000 and(DetectItemPlr("Pineapple")and(DetectItemPlr("Apple"))and(DetectItemPlr("Banana")))or(DetectItemPlr("Fruit Bowl"))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen");game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Buy");else local Z={"PineappleSpawner","BananaSpawner","AppleSpawner"};for F,F in b[6](Z)do if game:GetService("Workspace"):FindFirstChild(F)then if game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool")then firetouchinterest(b[3].Character.HumanoidRootPart,game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool").Handle,0);else b[4].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Wating Fruit",ShowTime=5});wait(3);end;end;end;end;else local Z,F=game.workspace.Enemies:GetChildren();local c=nil;for l,l in b[7],Z,F do c=if l:IsA("Model")and l.Name=="Marine Commodore"and(l:FindFirstChild("HumanoidRootPart"))and l.Humanoid.Health>0 then l else c;end;if not game:GetService("Lighting").Blur.Enabled then if c then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,50));end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"E",false,game);game:GetService("VirtualInputManager"):SendKeyEvent(false,"E",false,game);wait(2);elseif not c then GetPart=DetectPartSpawnMob("Marine Commodore");toTarget(GetPart.CFrame*CFrame.new(0,60,0));else repeat task.wait();toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,3));until not Settings["Auto UP Observation V2"]or not game:GetService("Lighting").Blur.Enabled;end;end;end;end
+local function RecoveredFunction_0119()if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==0 then if CurrentQuestMatches("Forest Pirate",50)then local Z=DetectMob("Forest Pirate");if not Z then local F="Forest Pirate";if b[1](F)=="table"then if#b[2][7][b[2][6]]>=13 then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(F));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(F));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);end;else local c=DetectPartSpawnMob(F,true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(F))or not Settings["Auto UP Observation V2"];wait(1);else DeleteIgnoredMobSpawn();end;end;else repeat task.wait();sizepart(Z);BringMob(Z);UsedualFlock();ClickM1(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==1 then if CurrentQuestMatches("Captain Elephant",1)then local Z=CheckNameBoss("Captain Elephant");if Z then repeat wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);equiptool(NameWeapon(Settings["Select Weapon"]));until not IsMobAlive(Z)or not Settings["Auto UP Observation V2"];else b[4].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Captain Elephant",ShowTime=5});wait(5);end;elseif b[3]:DistanceFromCharacter(Vector3.new(-12441.5908203125,331.4884948730469,-7676.197265625))<10 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({[1]="StartQuest",[2]="CitizenQuest",[3]=1}));else toTarget(CFrame.new(-12441.5908203125,331.4884948730469,-7676.197265625));end;elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==2 then toTarget(CFrame.new(-12513.8,336.167,-9872.91));elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==3 then if b[5]((string.gsub(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk","Status"),"%D","")))>=5000 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Start");if b[3].Data.Beli.Value>=5000000 and(DetectItemPlr("Pineapple")and(DetectItemPlr("Apple"))and(DetectItemPlr("Banana")))or(DetectItemPlr("Fruit Bowl"))then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen");game.ReplicatedStorage.Remotes.CommF_:InvokeServer("KenTalk2","Buy");else local Z={"PineappleSpawner","BananaSpawner","AppleSpawner"};for F,F in b[6](Z)do if game:GetService("Workspace"):FindFirstChild(F)then if game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool")then firetouchinterest(b[3].Character.HumanoidRootPart,game:GetService("Workspace"):FindFirstChild(F):FindFirstChildOfClass("Tool").Handle,0);else b[4].CreateNoti({Title="Banana Cat Hub",Desc="Wating Fruit",ShowTime=5});wait(3);end;end;end;end;else local Z,F=game.workspace.Enemies:GetChildren();local c=nil;for l,l in b[7],Z,F do c=if l:IsA("Model")and l.Name=="Marine Commodore"and(l:FindFirstChild("HumanoidRootPart"))and l.Humanoid.Health>0 then l else c;end;if not game:GetService("Lighting").Blur.Enabled then if c then toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,50));end;game:GetService("VirtualInputManager"):SendKeyEvent(true,"E",false,game);game:GetService("VirtualInputManager"):SendKeyEvent(false,"E",false,game);wait(2);elseif not c then GetPart=DetectPartSpawnMob("Marine Commodore");toTarget(GetPart.CFrame*CFrame.new(0,60,0));else repeat task.wait();toTarget(c.HumanoidRootPart.CFrame*CFrame.new(0,0,3));until not Settings["Auto UP Observation V2"]or not game:GetService("Lighting").Blur.Enabled;end;end;end;end
 rawset(_G, "RecoveredFunction_0119", RecoveredFunction_0119)
 end
 
@@ -41271,12 +37586,12 @@ rawset(_G, "RecoveredFunction_0252", RecoveredFunction_0252)
 end
 
 do
-local function RecoveredFunction_0265(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end;end
+local function RecoveredFunction_0265(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end;end
 rawset(_G, "RecoveredFunction_0265", RecoveredFunction_0265)
 end
 
 do
-local function RecoveredFunction_0266()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end
+local function RecoveredFunction_0266()if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Get Rainbow Haki",ShowTime=5});wait(5);return;end;local Z=workspace.NPCs:FindFirstChild("Horned Man")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Horned Man"))or NPCManager.getNPCsByName("Horned Man")[1]._modelState._instance;if DetectQuestRainBowHaki()then if b[2]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame);else wait(2);game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan","Bet");end;else local Z=CheckNameBoss(DetectQuestRainBowHaki(true));if Z then repeat task.wait();sizepart(Z);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;ClickM1(Z);UsedualFlock();until not IsMobAlive(Z)or not Settings["Auto Get Rainbow Haki"];else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5});wait(5);end;end;end
 rawset(_G, "RecoveredFunction_0266", RecoveredFunction_0266)
 end
 
@@ -41346,12 +37661,12 @@ rawset(_G, "RecoveredFunction_0390", RecoveredFunction_0390)
 end
 
 do
-local function RecoveredFunction_0441(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end;end
+local function RecoveredFunction_0441(...)local __args = {...};local b = __args[1];local Z = __args[5];return function()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end;end
 rawset(_G, "RecoveredFunction_0441", RecoveredFunction_0441)
 end
 
 do
-local function RecoveredFunction_0442()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end
+local function RecoveredFunction_0442()if not CheckItemInventory("Volcanic Magnet")then if not CheckCountItem("Scrap Metal",10)then local Z={"Jungle Pirate"};local F=DetectMob(Z);if not F then if b[1](Z)=="table"then if#b[2][7][b[2][6]]>=#Z then b[2][7][b[2][6]]={};return;end;local c=DetectPartSpawnMob(DetectNameTablePart(Z));if c then table.insert(b[2][7][b[2][6]],DetectNameTablePart(Z));repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob(Z))or not Settings["Auto Crafting Volcanic Magnet"];wait(1);end;end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"];end;return;elseif not CheckCountItem("Blaze Ember",15)then local Z=workspace.NPCs:FindFirstChild("Dragon Hunter")or(game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter"))or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance;if not getgenv().QuestHunterDragon then if b[3]:DistanceFromCharacter(Z.HumanoidRootPart.Position)>8 then toTarget(Z.HumanoidRootPart.CFrame*CFrame.new(0,4,4));else local Z=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="Check"}}));if not Z or Z and not Z.Text then getgenv().QuestHunterDragon=game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({[1]={Context="RequestQuest"}})).Text;else getgenv().QuestHunterDragon=Z.Text;end;end;else local Z=DetectEmberTemplate();if Z then Instance.new("IntValue",Z).Name="Ignored";repeat wait();toTarget(Z.Part.CFrame);until not Z or not Z.Parent;return;end;if string.find(getgenv().QuestHunterDragon,"Hydra Enforcers")then local F=DetectMob("Hydra Enforcer");if not F then local c=DetectPartSpawnMob("Hydra Enforcer",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Hydra Enforcer"))or not Settings["Auto Quest Dragon Hunter"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"Venomous Assailants")then local F=DetectMob("Venomous Assailant");if not F then local c=DetectPartSpawnMob("Venomous Assailant",true);if c then Instance.new("IntValue",c).Name="Ignored";repeat wait();toTarget(c.CFrame*CFrame.new(0,60,0));until(c.Position-b[3].Character.HumanoidRootPart.Position).Magnitude<=100 or(DetectMob("Venomous Assailant"))or not Settings["Auto Crafting Volcanic Magnet"]or Z;wait(1);else DeleteIgnoredMobSpawn();end;else repeat task.wait();sizepart(F);BringMob(F);UsedualFlock();ClickM1(F);if Settings["Select Weapon"]=="Blox Fruit"then toTarget(F.HumanoidRootPart.CFrame*CFrame.new(-7,getgenv().YPosFruit or 20,0));else toTarget(F.HumanoidRootPart.CFrame*CFrame.new(7,20,0));end;until not IsMobAlive(F)or not Settings["Auto Crafting Volcanic Magnet"]or Z;end;elseif string.find(getgenv().QuestHunterDragon,"trees")then local F,c=DetectTree(),workspace.CurrentCamera;if F then Instance.new("IntValue",F).Name="Ignored";local l=tick();repeat wait();local H=F.WorldPivot.Position;if b[3]:DistanceFromCharacter(H)<50 then AutoAllSkill();end;if F:FindFirstChild("Meshes/plant1_Icosphere",true)then toTarget(F.WorldPivot);getgenv().AimPos=F.WorldPivot;b[4].Hit=CFrame.new(c.CFrame.Position,H);b[4].Target=F;else local H,M=(F.WorldPivot*CFrame.new(5,-20,0)).Position,(F.WorldPivot*CFrame.new(0,-20,0)).Position;toTarget(CFrame.new(H));getgenv().AimPos=CFrame.new(M);b[4].Hit=CFrame.new(c.CFrame.Position,M);b[4].Target=F;end;until not F or not F.Parent or not Settings["Auto Crafting Volcanic Magnet"]or Z or(F:GetAttribute("AlreadyDestroyedClient"))or tick()-l>=15;end;end;end;return;end;if CheckCountItem("Scrap Metal",10)and(CheckCountItem("Blaze Ember",15))then game:GetService("ReplicatedStorage").Modules.Net:FindFirstChild("RF/Craft"):InvokeServer(unpack({[1]="Craft",[2]="Volcanic Magnet",[3]=1,[4]={}}));wait(2);end;else b[5].CreateNoti({Title="Banana Cat Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5});ToggleAutoCraftingVolcanicMagnet:SetStage(false);end;end
 rawset(_G, "RecoveredFunction_0442", RecoveredFunction_0442)
 end
 
@@ -41386,12 +37701,12 @@ rawset(_G, "RecoveredFunction_0480", RecoveredFunction_0480)
 end
 
 do
-local function RecoveredFunction_0485(...)local __args = {...};local b = __args[1];return function()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end;end
+local function RecoveredFunction_0485(...)local __args = {...};local b = __args[1];return function()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end;end
 rawset(_G, "RecoveredFunction_0485", RecoveredFunction_0485)
 end
 
 do
-local function RecoveredFunction_0486()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub -V2 Blox Fruit",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end
+local function RecoveredFunction_0486()if not CheckItemInventory("Valkyrie Helm")or not CheckItemInventory("Mirror Fractal")then b[1].CreateNoti({Title="Banana Cat Hub",Desc="Not Valkyrie Helm or not Mirror Fractal",ShowTime=5});wait(5);return;end;if not game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("CheckTempleDoor")then local Z=game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Check");if Z==1 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Begin");return;elseif Z==2 then toTarget(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375));if(CFrame.new(3032.780029296875,2280.85107421875,-7325.47802734375).Position-b[2].Character.HumanoidRootPart.Position).Magnitude<8 then game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("RaceV4Progress","Teleport");end;return;elseif Z==3 then game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaceV4Progress","Continue");return;end;if game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()=="Night"then CollectBlueGear();elseif game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and CheckClockTime()~="Night"then if not getHighestPoint()then Z=DetectNpc("Advanced Fruit Dealer");if Z then toTarget(Z.HumanoidRootPart.CFrame);return;end;end;if getHighestPoint()and(getHighestPoint().CFrame*CFrame.new(0,211.88,0).Position-b[2].Character.HumanoidRootPart.Position).Magnitude>10 then toTarget(getHighestPoint().CFrame*CFrame.new(0,211.88,0));end;elseif not game:GetService("Workspace").Map:FindFirstChild("MysticIsland")and Settings["Hop Server [Trial Or Pull Lever]"]then SpecialHop("Mirage");end;else local Z=GetTempleOfTime();if not Z then toTarget(CFrame.new(28282.5703125,14896.8505859375,105.1042709350586));return;end;if Z.Lever.Lever.CFrame.Z>b[3].Z+b[4]or Z.Lever.Lever.CFrame.Z<b[3].Z-b[4]then if(b[2].Character.HumanoidRootPart.Position-Z.Lever.Part.Position).Magnitude>10 then toTarget(Z.Lever.Part.CFrame);else fireproximityprompt(Z.Lever.Prompt.ProximityPrompt,1);end;else b[1].CreateNoti({Title="Banana Cat Hub",Desc="Done Pull Lever",ShowTime=5});wait(5);end;end;end
 rawset(_G, "RecoveredFunction_0486", RecoveredFunction_0486)
 end
 
@@ -41559,7 +37874,7 @@ end)()
 
 -- DRAGONSTORM REMOTE ONLY FIX
 -- This fix makes Dragonstorm shoot ONLY via remotes, without a physical click on the screen
--- Paste AFTER Banana Cat Hub -V2 Blox Fruit loads or inject into the source
+-- Paste AFTER Banana Cat Hub loads or inject into the source
 
 task.wait(0.5)
 
@@ -41996,7 +38311,7 @@ task.spawn(function()
 			end
 			if hopThread then return end
 			pcall(function()
-				A.CreateNoti({ Title = "Banana Cat Hub -V2 Blox Fruit", Desc = "Tyrant missing " .. missing .. " eye(s), switching server", ShowTime = 5 })
+				A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Tyrant missing " .. missing .. " eye(s), switching server", ShowTime = 5 })
 			end)
 			hopThread = task.spawn(function()
 				pcall(HopServer)
@@ -42157,240 +38472,8 @@ task.delay(3, function() getgenv().__UTHReady = true end) -- only takes effect a
 		return true
 	end
 	getgenv().DragonstormPhysicalClick = DragonstormPhysicalClick
-	print("[Banana Cat Hub -V2 Blox Fruit] New gun click system loaded")
+	print("[Banana Cat Hub] New gun click system loaded")
 end)()
 -- ===================== END NEW CLICK SYSTEM =====================
 
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
-
--- ============================================================================
--- PATCH FINAL - FARMS DO MYSTIC / CORRECAO TWEEN + toTarget
--- NAO MEXIDO: Auto Quest (logica, quest, CheckQuest, TakeQuestLevel intactos)
--- O que foi feito: so a camada de movimento (toTarget / Tween / Stop)
--- que o Farm usa. O Farm em si (StartFarm, FarmMethod, BringMob, Attack)
--- veio 1:1 da source do Mystic que voce mandou.
--- ============================================================================
-pcall(function()
-    -- Salva originais do Mystic (se existirem)
-    local _orig_toTarget = toTarget
-    local _orig_StopTweenNow = StopTweenNow
-    local _orig_CancelTweenOnly = CancelTweenOnly
-
-    local Players = game:GetService("Players")
-    local TweenService = game:GetService("TweenService")
-    local LocalPlayer = Players.LocalPlayer
-
-    local function GetHRP()
-        local c = LocalPlayer and LocalPlayer.Character
-        return c and c:FindFirstChild("HumanoidRootPart")
-    end
-    local function IsAlive()
-        local c = LocalPlayer and LocalPlayer.Character
-        local h = c and c:FindFirstChildOfClass("Humanoid")
-        return c ~= nil and h ~= nil and h.Health > 0 and GetHRP() ~= nil
-    end
-    local function ClearPhysics(hrp)
-        if not hrp then return end
-        pcall(function()
-            hrp.AssemblyLinearVelocity = Vector3.new(0,0,0)
-            hrp.AssemblyAngularVelocity = Vector3.new(0,0,0)
-        end)
-        for _, v in ipairs(hrp:GetChildren()) do
-            if v:IsA("BodyVelocity") or v:IsA("BodyGyro") or v:IsA("BodyPosition") then
-                pcall(function() v:Destroy() end)
-            end
-        end
-    end
-
-    -- StopTween corrigido: para tween + zera velocidade + nao deixa flutuando
-    -- Usado por Farm / BringMob quando troca de alvo ou morre
-    if type(_orig_StopTweenNow) == "function" then
-        function StopTweenNow(...)
-            local ok = pcall(_orig_StopTweenNow, ...)
-            local hrp = GetHRP()
-            if hrp then ClearPhysics(hrp) end
-            return ok
-        end
-    end
-    if type(_orig_CancelTweenOnly) == "function" then
-        function CancelTweenOnly(...)
-            local ok = pcall(_orig_CancelTweenOnly, ...)
-            local hrp = GetHRP()
-            if hrp then ClearPhysics(hrp) end
-            return ok
-        end
-    end
-
-    -- toTarget corrigido: o Farm chama toTarget(CFrame) o tempo todo.
-    -- Antes: se o char morresse / HRP sumisse / alvo invalido, o tween travava
-    -- e o boneco ficava parado (igual no seu video). Agora:
-    --  1) valida alvo e personagem antes de chamar o original
-    --  2) se o original falhar, faz fallback com TweenService direto
-    --  3) se morrer no meio, cancela e zera fisica
-    if type(_orig_toTarget) == "function" then
-        function toTarget(P, e)
-            if not IsAlive() then
-                if type(StopTweenNow) == "function" then pcall(StopTweenNow) end
-                return
-            end
-            -- Normaliza alvo: CFrame | Vector3 | Instance | Part
-            local targetCF = nil
-            if typeof(P) == "CFrame" then targetCF = P
-            elseif typeof(P) == "Vector3" then targetCF = CFrame.new(P)
-            elseif typeof(P) == "Instance" then
-                if P:IsA("Model") then
-                    local hrp2 = P:FindFirstChild("HumanoidRootPart") or P.PrimaryPart
-                    if hrp2 then targetCF = hrp2.CFrame end
-                elseif P:IsA("BasePart") then targetCF = P.CFrame end
-            end
-            if not targetCF then
-                -- Deixa o original decidir (alguns Farms passam flag/table)
-                return pcall(_orig_toTarget, P, e)
-            end
-            local hrp = GetHRP()
-            if not hrp then return end
-            -- Se ja esta perto, nao cria tween atoa (evita tremedeira do Farm)
-            if (hrp.Position - targetCF.Position).Magnitude < 3 then
-                return
-            end
-            local ok, err = pcall(_orig_toTarget, P, e)
-            if ok then return end
-            -- FALLBACK: TweenService direto, sem depender do sistema antigo
-            local dist = (hrp.Position - targetCF.Position).Magnitude
-            local speed = 300 -- mesma ordem do Mystic; nao mexe na velocidade do Farm
-            local dur = math.clamp(dist / speed, 0.15, 8)
-            local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), {CFrame = targetCF})
-            tw:Play()
-            -- Cancela se morrer / trocar de alvo
-            local conn
-            conn = game:GetService("RunService").Heartbeat:Connect(function()
-                if not IsAlive() then
-                    pcall(function() tw:Cancel() end)
-                    if conn then conn:Disconnect() end
-                end
-            end)
-            tw.Completed:Connect(function() if conn then conn:Disconnect() end end)
-            return tw
-        end
-    end
-
-    print("[PATCH] Farms Mystic aplicados | toTarget/Tween corrigidos | Auto Quest NAO alterado")
-end)
-
--- ============================================================================
--- INTERFACE REAL: Setting Farm inteira + Auto Quest (sistema substituido)
--- Todos os toggles abaixo escrevem em Settings / SaveSettings do motor Mystic.
--- O motor (Farm / Auto Quest / toTarget corrigido) continua o mesmo.
--- ============================================================================
-pcall(function()
-    local lib = _G.BANANA_REAL_LIB
-    if type(lib)=="function" then lib = lib() end
-    if type(lib)~="table" then return end
-    _G.BANANA_REAL_LIB = lib
-    local function try(fn, ...) local ok, r = pcall(fn, ...) if ok then return r end return nil end
-    -- Cria janela tentando as APIs mais comuns da lib real
-    local win = nil
-    for _, fname in ipairs({"CreateWindow","MakeWindow","CreateLib","New","Create","Window"}) do
-        if type(lib[fname])=="function" then
-            win = try(lib[fname], lib, {Name="Banana Cat Hub -V2 Blox Fruit", Title="Banana Cat Hub -V2 Blox Fruit"})
-                or try(lib[fname], lib, "Banana Cat Hub -V2 Blox Fruit")
-            if win then break end
-        end
-    end
-    if type(win)~="table" then win = lib end
-    local function makeTab(name)
-        for _, fname in ipairs({"CreateTab","AddTab","CreatePage","Tab","NewTab"}) do
-            if type(win[fname])=="function" then
-                local tab = try(win[fname], win, {Name=name, Title=name}) or try(win[fname], win, name)
-                if tab then return tab end
-            end
-        end
-        return nil
-    end
-    local function makeSection(tab, name)
-        if not tab then return nil end
-        for _, fname in ipairs({"CreateSection","AddSection","Section","NewSection"}) do
-            if type(tab[fname])=="function" then
-                local s = try(tab[fname], tab, {Name=name, Title=name}) or try(tab[fname], tab, name)
-                if s then return s end
-            end
-        end
-        return tab
-    end
-    local function addToggle(sec, title, default, cb)
-        if not sec then return end
-        for _, fname in ipairs({"CreateToggle","AddToggle","Toggle","NewToggle"}) do
-            if type(sec[fname])=="function" then
-                local ok = pcall(sec[fname], sec, {Title=title, Name=title, Default=default, Value=default, Callback=cb})
-                if ok then return end
-                ok = pcall(sec[fname], sec, title, default, cb)
-                if ok then return end
-            end
-        end
-    end
-    local function addDropdown(sec, title, list, default, cb)
-        if not sec then return end
-        for _, fname in ipairs({"CreateDropdown","AddDropdown","Dropdown","NewDropdown"}) do
-            if type(sec[fname])=="function" then
-                local ok = pcall(sec[fname], sec, {Title=title, Name=title, Options=list, List=list, Default=default, Callback=cb})
-                if ok then return end
-                ok = pcall(sec[fname], sec, title, list, cb)
-                if ok then return end
-            end
-        end
-    end
-    local function setSetting(name, v)
-        Settings[name] = v
-        if type(SaveSettings)=="function" then pcall(SaveSettings, name, v) end
-        if type(_G.SaveSettings)=="function" then pcall(_G.SaveSettings, name, v) end
-    end
-    local function T(name, def) return function(v) setSetting(name, v) end end
-
-    -- Aba Setting Farm POR INTEIRA (todas as toggles do Choi/Banana)
-    local tabSF = makeTab("Setting Farm")
-    local secSF = makeSection(tabSF, "Setting Farm")
-    addDropdown(secSF, "Select Weapon", {"Melee","Sword","Gun","Blox Fruit"}, Settings["Select Weapon"] or "Melee", function(v) setSetting("Select Weapon", v) end)
-    addToggle(secSF, "Use Skills + M1 (Blox Fruit)", Settings["Use Skills + M1 (Blox Fruit)"] or false, T("Use Skills + M1 (Blox Fruit)"))
-    addToggle(secSF, "Double Damage (Blox Fruit)", Settings["Double Damage (Blox Fruit)"] or false, T("Double Damage (Blox Fruit)"))
-    addToggle(secSF, "Attack No Animation", Settings["Attack No Animation "] or false, T("Attack No Animation "))
-    addToggle(secSF, "Auto Click", Settings["Auto Click"] or false, T("Auto Click"))
-    addToggle(secSF, "Kill Aura With DragonStorm", Settings["Kill Aura With DragonStorm"] or false, T("Kill Aura With DragonStorm"))
-    addToggle(secSF, "Auto Turn On Buso", Settings["Auto Turn On Buso"] or false, T("Auto Turn On Buso"))
-    addToggle(secSF, "Auto Turn On Observation", Settings["Auto Turn On Observation"] or false, T("Auto Turn On Observation"))
-    addToggle(secSF, "Auto Turn On V4", Settings["Auto Turn On V4"] or false, T("Auto Turn On V4"))
-    addToggle(secSF, "Auto Turn On V3", Settings["Auto Turn On V3"] or false, T("Auto Turn On V3"))
-    addToggle(secSF, "Auto Dodge Skill Mobs", Settings["Auto Dodge Skill Mobs"] or false, T("Auto Dodge Skill Mobs"))
-    addToggle(secSF, "Teleport Y if low health", Settings["Teleport Y if low health"] or false, T("Teleport Y if low health"))
-    addToggle(secSF, "% Health Player", Settings["% Health Player"] or false, T("% Health Player"))
-    addToggle(secSF, "Distance Teleport Y", Settings["Distance Teleport Y"] or false, T("Distance Teleport Y"))
-    addToggle(secSF, "Tween Safe if have Items", Settings["Tween Safe if have Items"] or false, T("Tween Safe if have Items"))
-    addToggle(secSF, "Time Hop Server", Settings["Time Hop Server"] or false, T("Time Hop Server"))
-    addToggle(secSF, "Bring Mob Count", Settings["Bring Mob Count"] or false, T("Bring Mob Count"))
-    addToggle(secSF, "Bring Mob", Settings["Bring Mob"] or false, T("Bring Mob"))
-    addToggle(secSF, "Speed Tween", Settings["Speed Tween"] or false, T("Speed Tween"))
-    -- Click fruta / arma (sistema do Choi)
-    addToggle(secSF, "Use Click M1 Fruit For Sea Event", Settings["Use Click M1 Fruit For Sea Event"] or false, T("Use Click M1 Fruit For Sea Event"))
-    addToggle(secSF, "Use Click M1 Skull Guitar For Sea Event", Settings["Use Click M1 Skull Guitar For Sea Event"] or false, T("Use Click M1 Skull Guitar For Sea Event"))
-
-    -- Aba Auto Quest: sistema substituido, ligado no motor do Mystic
-    local tabAQ = makeTab("Auto Quest")
-    local secAQ = makeSection(tabAQ, "Auto Quest")
-    addDropdown(secAQ, "Select Method Farm", {"Level","Bones","Katakuri","Tyrant of the Skies"}, Settings["Select Method Farm"] or "Level", function(v) setSetting("Select Method Farm", v) end)
-    addToggle(secAQ, "Start Auto Farm", Settings["Start Auto Farm"] or false, function(v)
-        setSetting("Start Auto Farm", v)
-        getgenv().StartFarm = v
-        if type(_G.StartFarm)=="function" then pcall(_G.StartFarm, v) end
-    end)
-    addToggle(secAQ, "Auto Quest", Settings["Auto Quest"] or false, T("Auto Quest"))
-    addToggle(secAQ, "Aura Farm", Settings["Aura Farm"] or false, T("Aura Farm"))
-    addToggle(secAQ, "Distance Farm Aura", Settings["Distance Farm Aura"] or false, T("Distance Farm Aura"))
-    addToggle(secAQ, "Auto Farm Level", Settings["Auto Farm Level"] or false, T("Auto Farm Level"))
-    addToggle(secAQ, "Auto Farm Bones", Settings["Auto Farm Bones"] or false, T("Auto Farm Bones"))
-    addToggle(secAQ, "Auto Farm Katakuri", Settings["Auto Farm Katakuri"] or false, T("Auto Farm Katakuri"))
-    addToggle(secAQ, "Auto Farm Tyrant of the Skies", Settings["Auto Farm Tyrant of the Skies"] or false, T("Auto Farm Tyrant of the Skies"))
-    addToggle(secAQ, "Ignore Summon and Attack Katakuri", Settings["Ignore Summon and Attack Katakuri"] or false, T("Ignore Summon and Attack Katakuri"))
-    addToggle(secAQ, "Ignore Summon and Attack Tyrant of the sky", Settings["Ignore Summon and Attack Tyrant of the sky"] or false, T("Ignore Summon and Attack Tyrant of the sky"))
-    addToggle(secAQ, "Hop Find Katakuri", Settings["Hop Find Katakuri"] or false, T("Hop Find Katakuri"))
-    print("[Banana Cat Hub -V2 Blox Fruit] Interface real carregada | Setting Farm inteira + Auto Quest")
-end)
-

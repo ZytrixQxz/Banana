@@ -64112,6 +64112,19 @@ return ebgzqifrwa, lebidlyjyf
                 end
                 Runtime.value19 = nil
                 Runtime.value20 = nil
+                local function fetchHttp(url)
+                    local req = Runtime.request
+                    if type(req) == "function" then
+                        local ok, res = pcall(req, {Url = url, Method = "GET"})
+                        if ok and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
+                            return res.Body
+                        end
+                        if ok and type(res) == "string" and res ~= "" then
+                            return res
+                        end
+                    end
+                    return game:HttpGet(url)
+                end
                 local function loadHub()
                                         Runtime.value34, Runtime.value35, Runtime.value36, Runtime.value37, Runtime.value38, Runtime.value39, Runtime.value40, Runtime.value41, Runtime.value42, Runtime.value43, Runtime.value44, Runtime.value45, Runtime.value46, Runtime.value47 = Features.initializeSettings()
                                         if Runtime.value47 then
@@ -64426,7 +64439,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(fetchHttp("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -64478,7 +64491,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return loadstring(fetchHttp("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end

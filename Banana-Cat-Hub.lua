@@ -7627,6 +7627,48 @@ function attackMelee(m)
 		end
 	end
 end
+-- Click anti-lag: measures ping every 1s and reduces sends when it rises
+getgenv().__ClickPing = 0
+if not getgenv().__ClickPingLoop then
+	getgenv().__ClickPingLoop = true
+	task.spawn(function()
+		while true do
+			pcall(function()
+				getgenv().__ClickPing = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+			task.wait(1)
+		end
+	end)
+end
+function ClickRepsNow()
+	local ping = tonumber(getgenv().__ClickPing) or 0
+	local reps = math.clamp(tonumber(getgenv().ClickPower) or 4, 1, 8)
+	if ping > 0 and ping < 70 then
+		reps = math.min(8, reps + 2)
+	end
+	if ping > 300 then
+		return 1
+	elseif ping > 200 then
+		return math.min(reps, 2)
+	elseif ping > 120 then
+		return math.min(reps, 3)
+	end
+	return reps
+end
+-- Per-second send budget (token bucket): smooth bursts without exceeding the network limit.
+-- The better the ping, the larger the budget; if ping rises, the budget drops on its own.
+function ClickFiresNow()
+	local now = os.clock()
+	local ping = tonumber(getgenv().__ClickPing) or 0
+	local rate = (ping < 70 and 140) or (ping < 120 and 110) or (ping < 200 and 70) or 40
+	local bucket = getgenv().__ClickBucket or 6
+	local last = getgenv().__ClickLast or now
+	bucket = math.min(8, bucket + (now - last) * rate)
+	getgenv().__ClickLast = now
+	local n = math.min(ClickRepsNow(), math.floor(bucket))
+	getgenv().__ClickBucket = bucket - n
+	return n
+end
 AttackFunction = function(G)
 	LPH_ATTRIBUTES(VM(NONE))
 	if t.Character.Stun.Value ~= 0 then
@@ -7635,12 +7677,19 @@ AttackFunction = function(G)
 	if not Settings["Attack No Animation "] then
 		attackMelee(G)
 	else
+		local fires = ClickFiresNow()
+		if fires < 1 then
+			return
+		end
 		local m = AttackAOE(G, false)
 		if not m then
 			return
 		end
-		E:FireServer(0)
-		l:FireServer(table.remove(m, 1)[2], m)
+		local mainHit = table.remove(m, 1)[2]
+		for _ = 1, fires do
+			E:FireServer(0)
+			l:FireServer(mainHit, m)
+		end
 		table.clear(m)
 	end
 end
@@ -7649,15 +7698,23 @@ getgenv().AttackFunctionnhungSuperTrial = function()
 	if t.Character.Stun.Value ~= 0 then
 		return
 	end
+	local fires = ClickFiresNow()
+	if fires < 1 then
+		return
+	end
 	local G = AttackAOE(80, true)
 	if not G then
 		return
 	end
-	E:FireServer(0)
-	l:FireServer(table.remove(G, 1)[2], G)
+	local mainHit = table.remove(G, 1)[2]
+	for _ = 1, fires do
+		E:FireServer(0)
+		l:FireServer(mainHit, G)
+	end
 	table.clear(G)
 end
 getgenv().AttackFunctionnhungSuper = getgenv().AttackFunctionnhungSuperTrial
+
 local G = require(game:GetService("ReplicatedStorage").Mouse)
 v_u_50 = nil
 v_u_51 = 1
@@ -8395,7 +8452,6 @@ end
 task.wait(1)
 SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
 SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
-SettingFarmMainSection.CreateLabel({ Title = "=== SETTING FARM DO CHOI ===" })
 local Q, d =
 	false,
 	SettingFarmMainSection.CreateDropdown(
@@ -8957,7 +9013,6 @@ end
 -- ==================== FIM USE SKILLS ====================
 FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 SettingAutoFarmSection = FarmMain.CreateSection("Setting Farm")
-SettingAutoFarmSection.CreateLabel({ Title = "=== FARMING DO CHOI - AUTO QUEST ===" })
 -- "Farming" section right below "Setting Farm": Select Method Farm + Start Auto Farm + Auto Quest + Aura Farm
 FarmingStartSection = FarmMain.CreateSection("Farming")
 -- Individual farm toggles. Each method keeps its own state; no Select Method Farm dropdown.
@@ -9272,7 +9327,7 @@ FarmingMaterialSection.CreateToggle(
 	function(V)
 		SaveSettings("Farm Material", V)
 		if V and not Settings["Start Farm"] then
-			A.CreateNoti({ Title = "Mystic Hub", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
+			A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Turn On Start Farm Plz", ShowTime = 5 })
 		end
 	end
 )
@@ -10407,7 +10462,7 @@ function AFQ.Accept(questName, questId)
 	if AFQ.fails >= 5 then
 		AFQ.giveUpUntil = tick() + 30
 		AFQ.fails = 0
-		warn("[Mystic Hub][Auto Quest] could not accept " .. tostring(questName) .. "; farming without it for 30s")
+		warn("[Banana Cat Hub][Auto Quest] could not accept " .. tostring(questName) .. "; farming without it for 30s")
 	end
 	return false
 end

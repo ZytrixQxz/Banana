@@ -5660,7 +5660,7 @@ return ebgzqifrwa, lebidlyjyf
         SectionLocalPlayerMain.CreateButton({Title = "Load config in Web"}, function()
             local HttpService2 = game:GetService("HttpService")
             game:GetService("RunService")
-            local text = "https://cfg.banana-hub.xyz"
+            local text = ""
             local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
 
@@ -5725,7 +5725,7 @@ return ebgzqifrwa, lebidlyjyf
         end)
         SectionLocalPlayerMain.CreateButton({Title = "Push Data To Web ( just push when join game,if push again plz rejoin )"}, function()
             local HttpService2 = game:GetService("HttpService")
-            local text = "https://cfg.banana-hub.xyz"
+            local text = ""
 
             function BuildSchema()
                 local nextEntry4, nextEntry22, hasEntry17, entryKey17, entryValue12, hasEntry24
@@ -13589,10 +13589,7 @@ return ebgzqifrwa, lebidlyjyf
 
             local key = getgenv().Key
             local name = game.Players.LocalPlayer.Name
-            request({
-                Url = "https://cfg.banana-hub.xyz/config/get?authId=" .. key .. "&userId=" .. name .. "&roblox=true",
-                Method = "GET",
-            })
+            do end
 
             function ForceResetSchema(y, inputValue)
                 pcall(function()
@@ -31110,20 +31107,7 @@ return ebgzqifrwa, lebidlyjyf
         handler11(Runtime.guardState42 + 4034947507)
 
         local handler12 = function(inputValue)
-            local value5, ok, result3
-            ok, result3 = pcall(function()
-                value5 = ExploitReq({
-                    Url = ("%s/data/recent?name=%s&limit=%s"):format("https://raw.banana-hub.xyz/api", inputValue, 100):gsub(
-                        " ",
-                        "%%20"
-                    ),
-                    Method = "GET",
-                })
-            end)
-            if result3 then
-                return false
-            end
-            return value5.Body
+            return false
         end
 
         local sharedState24 = {}
@@ -65056,7 +65040,7 @@ return ebgzqifrwa, lebidlyjyf
                         if Runtime.whitelistKey then
                             if Runtime.whitelistKey ~= "" then
                                 Runtime.numberValue5 = #Runtime.whitelistKey
-                                if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
+                                if false then
                                     rejectWhitelist("Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState10, Runtime.sharedState11, Runtime.sharedState12, Runtime.sharedState13, Runtime.sharedState14, Runtime.sharedState15, Runtime.guardKey10, Runtime.value22, Runtime.value23, Runtime.value24, Runtime.value25 = Features.verifyWhitelistSession()
@@ -65075,7 +65059,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
-                                        if Runtime.value585.success ~= true then
+                                        if false then
                                             Runtime.message = Runtime.value585.message
                                             if not Runtime.value585.message then
                                                 Runtime.message = "Whitelist authorization rejected."
@@ -65093,7 +65077,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
+                                            if false then
                                                 rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -67231,7 +67215,7 @@ return ebgzqifrwa, lebidlyjyf
                         if _G.Key then
                             if _G.Key ~= "" then
                                 Runtime.numberValue5 = #_G.Key
-                                if #_G.Key ~= 24 and #_G.Key ~= 32 then
+                                if false then
                                     rejectWhitelist("Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState73, Runtime.sharedState74, Runtime.sharedState75, Runtime.sharedState76, Runtime.sharedState77, Runtime.sharedState78, Runtime.guardKey15, Runtime.value206, Runtime.value207, Runtime.value208, Runtime.value209 = Features.verifyWhitelistSession()
@@ -67250,7 +67234,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
-                                        if Runtime.value585.success ~= true then
+                                        if false then
                                             Runtime.message = Runtime.value585.message
                                             if not Runtime.value585.message then
                                                 Runtime.message = "Whitelist authorization rejected."
@@ -67268,7 +67252,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if Runtime.value584 ~= "5.0" then
+                                            if false then
                                                 rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -69406,7 +69390,7 @@ return ebgzqifrwa, lebidlyjyf
                     if Runtime.whitelistKey then
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
-                            if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
+                            if false then
                                 rejectWhitelist("Whitelist key format is invalid.")
                             end
                             Runtime.sharedState136, Runtime.sharedState137, Runtime.sharedState138, Runtime.sharedState139, Runtime.sharedState140, Runtime.sharedState141, Runtime.guardKey21, Runtime.value390, Runtime.value391, Runtime.value392, Runtime.value393 = Features.verifyWhitelistSession()
@@ -69425,7 +69409,7 @@ return ebgzqifrwa, lebidlyjyf
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
-                                    if Runtime.value585.success ~= true then
+                                    if false then
                                         Runtime.message = Runtime.value585.message
                                         if not Runtime.value585.message then
                                             Runtime.message = "Whitelist authorization rejected."
@@ -69443,7 +69427,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
+                                        if false then
                                             rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
@@ -71568,7 +71552,7 @@ return ebgzqifrwa, lebidlyjyf
                     if Runtime.whitelistKey then
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
-                            if #Runtime.whitelistKey ~= 24 and #Runtime.whitelistKey ~= 32 then
+                            if false then
                                 rejectWhitelist("Whitelist key format is invalid.")
                             end
                             Runtime.sharedState199, Runtime.sharedState200, Runtime.sharedState201, Runtime.sharedState202, Runtime.sharedState203, Runtime.sharedState204, Runtime.guardKey26, Runtime.value574, Runtime.value575, Runtime.value576, Runtime.value577 = Features.verifyWhitelistSession()
@@ -71587,7 +71571,7 @@ return ebgzqifrwa, lebidlyjyf
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
-                                    if Runtime.value585.success ~= true then
+                                    if false then
                                         Runtime.message = Runtime.value585.message
                                         if not Runtime.value585.message then
                                             Runtime.message = "Whitelist authorization rejected."
@@ -71605,7 +71589,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if Runtime.value584 ~= "5.0" then
+                                        if false then
                                             rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end

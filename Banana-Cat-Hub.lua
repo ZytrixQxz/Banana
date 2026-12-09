@@ -64126,6 +64126,14 @@ return ebgzqifrwa, lebidlyjyf
                     return game:HttpGet(url)
                 end
                 local function loadHub()
+                                        Runtime.guardKey = 4201837151
+                                        local gs18 = table.pack(bit32.band(Runtime.guardState18, 4294967295))
+                                        local nv6 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
+                                        local gs18lo = table.pack(bit32.band(gs18[1], 65535))
+                                        local gs18hi = table.pack(bit32.rshift(gs18[1], 16))
+                                        local nv6lo = table.pack(bit32.band(nv6[1], 65535))
+                                        Runtime.guardState20 = bit32.band(gs18lo[1] * nv6lo[1] + bit32.lshift(bit32.band(gs18lo[1] * bit32.rshift(nv6[1], 16) + gs18hi[1] * nv6lo[1], 65535), 16), 4294967295)
+                                        Runtime.guardState19 = Runtime.guardState20 // 26
                                         Runtime.value34, Runtime.value35, Runtime.value36, Runtime.value37, Runtime.value38, Runtime.value39, Runtime.value40, Runtime.value41, Runtime.value42, Runtime.value43, Runtime.value44, Runtime.value45, Runtime.value46, Runtime.value47 = Features.initializeSettings()
                                         if Runtime.value47 then
                                             Settings = getgenv().Config

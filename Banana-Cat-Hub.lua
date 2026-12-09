@@ -74269,6 +74269,7 @@ local _ok_boatpage, _err_boatpage = pcall(function()
 SettingsBoatMain = Main.CreatePage({ Page_Name = "Settings Boat", Page_Title = "Settings Boat" })
 BoatProtectSection = SettingsBoatMain.CreateSection("Raise And Protect Boat")
 BoatSettingSection = SettingsBoatMain.CreateSection("Boat Setting")
+SettingSkillMain =
 end)
 if not _ok_boatpage then warn("[Choi Expansion] pagina barco falhou: " .. tostring(_err_boatpage)) end
 
@@ -74612,7 +74613,6 @@ local _ok_boss_server, _err_boss_server = pcall(function()
 		end
 	end)
 
-end
 end)
 if not _ok_boss_server then warn("[Choi Expansion] aba boss_server falhou: " .. tostring(_err_boss_server)) end
 
@@ -74743,7 +74743,6 @@ BoatSettingSection.CreateButton({ Title = "Bring Boat" }, function()
 			end
 		end
 	end)
-end)
 end)
 if not _ok_boat then warn("[Choi Expansion] aba boat falhou: " .. tostring(_err_boat)) end
 
@@ -80238,7 +80237,6 @@ end
 end)
 if not __sqOk then warn("[Secret Quest] " .. tostring(__sqErr)) end end)
 
-FishingMain = Main.CreatePage({ Page_Name = "Fishing", Page_Title = "Fishing" })
 end)
 if not _ok_farming_other then warn("[Choi Expansion] aba farming_other falhou: " .. tostring(_err_farming_other)) end
 
@@ -82729,7 +82727,6 @@ AutoKillBossSection.CreateToggle(
 		SaveSettings("Hop Server Find Boss", y)
 	end
 )
-DFRaidMain = Main.CreatePage({ Page_Name = "Fruits and Raid,Dunge", Page_Title = "Fruits and Raid,Dunge" })
 end)
 if not _ok_fishing then warn("[Choi Expansion] aba fishing falhou: " .. tostring(_err_fishing)) end
 
@@ -84016,7 +84013,6 @@ local b, E =
 		["Zone 6"] = CFrame.new(-32975.9921875, 0, 25963.7109375),
 	},
 	{ Melee = false, Sword = false, Gun = false, ["Blox Fruit"] = false }
-SeaEventTab = Main.CreatePage({ Page_Name = "Sea Event", Page_Title = "Sea Event Tab" })
 end)
 if not _ok_fruits_raid then warn("[Choi Expansion] aba fruits_raid falhou: " .. tostring(_err_fruits_raid)) end
 
@@ -87790,7 +87786,6 @@ BoatSettingSection.CreateButton({ Title = "Bring Boat" }, function()
 		end
 	end)
 end)
-RaceMain = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race" })
 end)
 if not _ok_sea_event then warn("[Choi Expansion] aba sea_event falhou: " .. tostring(_err_sea_event)) end
 
@@ -90907,7 +90902,6 @@ spawn(function()
 		end)
 	end
 end)
-GetItemsMain = Main.CreatePage({ Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" })
 end)
 if not _ok_race_draco then warn("[Choi Expansion] aba race_draco falhou: " .. tostring(_err_race_draco)) end
 
@@ -93480,7 +93474,6 @@ UpgradeWeaponSection.CreateToggle(
 		SaveSettings("Auto Upgrade Gun Inventory", g)
 	end
 )
-VolcanoTab = Main.CreatePage({ Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" })
 end)
 if not _ok_get_items then warn("[Choi Expansion] aba get_items falhou: " .. tostring(_err_get_items)) end
 
@@ -95074,7 +95067,6 @@ FullyVolcanoSection.CreateToggle(
 		SaveSettings("Fully Event Prehistoric Island", b)
 	end
 )
-ESPTab = Main.CreatePage({ Page_Name = "ESP", Page_Title = "ESP Tab" })
 end)
 if not _ok_volcano then warn("[Choi Expansion] aba volcano falhou: " .. tostring(_err_volcano)) end
 
@@ -95531,7 +95523,6 @@ ESPSection.CreateToggle({ Title = "ESP Player", Desc = nil, Default = Settings["
 		end)
 	end
 	SaveSettings("ESP Player", b)
-end)
 end)
 if not _ok_esp then warn("[Choi Expansion] aba esp falhou: " .. tostring(_err_esp)) end
 
@@ -96116,7 +96107,6 @@ MISCPVPSection.CreateToggle(
 		end
 		SaveSettings("Walk On Water ", b)
 	end
-)
 end)
 if not _ok_pvp then warn("[Choi Expansion] aba pvp falhou: " .. tostring(_err_pvp)) end
 
@@ -96523,7 +96513,6 @@ SectionWebhook.CreateToggle(
 	function(b)
 		SaveSettings("Webhook Find Mirage", b)
 	end
-)
 end)
 if not _ok_webhook then warn("[Choi Expansion] aba webhook falhou: " .. tostring(_err_webhook)) end
 
@@ -96789,7 +96778,6 @@ a.CreateBind({ Title = "Toggle GUI", Key = Enum.KeyCode.LeftControl }, function(
 	local ui = ((gethui and gethui()) or game:GetService("CoreGui")):FindFirstChild("NexoraUI")
 	if ui then ui.Enabled = getgenv().UIToggled end
 end)
--- ===== Auto Load Script + Auto rejoin Disconnect (rewritten) =====
 end)
 if not _ok_setting then warn("[Choi Expansion] aba setting falhou: " .. tostring(_err_setting)) end
 

@@ -1,6 +1,10 @@
 Key = "MN"
 _G.Key = "MN"
 pcall(function() getgenv().Key = "MN" end)
+pcall(function() getgenv().__BANANA_LOADER_RAN = nil end)
+pcall(function() getgenv().ReadyExecute = nil end)
+pcall(function() getgenv().__BF_LOADED = nil end)
+pcall(function() getgenv().__BF_RESULT = nil end)
 local Features = {}
 local blackScreen, blackScreen2, HttpService, rejectWhitelist, nextEntry2, nextEntry3, nextEntry
 local logPrefix, hasEntry, entryKey, hasEntry2, entryValue, entryKey2, hasEntry3, entryValue2
@@ -65035,7 +65039,7 @@ return ebgzqifrwa, lebidlyjyf
                     Runtime.value21, Runtime.key = handler, Runtime.whitelistKey
                 end
                 if Runtime.key then
-                    if not Runtime.localPlayer3 then
+                    if true then
                         Runtime.name = "unknown"
                         if Runtime.whitelistKey then
                             if Runtime.whitelistKey ~= "" then
@@ -67210,7 +67214,7 @@ return ebgzqifrwa, lebidlyjyf
                     end
                 else
                     Runtime.whitelistKey = _G.Key
-                    if not Runtime.localPlayer3 then
+                    if true then
                         Runtime.name = "unknown"
                         if _G.Key then
                             if _G.Key ~= "" then

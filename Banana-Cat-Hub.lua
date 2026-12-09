@@ -325,15 +325,16 @@ function EnsureAllTrueDefaults(b, t)
 		end
 	end
 end
+getgenv().__bt = tick()
 repeat
 	wait()
 until game:FindFirstChild("CoreGui")
 repeat
 	wait()
-until not game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen")
+until not game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LoadingScreen") or tick() - getgenv().__bt > 15
 repeat
 	wait()
-until game:IsLoaded() and (game.Players.LocalPlayer:FindFirstChild("DataLoaded"))
+until game:IsLoaded() and (game.Players.LocalPlayer:FindFirstChild("DataLoaded")) or tick() - getgenv().__bt > 15
 function FireButton(b)
 	b.Selectable = true
 	game:GetService("GuiService").SelectedObject = b
@@ -351,7 +352,7 @@ local b = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main 
 	or (game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main"))
 repeat
 	wait()
-until b:FindFirstChild("ChooseTeam")
+until b:FindFirstChild("ChooseTeam") or tick() - getgenv().__bt > 20
 repeat
 	task.wait()
 	pcall(function()
@@ -373,6 +374,7 @@ until game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main (min
 	or game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Main")
 		and (game:GetService("Players").LocalPlayer.PlayerGui.Main:FindFirstChild("ChooseTeam"))
 		and not game:GetService("Players").LocalPlayer.PlayerGui.Main:WaitForChild("ChooseTeam").Visible
+	or tick() - getgenv().__bt > 25
 game:GetService("GuiService").SelectedObject = nil
 repeat
 	wait()
@@ -42110,6 +42112,24 @@ end)()
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
 
 ]=======]
+__BananaLoadUILib = function(fetch)
+    local url = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"
+    local f = "Banana Cat Hub/ui_cache.lua"
+    if isfile and readfile and isfile(f) then
+        local ok, lib = pcall(function() return loadstring(readfile(f))() end)
+        if ok and lib then return lib end
+        pcall(function() if delfile then delfile(f) end end)
+    end
+    local src = fetch(url)
+    local lib = loadstring(src)()
+    if lib and writefile and #src > 1000 then
+        pcall(function()
+            if isfolder and makefolder and not isfolder("Banana Cat Hub") then makefolder("Banana Cat Hub") end
+            writefile(f, src)
+        end)
+    end
+    return lib
+end
 __CHOI_LOAD_EXTRAS = function()
     local ChoiMain = Main
     if type(ChoiMain) ~= "table" then
@@ -42117,6 +42137,7 @@ __CHOI_LOAD_EXTRAS = function()
         return
     end
     getgenv().__CHOI_EXTRAS_OK = false
+    getgenv().LoadScript = nil -- o bloco extras aborta se isso estiver true ("Double UI" guard)
     local fn, err = loadstring(__CHOI_MYSTIC_SRC)
     if not fn then
         warn("[Choi Hub] erro de sintaxe nas abas extras: " .. tostring(err))
@@ -106597,7 +106618,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(fetchHttp("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return __BananaLoadUILib(fetchHttp)
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end
@@ -106649,7 +106670,7 @@ return ebgzqifrwa, lebidlyjyf
                                                     do
                                                         local sharedState2 = {}
                                                         sharedState2.value, result = pcall(function()
-                                                            return loadstring(fetchHttp("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
+                                                            return __BananaLoadUILib(fetchHttp)
                                                         end)
                                                         sharedState, value = sharedState2, sharedState2.value
                                                     end

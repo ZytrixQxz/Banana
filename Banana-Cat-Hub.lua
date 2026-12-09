@@ -364,8 +364,12 @@ ThreeWorld = game.PlaceId == getgenv().CheckPlaceId
 
 -- PASS25: exact source-correlated recovery
 function Click()
-    game:GetService("VirtualUser"):CaptureController()
-    game:GetService("VirtualUser"):ClickButton1(Vector2.new(-1,1))
+	-- SEM click físico: ativa a tool equipada direto (melee/arco atiram pelo Activate, sem VirtualUser na tela).
+	pcall(function()
+		local char = game:GetService("Players").LocalPlayer.Character
+		local tool = char and char:FindFirstChildOfClass("Tool")
+		if tool then tool:Activate() end
+	end)
 end
 
 -- PASS25: exact source-correlated recovery
@@ -6545,7 +6549,7 @@ do
 	-- Mac dinh chi so TONG QUANG DUONG BAY: bay thang gan hon thi bay thang, qua duong tat gan hon thi qua duong tat.
 	-- direct = player->dich, viaFly = tong cac doan bay that khi dung duong tat. (overheadSec/margin mac dinh 0, chi la tuy chon tinh them)
 	getgenv().ShortcutWorth = function(direct, viaFly, overheadSec)
-		local speed = tonumber(Settings["Speed Tween "]) or 300
+		local speed = getgenv().__EffectiveTweenSpeed()
 		local margin = tonumber(getgenv().Sea3RouteMargin) or 0
 		return viaFly + (overheadSec or 0) * speed + margin < direct
 	end
@@ -6742,7 +6746,7 @@ do
 				return true
 			end
 			alive()
-			B(hrp, CFrame.new(pos), tonumber(Settings["Speed Tween "]) or 300, 8)
+			B(hrp, CFrame.new(pos), getgenv().__EffectiveTweenSpeed(), 8)
 			task.wait(0.15)
 		end
 		dbg("flyTo timeout/huỷ", pos)
@@ -8097,9 +8101,14 @@ do
 				ev:FireServer(part.Position, { part })
 			end)
 		end
+		-- SEM click físico: o tiro já foi pelo RE/ShootGunEvent acima; aqui só o TAP da arma + Activate (não tocam na tela).
 		pcall(function()
-			VIM:SendMouseButtonEvent(0, 0, 0, true, game, 1)
-			VIM:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+			local tool = lp.Character and lp.Character:FindFirstChild("Dragonstorm")
+			if tool then
+				local re = tool:FindFirstChild("RemoteEvent")
+				if re then re:FireServer("TAP", part.Position) end
+				tool:Activate()
+			end
 		end)
 	end
 end
@@ -8188,8 +8197,7 @@ function EquipOnlyIfNeeded(toolName, interval)
 	return false -- will shoot in the next cycle
 end
 function DragonstormPhysicalClick(force, toolName)
-	-- REMOTE ONLY: sem click na tela (sem SendMouseButtonEvent, sem SendTouchEvent, sem SendMouseMoveEvent).
-	-- O tiro vai direto pelo remote TAP da arma + Activate, igual ao sistema novo do fim do arquivo.
+	-- REMOTE ONLY: sem click na tela (sem SendMouseButtonEvent / SendTouchEvent / SendMouseMoveEvent).
 	toolName = toolName or "Dragonstorm"
 	local now = os.clock()
 	local lastKey = "__RemoteClickLast_" .. tostring(toolName)
@@ -8482,6 +8490,30 @@ SettingFarmMainSection.CreateToggle(
 )
 -- Kill Aura Only Raid And Volcano: split into "Instant Kill Raid" (Raid tab) and "Instant Kill Volcano" (Prehistoric tab)
 SettingFarmMainSection.CreateToggle(
+	{ Title = "Kill Aura Only Volcano", Desc = nil, Default = Settings["Kill Aura Only Volcano"] or false },
+	function(I)
+		SaveSettings("Kill Aura Only Volcano", I)
+	end
+)
+SettingFarmMainSection.CreateSlider(
+	{ Title = "Time Delay Kill", Min = 0, Max = 5, Default = tonumber(Settings["Time Delay Kill"]) or 5, Precise = true },
+	function(I)
+		SaveSettings("Time Delay Kill", tonumber(I) or 5)
+	end
+)
+SettingFarmMainSection.CreateDropdown(
+	{ Title = "Select Region to Hop", List = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar", "Japan", "Australia" }, Search = true, Selected = false, Default = Settings["Select Region to Hop"] or "Any" },
+	function(V)
+		SaveSettings("Select Region to Hop", V)
+	end
+)
+SettingFarmMainSection.CreateToggle(
+	{ Title = "Use Cannon to Break Vases", Desc = nil, Default = Settings["Use Cannon to Break Vases"] ~= false },
+	function(I)
+		SaveSettings("Use Cannon to Break Vases", I)
+	end
+)
+SettingFarmMainSection.CreateToggle(
 	{ Title = "Auto Click", Desc = nil, Default = Settings["Auto Click"] or false },
 	function(I)
 		if I then
@@ -8518,9 +8550,19 @@ SettingFarmMainSection.CreateToggle(
 					pcall(function()
 						-- only runs while holding Dragonstorm and there is a target within the shootgun range
 						if t.Character and t.Character:FindFirstChild("Dragonstorm") then
-							local part = getgenv().GetShootGunTarget()
-							if part then
-								getgenv().ShootGunDS(part)
+							local okVolcano = true
+							if Settings["Kill Aura Only Volcano"] then
+								local core = workspace.Map and workspace.Map:FindFirstChild("PrehistoricIsland") and workspace.Map.PrehistoricIsland:FindFirstChild("Core")
+								local hrp = t.Character:FindFirstChild("HumanoidRootPart")
+								okVolcano = core and hrp and (hrp.Position - core:GetPivot().Position).Magnitude <= 1500 or false
+							end
+							if okVolcano then
+								local part = getgenv().GetShootGunTarget()
+								if part then
+									getgenv().ShootGunDS(part)
+									local d = tonumber(Settings["Time Delay Kill"]) or 0
+									if d > 0 then task.wait(d) end
+								end
 							end
 						end
 					end)
@@ -8541,9 +8583,7 @@ SettingFarmMainSection.CreateToggle(
 					pcall(function()
 						if t.Character and t.Character:FindFirstChild("Dragonstorm") then
 							local part = getgenv().GetShootGunTarget()
-							if part then
-								getgenv().ShootGunDS(part)
-							end
+							if part then getgenv().ShootGunDS(part) end
 						end
 					end)
 				end
@@ -8563,7 +8603,7 @@ if not getgenv().__SeaEventDSAuraRunning then
 				-- if Kill Aura With DragonStorm is on, it already shoots by itself, so do not shoot twice
 				if
 					Settings["Use Dragonstorm For Sea Event"]
-					and not Settings["Kill Aura With DragonStorm"] and not Settings["Fast Kill Aura Dragon Storm (RISK)"]
+					and not Settings["Kill Aura With DragonStorm"]
 					and tick() - (getgenv().SeaEventDSFarmTick or 0) < 0.5
 					and t.Character
 					and t.Character:FindFirstChild("Dragonstorm")
@@ -8835,13 +8875,36 @@ if not Settings["Speed Tween V4"] then
 	SaveSettings("Speed Tween ", 230)
 	SaveSettings("Speed Tween V4", true)
 end
-getgenv().__TweenSpeedNow = function()
+-- FastTween (Choi): ligado, o tween usa o slider FastTween Speed (190-350, piso 190 igual ao Choi).
+-- Desligado, volta a usar o Speed Tween normal (0-230).
+getgenv().__EffectiveTweenSpeed = function()
+	if Settings["FastTween (risk)"] then
+		return math.clamp(tonumber(Settings["FastTween Speed"]) or 350, 190, 350)
+	end
 	return math.clamp(tonumber(Settings["Speed Tween "]) or 230, 0, 230)
+end
+getgenv().__TweenSpeedNow = function()
+	return getgenv().__EffectiveTweenSpeed()
 end
 SettingFarmMainSection.CreateSlider(
 	{ Title = "Speed Tween", Min = 0, Max = 230, Default = math.min(tonumber(Settings["Speed Tween "]) or 230, 230), Precise = true },
 	function(I)
 		SaveSettings("Speed Tween ", math.clamp(tonumber(I) or 230, 0, 230))
+	end
+)
+SettingFarmMainSection.CreateLabel({
+	Title = "Tween speed is fixed at 190 (automatic correction backoff stays enabled).",
+})
+SettingFarmMainSection.CreateToggle(
+	{ Title = "FastTween (risk)", Desc = nil, Default = Settings["FastTween (risk)"] or false },
+	function(I)
+		SaveSettings("FastTween (risk)", I)
+	end
+)
+SettingFarmMainSection.CreateSlider(
+	{ Title = "FastTween Speed", Min = 190, Max = 350, Default = math.clamp(tonumber(Settings["FastTween Speed"]) or 350, 190, 350), Precise = true },
+	function(I)
+		SaveSettings("FastTween Speed", math.clamp(tonumber(I) or 350, 190, 350))
 	end
 )
 -- Click Power: how many times each click is sent to the server
@@ -14650,13 +14713,12 @@ local FarmotherMain = NXSQPage
 				Position = Vector3.new(v6.X - guiInset.X, v6.Y - guiInset.Y, 0),
 			})
 		else
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(v6.X, v6.Y, 0, true, game, 0)
-			end)
-			task.wait(0.05)
-			pcall(function()
-				VirtualInputManager:SendMouseButtonEvent(v6.X, v6.Y, 0, false, game, 0)
-			end)
+			-- SEM click físico: usa o shootGun interno do jogo direto, igual o caminho principal.
+			local guiInset = game:GetService("GuiService"):GetGuiInset()
+			pcall(v7, Gun, {
+				UserInputType = Enum.UserInputType.Touch,
+				Position = Vector3.new(v6.X - guiInset.X, v6.Y - guiInset.Y, 0),
+			})
 		end
 		task.wait(1.2)
 		return true
@@ -14765,12 +14827,12 @@ local FarmotherMain = NXSQPage
 							Position = Vector3.new(v8.X - guiInset.X, v8.Y - guiInset.Y, 0),
 						})
 					else
-						pcall(function()
-							VirtualInputManager:SendMouseButtonEvent(v8.X, v8.Y, 0, true, game, 0)
-						end)
-						pcall(function()
-							VirtualInputManager:SendMouseButtonEvent(v8.X, v8.Y, 0, false, game, 0)
-						end)
+						-- SEM click físico: usa o shootGun interno do jogo direto, igual o caminho principal.
+						local guiInset = game:GetService("GuiService"):GetGuiInset()
+						pcall(v9, v7, {
+							UserInputType = Enum.UserInputType.Touch,
+							Position = Vector3.new(v8.X - guiInset.X, v8.Y - guiInset.Y, 0),
+						})
 					end
 				elseif str2 == "Fruit" and v7 then
 					pcall(function()
@@ -18937,9 +18999,11 @@ function ClickModelFixLava(model, interval)
 	if getgenv().ClickUseInset then
 		y = y + game:GetService("GuiService"):GetGuiInset().Y
 	end
-	local vim = game:GetService("VirtualInputManager")
-	vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
-	vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
+	-- SEM click físico: a câmera já foi mirada na pedra acima, então só ativar a Skull Guitar atira nela.
+	pcall(function()
+		local tool = t.Character and t.Character:FindFirstChild("Skull Guitar")
+		if tool then tool:Activate() end
+	end)
 end
 function UseSkullGuitarFixLava(rock)
 	local char = t.Character
@@ -19935,7 +19999,7 @@ BerrySection.CreateToggle(
 				if dist < 0.5 then
 					return
 				end
-				local speed = math.clamp(tonumber(Settings["Speed Tween "]) or 220, 50, 220)
+				local speed = math.clamp(getgenv().__EffectiveTweenSpeed(), 50, 350)
 				pcall(function()
 					TweenManager.CancelTweenOnly()
 				end)

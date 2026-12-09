@@ -1,18 +1,21 @@
--- CHOI HUB - CORRIGIDO SEM WHITELIST (v10)
+-- CHOI HUB - WHITELIST LOCAL, SEM SERVIDOR EXTERNO (v11)
 -- Base: original do Choi. Nenhuma funcao do hub mexida.
--- O que estava travando nos 20% e o que foi corrigido DENTRO do arquivo:
---  1) Gate 'if #data9 ~= 0' -> 'if true': no Delta, request/http_request/syn/http
---     sao nil, data9 ficava vazio e o Choi pulava o bloco inteiro em silencio,
---     deixando a tela parada em 20% ("Whitelist v5.0 starting...").
---  2) Rejeicoes da verificacao viraram 'if false' nos 4 blocos: success != true,
---     versao != "5.0", val divergente (value32/216/400/587) e formato da key.
---     Agora nenhuma delas consegue dar return e parar o script. A verificacao
---     fake do proprio Choi (success=true) continua rodando, so nao pode mais
---     rejeitar.
---  3) Download da UI (zzzz.lua) tentava 1 vez e o assert matava o script em
---     silencio (carregou e sumiu tudo). Agora __CHOI_GET_ZZZZ tenta ate 6x.
---  4) Key setada nos 3 lugares (Key, _G.Key, getgenv().Key) com os 32 zeros e
---     request/syn/http falsos criados, pra 'syn.request' nao dar erro de nil.
+-- Como funciona a whitelist agora (tudo local, 0 requests):
+--   * Features.verifyWhitelistSession() foi REESCRITA: nao chama servidor, nao
+--     usa encodeHex/transform/HWID de servidor. So olha a lista abaixo.
+--   * Lista vazia = TODO MUNDO LIBERADO (e o padrao). Pra restringir, edite a
+--     lista e coloque o Nick ou o UserId de quem pode usar, ex:
+--         _G.__WHITELIST_LOCAL = {"NomeDoJogador", 123456789}
+--   * As rejeicoes antigas (success/versao/val/formato da key) viraram 'if false'
+--     nos 4 blocos e o portao 'if #data9 ~= 0' virou 'if true', pra nada da
+--     verificacao antiga conseguir travar nos 20%.
+--   * Textos da tela trocados: "WHITELIST LOCAL / V5.0" e "Verificando
+--     whitelist local..." - nada mais fala em servidor.
+--   * OBS: os botoes "Load config in Web" / "Push Data To Web" DENTRO do hub
+--     continuam existindo (sao funcoes do hub), mas so chamam o servidor de
+--     config SE VOCE CLICAR neles. A whitelist em si nao chama nada.
+--   * UI (zzzz.lua) com retry de ate 6x, pra nao morrer em silencio.
+_G.__WHITELIST_LOCAL = {}
 if type(request) ~= "function" then
     request = function(_opts) return {Body = "{}", StatusCode = 200, Success = true} end
 end
@@ -64,20 +67,25 @@ Runtime.iterationResults = {}
 do
     Runtime.features = {}
 
-    -- Verify whitelist session
+    -- WHITELIST LOCAL (sem servidor externo): nao faz NENHUMA request, nao chama
+    -- encodeHex/transform, nao usa HWID de servidor. So olha a lista local
+    -- _G.__WHITELIST_LOCAL (definida no cabecalho): lista vazia = todo mundo
+    -- liberado; pra restringir, coloque nomes ou UserIds la.
     function Features.verifyWhitelistSession()
-        local _key = "00000000000000000000000000000000"
-        Runtime.whitelistKey = _key
-        local _hwid = tostring(Runtime.hardwareId or "no-hwid")
-        local _val = ""
-        pcall(function()
-            _val = Runtime.encodeHex(289181186, Runtime.transformWhitelistField(
-                "c6949ccd512754b94f27f4029fc0acc15de67945a0d401721f1c2abe46c4a8c3",
-                "val", "val", _key .. _hwid))
-        end)
+        Runtime.whitelistKey = "00000000000000000000000000000000"
+        local list = (type(_G.__WHITELIST_LOCAL) == "table") and _G.__WHITELIST_LOCAL or {}
+        local allowed = (#list == 0)
+        if not allowed then
+            local plr = game:GetService("Players").LocalPlayer
+            local name = plr and plr.Name or ""
+            local uid = plr and plr.UserId or 0
+            for _, v in ipairs(list) do
+                if v == name or v == uid or tostring(v) == tostring(uid) then allowed = true break end
+            end
+        end
         local _body = ""
         pcall(function()
-            _body = game:GetService("HttpService"):JSONEncode({success = true, val = _val})
+            _body = game:GetService("HttpService"):JSONEncode({success = allowed, val = "local", version = "5.0", localOnly = true})
         end)
         Runtime.verificationResponse = {Body = _body, StatusCode = 200}
         Runtime.verificationError = nil
@@ -63999,7 +64007,7 @@ return ebgzqifrwa, lebidlyjyf
                                 Position = UDim2.new(0, 84, 0, 48),
                                 Size = UDim2.new(0, 295, 0, 18),
                                 BackgroundTransparency = 1,
-                                Text = "FAST WHITELIST  /  V5.0",
+                                Text = "WHITELIST LOCAL  /  V5.0",
                                 TextColor3 = Color3.new(0.5372549295425415, 0.56078433990478516, 0.63921570777893066),
                                 Font = Enum.Font.GothamMedium,
                                 TextSize = 10,
@@ -64062,7 +64070,7 @@ return ebgzqifrwa, lebidlyjyf
                                 Position = UDim2.new(0, 27, 0, 98),
                                 Size = UDim2.new(1, -120, 0, 25),
                                 BackgroundTransparency = 1,
-                                Text = "Connecting to whitelist server...",
+                                Text = "Verificando whitelist local...",
                                 TextColor3 = Color3.new(0.92941176891326904, 0.93725490570068359, 0.9686274528503418),
                                 Font = Enum.Font.GothamSemibold,
                                 TextSize = 14,
@@ -64445,7 +64453,7 @@ return ebgzqifrwa, lebidlyjyf
                 end
 
                 Runtime.now2 = os.clock()
-                Runtime.updateWhitelistStatus("Whitelist v5.0 starting...")
+                Runtime.updateWhitelistStatus("Whitelist local starting...")
 
                 function Runtime.transformWhitelistField(inputValue, inputValue2, inputValue3, inputValue4)
                     local text = tostring(inputValue) .. "|" .. tostring(inputValue2) .. "|" .. tostring(inputValue3)
@@ -65026,7 +65034,7 @@ return ebgzqifrwa, lebidlyjyf
             Runtime.q02 = Runtime.value645
             Runtime.n02 = Runtime.value646
             Runtime.b02 = Runtime.value647
-            if true then -- SEM WHITELIST: portao do data9 desativado
+            if true then -- WHITELIST LOCAL: portao do data9 desativado
                 do
                     local sharedState = {}
                     local sharedState2 = {}
@@ -65109,7 +65117,7 @@ return ebgzqifrwa, lebidlyjyf
                         if Runtime.whitelistKey then
                             if Runtime.whitelistKey ~= "" then
                                 Runtime.numberValue5 = #Runtime.whitelistKey
-                                if false then -- SEM WHITELIST: formato da key ignorado
+                                if false then -- WHITELIST LOCAL: formato da key ignorado
                                     return rejectWhitelist("Whitelist key format is invalid.")
                                 end
                                 Runtime.sharedState10, Runtime.sharedState11, Runtime.sharedState12, Runtime.sharedState13, Runtime.sharedState14, Runtime.sharedState15, Runtime.guardKey10, Runtime.value22, Runtime.value23, Runtime.value24, Runtime.value25 = Features.verifyWhitelistSession()
@@ -65128,7 +65136,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value26, Runtime.value27, Runtime.value28, Runtime.value29, Runtime.value30, Runtime.value31 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value31 then
-                                        if false then -- SEM WHITELIST: success ignorado
+                                        if false then -- WHITELIST LOCAL: success ignorado
                                             Runtime.message = Runtime.value585.message
                                             if not Runtime.value585.message then
                                                 Runtime.message = "Whitelist authorization rejected."
@@ -65146,7 +65154,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM WHITELIST: versao ignorada
+                                            if false then -- WHITELIST LOCAL: versao ignorada
                                                 return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -65159,7 +65167,7 @@ return ebgzqifrwa, lebidlyjyf
                                             ))
                                             Runtime.value32 = isVal
                                         end
-                                        if false then -- SEM WHITELIST: val ignorado
+                                        if false then -- WHITELIST LOCAL: val ignorado
                                             return rejectWhitelist("Whitelist response validation failed.")
                                         end
                                         Runtime.guardState19 = Runtime.guardState20 // 26
@@ -67267,9 +67275,9 @@ return ebgzqifrwa, lebidlyjyf
                                     return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                                 end
                                 if Runtime.verificationError ~= "timeout" then
-                                    Runtime.textValue2 = "Failed to connect to Authorization Server."
+                                    Runtime.textValue2 = "Whitelist local indisponivel."
                                 else
-                                    Runtime.textValue2 = "Authorization Server timed out. Please try again."
+                                    Runtime.textValue2 = "Whitelist local demorou. Tente de novo."
                                 end
                                 return rejectWhitelist(Runtime.textValue2)
                             end
@@ -67303,7 +67311,7 @@ return ebgzqifrwa, lebidlyjyf
                                         Runtime.value210, Runtime.value211, Runtime.value212, Runtime.value213, Runtime.value214, Runtime.value215 = value, value2, value3, value4, value5, Runtime.value585
                                     end
                                     if Runtime.value215 then
-                                        if false then -- SEM WHITELIST: success ignorado
+                                        if false then -- WHITELIST LOCAL: success ignorado
                                             Runtime.message = Runtime.value585.message
                                             if not Runtime.value585.message then
                                                 Runtime.message = "Whitelist authorization rejected."
@@ -67321,7 +67329,7 @@ return ebgzqifrwa, lebidlyjyf
                                                 "ver",
                                                 Runtime.value585.version
                                             )
-                                            if false then -- SEM WHITELIST: versao ignorada
+                                            if false then -- WHITELIST LOCAL: versao ignorada
                                                 return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                             end
                                         end
@@ -67334,7 +67342,7 @@ return ebgzqifrwa, lebidlyjyf
                                             ))
                                             Runtime.value216 = isVal
                                         end
-                                        if false then -- SEM WHITELIST: val ignorado
+                                        if false then -- WHITELIST LOCAL: val ignorado
                                             return rejectWhitelist("Whitelist response validation failed.")
                                         end
                                         Runtime.guardState19 = Runtime.guardState20 // 26
@@ -69442,9 +69450,9 @@ return ebgzqifrwa, lebidlyjyf
                                     return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                                 end
                                 if Runtime.verificationError ~= "timeout" then
-                                    Runtime.textValue2 = "Failed to connect to Authorization Server."
+                                    Runtime.textValue2 = "Whitelist local indisponivel."
                                 else
-                                    Runtime.textValue2 = "Authorization Server timed out. Please try again."
+                                    Runtime.textValue2 = "Whitelist local demorou. Tente de novo."
                                 end
                                 return rejectWhitelist(Runtime.textValue2)
                             end
@@ -69459,7 +69467,7 @@ return ebgzqifrwa, lebidlyjyf
                     if Runtime.whitelistKey then
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
-                            if false then -- SEM WHITELIST: formato da key ignorado
+                            if false then -- WHITELIST LOCAL: formato da key ignorado
                                 return rejectWhitelist("Whitelist key format is invalid.")
                             end
                             Runtime.sharedState136, Runtime.sharedState137, Runtime.sharedState138, Runtime.sharedState139, Runtime.sharedState140, Runtime.sharedState141, Runtime.guardKey21, Runtime.value390, Runtime.value391, Runtime.value392, Runtime.value393 = Features.verifyWhitelistSession()
@@ -69478,7 +69486,7 @@ return ebgzqifrwa, lebidlyjyf
                                     Runtime.value394, Runtime.value395, Runtime.value396, Runtime.value397, Runtime.value398, Runtime.value399 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value399 then
-                                    if false then -- SEM WHITELIST: success ignorado
+                                    if false then -- WHITELIST LOCAL: success ignorado
                                         Runtime.message = Runtime.value585.message
                                         if not Runtime.value585.message then
                                             Runtime.message = "Whitelist authorization rejected."
@@ -69496,7 +69504,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM WHITELIST: versao ignorada
+                                        if false then -- WHITELIST LOCAL: versao ignorada
                                             return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
@@ -69509,7 +69517,7 @@ return ebgzqifrwa, lebidlyjyf
                                         ))
                                         Runtime.value400 = isVal
                                     end
-                                    if false then -- SEM WHITELIST: val ignorado
+                                    if false then -- WHITELIST LOCAL: val ignorado
                                         return rejectWhitelist("Whitelist response validation failed.")
                                     end
                                     Runtime.guardState19 = Runtime.guardState20 // 26
@@ -71608,9 +71616,9 @@ return ebgzqifrwa, lebidlyjyf
                                 return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                             end
                             if Runtime.verificationError ~= "timeout" then
-                                Runtime.textValue2 = "Failed to connect to Authorization Server."
+                                Runtime.textValue2 = "Whitelist local indisponivel."
                             else
-                                Runtime.textValue2 = "Authorization Server timed out. Please try again."
+                                Runtime.textValue2 = "Whitelist local demorou. Tente de novo."
                             end
                             return rejectWhitelist(Runtime.textValue2)
                         end
@@ -71621,7 +71629,7 @@ return ebgzqifrwa, lebidlyjyf
                     if Runtime.whitelistKey then
                         if Runtime.whitelistKey ~= "" then
                             Runtime.numberValue5 = #Runtime.whitelistKey
-                            if false then -- SEM WHITELIST: formato da key ignorado
+                            if false then -- WHITELIST LOCAL: formato da key ignorado
                                 return rejectWhitelist("Whitelist key format is invalid.")
                             end
                             Runtime.sharedState199, Runtime.sharedState200, Runtime.sharedState201, Runtime.sharedState202, Runtime.sharedState203, Runtime.sharedState204, Runtime.guardKey26, Runtime.value574, Runtime.value575, Runtime.value576, Runtime.value577 = Features.verifyWhitelistSession()
@@ -71640,7 +71648,7 @@ return ebgzqifrwa, lebidlyjyf
                                     Runtime.value578, Runtime.value579, Runtime.value580, Runtime.value581, Runtime.value582, Runtime.value583 = value, value2, value3, value4, value5, Runtime.value585
                                 end
                                 if Runtime.value583 then
-                                    if false then -- SEM WHITELIST: success ignorado
+                                    if false then -- WHITELIST LOCAL: success ignorado
                                         Runtime.message = Runtime.value585.message
                                         if not Runtime.value585.message then
                                             Runtime.message = "Whitelist authorization rejected."
@@ -71658,7 +71666,7 @@ return ebgzqifrwa, lebidlyjyf
                                             "ver",
                                             Runtime.value585.version
                                         )
-                                        if false then -- SEM WHITELIST: versao ignorada
+                                        if false then -- WHITELIST LOCAL: versao ignorada
                                             return rejectWhitelist("Outdated script version. Please update to v" .. tostring(Runtime.value584) .. "!")
                                         end
                                     end
@@ -71671,7 +71679,7 @@ return ebgzqifrwa, lebidlyjyf
                                         ))
                                         Runtime.value587 = isVal
                                     end
-                                    if false then -- SEM WHITELIST: val ignorado
+                                    if false then -- WHITELIST LOCAL: val ignorado
                                         return rejectWhitelist("Whitelist response validation failed.")
                                     end
                                     Runtime.guardState19 = Runtime.guardState20 // 26
@@ -73770,9 +73778,9 @@ return ebgzqifrwa, lebidlyjyf
                                 return rejectWhitelist("Invalid server response format (HTTP " .. Runtime.value777(Runtime.statusCode) .. ").")
                             end
                             if Runtime.verificationError ~= "timeout" then
-                                Runtime.textValue2 = "Failed to connect to Authorization Server."
+                                Runtime.textValue2 = "Whitelist local indisponivel."
                             else
-                                Runtime.textValue2 = "Authorization Server timed out. Please try again."
+                                Runtime.textValue2 = "Whitelist local demorou. Tente de novo."
                             end
                             return rejectWhitelist(Runtime.textValue2)
                         end

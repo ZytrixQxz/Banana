@@ -364,12 +364,8 @@ ThreeWorld = game.PlaceId == getgenv().CheckPlaceId
 
 -- PASS25: exact source-correlated recovery
 function Click()
-	-- SEM click físico: ativa a tool equipada direto.
-	pcall(function()
-		local char = game:GetService("Players").LocalPlayer.Character
-		local tool = char and char:FindFirstChildOfClass("Tool")
-		if tool then tool:Activate() end
-	end)
+    game:GetService("VirtualUser"):CaptureController()
+    game:GetService("VirtualUser"):ClickButton1(Vector2.new(-1,1))
 end
 
 -- PASS25: exact source-correlated recovery
@@ -8105,14 +8101,9 @@ do
 				ev:FireServer(part.Position, { part })
 			end)
 		end
-		-- SEM click físico: o tiro vai pelo remote + TAP + Activate (a bridge no fim aponta pro sistema novo do Choi).
 		pcall(function()
-			local tool = lp.Character and lp.Character:FindFirstChild("Dragonstorm")
-			if tool then
-				local re = tool:FindFirstChild("RemoteEvent")
-				if re then re:FireServer("TAP", part.Position) end
-				tool:Activate()
-			end
+			VIM:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+			VIM:SendMouseButtonEvent(0, 0, 0, false, game, 1)
 		end)
 	end
 end
@@ -8201,24 +8192,41 @@ function EquipOnlyIfNeeded(toolName, interval)
 	return false -- will shoot in the next cycle
 end
 function DragonstormPhysicalClick(force, toolName)
-	-- REMOTE ONLY (sistema novo do Choi): TAP da arma + Activate, sem click na tela.
 	toolName = toolName or "Dragonstorm"
 	local now = os.clock()
-	local lastKey = "__RemoteClickLast_" .. tostring(toolName)
-	if not force and now - (getgenv()[lastKey] or 0) < 0.05 then
+	local lastKey = "__PhysicalClickLast_" .. tostring(toolName)
+	local interval = getgenv().PhysicalGunClickInterval or getgenv().DSClickInterval or (toolName == "Dragonstorm" and 1 or 0.4)
+	if not force and now - (getgenv()[lastKey] or 0) < interval then
 		return false
 	end
 	getgenv()[lastKey] = now
-	pcall(function()
-		local tool = t.Character and t.Character:FindFirstChild(toolName)
-		local remote = tool and tool:FindFirstChild("RemoteEvent")
-		local aim = getgenv().AimPos
-		if remote and aim then remote:FireServer("TAP", aim.Position) end
-		if tool then tool:Activate() end
+	task.spawn(function()
+		pcall(function()
+			local Camera = workspace.CurrentCamera
+			if not Camera then return end
+			local vp = Camera.ViewportSize
+			local x, y = math.floor(vp.X / 2), 2
+			local VIM = game:GetService("VirtualInputManager")
+			-- 1 CLICK PER SECOND SEA EVENT
+			VIM:SendMouseMoveEvent(x, y, game)
+			task.wait(0.03)
+			VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
+			task.wait(0.05)
+			VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
+			pcall(function()
+				local tx, ty = x, math.max(64, math.floor(vp.Y * 0.12))
+				VIM:SendTouchEvent(1, 0, tx, ty)
+				task.wait(0.05)
+				VIM:SendTouchEvent(1, 2, tx, ty)
+			end)
+			pcall(function()
+				local tool = t.Character and t.Character:FindFirstChild(toolName)
+				if tool then tool:Activate() end
+			end)
+		end)
 	end)
 	return true
 end
-getgenv().DragonstormPhysicalClick = DragonstormPhysicalClick
 local function m(E, l)
 	local Q, d, I, _, o, V, N =
 		require(game:GetService("ReplicatedStorage").Modules.CombatUtil),
@@ -14725,12 +14733,13 @@ local FarmotherMain = NXSQPage
 				Position = Vector3.new(v6.X - guiInset.X, v6.Y - guiInset.Y, 0),
 			})
 		else
-			-- SEM click físico: usa o shootGun interno do jogo direto.
-			local guiInset = game:GetService("GuiService"):GetGuiInset()
-			pcall(v7, Gun, {
-				UserInputType = Enum.UserInputType.Touch,
-				Position = Vector3.new(v6.X - guiInset.X, v6.Y - guiInset.Y, 0),
-			})
+			pcall(function()
+				VirtualInputManager:SendMouseButtonEvent(v6.X, v6.Y, 0, true, game, 0)
+			end)
+			task.wait(0.05)
+			pcall(function()
+				VirtualInputManager:SendMouseButtonEvent(v6.X, v6.Y, 0, false, game, 0)
+			end)
 		end
 		task.wait(1.2)
 		return true
@@ -14839,12 +14848,12 @@ local FarmotherMain = NXSQPage
 							Position = Vector3.new(v8.X - guiInset.X, v8.Y - guiInset.Y, 0),
 						})
 					else
-						-- SEM click físico: usa o shootGun interno do jogo direto.
-						local guiInset = game:GetService("GuiService"):GetGuiInset()
-						pcall(v9, v7, {
-							UserInputType = Enum.UserInputType.Touch,
-							Position = Vector3.new(v8.X - guiInset.X, v8.Y - guiInset.Y, 0),
-						})
+						pcall(function()
+							VirtualInputManager:SendMouseButtonEvent(v8.X, v8.Y, 0, true, game, 0)
+						end)
+						pcall(function()
+							VirtualInputManager:SendMouseButtonEvent(v8.X, v8.Y, 0, false, game, 0)
+						end)
 					end
 				elseif str2 == "Fruit" and v7 then
 					pcall(function()
@@ -19011,11 +19020,9 @@ function ClickModelFixLava(model, interval)
 	if getgenv().ClickUseInset then
 		y = y + game:GetService("GuiService"):GetGuiInset().Y
 	end
-	-- SEM click físico: a câmera já foi mirada na pedra, só ativar a Skull Guitar atira nela.
-	pcall(function()
-		local tool = t.Character and t.Character:FindFirstChild("Skull Guitar")
-		if tool then tool:Activate() end
-	end)
+	local vim = game:GetService("VirtualInputManager")
+	vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
+	vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
 end
 function UseSkullGuitarFixLava(rock)
 	local char = t.Character
@@ -38808,23 +38815,3 @@ end)()
 
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
 
--- Bridge: a aura antiga chama ShootGunDS; usa o sistema novo do Choi quando existir, senão o tiro por remote + TAP + Activate.
-getgenv().ShootGunDS = function(part)
-	if getgenv().SpamGunDragonStorm then
-		return getgenv().SpamGunDragonStorm(part)
-	end
-	if not part then return end
-	pcall(function()
-		local rs = game:GetService("ReplicatedStorage")
-		local net = rs:FindFirstChild("Modules") and rs.Modules:FindFirstChild("Net")
-		local ev = net and net:FindFirstChild("RE/ShootGunEvent")
-		if ev then ev:FireServer(part.Position, { part }) end
-		local tool = t.Character and t.Character:FindFirstChild("Dragonstorm")
-		if tool then
-			local re = tool:FindFirstChild("RemoteEvent")
-			if re then re:FireServer("TAP", part.Position) end
-			tool:Activate()
-		end
-	end)
-end
-DragonstormPhysicalClick = getgenv().DragonstormPhysicalClick

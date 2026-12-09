@@ -532,10 +532,10 @@ Recent output, oldest first (last 60 lines, E=error W=warn):
                     if (string.match(value2, "Loading %d+_[%w_]+%.lua %((%d+)%%%)")) then
                         local value6 = pcall
                         local bfProgress = getgenv().__BF_PROGRESS
-                        value6(bfProgress, getgenv().__BF_PROGRESS_DONE or 0)
                         local genv12 = getgenv()
                         local value7 = bit32.bor(numberValue4, numberValue3)
                         genv12.__BF_PROGRESS_DONE = tonumber(value5)
+                        value6(bfProgress, tonumber(value5))
                     end
                 else
                     if value3 ~= Enum.MessageType.MessageError then
@@ -64127,7 +64127,7 @@ return ebgzqifrwa, lebidlyjyf
                     return game:HttpGet(url)
                 end
                 local function loadHub()
-    print("[Banana Cat Hub] v9 carregado")
+    print("[Banana Cat Hub] v8 carregado")
                                         Runtime.guardKey = 4201837151
                                         local gs18 = table.pack(bit32.band(Runtime.guardState18, 4294967295))
                                         local nv6 = table.pack(bit32.band(Runtime.numberValue6, 4294967295))
@@ -66217,6 +66217,8 @@ return ebgzqifrwa, lebidlyjyf
                                             Runtime.value200, Runtime.value201, Runtime.value202, Runtime.value203, Runtime.value204, Runtime.value205 = data, value, value2, value3, value4, value5
                                         end
                                         print("[Banana Cat Hub] loadHub concluido")
+                                        pcall(getgenv().__BF_PROGRESS, 100)
+                                        pcall(getgenv().__BF_PROGRESS_CLOSE)
                                         return Runtime.localPlayer3
                 end
                 local Players = game:GetService("Players")

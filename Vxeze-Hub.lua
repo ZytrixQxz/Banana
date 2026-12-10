@@ -1682,9 +1682,6 @@ __VxezeHubMain = function()
 
 		arg4 = arg4 or {}
 		VxezeLog(arg, arg2)
-		if not getgenv().__VXEZE_LOADED then
-			return
-		end
 		if not VxezeUI.Interface then
 			return
 		end
@@ -11334,10 +11331,12 @@ __VxezeHubMain = function()
 			return
 		end
 
+		-- Safety fix: do not anchor the player's root part during the hidden-event hold.
+		-- Anchoring here can leave the character frozen if the release path is interrupted.
 		if HiddenEvent.anchored ~= humanoidRootPart then
 			humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
-			humanoidRootPart.Anchored = true
-			HiddenEvent.anchored = humanoidRootPart
+			humanoidRootPart.AssemblyAngularVelocity = Vector3.zero
+			HiddenEvent.anchored = nil
 		end
 
 		HiddenEvent.holdTime = tick()

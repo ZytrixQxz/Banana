@@ -5757,8 +5757,9 @@ __VxezeHubMain = function()
 		local maxPlayers = game.Players.MaxPlayers
 		local tbl2 = {}
 
+		local wantRegion = Settings["Select Region to Hop"] or "Any"
 		for _, v4 in ipairs(v3) do
-			if v4.Job ~= game.JobId and not ServerBrowser.visited[v4.Job] and v4.Count > 0 and v4.Count < maxPlayers then
+			if v4.Job ~= game.JobId and not ServerBrowser.visited[v4.Job] and v4.Count > 0 and v4.Count < maxPlayers and (wantRegion == "Any" or v4.Region == wantRegion) then
 				table.insert(tbl2, v4)
 			end
 		end
@@ -7541,7 +7542,7 @@ __VxezeHubMain = function()
 		TweenState.Resets = 0
 		TweenState.LastPos = nil
 		SecurityKick = { NeedPause = 3, PauseTime = 0.4, MaxResets = 3, JumpGuard = 500, Retry = 0.3 }
-		TweenSpeedWanted = function()return math.clamp(tonumber(Settings["Speed Tween"])or TweenSpeedLimit,1,TweenSpeedLimit);end
+		TweenSpeedWanted = function()if Settings["FastTween (risk)"] then return math.clamp(tonumber(Settings["FastTween Speed"])or 350,190,350);end;return math.clamp(tonumber(Settings["Speed Tween"])or TweenSpeedLimit,1,TweenSpeedLimit);end
 		StopTweenNow = function()TweenState.IsMoving=false;TweenState.CurrentTween=nil;TweenState.Goal=nil;TweenState.Resets=0;TweenState.LastPos=nil;TweenManager.CancelTweenOnly();local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n then n.AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0);n.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);end;if not ToggleNoclip()and not TweenRecentlyRequested()then SetNoClip(false);end;end
 		TweenRecentlyRequested = function()return tick()-( tbl3 .LastCall or 0)<1.5;end
 		task.spawn(function()
@@ -8158,7 +8159,7 @@ __VxezeHubMain = function()
 
 	localPlayer.CharacterAdded:Connect(HookToolClickRemotes)
 	IsTargetInMeleeRange = function(n)return  localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"))and n and(n:FindFirstChild("HumanoidRootPart"))and n.Humanoid.Health>0 and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<70;end
-	getgenv().ClickM1 = function(c,n)if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
+	getgenv().ClickM1 = function(c,n)if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun" and c and c.Parent then local ch=localPlayer.Character;local tool=ch and ch:FindFirstChildOfClass("Tool");if tool and tool.ToolTip=="Gun" then if tool.Name=="Dragonstorm" and Settings["Fast Kill Gun Dragonstorm (risk)"] then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart"));return;end;pcall(function() ShootGunAt(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart") or c); end);return;end;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
 
 	getgenv().ClickM1Dungeon = function(arg, arg2)
 		if not IsTargetInMeleeRange(arg) then
@@ -8463,7 +8464,7 @@ __VxezeHubMain = function()
 	SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
 	SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
 
-	if not Settings["Select Weapon"] or Settings["Select Weapon"] == "Gun" then
+	if not Settings["Select Weapon"] then
 		Settings["Select Weapon"] = "Melee"
 	end
 
@@ -8632,11 +8633,44 @@ __VxezeHubMain = function()
 				Mode = "Dropdown",
 				Title = "Select Weapon",
 				Key = "Select Weapon",
-				List = { "Melee", "Sword", "Blox Fruit" },
+				List = { "Melee", "Sword", "Gun", "Blox Fruit" },
 				Fallback = "Melee",
 				OnChange = function(arg)
 					SaveSettings("Select Weapon", arg or "Melee")
 				end,
+			},
+			{
+				Mode = "Toggle",
+				Title = "FastTween (risk)",
+				Key = "FastTween (risk)",
+				Fallback = false,
+			},
+			{
+				Mode = "Slider",
+				Title = "FastTween Speed",
+				Key = "FastTween Speed",
+				Min = 190,
+				Max = 350,
+				Default = 350,
+			},
+			{
+				Mode = "Dropdown",
+				Title = "Select Region to Hop",
+				Key = "Select Region to Hop",
+				List = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar", "Japan", "Australia" },
+				Fallback = "Any",
+			},
+			{
+				Mode = "Toggle",
+				Title = "Use Cannon to Break Vases",
+				Key = "Use Cannon to Break Vases",
+				Fallback = true,
+			},
+			{
+				Mode = "Toggle",
+				Title = "Fast Kill Gun Dragonstorm (risk)",
+				Key = "Fast Kill Gun Dragonstorm (risk)",
+				Fallback = false,
 			},
 			{
 				Mode = "Toggle",
@@ -9475,6 +9509,7 @@ __VxezeHubMain = function()
 		HopFindNotice = {}
 		SpecialHop = function(c)local n=tostring(c);if tick()-(HopFindNotice[n]or 0)<30 then return;end;HopFindNotice[n]=tick();VxezeNotify("Hop Find",n.." not found here, hopping to a new server","info",{Key="hopfind"..n,Repeat=30});HopServer();end
 		TreeBreaker = { tree = nil, told = 0 }
+		UseCannonForTyrant = function(n) if Settings["Use Cannon to Break Vases"] == false then return false; end; local ch = localPlayer.Character; if not ch then return false; end; if ch:FindFirstChild("Cannon") then pcall(function() ShootGunAt(n); end); return true; end; if localPlayer.Backpack:FindFirstChild("Cannon") then EquipTool("Cannon"); return true; end; return false; end
 		BreakTyrantTree = function(n)getgenv().AimPos=n.WorldPivot;if TreeBreaker.tree~=n then TreeBreaker.tree=n;VxezeNotify("Farm Tiki","Breaking the tree to spawn Tyrant of the Skies","info",{Key="tyranttree"});end;local L= localPlayer .Character;if not(L and(L:FindFirstChild("Skull Guitar"))or( localPlayer .Backpack:FindFirstChild("Skull Guitar"))or(CheckItemInventory("Skull Guitar")))then local U=n.WorldPivot.Position;local w=CFrame.lookAt(U+Vector3.new(0,3,7),U);if  localPlayer :DistanceFromCharacter(w.Position)>6 then ToTarget(w);return;end;if tick()-TreeBreaker.told>30 then TreeBreaker.told=tick();VxezeNotify("Farm Tiki","No Skull Guitar, breaking the tree with weapon skills","info",{Key="noguitar"});end;getgenv().AimPos=CFrame.new(U);AimForceUntil=tick()+1;AutoAllSkill();return;end;HoldWeapon("Skull Guitar",3);if not(L and(L:FindFirstChild("Skull Guitar")))and not  localPlayer .Backpack:FindFirstChild("Skull Guitar")then if tick()-(TreeBreaker.loaded or 0)>3 then TreeBreaker.loaded=tick();game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem","Skull Guitar");end;return;end;if not SpamGunNamed("Skull Guitar",n)and  localPlayer .Character and( localPlayer .Character:FindFirstChild("Skull Guitar"))then pcall(getgenv().SpamGunSkullGuitar,n.WorldPivot);end;end
 
 		FarmMethod = function()

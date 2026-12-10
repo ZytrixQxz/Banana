@@ -1,9 +1,3 @@
--- Roda UMA vez: apaga as opcoes salvas (tudo volta desligado). Depois use o Vxeze-Hub-original.lua normal.
-pcall(function()
-	local f = "Vxeze Hub/" .. game:GetService("Players").LocalPlayer.Name .. "-BloxFruitVxeze.json"
-	if isfile and delfile and isfile(f) then delfile(f) end
-end)
-
 PrintLastAt = {}
 
 PrintOnce = function(arg)
@@ -2020,7 +2014,6 @@ __VxezeHubMain = function()
 		["Dough King"] = "cookie",
 		Darkbeard = "skull",
 		["Secret Quest"] = "scroll",
-		["Magnet Event"] = "magnet",
 		Fishing = "fish",
 		["Quest Dojo Trainer / Dragon Hunter"] = "flame",
 		["Raid Law"] = "scale",
@@ -5769,6 +5762,23 @@ __VxezeHubMain = function()
 			end
 		end
 
+		local wantRegion = Settings["Select Region to Hop"]
+		if type(wantRegion) == "string" and wantRegion ~= "" and wantRegion ~= "Any" then
+			local regionCodes = { Singapore = "SG", ["United States"] = "US", Brazil = "BR", Germany = "DE", India = "IN", Netherlands = "NL", Poland = "PL", ["South Africa"] = "ZA", ["Hong Kong"] = "HK", Indonesia = "ID", Greece = "GR", Qatar = "QA", Japan = "JP", Australia = "AU" }
+			local nameLower = string.lower(wantRegion)
+			local codeLower = regionCodes[wantRegion] and string.lower(regionCodes[wantRegion]) or nil
+			local matched = {}
+			for _, server in ipairs(tbl2) do
+				local regionLower = string.lower(tostring(server.Region or ""))
+				if regionLower == codeLower or string.find(regionLower, nameLower, 1, true) then
+					table.insert(matched, server)
+				end
+			end
+			if #matched > 0 then
+				tbl2 = matched
+			end
+		end
+
 		if #tbl2 == 0 then
 			return nil
 		end
@@ -6999,7 +7009,7 @@ __VxezeHubMain = function()
 	SetNoClip = function(n)getgenv().noclip=n;local L= localPlayer .Character;if not L then return;end;local c,U=L:FindFirstChild("HumanoidRootPart"),L:FindFirstChildOfClass("Humanoid");if not n then for n in pairs(NoclipChanged)do if n.Parent then n.CanCollide=true;end;end;table.clear(NoclipChanged);if U then U.PlatformStand=false;end;if c and(c:FindFirstChild("FloatForce"))and not ToggleNoclip()then c.FloatForce:Destroy();end;end;end
 	NoclipCache = { value = false, checked = 0 }
 	ToggleNoclip = function()if TweenManager and tick()<(TweenManager.PauseUntil or 0)then return false;end;if os.clock()-NoclipCache.checked>0.1 then NoclipCache.checked=os.clock();NoclipCache.value=ComputeNoclip()==true;end;return NoclipCache.value;end
-	ComputeNoclip = function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Auto Collect Fruits"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or TempleTeleporting or Settings["Auto Magnet Event"]or Settings["Auto Secret Quest"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or  notsave ["Teleport Mirage"]or  notsave ["Teleport To Island"]or  notsave ["Teleport To Npc"]or  notsave ["Teleport Prehistoric Island"]or  notsave ["Sanguine Art"]or  notsave ["God Human"]or  notsave ["Dragon Talon"]or  notsave ["Electric Claw"]or  notsave ["Sharkman Karate"]or  notsave ["Death Step"]or  notsave .SuperHuman or  notsave .DragonClaw or  notsave .Electro or  notsave ["Fishman Karate"]or  notsave ["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Collect Chests"]or Settings["Auto Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Farm Mob"]or Settings["Auto Observation v2"]or Settings["Auto New World"]or Settings["Auto Saber"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Dojo Trainer"]or Settings["Auto Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berries"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn Legend Items"]then return true;end;end
+	ComputeNoclip = function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Auto Collect Fruits"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or TempleTeleporting or Settings["Auto Secret Quest"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or  notsave ["Teleport Mirage"]or  notsave ["Teleport To Island"]or  notsave ["Teleport To Npc"]or  notsave ["Teleport Prehistoric Island"]or  notsave ["Sanguine Art"]or  notsave ["God Human"]or  notsave ["Dragon Talon"]or  notsave ["Electric Claw"]or  notsave ["Sharkman Karate"]or  notsave ["Death Step"]or  notsave .SuperHuman or  notsave .DragonClaw or  notsave .Electro or  notsave ["Fishman Karate"]or  notsave ["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Collect Chests"]or Settings["Auto Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Farm Mob"]or Settings["Auto Observation v2"]or Settings["Auto New World"]or Settings["Auto Saber"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Dojo Trainer"]or Settings["Auto Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berries"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn Legend Items"]then return true;end;end
 	local TweenService = game:GetService("TweenService")
 
 	getgenv().TweenManager = {
@@ -7547,7 +7557,7 @@ __VxezeHubMain = function()
 		TweenState.Resets = 0
 		TweenState.LastPos = nil
 		SecurityKick = { NeedPause = 3, PauseTime = 0.4, MaxResets = 3, JumpGuard = 500, Retry = 0.3 }
-		TweenSpeedWanted = function()return math.clamp(tonumber(Settings["Speed Tween"])or TweenSpeedLimit,1,TweenSpeedLimit);end
+		TweenSpeedWanted = function()if Settings["FastTween (risk)"]then return math.clamp(tonumber(Settings["FastTween Speed"])or 350,190,350);end;return math.clamp(tonumber(Settings["Speed Tween"])or TweenSpeedLimit,1,TweenSpeedLimit);end
 		StopTweenNow = function()TweenState.IsMoving=false;TweenState.CurrentTween=nil;TweenState.Goal=nil;TweenState.Resets=0;TweenState.LastPos=nil;TweenManager.CancelTweenOnly();local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n then n.AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0);n.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);end;if not ToggleNoclip()and not TweenRecentlyRequested()then SetNoClip(false);end;end
 		TweenRecentlyRequested = function()return tick()-( tbl3 .LastCall or 0)<1.5;end
 		task.spawn(function()
@@ -8109,6 +8119,12 @@ __VxezeHubMain = function()
 		v_u_16 = 1
 		CameraShakerMain = require(game:GetService("ReplicatedStorage").Util.CameraShaker.Main)
 		CameraShaker = require(game:GetService("ReplicatedStorage").Util.CameraShaker)
+		pcall(function()
+			local BananaCameraShaker = require(game.ReplicatedStorage.Util.CameraShaker)
+			if BananaCameraShaker and BananaCameraShaker.Stop then
+				BananaCameraShaker:Stop()
+			end
+		end)
 		SendHits = function(n,L) RegisterHit :FireServer(n,L);end
 		AttackMelee = function(n)local L=game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool");if not L then return;end;local U=AttackAOE(n,false);if not U then return;end;n=game.Players.LocalPlayer.Character.Humanoid;local w=n and n.RootPart;w=w and w.Parent;local y= CombatUtil :GetMovesetAnimCache(n);if y then n= CombatUtil :GetWeaponName(L);local L= CombatUtil :GetWeaponData(n);local S,K=L.WeaponType,L.Moveset;if  CombatUtil :CanAttack(w,S)then v_u_33=true;v_u_32=5;v_u_21=os.clock();v_u_27+=1;if v_u_27>#K.Basic then v_u_27=1;end;L=y[ CombatUtil :GetPureWeaponName(n).."-basic"..v_u_27]; reRegisterAttack :FireServer(L.Length/(L:GetAttribute("SpeedMult")or 1));SendHits(table.remove(U,1)[2],U);L:Play(0.100000001,1,1*(L:GetAttribute("SpeedMult")or 1));v_u_28=true;task.delay(L.Length/(L:GetAttribute("SpeedMult")or 1)*v_u_16,function()v_u_28=false;end);v_u_31=L;table.clear(U);return true;end;return true;end;end
 		v_u_27 = 0
@@ -8158,7 +8174,7 @@ __VxezeHubMain = function()
 
 	localPlayer.CharacterAdded:Connect(HookToolClickRemotes)
 	IsTargetInMeleeRange = function(n)return  localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"))and n and(n:FindFirstChild("HumanoidRootPart"))and n.Humanoid.Health>0 and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<70;end
-	getgenv().ClickM1 = function(c,n)if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
+	getgenv().ClickM1 = function(c,n)if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
 
 	getgenv().ClickM1Dungeon = function(arg, arg2)
 		if not IsTargetInMeleeRange(arg) then
@@ -8632,7 +8648,7 @@ __VxezeHubMain = function()
 				Mode = "Dropdown",
 				Title = "Select Weapon",
 				Key = "Select Weapon",
-				List = { "Melee", "Sword", "Blox Fruit" },
+				List = { "Melee", "Sword", "Gun", "Blox Fruit" },
 				Fallback = "Melee",
 				OnChange = function(arg)
 					SaveSettings("Select Weapon", arg or "Melee")
@@ -8658,6 +8674,30 @@ __VxezeHubMain = function()
 				Fallback = false,
 			},
 			{
+				Mode = "Toggle",
+				Title = "Auto Click",
+				Key = "Auto Click",
+				Fallback = false,
+				OnChange = function()
+					RunFarmLoop("Auto Click", 0.1, function()
+						local character = localPlayer.Character
+						if not character then
+							return
+						end
+						local weaponName = NameWeapon("Blox Fruit")
+						if weaponName and character:FindFirstChild(weaponName) then
+							local hits = AttackAOE(80, true)
+							if not hits then
+								return
+							end
+							getgenv().UseFruitM1(hits[1][1])
+						else
+							getgenv().AttackFunctionnhungSuperTrial()
+						end
+					end)
+				end,
+			},
+			{
 				Mode = "Slider",
 				Title = "Time Delay Kill",
 				Key = "Time Delay Kill",
@@ -8666,6 +8706,31 @@ __VxezeHubMain = function()
 				Fallback = 5,
 			},
 			tbl5,
+			{
+				Mode = "Toggle",
+				Title = "Fast Kill Aura Dragon Storm (RISK)",
+				Key = "Fast Kill Aura Dragon Storm (RISK)",
+				Fallback = false,
+				Require = tbl5.Require,
+				OnChange = function()
+					local fastTarget = { part = nil, scannedAt = 0 }
+					RunFarmLoop("Fast Kill Aura Dragon Storm (RISK)", 0.05, function()
+						local character = localPlayer.Character
+						if not character or not character:FindFirstChild("Dragonstorm") then
+							return
+						end
+						-- a busca de alvos e pesada: so refaz a cada 0.3s ou quando o alvo some
+						if not fastTarget.part or not fastTarget.part.Parent or tick() - fastTarget.scannedAt > 0.3 then
+							local found = FindNearestVulnerableTarget(localPlayer, FastGun.Distance)
+							fastTarget.part = found and found[2]
+							fastTarget.scannedAt = tick()
+						end
+						if fastTarget.part and fastTarget.part.Parent then
+							pcall(ShootGunAt, fastTarget.part)
+						end
+					end)
+				end,
+			},
 			{
 				Mode = "Toggle",
 				Title = "Auto Turn On Buso",
@@ -8788,10 +8853,46 @@ __VxezeHubMain = function()
 				end,
 			},
 			tbl7,
+			{
+				Mode = "Toggle",
+				Title = "FastTween (risk)",
+				Key = "FastTween (risk)",
+				Fallback = false,
+			},
+			{
+				Mode = "Slider",
+				Title = "FastTween Speed",
+				Key = "FastTween Speed",
+				Min = 190,
+				Max = 350,
+				Fallback = 350,
+			},
 		}
 	end
 
 	BuildPanel(SettingFarmMainSection, "Farm Setting", FarmSettingPanel)
+
+	ServerHopSection = SettingFarmMain.CreateSection("Server Hop")
+	BuildPanel(ServerHopSection, "Server Hop", {
+		{
+			Mode = "Dropdown",
+			Title = "Select Region to Hop",
+			Key = "Select Region to Hop",
+			List = { "Any", "Singapore", "United States", "Brazil", "Germany", "India", "Netherlands", "Poland", "South Africa", "Hong Kong", "Indonesia", "Greece", "Qatar", "Japan", "Australia" },
+			Search = true,
+			Fallback = "Any",
+		},
+	})
+
+	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant Farm")
+	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
+		{
+			Mode = "Toggle",
+			Title = "Use Cannon to Break Vases",
+			Key = "Use Cannon to Break Vases",
+			Fallback = true,
+		},
+	})
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
 	callback3 = ElementCollection["Farm Setting"]["Auto Turn On V4"]
 	enabled2 = false
@@ -9451,7 +9552,7 @@ __VxezeHubMain = function()
 		HopFindNotice = {}
 		SpecialHop = function(c)local n=tostring(c);if tick()-(HopFindNotice[n]or 0)<30 then return;end;HopFindNotice[n]=tick();VxezeNotify("Hop Find",n.." not found here, hopping to a new server","info",{Key="hopfind"..n,Repeat=30});HopServer();end
 		TreeBreaker = { tree = nil, told = 0 }
-		BreakTyrantTree = function(n)getgenv().AimPos=n.WorldPivot;if TreeBreaker.tree~=n then TreeBreaker.tree=n;VxezeNotify("Farm Tiki","Breaking the tree to spawn Tyrant of the Skies","info",{Key="tyranttree"});end;local L= localPlayer .Character;if not(L and(L:FindFirstChild("Skull Guitar"))or( localPlayer .Backpack:FindFirstChild("Skull Guitar"))or(CheckItemInventory("Skull Guitar")))then local U=n.WorldPivot.Position;local w=CFrame.lookAt(U+Vector3.new(0,3,7),U);if  localPlayer :DistanceFromCharacter(w.Position)>6 then ToTarget(w);return;end;if tick()-TreeBreaker.told>30 then TreeBreaker.told=tick();VxezeNotify("Farm Tiki","No Skull Guitar, breaking the tree with weapon skills","info",{Key="noguitar"});end;getgenv().AimPos=CFrame.new(U);AimForceUntil=tick()+1;AutoAllSkill();return;end;HoldWeapon("Skull Guitar",3);if not(L and(L:FindFirstChild("Skull Guitar")))and not  localPlayer .Backpack:FindFirstChild("Skull Guitar")then if tick()-(TreeBreaker.loaded or 0)>3 then TreeBreaker.loaded=tick();game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem","Skull Guitar");end;return;end;if not SpamGunNamed("Skull Guitar",n)and  localPlayer .Character and( localPlayer .Character:FindFirstChild("Skull Guitar"))then pcall(getgenv().SpamGunSkullGuitar,n.WorldPivot);end;end
+		BreakTyrantTree = function(n)getgenv().AimPos=n.WorldPivot;if TreeBreaker.tree~=n then TreeBreaker.tree=n;VxezeNotify("Farm Tiki","Breaking the tree to spawn Tyrant of the Skies","info",{Key="tyranttree"});end;if Settings["Use Cannon to Break Vases"]~=false then local cannonOwner= localPlayer .Character;if cannonOwner and(cannonOwner:FindFirstChild("Cannon")or( localPlayer .Backpack:FindFirstChild("Cannon")))then HoldWeapon("Cannon",3);SpamGunNamed("Cannon",n);return;end;end;local L= localPlayer .Character;if not(L and(L:FindFirstChild("Skull Guitar"))or( localPlayer .Backpack:FindFirstChild("Skull Guitar"))or(CheckItemInventory("Skull Guitar")))then local U=n.WorldPivot.Position;local w=CFrame.lookAt(U+Vector3.new(0,3,7),U);if  localPlayer :DistanceFromCharacter(w.Position)>6 then ToTarget(w);return;end;if tick()-TreeBreaker.told>30 then TreeBreaker.told=tick();VxezeNotify("Farm Tiki","No Skull Guitar, breaking the tree with weapon skills","info",{Key="noguitar"});end;getgenv().AimPos=CFrame.new(U);AimForceUntil=tick()+1;AutoAllSkill();return;end;HoldWeapon("Skull Guitar",3);if not(L and(L:FindFirstChild("Skull Guitar")))and not  localPlayer .Backpack:FindFirstChild("Skull Guitar")then if tick()-(TreeBreaker.loaded or 0)>3 then TreeBreaker.loaded=tick();game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem","Skull Guitar");end;return;end;if not SpamGunNamed("Skull Guitar",n)and  localPlayer .Character and( localPlayer .Character:FindFirstChild("Skull Guitar"))then pcall(getgenv().SpamGunSkullGuitar,n.WorldPivot);end;end
 
 		FarmMethod = function()
 			local selectMethodFarm = Settings["Select Method Farm"]
@@ -9553,13 +9654,18 @@ __VxezeHubMain = function()
 						return
 					end
 
-					local islandModel = workspace:FindFirstChild("Map", true) and workspace.Map:FindFirstChild("TikiOutpost", true) and workspace.Map.TikiOutpost:FindFirstChild("IslandModel", true)
+					local islandModel = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("TikiOutpost") and workspace.Map.TikiOutpost:FindFirstChild("IslandModel")
 
 					if islandModel then
-						local eye1 = islandModel:FindFirstChild("Eye1", true)
-						local eye2 = islandModel:FindFirstChild("Eye2", true)
-						local eye3 = islandModel:FindFirstChild("Eye3", true)
-						local eye4 = islandModel:FindFirstChild("Eye4", true)
+						TikiEyeCache = TikiEyeCache or {}
+						local eyeCache = TikiEyeCache
+						if eyeCache.model ~= islandModel or not (eyeCache[1] and eyeCache[2] and eyeCache[3] and eyeCache[4]) or not eyeCache[1].Parent then
+							eyeCache.model = islandModel
+							for i_ = 1, 4 do
+								eyeCache[i_] = islandModel:FindFirstChild("Eye" .. i_, true)
+							end
+						end
+						local eye1, eye2, eye3, eye4 = eyeCache[1], eyeCache[2], eyeCache[3], eyeCache[4]
 
 						if eye1 and eye2 and eye3 and eye4 and eye1.Transparency == 0 and eye2.Transparency == 0 and eye3.Transparency == 0 and eye4.Transparency == 0 then
 							local v5 = DetectModelDestroyTyrant()
@@ -17383,290 +17489,10 @@ end)]])
 		v6 = v6(tbl9, fn)
 	end
 
-	EventMagnetSection = FarmotherMain.CreateSection("Magnet Event")
-	StatusMagnetToken = EventMagnetSection.CreateLabel({ Title = "Magnet Token : ..." })
-	StatusMagnetEvent = EventMagnetSection.CreateLabel({ Title = "Magnet Event : ..." })
-
-	MagnetEvent = {
-		spawns = nil,
-		visited = {},
-		target = nil,
-		arrived = nil,
-		notified = 0,
-		tokens = 0,
-		duration = 600,
-		firstSeen = nil,
-		lastSeen = 0,
-		hour = -1,
-	}
-
-	GetMagnetTokens = function()
-		if not GachaClient then
-			return MagnetEvent.tokens
-		end
-		local ok, result = pcall(GachaClient.CheckGachaAsync, "MagnetEventGacha26", "Blox Fruit Gacha")
-
-		if ok and type(result) == "table" and result.Price then
-			MagnetEvent.tokens = tonumber(result.Price.Current) or MagnetEvent.tokens
-		end
-
-		return MagnetEvent.tokens
-	end
-
-	IsMagnetizedEnemy = function(arg)
-		return arg:GetAttribute("MagnetEnemy") == true
-	end
-
-	DetectMagnetizedEnemy = function()
-		local huge = math.huge
-		local v6 = nil
-
-		for _, child in ipairs(workspace.Enemies:GetChildren()) do
-			if IsMagnetizedEnemy(child) and IsMobAlive(child) then
-				local v7 = localPlayer:DistanceFromCharacter(child.HumanoidRootPart.Position)
-
-				if v7 < huge then
-					huge = v7
-					v6 = child
-				end
-			end
-		end
-
-		return v6
-	end
-
-	UpdateMagnetObservation = function()
-		local serverTimeNow = workspace:GetServerTimeNow()
-		local hour = math.floor(serverTimeNow / 3600)
-
-		if hour ~= MagnetEvent.hour then
-			local v6 = MagnetEvent
-			MagnetEvent.hour = hour
-			v6.firstSeen = nil
-			table.clear(MagnetEvent.visited)
-		end
-
-		if DetectMagnetizedEnemy() then
-			MagnetEvent.firstSeen = MagnetEvent.firstSeen or serverTimeNow
-			MagnetEvent.lastSeen = serverTimeNow
-			MagnetEvent.duration = math.clamp(serverTimeNow % 3600 + 30, MagnetEvent.duration, 1200)
-		end
-	end
-
-	GetMagnetEventTime = function()
-		local serverTimeNow = workspace:GetServerTimeNow()
-		local n = serverTimeNow % 3600
-		if n < MagnetEvent.duration or serverTimeNow - MagnetEvent.lastSeen < 30 then
-			return true, math.max(MagnetEvent.duration - n, 0)
-		end
-		return false, 3600 - n
-	end
-
 	FormatMagnetTime = function(arg)
 		local n = math.floor(arg)
 		return string.format("%02d:%02d", n // 60, n % 60)
 	end
-
-	task.spawn(function()
-		local n = 0
-
-		while task.wait(1) do
-			pcall(function()
-				UpdateMagnetObservation()
-
-				if tick() - n > 10 then
-					n = tick()
-					task.spawn(GetMagnetTokens)
-				end
-
-				local tokens = MagnetEvent.tokens
-				StatusMagnetToken.SetText(string.format("Magnet Token : %d/500 | Rolls : %d | Need : %d", tokens, tokens // 500, 500 - tokens % 500))
-				local v6, v7 = GetMagnetEventTime()
-
-				if v6 then
-					StatusMagnetEvent.SetText("Magnet Event : 🟢 Active | Ends in ~" .. FormatMagnetTime(v7))
-				else
-					StatusMagnetEvent.SetText("Magnet Event : 🔴 Waiting | Starts in ~" .. FormatMagnetTime(v7) .. " | Lasts ~" .. FormatMagnetTime(MagnetEvent.duration))
-				end
-			end)
-		end
-	end)
-
-	GetMagnetSpawns = function()
-		if MagnetEvent.spawns then
-			return MagnetEvent.spawns
-		end
-		local tbl9 = {}
-
-		for _, child in ipairs(workspace._WorldOrigin.EnemySpawns:GetChildren()) do
-			local attribute = child:GetAttribute("DisplayName")
-			local num = attribute and not string.find(attribute, "Boss") and tonumber(string.match(attribute, "Lv%. (%d+)"))
-			local flag = num and child.Position.Magnitude < 20000 and (GetLocationPartAt(child.Position) or FindNearestLocationPart(child.Position))
-			local flag2
-
-			if flag then
-				flag2 = not tbl9[flag.Name] or num < tbl9[flag.Name].level
-			else
-				flag2 = flag
-			end
-
-			if flag2 then
-				tbl9[flag.Name] = { level = num, parts = { child } }
-			elseif flag and num == tbl9[flag.Name].level then
-				local flag3 = false
-
-				for _, part in ipairs(tbl9[flag.Name].parts) do
-					flag3 = flag3 or part:GetAttribute("DisplayName") == attribute
-				end
-
-				if not flag3 then
-					table.insert(tbl9[flag.Name].parts, child)
-				end
-			end
-		end
-
-		MagnetEvent.spawns = {}
-
-		for _, v6 in pairs(tbl9) do
-			for _, part in ipairs(v6.parts) do
-				table.insert(MagnetEvent.spawns, { level = v6.level, part = part })
-			end
-		end
-
-		table.sort(MagnetEvent.spawns, function(arg, arg2)
-			return arg.level < arg2.level
-		end)
-
-		return MagnetEvent.spawns
-	end
-
-	GetNextMagnetSpawn = function()
-		local v6 = GetMagnetSpawns()
-		local huge = math.huge
-		local part = nil
-
-		for _, v7 in ipairs(v6) do
-			local v8 = localPlayer:DistanceFromCharacter(v7.part.Position)
-
-			if not MagnetEvent.visited[v7.part] and v8 < huge then
-				part = v7.part
-				huge = v8
-			end
-		end
-
-		if not part and #v6 > 0 then
-			table.clear(MagnetEvent.visited)
-			return GetNextMagnetSpawn()
-		end
-		return part
-	end
-
-	KillMagnetizedEnemy = function(arg)
-		local now = tick()
-
-		while true do
-			task.wait()
-			SizePart(arg)
-			BringMob(arg)
-			EquipTool(NameWeapon(Settings["Select Weapon"]))
-			ToTarget(arg.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
-			UsedualFlock()
-			ClickM1(arg)
-			if not (not IsMobAlive(arg) or not Settings["Auto Magnet Event"] or tick() - now > 60) then
-				continue
-			end
-			break
-		end
-
-		local v6 = MagnetEvent
-		MagnetEvent.target = nil
-		v6.arrived = nil
-		task.spawn(GetMagnetTokens)
-	end
-
-	AutoMagnetToken = function()
-		local v6 = DetectMagnetizedEnemy()
-		if v6 then
-			KillMagnetizedEnemy(v6)
-			return
-		end
-		local v7, v8 = GetMagnetEventTime()
-
-		if not v7 and v8 > 45 then
-			MagnetEvent.target = nil
-			local notified = MagnetEvent.notified
-
-			if tick() - notified > 120 then
-				MagnetEvent.notified = tick()
-				VxezeNotify("Magnet Event", "Waiting Magnet Event, starts in ~" .. FormatMagnetTime(v8), "warning")
-			end
-
-			return
-		end
-
-		local target = MagnetEvent.target or GetNextMagnetSpawn()
-		if not target then
-			return
-		end
-		local flag
-
-		if v7 then
-			flag = localPlayer:DistanceFromCharacter(target.Position) / (Settings["Speed Tween"] or 220) > v8
-		else
-			flag = v7
-		end
-
-		if flag then
-			MagnetEvent.visited[target] = true
-			MagnetEvent.target = nil
-			return
-		end
-
-		MagnetEvent.target = target
-
-		if localPlayer:DistanceFromCharacter(target.Position) > 150 then
-			MagnetEvent.arrived = nil
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		elseif not v7 then
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		elseif not MagnetEvent.arrived then
-			MagnetEvent.arrived = tick()
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		else
-			local arrived = MagnetEvent.arrived
-
-			if tick() - arrived > 5 then
-				MagnetEvent.visited[target] = true
-				local v9 = MagnetEvent
-				MagnetEvent.target = nil
-				v9.arrived = nil
-			end
-		end
-	end
-
-	EventMagnetSection.CreateToggle({
-		Title = "Auto Magnet Event",
-		Desc = "Farm Magnetized enemies when the event is active",
-		Default = Settings["Auto Magnet Event"] or false,
-	}, function(arg)
-		SaveSettings("Auto Magnet Event", arg)
-
-		if arg then
-			task.spawn(function()
-				while Settings["Auto Magnet Event"] and task.wait(0.1) do
-					local ok, result = pcall(function()
-						if StackFarmOther then
-							AutoMagnetToken()
-						end
-					end)
-
-					if not ok then
-						print(result)
-					end
-				end
-			end)
-		end
-	end)
 
 	FishingSection = FarmotherMain.CreateSection("Fishing")
 
@@ -19814,11 +19640,6 @@ end)]])
 	DevilFruitSection.CreateToggle({ Title = "Random Devil Fruit", Desc = nil, Default = Settings["Random Devil Fruit"] or false }, function(arg)
 		GachaTimers.ZiolesGacha = nil
 		SaveSettings("Random Devil Fruit", arg)
-	end)
-
-	DevilFruitSection.CreateToggle({ Title = "Random Magnet Event", Desc = nil, Default = Settings["Random Magnet Event"] or false }, function(arg)
-		GachaTimers.MagnetEventGacha26 = nil
-		SaveSettings("Random Magnet Event", arg)
 	end)
 
 	DevilFruitSection.CreateToggle({ Title = "Auto Store Fruit", Desc = nil, Default = Settings["Auto Store Fruit"] or false }, function(arg)
@@ -24505,15 +24326,41 @@ end)]])
 		end
 	end
 
+	-- Varrer a ilha inteira (GetDescendants) a cada 0.1s travava o jogo: agora o resultado fica em cache por 2s
+	LavaScan = { at = 0, result = nil }
 	DetectLava = function()
-		local v9 = next
-		local descendants, v10 = workspace.Map.PrehistoricIsland:GetDescendants()
-
-		for _, v11 in v9, descendants, v10 do
+		if tick() - LavaScan.at < 2 then
+			return LavaScan.result
+		end
+		local island = workspace.Map.PrehistoricIsland
+		LavaScan.at = tick()
+		LavaScan.result = nil
+		for _, v11 in ipairs(island:GetDescendants()) do
 			if v11.Name == "TouchInterest" and v11.Parent.Name ~= "TrialTeleport" then
-				return true
+				LavaScan.result = true
+				break
 			end
 		end
+		return LavaScan.result
+	end
+
+	GetTrialRock = function()
+		local rock = TrialRockCache
+		if not rock or not rock.Parent then
+			rock = workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock", true)
+			TrialRockCache = rock
+		end
+		return rock
+	end
+
+	PurgeLavaTouch = function()
+		for _, v11 in ipairs(workspace.Map.PrehistoricIsland:GetDescendants()) do
+			if v11.Name == "TouchInterest" and v11.Parent.Name ~= "TrialTeleport" then
+				v11:Destroy()
+			end
+		end
+		LavaScan.at = tick()
+		LavaScan.result = nil
 	end
 
 	DetectGolem = function()
@@ -24533,7 +24380,12 @@ end)]])
 		end
 	end
 
+	VolcanoPosCache = { island = nil, at = 0, value = nil }
 	DetectPositionVolcano = function()
+		local island = workspace.Map.PrehistoricIsland
+		if VolcanoPosCache.island == island and VolcanoPosCache.value and tick() - VolcanoPosCache.at < 30 then
+			return VolcanoPosCache.value
+		end
 		local tbl14 = { workspace.Map.PrehistoricIsland.Core.PrehistoricRelic.Skull.Position }
 		local v9 = next
 		local descendants, v10 = workspace.Map.PrehistoricIsland:GetDescendants()
@@ -24568,6 +24420,9 @@ end)]])
 			end
 		end
 
+		VolcanoPosCache.island = island
+		VolcanoPosCache.at = tick()
+		VolcanoPosCache.value = tbl14
 		return tbl14
 	end
 
@@ -24991,21 +24846,14 @@ end)]])
 						end
 					end
 
-					if workspace.Map.PrehistoricIsland:FindFirstChild("TrialRock", true).Transparency == 1 then
+					if GetTrialRock().Transparency == 1 then
 						getgenv().WaitingjoinTrial = true
 						ToTarget(workspace.Map.PrehistoricIsland.TrialTeleport.CFrame)
 						return
 					end
 
 					if DetectLava() then
-						local v9 = next
-						local descendants, v10 = workspace.Map.PrehistoricIsland:GetDescendants()
-
-						for _, v11 in v9, descendants, v10 do
-							if v11.Name == "TouchInterest" and v11.Parent.Name ~= "TrialTeleport" then
-								v11:Destroy()
-							end
-						end
+						PurgeLavaTouch()
 					end
 
 					if #workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren() > 0 then
@@ -30396,14 +30244,7 @@ Summon And Kill Rip Indra]],
 			end
 
 			if DetectLava() then
-				local v9 = next
-				local descendants, v10 = workspace.Map.PrehistoricIsland:GetDescendants()
-
-				for _, v11 in v9, descendants, v10 do
-					if v11.Name == "TouchInterest" and v11.Parent.Name ~= "TrialTeleport" then
-						v11:Destroy()
-					end
-				end
+				PurgeLavaTouch()
 			end
 
 			if #workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren() > 0 then
@@ -30579,11 +30420,7 @@ Summon And Kill Rip Indra]],
 	end)
 
 	DetectBone = function()
-		for _, v9 in game.workspace:GetChildren() do
-			if v9.Name == "DinoBone" then
-				return v9
-			end
-		end
+		return game.workspace:FindFirstChild("DinoBone")
 	end
 
 	FarmingVolcanoSection.CreateToggle({ Title = "Auto Collect Bone", Desc = nil, Default = Settings["Auto Collect Bone"] or false }, function(arg)
@@ -30988,14 +30825,7 @@ Summon And Kill Rip Indra]],
 			end
 
 			if DetectLava() then
-				local v10 = next
-				local descendants, v11 = workspace.Map.PrehistoricIsland:GetDescendants()
-
-				for _, v12 in v10, descendants, v11 do
-					if v12.Name == "TouchInterest" and v12.Parent.Name ~= "TrialTeleport" then
-						v12:Destroy()
-					end
-				end
+				PurgeLavaTouch()
 			end
 
 			if #workspace.Map.PrehistoricIsland.Core.InteriorLava:GetChildren() > 0 then
@@ -33229,10 +33059,6 @@ Summon And Kill Rip Indra]],
 
 					if Settings["Random Devil Fruit"] then
 						RollGacha("ZiolesGacha", "Random Devil Fruit")
-					end
-
-					if Settings["Random Magnet Event"] then
-						RollGacha("MagnetEventGacha26", "Random Magnet Event")
 					end
 
 					if Settings["Auto Store Fruit"] then

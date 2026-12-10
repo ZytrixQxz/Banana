@@ -2697,13 +2697,7 @@ __VxezeHubMain = function()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
-			-- PATCH: Notify de loaded removido
-			if false then v2:Notify({
-				Title = "BF - Notification!",
-				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
-				Type = "success",
-				Duration = 5,
-			})
+			-- PATCH: Notify de loaded removido (nao chama mais v2:Notify)
 
 			task.spawn(VxezeBuildAllPages)
 		end

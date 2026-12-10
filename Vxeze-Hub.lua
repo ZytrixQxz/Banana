@@ -8079,34 +8079,31 @@ __VxezeHubMain = function()
 	getgenv().TableMobSpawn = {}
 
 	spawn(function()
-		for _, v5 in pairs(getnilinstances()) do
-			local str2
+		local seen = {}
+		local sliceStart = os.clock()
 
-			if v5:GetAttribute("DisplayName") and string.find(v5:GetAttribute("DisplayName"), "Lv.") then
-				str2 = v5:GetAttribute("DisplayName"):gsub(" %pLv. %d+%p", "")
-			else
-				str2 = nil
+		local function addSpawn(inst)
+			local ok, name = pcall(function()
+				return inst:GetAttribute("DisplayName")
+			end)
+
+			if ok and name and string.find(name, "Lv.") and not seen[inst] then
+				seen[inst] = true
+				table.insert(TableMobSpawn, inst)
 			end
 
-			if str2 then
-				table.insert(TableMobSpawn, v5)
+			if os.clock() - sliceStart > 0.004 then
+				task.wait()
+				sliceStart = os.clock()
 			end
 		end
 
+		for _, v5 in pairs(getnilinstances()) do
+			addSpawn(v5)
+		end
+
 		for _, child in pairs(game:GetService("Workspace")._WorldOrigin.EnemySpawns:GetChildren()) do
-			local str2
-
-			if child:GetAttribute("DisplayName") and string.find(child:GetAttribute("DisplayName"), "Lv.") then
-				str2 = child:GetAttribute("DisplayName"):gsub(" %pLv. %d+%p", "")
-			else
-				str2 = nil
-			end
-
-			if str2 then
-				if not table.find(TableMobSpawn, child) then
-					table.insert(TableMobSpawn, child)
-				end
-			end
+			addSpawn(child)
 		end
 	end)
 

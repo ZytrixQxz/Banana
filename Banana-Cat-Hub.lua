@@ -9556,73 +9556,22 @@ local function B(C)
 end
 
 GetLevelQuestInfo = B
--- ===== [CHOI AUTO QUEST] quest system taken from Choi Hub (replaces the Banana AFQ.Accept flow) =====
--- Has quest = any text label inside PlayerGui.TrackedQuestFrame (same check as Choi's GetQuestText)
-function ChoiGetQuestText()
-	local text = ""
-	pcall(function()
-		local frame = t.PlayerGui:FindFirstChild("TrackedQuestFrame")
-		if frame then
-			for _, d in ipairs(frame:GetDescendants()) do
-				if d:IsA("TextLabel") then
-					text = text .. " " .. d.Text
-				end
-			end
-		end
-	end)
-	return text
-end
-function ChoiTrackedQuestDescription()
-	local f = t.PlayerGui:FindFirstChild("TrackedQuestFrame")
-	f = f and f:FindFirstChild("Frame")
-	if f and f:FindFirstChild("header") and f:FindFirstChild("progress") then
-		return f:FindFirstChild("description")
-	end
-	return nil
-end
-TakeQuestLevel = function(arg)
-	local info = arg or GetLevelQuestInfo(t.Data.Level.Value)
-	local pg = t.PlayerGui
-	local main = pg and (pg:FindFirstChild("Main") or pg:FindFirstChild("Main (minimal)"))
-	local function hasQuest()
-		if arg ~= nil then
-			return ChoiTrackedQuestDescription() ~= nil
-		end
-		return ChoiGetQuestText() ~= ""
-	end
-	if not info or not info.Pos then
+TakeQuestLevel = function()
+	local V = B(t.Data.Level.Value)
+	if not V or not V.Pos then
 		return
 	end
-	if not (main and main:FindFirstChild("Quest")) then
+	local H, B, C =
+		typeof(V.Pos) == "CFrame" and V.Pos.Position or V.Pos,
+		t.Character and (t.Character:FindFirstChild("HumanoidRootPart")),
+		t.Character and (t.Character:FindFirstChild("Humanoid"))
+	if not B or not C then
 		return
 	end
-	if hasQuest() then
-		return
-	end
-	local pos = typeof(info.Pos) == "CFrame" and info.Pos.Position or info.Pos
-	local hrp = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-	if not hrp or not hum then
-		return
-	end
-	if (pos - hrp.Position).Magnitude <= 8 and hum.Health > 0 then
-		pcall(function()
-			task.wait(2)
-			if hasQuest() or hum.Health <= 0 then
-				return
-			end
-			for _ = 1, 2 do
-				pcall(function()
-					CommF:InvokeServer("StartQuest", tostring(info.QuestName), info.Id)
-				end)
-				task.wait(1)
-				if hasQuest() or hum.Health <= 0 then
-					return
-				end
-			end
-		end)
+	if (H - B.Position).Magnitude <= 8 and C.Health > 0 then
+		AFQ.Accept(tostring(V.QuestName), V.Id)
 	else
-		toTarget(CFrame.new(pos) * CFrame.new(0, 4, 2), true)
+		toTarget(CFrame.new(H) * CFrame.new(0, 4, 2), true)
 	end
 end
 
@@ -9698,27 +9647,25 @@ function TeleportSpawnMob(V)
 	end
 end
 function QuestBoneAndkatakuri(V, H)
-	-- [CHOI AUTO QUEST] Bones / Katakuri / Tyrant: go to the NPC and StartQuest directly (Choi behaviour)
-	local B = getgenv().questpoint and getgenv().questpoint[V]
+	local B = getgenv().questpoint[V]
 	if not B then
 		CFrameQuest()
 		task.wait(1.5)
-		B = getgenv().questpoint and getgenv().questpoint[V]
+		B = getgenv().questpoint[V]
 		if not B then
 			return
 		end
 	end
-	local root = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-	if not root or not hum then
+	local C, J =
+		t.Character and (t.Character:FindFirstChild("HumanoidRootPart")),
+		t.Character and (t.Character:FindFirstChildOfClass("Humanoid"))
+	if not C or not J then
 		return
 	end
-	if (B.Position - root.Position).Magnitude <= 8 then
-		if not (hum.Health > 0) then
-			return
+	if (B.Position - C.Position).Magnitude <= 8 then
+		if J.Health > 0 then
+			return AFQ.Accept(V, H)
 		end
-		CommF:InvokeServer("StartQuest", V, H)
-		task.wait(0.5)
 	else
 		toTarget(B * CFrame.new(0, 4, 2), true)
 	end
@@ -10526,8 +10473,11 @@ end
 -- Keeps "has quest" for 3s after the UI was last seen, so a UI flicker while killing a mob
 -- is never read as "quest gone" (that is what made the quest be taken again before completing it).
 function AFQ.HasQuest()
-	-- [CHOI AUTO QUEST] same check as Choi (TrackedQuestFrame text), no 3s memory
-	return ChoiGetQuestText() ~= ""
+	if AFQ.QuestTitle() ~= nil then
+		AFQ.seenUntil = tick() + 3
+		return true
+	end
+	return tick() < (AFQ.seenUntil or 0)
 end
 
 -- Accepts a quest at the NPC. Replaces the old "StartQuest + wait for the UI" that could stay stuck forever:
@@ -10536,7 +10486,7 @@ end
 --  * after 2 failures it sends AbandonQuest first (clears a "ghost" quest the HUD does not show);
 --  * backoff between tries; after 5 failures in a row it gives control back to the farm for 30s.
 function AFQ.QuestBlocked()
-	return false -- [CHOI AUTO QUEST] Choi never pauses the quest for 30s after failures
+	return tick() < (AFQ.giveUpUntil or 0)
 end
 
 function AFQ.Accept(questName, questId)

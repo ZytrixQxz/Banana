@@ -2697,7 +2697,13 @@ __VxezeHubMain = function()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
-			-- PATCH: Notify de loaded removido (nao chama mais v2:Notify)
+			-- PATCH: Notify de loaded removido
+			if false then v2:Notify({
+				Title = "BF - Notification!",
+				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
+				Type = "success",
+				Duration = 5,
+			})
 
 			task.spawn(VxezeBuildAllPages)
 		end
@@ -17186,22 +17192,8 @@ end)]])
 	end
 
 	UpdateMagnetObservation = function()
-		local serverTimeNow = workspace:GetServerTimeNow()
-		local hour = math.floor(serverTimeNow / 3600)
-
-		if hour ~= MagnetEvent.hour then
-			local v6 = MagnetEvent
-			MagnetEvent.hour = hour
-			v6.firstSeen = nil
-			table.clear(MagnetEvent.visited)
-		end
-
-		if DetectMagnetizedEnemy() then
-			MagnetEvent.firstSeen = MagnetEvent.firstSeen or serverTimeNow
-			MagnetEvent.lastSeen = serverTimeNow
-			MagnetEvent.duration = math.clamp(serverTimeNow % 3600 + 30, MagnetEvent.duration, 1200)
-		end
-	end
+		-- PATCH v2: AM desligado
+		return
 
 	GetMagnetEventTime = function()
 		local serverTimeNow = workspace:GetServerTimeNow()
@@ -17243,52 +17235,8 @@ end)]])
 	end)
 
 	GetMagnetSpawns = function()
-		if MagnetEvent.spawns then
-			return MagnetEvent.spawns
-		end
-		local tbl9 = {}
-
-		for _, child in ipairs(workspace._WorldOrigin.EnemySpawns:GetChildren()) do
-			local attribute = child:GetAttribute("DisplayName")
-			local num = attribute and not string.find(attribute, "Boss") and tonumber(string.match(attribute, "Lv%. (%d+)"))
-			local flag = num and child.Position.Magnitude < 20000 and (GetLocationPartAt(child.Position) or FindNearestLocationPart(child.Position))
-			local flag2
-
-			if flag then
-				flag2 = not tbl9[flag.Name] or num < tbl9[flag.Name].level
-			else
-				flag2 = flag
-			end
-
-			if flag2 then
-				tbl9[flag.Name] = { level = num, parts = { child } }
-			elseif flag and num == tbl9[flag.Name].level then
-				local flag3 = false
-
-				for _, part in ipairs(tbl9[flag.Name].parts) do
-					flag3 = flag3 or part:GetAttribute("DisplayName") == attribute
-				end
-
-				if not flag3 then
-					table.insert(tbl9[flag.Name].parts, child)
-				end
-			end
-		end
-
-		MagnetEvent.spawns = {}
-
-		for _, v6 in pairs(tbl9) do
-			for _, part in ipairs(v6.parts) do
-				table.insert(MagnetEvent.spawns, { level = v6.level, part = part })
-			end
-		end
-
-		table.sort(MagnetEvent.spawns, function(arg, arg2)
-			return arg.level < arg2.level
-		end)
-
-		return MagnetEvent.spawns
-	end
+		-- PATCH v2: sem varredura de spawns (era isso que travava quando o timer zerava)
+		return {}
 
 	GetNextMagnetSpawn = function()
 		local v6 = GetMagnetSpawns()
@@ -17335,64 +17283,8 @@ end)]])
 	end
 
 	AutoMagnetToken = function()
-		local v6 = DetectMagnetizedEnemy()
-		if v6 then
-			KillMagnetizedEnemy(v6)
-			return
-		end
-		local v7, v8 = GetMagnetEventTime()
-
-		if not v7 and v8 > 45 then
-			MagnetEvent.target = nil
-			local notified = MagnetEvent.notified
-
-			if tick() - notified > 120 then
-				MagnetEvent.notified = tick()
-				VxezeNotify("Magnet Event", "Waiting Magnet Event, starts in ~" .. FormatMagnetTime(v8), "warning")
-			end
-
-			return
-		end
-
-		local target = MagnetEvent.target or GetNextMagnetSpawn()
-		if not target then
-			return
-		end
-		local flag
-
-		if v7 then
-			flag = localPlayer:DistanceFromCharacter(target.Position) / (Settings["Speed Tween"] or 220) > v8
-		else
-			flag = v7
-		end
-
-		if flag then
-			MagnetEvent.visited[target] = true
-			MagnetEvent.target = nil
-			return
-		end
-
-		MagnetEvent.target = target
-
-		if localPlayer:DistanceFromCharacter(target.Position) > 150 then
-			MagnetEvent.arrived = nil
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		elseif not v7 then
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		elseif not MagnetEvent.arrived then
-			MagnetEvent.arrived = tick()
-			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
-		else
-			local arrived = MagnetEvent.arrived
-
-			if tick() - arrived > 5 then
-				MagnetEvent.visited[target] = true
-				local v9 = MagnetEvent
-				MagnetEvent.target = nil
-				v9.arrived = nil
-			end
-		end
-	end
+		-- PATCH v2: AM (Auto Magnet) desligado - nao faz tween, nao varre spawn, nao chama notify
+		return
 
 	EventMagnetSection.CreateToggle({
 		Title = "Auto Magnet Event",
@@ -17402,6 +17294,10 @@ end)]])
 		SaveSettings("Auto Magnet Event", arg)
 
 		if arg then
+			-- PATCH v2: loop do AM bloqueado, mesmo ligando o toggle ele nao inicia
+			return
+		end
+		if false then
 			task.spawn(function()
 				while Settings["Auto Magnet Event"] and task.wait(0.1) do
 					local ok, result = pcall(function()
@@ -32987,7 +32883,7 @@ Summon And Kill Rip Indra]],
 					end
 
 					if Settings["Random Magnet Event"] then
-						RollGacha("MagnetEventGacha26", "Random Magnet Event")
+										-- PATCH v2: RollGacha Magnet desligado -- RollGacha("MagnetEventGacha26", "Random Magnet Event")
 					end
 
 					if Settings["Auto Store Fruit"] then

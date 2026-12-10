@@ -7816,9 +7816,11 @@ __VxezeHubMain = function()
 		GatewayRouteGain = 1500
 		GatewayState = { fired = 0, pad = nil, failed = {} }
 		PartCache = {}
-		FindNamedPart = function(c)local n=PartCache[c];if n and n.Parent then return n;end;n=workspace:FindFirstChild(c,true);PartCache[c]=n;return n;end
+		PartMiss = {}
+		FindNamedPart = function(c)local n=PartCache[c];if n and n.Parent then return n;end;local m=PartMiss[c];if m and tick()-m<5 then return nil;end;n=workspace:FindFirstChild(c,true);PartCache[c]=n;if not n then PartMiss[c]=tick();end;return n;end
 		GatewayStandSpot = function(c)if c.Stand then return c.Stand;end;if c.Part then local n=FindNamedPart(c.Part);if n then return n:IsA("BasePart")and n.Position or n:GetPivot().Position;end;end;end
-		GatewayUnlocked = function(c)if tick()<(GatewayState.failed[c.Name]or 0)then return false;end;if c.Requires then local n,L=pcall(CheckItemInventory,c.Requires);if not(n and L)then return false;end;end;if not c.Touch then return true;end;local n=workspace:FindFirstChild("Map");local L=n and(n:FindFirstChild(c.Map or"Boat Castle"));n=L and(L:FindFirstChild(c.Touch));if not n then return true;end;return game:GetService("CollectionService"):HasTag(n,"BoatCastleTeleporter");end
+		GatewayOwned = {}
+		GatewayUnlocked = function(c)if tick()<(GatewayState.failed[c.Name]or 0)then return false;end;if c.Requires then local n=GatewayOwned[c.Requires];if not n or tick()-n.at>30 then local o,h=pcall(CheckItemInventory,c.Requires);n={at=tick(),value=(o and h)and true or false};GatewayOwned[c.Requires]=n;end;if not n.value then return false;end;end;if not c.Touch then return true;end;local n=workspace:FindFirstChild("Map");local L=n and(n:FindFirstChild(c.Map or"Boat Castle"));n=L and(L:FindFirstChild(c.Touch));if not n then return true;end;return game:GetService("CollectionService"):HasTag(n,"BoatCastleTeleporter");end
 
 		GatewayPadsHere = function()
 			return GatewayPads[workspace:GetAttribute("MAP")] or {}
@@ -7877,7 +7879,7 @@ __VxezeHubMain = function()
 				GatewayState.pad = nil
 				return false
 			end
-			local v4, v5 = GatewayRouteCost(humanoidRootPart.Position, arg, 4)
+			local v4, v5 = GatewayRouteCost(humanoidRootPart.Position, arg, 2)
 			if not v5 or arg2 - v4 < GatewayRouteGain then
 				GatewayState.pad = nil
 				return false

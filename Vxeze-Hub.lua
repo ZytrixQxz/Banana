@@ -17194,6 +17194,7 @@ end)]])
 	UpdateMagnetObservation = function()
 		-- PATCH v2: AM desligado
 		return
+	end
 
 	GetMagnetEventTime = function()
 		local serverTimeNow = workspace:GetServerTimeNow()
@@ -17237,6 +17238,7 @@ end)]])
 	GetMagnetSpawns = function()
 		-- PATCH v2: sem varredura de spawns (era isso que travava quando o timer zerava)
 		return {}
+	end
 
 	GetNextMagnetSpawn = function()
 		local v6 = GetMagnetSpawns()
@@ -17285,6 +17287,7 @@ end)]])
 	AutoMagnetToken = function()
 		-- PATCH v2: AM (Auto Magnet) desligado - nao faz tween, nao varre spawn, nao chama notify
 		return
+	end
 
 	EventMagnetSection.CreateToggle({
 		Title = "Auto Magnet Event",
@@ -32883,7 +32886,7 @@ Summon And Kill Rip Indra]],
 					end
 
 					if Settings["Random Magnet Event"] then
-										-- PATCH v2: RollGacha Magnet desligado -- RollGacha("MagnetEventGacha26", "Random Magnet Event")
+						RollGacha("MagnetEventGacha26", "Random Magnet Event")
 					end
 
 					if Settings["Auto Store Fruit"] then

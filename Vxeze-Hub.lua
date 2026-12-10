@@ -1667,7 +1667,37 @@ __VxezeHubMain = function()
 	}
 
 	VxezeNotify = function(arg, arg2, arg3, arg4)
+		arg3 = arg3 or "info"
+		local str
+
+		if arg3 == "start" or arg3 == "found" or arg3 == "travel" then
+			str = "info"
+		elseif arg3 == "reward" or arg3 == "success" then
+			str = "success"
+		elseif arg3 ~= "stop" then
+			str = arg3
+		else
+			str = "warning"
+		end
+
+		arg4 = arg4 or {}
 		VxezeLog(arg, arg2)
+		if not VxezeUI.Interface then
+			return
+		end
+
+		VxezeUI.Interface.CreateNoti({
+			Title = "BF - Notification!",
+			Desc = tostring(arg) .. ": " .. tostring(arg2),
+			SubContent = arg4.SubContent,
+			ShowTime = arg4.Duration or 5,
+			Repeat = arg4.Repeat,
+			Key = arg4.Key or arg .. "|" .. arg2,
+			Type = str,
+			Icon = arg4.Icon or VxezeNotifyIcons[arg3],
+			Color = arg4.Color,
+			Actions = arg4.Actions,
+		})
 	end
 
 	VxezeReadList = function(arg, arg2)
@@ -2402,7 +2432,7 @@ __VxezeHubMain = function()
 			Flag = "InterfaceAcrylic",
 			Text = "Acrylic",
 			Description = "Blur background, needs graphics quality 8+",
-			Default = Settings["Interface Acrylic"] == true,
+			Default = Settings["Interface Acrylic"] ~= false,
 			Callback = function(arg)
 				library:SetBlurEnabled(arg)
 				SaveSettings("Interface Acrylic", arg)
@@ -2588,9 +2618,6 @@ __VxezeHubMain = function()
 	CreateVxezeInterface = function()
 		local v2 = VxezeLoadUI()
 		VxezeUI.Library = v2
-		pcall(function()
-			v2.Notify = function() end
-		end)
 		VxezeUI.Pages = {}
 		VxezeUI.Toggles = {}
 		v2:PreloadIcons({ "Lucide" })
@@ -2604,7 +2631,32 @@ __VxezeHubMain = function()
 		local interface = { Library = v2, Options = v2.Flags }
 		VxezeUI.Interface = interface
 
-		interface.CreateNoti = function() end
+		interface.CreateNoti = function(arg)
+			local str = tostring(arg.Desc or "")
+			local n = tonumber(arg.ShowTime) or 5
+			local now = os.clock()
+			local key = arg.Key or str
+			local flag = VxezeUI.RecentNotify[key]
+
+			if flag then
+				flag = now - VxezeUI.RecentNotify[key] < (arg.Repeat or n)
+			end
+
+			if flag then
+				return
+			end
+			VxezeUI.RecentNotify[key] = now
+
+			v2:Notify({
+				Title = "BF - Notification!",
+				Text = arg.SubContent and str .. "\n" .. tostring(arg.SubContent) or str,
+				Duration = n,
+				Type = arg.Type,
+				Icon = arg.Icon,
+				Color = arg.Color,
+				Actions = arg.Actions,
+			})
+		end
 
 		interface.CreateMain = function()
 			local v3 = VxezeUI
@@ -2621,7 +2673,7 @@ __VxezeHubMain = function()
 			tbl.TabWidth = 118
 			tbl.Resizable = true
 			tbl.Draggable = true
-			tbl.UseBlur = Settings["Interface Acrylic"] == true
+			tbl.UseBlur = Settings["Interface Acrylic"] ~= false
 			tbl.ToggleKeybind = false
 			v3.Window = createWindow(v4, tbl)
 			VxezeBindToggleKey(Enum.KeyCode[Settings["Interface Minimize Key"] or "LeftControl"])
@@ -2694,6 +2746,13 @@ __VxezeHubMain = function()
 			VxezeShowWindow()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
+
+			v2:Notify({
+				Title = "BF - Notification!",
+				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
+				Type = "success",
+				Duration = 5,
+			})
 
 			task.spawn(VxezeBuildAllPages)
 		end
@@ -32948,6 +33007,11 @@ Summon And Kill Rip Indra]],
 			AimActive = flag4
 		end
 	end)
+
+	if not getgenv().VxezeAimHook then
+		getgenv().VxezeAimHook = true
+		hookmetamethod(game, "__namecall", newcclosure(function(...) end))
+	end
 
 	RunService = game:GetService("RunService")
 	runAsync = require(game.ReplicatedStorage.Util.runAsync)

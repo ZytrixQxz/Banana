@@ -2632,6 +2632,8 @@ __VxezeHubMain = function()
 		VxezeUI.Interface = interface
 
 		interface.CreateNoti = function(arg)
+			-- Notifications disabled to avoid the countdown/progress-bar freeze.
+			return
 			local str = tostring(arg.Desc or "")
 			local n = tonumber(arg.ShowTime) or 5
 			local now = os.clock()
@@ -2747,12 +2749,7 @@ __VxezeHubMain = function()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
-				Type = "success",
-				Duration = 5,
-			})
+			-- Startup notification disabled; its timed bar may be triggering the freeze.
 
 			task.spawn(VxezeBuildAllPages)
 		end

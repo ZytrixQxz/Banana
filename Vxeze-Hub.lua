@@ -1667,37 +1667,7 @@ __VxezeHubMain = function()
 	}
 
 	VxezeNotify = function(arg, arg2, arg3, arg4)
-		arg3 = arg3 or "info"
-		local str
-
-		if arg3 == "start" or arg3 == "found" or arg3 == "travel" then
-			str = "info"
-		elseif arg3 == "reward" or arg3 == "success" then
-			str = "success"
-		elseif arg3 ~= "stop" then
-			str = arg3
-		else
-			str = "warning"
-		end
-
-		arg4 = arg4 or {}
 		VxezeLog(arg, arg2)
-		if not VxezeUI.Interface then
-			return
-		end
-
-		VxezeUI.Interface.CreateNoti({
-			Title = "BF - Notification!",
-			Desc = tostring(arg) .. ": " .. tostring(arg2),
-			SubContent = arg4.SubContent,
-			ShowTime = arg4.Duration or 5,
-			Repeat = arg4.Repeat,
-			Key = arg4.Key or arg .. "|" .. arg2,
-			Type = str,
-			Icon = arg4.Icon or VxezeNotifyIcons[arg3],
-			Color = arg4.Color,
-			Actions = arg4.Actions,
-		})
 	end
 
 	VxezeReadList = function(arg, arg2)
@@ -2432,7 +2402,7 @@ __VxezeHubMain = function()
 			Flag = "InterfaceAcrylic",
 			Text = "Acrylic",
 			Description = "Blur background, needs graphics quality 8+",
-			Default = Settings["Interface Acrylic"] ~= false,
+			Default = Settings["Interface Acrylic"] == true,
 			Callback = function(arg)
 				library:SetBlurEnabled(arg)
 				SaveSettings("Interface Acrylic", arg)
@@ -2618,6 +2588,9 @@ __VxezeHubMain = function()
 	CreateVxezeInterface = function()
 		local v2 = VxezeLoadUI()
 		VxezeUI.Library = v2
+		pcall(function()
+			v2.Notify = function() end
+		end)
 		VxezeUI.Pages = {}
 		VxezeUI.Toggles = {}
 		v2:PreloadIcons({ "Lucide" })
@@ -2631,32 +2604,7 @@ __VxezeHubMain = function()
 		local interface = { Library = v2, Options = v2.Flags }
 		VxezeUI.Interface = interface
 
-		interface.CreateNoti = function(arg)
-			local str = tostring(arg.Desc or "")
-			local n = tonumber(arg.ShowTime) or 5
-			local now = os.clock()
-			local key = arg.Key or str
-			local flag = VxezeUI.RecentNotify[key]
-
-			if flag then
-				flag = now - VxezeUI.RecentNotify[key] < (arg.Repeat or n)
-			end
-
-			if flag then
-				return
-			end
-			VxezeUI.RecentNotify[key] = now
-
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = arg.SubContent and str .. "\n" .. tostring(arg.SubContent) or str,
-				Duration = n,
-				Type = arg.Type,
-				Icon = arg.Icon,
-				Color = arg.Color,
-				Actions = arg.Actions,
-			})
-		end
+		interface.CreateNoti = function() end
 
 		interface.CreateMain = function()
 			local v3 = VxezeUI
@@ -2673,7 +2621,7 @@ __VxezeHubMain = function()
 			tbl.TabWidth = 118
 			tbl.Resizable = true
 			tbl.Draggable = true
-			tbl.UseBlur = Settings["Interface Acrylic"] ~= false
+			tbl.UseBlur = Settings["Interface Acrylic"] == true
 			tbl.ToggleKeybind = false
 			v3.Window = createWindow(v4, tbl)
 			VxezeBindToggleKey(Enum.KeyCode[Settings["Interface Minimize Key"] or "LeftControl"])
@@ -2746,13 +2694,6 @@ __VxezeHubMain = function()
 			VxezeShowWindow()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
-
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
-				Type = "success",
-				Duration = 5,
-			})
 
 			task.spawn(VxezeBuildAllPages)
 		end
@@ -6875,7 +6816,7 @@ __VxezeHubMain = function()
 	SetNoClip = function(n)getgenv().noclip=n;local L= localPlayer .Character;if not L then return;end;local c,U=L:FindFirstChild("HumanoidRootPart"),L:FindFirstChildOfClass("Humanoid");if not n then for n in pairs(NoclipChanged)do if n.Parent then n.CanCollide=true;end;end;table.clear(NoclipChanged);if U then U.PlatformStand=false;end;if c and(c:FindFirstChild("FloatForce"))and not ToggleNoclip()then c.FloatForce:Destroy();end;end;end
 	NoclipCache = { value = false, checked = 0 }
 	ToggleNoclip = function()if TweenManager and tick()<(TweenManager.PauseUntil or 0)then return false;end;if os.clock()-NoclipCache.checked>0.1 then NoclipCache.checked=os.clock();NoclipCache.value=ComputeNoclip()==true;end;return NoclipCache.value;end
-	ComputeNoclip = function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Auto Collect Fruits"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or TempleTeleporting or Settings["Auto Secret Quest"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or  notsave ["Teleport Mirage"]or  notsave ["Teleport To Island"]or  notsave ["Teleport To Npc"]or  notsave ["Teleport Prehistoric Island"]or  notsave ["Sanguine Art"]or  notsave ["God Human"]or  notsave ["Dragon Talon"]or  notsave ["Electric Claw"]or  notsave ["Sharkman Karate"]or  notsave ["Death Step"]or  notsave .SuperHuman or  notsave .DragonClaw or  notsave .Electro or  notsave ["Fishman Karate"]or  notsave ["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Collect Chests"]or Settings["Auto Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Farm Mob"]or Settings["Auto Observation v2"]or Settings["Auto New World"]or Settings["Auto Saber"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Dojo Trainer"]or Settings["Auto Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berries"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn Legend Items"]then return true;end;end
+	ComputeNoclip = function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Auto Collect Fruits"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or TempleTeleporting or Settings["Auto Magnet Event"]or Settings["Auto Secret Quest"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or  notsave ["Teleport Mirage"]or  notsave ["Teleport To Island"]or  notsave ["Teleport To Npc"]or  notsave ["Teleport Prehistoric Island"]or  notsave ["Sanguine Art"]or  notsave ["God Human"]or  notsave ["Dragon Talon"]or  notsave ["Electric Claw"]or  notsave ["Sharkman Karate"]or  notsave ["Death Step"]or  notsave .SuperHuman or  notsave .DragonClaw or  notsave .Electro or  notsave ["Fishman Karate"]or  notsave ["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Collect Chests"]or Settings["Auto Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Farm Mob"]or Settings["Auto Observation v2"]or Settings["Auto New World"]or Settings["Auto Saber"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Dojo Trainer"]or Settings["Auto Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berries"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn Legend Items"]then return true;end;end
 	local TweenService = game:GetService("TweenService")
 
 	getgenv().TweenManager = {
@@ -17188,10 +17129,290 @@ end)]])
 		v6 = v6(tbl9, fn)
 	end
 
+	EventMagnetSection = FarmotherMain.CreateSection("Magnet Event")
+	StatusMagnetToken = EventMagnetSection.CreateLabel({ Title = "Magnet Token : ..." })
+	StatusMagnetEvent = EventMagnetSection.CreateLabel({ Title = "Magnet Event : ..." })
+
+	MagnetEvent = {
+		spawns = nil,
+		visited = {},
+		target = nil,
+		arrived = nil,
+		notified = 0,
+		tokens = 0,
+		duration = 600,
+		firstSeen = nil,
+		lastSeen = 0,
+		hour = -1,
+	}
+
+	GetMagnetTokens = function()
+		if not GachaClient then
+			return MagnetEvent.tokens
+		end
+		local ok, result = pcall(GachaClient.CheckGachaAsync, "MagnetEventGacha26", "Blox Fruit Gacha")
+
+		if ok and type(result) == "table" and result.Price then
+			MagnetEvent.tokens = tonumber(result.Price.Current) or MagnetEvent.tokens
+		end
+
+		return MagnetEvent.tokens
+	end
+
+	IsMagnetizedEnemy = function(arg)
+		return arg:GetAttribute("MagnetEnemy") == true
+	end
+
+	DetectMagnetizedEnemy = function()
+		local huge = math.huge
+		local v6 = nil
+
+		for _, child in ipairs(workspace.Enemies:GetChildren()) do
+			if IsMagnetizedEnemy(child) and IsMobAlive(child) then
+				local v7 = localPlayer:DistanceFromCharacter(child.HumanoidRootPart.Position)
+
+				if v7 < huge then
+					huge = v7
+					v6 = child
+				end
+			end
+		end
+
+		return v6
+	end
+
+	UpdateMagnetObservation = function()
+		local serverTimeNow = workspace:GetServerTimeNow()
+		local hour = math.floor(serverTimeNow / 3600)
+
+		if hour ~= MagnetEvent.hour then
+			local v6 = MagnetEvent
+			MagnetEvent.hour = hour
+			v6.firstSeen = nil
+			table.clear(MagnetEvent.visited)
+		end
+
+		if DetectMagnetizedEnemy() then
+			MagnetEvent.firstSeen = MagnetEvent.firstSeen or serverTimeNow
+			MagnetEvent.lastSeen = serverTimeNow
+			MagnetEvent.duration = math.clamp(serverTimeNow % 3600 + 30, MagnetEvent.duration, 1200)
+		end
+	end
+
+	GetMagnetEventTime = function()
+		local serverTimeNow = workspace:GetServerTimeNow()
+		local n = serverTimeNow % 3600
+		if n < MagnetEvent.duration or serverTimeNow - MagnetEvent.lastSeen < 30 then
+			return true, math.max(MagnetEvent.duration - n, 0)
+		end
+		return false, 3600 - n
+	end
+
 	FormatMagnetTime = function(arg)
 		local n = math.floor(arg)
 		return string.format("%02d:%02d", n // 60, n % 60)
 	end
+
+	task.spawn(function()
+		local n = 0
+
+		while task.wait(1) do
+			pcall(function()
+				UpdateMagnetObservation()
+
+				if tick() - n > 10 then
+					n = tick()
+					task.spawn(GetMagnetTokens)
+				end
+
+				local tokens = MagnetEvent.tokens
+				StatusMagnetToken.SetText(string.format("Magnet Token : %d/500 | Rolls : %d | Need : %d", tokens, tokens // 500, 500 - tokens % 500))
+				local v6, v7 = GetMagnetEventTime()
+
+				if v6 then
+					StatusMagnetEvent.SetText("Magnet Event : 🟢 Active | Ends in ~" .. FormatMagnetTime(v7))
+				else
+					StatusMagnetEvent.SetText("Magnet Event : 🔴 Waiting | Starts in ~" .. FormatMagnetTime(v7) .. " | Lasts ~" .. FormatMagnetTime(MagnetEvent.duration))
+				end
+			end)
+		end
+	end)
+
+	GetMagnetSpawns = function()
+		if MagnetEvent.spawns then
+			return MagnetEvent.spawns
+		end
+		local tbl9 = {}
+
+		for _, child in ipairs(workspace._WorldOrigin.EnemySpawns:GetChildren()) do
+			local attribute = child:GetAttribute("DisplayName")
+			local num = attribute and not string.find(attribute, "Boss") and tonumber(string.match(attribute, "Lv%. (%d+)"))
+			local flag = num and child.Position.Magnitude < 20000 and (GetLocationPartAt(child.Position) or FindNearestLocationPart(child.Position))
+			local flag2
+
+			if flag then
+				flag2 = not tbl9[flag.Name] or num < tbl9[flag.Name].level
+			else
+				flag2 = flag
+			end
+
+			if flag2 then
+				tbl9[flag.Name] = { level = num, parts = { child } }
+			elseif flag and num == tbl9[flag.Name].level then
+				local flag3 = false
+
+				for _, part in ipairs(tbl9[flag.Name].parts) do
+					flag3 = flag3 or part:GetAttribute("DisplayName") == attribute
+				end
+
+				if not flag3 then
+					table.insert(tbl9[flag.Name].parts, child)
+				end
+			end
+		end
+
+		MagnetEvent.spawns = {}
+
+		for _, v6 in pairs(tbl9) do
+			for _, part in ipairs(v6.parts) do
+				table.insert(MagnetEvent.spawns, { level = v6.level, part = part })
+			end
+		end
+
+		table.sort(MagnetEvent.spawns, function(arg, arg2)
+			return arg.level < arg2.level
+		end)
+
+		return MagnetEvent.spawns
+	end
+
+	GetNextMagnetSpawn = function()
+		local v6 = GetMagnetSpawns()
+		local huge = math.huge
+		local part = nil
+
+		for _, v7 in ipairs(v6) do
+			local v8 = localPlayer:DistanceFromCharacter(v7.part.Position)
+
+			if not MagnetEvent.visited[v7.part] and v8 < huge then
+				part = v7.part
+				huge = v8
+			end
+		end
+
+		if not part and #v6 > 0 then
+			table.clear(MagnetEvent.visited)
+			return GetNextMagnetSpawn()
+		end
+		return part
+	end
+
+	KillMagnetizedEnemy = function(arg)
+		local now = tick()
+
+		while true do
+			task.wait()
+			SizePart(arg)
+			BringMob(arg)
+			EquipTool(NameWeapon(Settings["Select Weapon"]))
+			ToTarget(arg.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
+			UsedualFlock()
+			ClickM1(arg)
+			if not (not IsMobAlive(arg) or not Settings["Auto Magnet Event"] or tick() - now > 60) then
+				continue
+			end
+			break
+		end
+
+		local v6 = MagnetEvent
+		MagnetEvent.target = nil
+		v6.arrived = nil
+		task.spawn(GetMagnetTokens)
+	end
+
+	AutoMagnetToken = function()
+		local v6 = DetectMagnetizedEnemy()
+		if v6 then
+			KillMagnetizedEnemy(v6)
+			return
+		end
+		local v7, v8 = GetMagnetEventTime()
+
+		if not v7 and v8 > 45 then
+			MagnetEvent.target = nil
+			local notified = MagnetEvent.notified
+
+			if tick() - notified > 120 then
+				MagnetEvent.notified = tick()
+				VxezeNotify("Magnet Event", "Waiting Magnet Event, starts in ~" .. FormatMagnetTime(v8), "warning")
+			end
+
+			return
+		end
+
+		local target = MagnetEvent.target or GetNextMagnetSpawn()
+		if not target then
+			return
+		end
+		local flag
+
+		if v7 then
+			flag = localPlayer:DistanceFromCharacter(target.Position) / (Settings["Speed Tween"] or 220) > v8
+		else
+			flag = v7
+		end
+
+		if flag then
+			MagnetEvent.visited[target] = true
+			MagnetEvent.target = nil
+			return
+		end
+
+		MagnetEvent.target = target
+
+		if localPlayer:DistanceFromCharacter(target.Position) > 150 then
+			MagnetEvent.arrived = nil
+			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
+		elseif not v7 then
+			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
+		elseif not MagnetEvent.arrived then
+			MagnetEvent.arrived = tick()
+			ToTarget(target.CFrame * CFrame.new(0, 40, 0))
+		else
+			local arrived = MagnetEvent.arrived
+
+			if tick() - arrived > 5 then
+				MagnetEvent.visited[target] = true
+				local v9 = MagnetEvent
+				MagnetEvent.target = nil
+				v9.arrived = nil
+			end
+		end
+	end
+
+	EventMagnetSection.CreateToggle({
+		Title = "Auto Magnet Event",
+		Desc = "Farm Magnetized enemies when the event is active",
+		Default = Settings["Auto Magnet Event"] or false,
+	}, function(arg)
+		SaveSettings("Auto Magnet Event", arg)
+
+		if arg then
+			task.spawn(function()
+				while Settings["Auto Magnet Event"] and task.wait(0.1) do
+					local ok, result = pcall(function()
+						if StackFarmOther then
+							AutoMagnetToken()
+						end
+					end)
+
+					if not ok then
+						print(result)
+					end
+				end
+			end)
+		end
+	end)
 
 	FishingSection = FarmotherMain.CreateSection("Fishing")
 

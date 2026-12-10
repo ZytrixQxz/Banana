@@ -10,6 +10,7 @@ PrintOnce = function(arg)
 end
 
 __VxezeHubMain = function()
+	warn("[VX] iniciando")
 	if getgenv().__VXEZE_LOADED then
 		local flag = false
 
@@ -1465,6 +1466,7 @@ __VxezeHubMain = function()
 		VxezeUI = tbl
 	end
 
+	warn("[VX] chegou na linha 1468")
 	VxezeReportError = function(arg, arg2)
 		local str = tostring(arg) .. ": " .. tostring(arg2)
 		if VxezeUI.Errors[str] then
@@ -1838,6 +1840,7 @@ __VxezeHubMain = function()
 		return tbl
 	end
 
+	warn("[VX] chegou na linha 1841")
 	VxezeSectionIcons = {
 		["Teleport World"] = "navigation",
 		["Misc Shop"] = "shopping-bag",
@@ -2269,6 +2272,7 @@ __VxezeHubMain = function()
 		return tbl2
 	end
 
+	warn("[VX] chegou na linha 2272")
 	VxezeResetConfig = function()
 		for _, toggle in ipairs(VxezeUI.Toggles) do
 			if toggle.State.value then
@@ -2760,6 +2764,7 @@ __VxezeHubMain = function()
 		return interface
 	end
 
+	warn("[VX] chegou na linha 2763")
 	local v2
 	v2 = CreateVxezeInterface()
 	Main = v2.CreateMain()
@@ -4785,6 +4790,7 @@ __VxezeHubMain = function()
 		RedeemPageUrls = tbl
 	end
 
+	warn("[VX] chegou na linha 4788")
 	RedeemFetchPages = function()
 		local tbl = {}
 
@@ -5159,6 +5165,7 @@ __VxezeHubMain = function()
 		notsave["Fishman Karate"] = arg
 	end)
 
+	warn("[VX] chegou na linha 5162")
 	SectionShopFighting.CreateToggle({ Title = "Electro", Desc = nil, Default = false }, function(electro)
 		if electro then
 			spawn(function()
@@ -5513,6 +5520,7 @@ __VxezeHubMain = function()
 		return waitForChild(ReplicatedStorage, "__ServerBrowser")
 	end
 
+	warn("[VX] chegou na linha 5516")
 	LoadVisitedServers = function()
 		local ok, result = pcall(function()
 			return game:GetService("HttpService"):JSONDecode(readfile(ServerBrowser.file))
@@ -5864,6 +5872,7 @@ __VxezeHubMain = function()
 		SaveSettings("Time Hop Server", arg)
 	end)
 
+	warn("[VX] chegou na linha 5867")
 	SectionServer.CreateButton({ Title = "Hop Server", Desc = "Any other server you have not visited this hour" }, function()
 		task.spawn(HopServer)
 	end)
@@ -6223,6 +6232,7 @@ __VxezeHubMain = function()
 		return match and match .. " enemies left" or "Unknown"
 	end
 
+	warn("[VX] chegou na linha 6226")
 	ReadLeviathan = function()
 		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("InfoLeviathan", "1")
 		if response == 5 then
@@ -6577,6 +6587,7 @@ __VxezeHubMain = function()
 		end)
 	end)
 
+	warn("[VX] chegou na linha 6580")
 	SectionLocalPlayerMain.CreateDropdown({
 		Title = "Select Team",
 		Desc = "Picked for you when the side screen shows up",
@@ -6973,6 +6984,7 @@ __VxezeHubMain = function()
 		end,
 	}
 
+	warn("[VX] chegou na linha 6976")
 	TweenManager = getgenv().TweenManager
 	local Players, VirtualInputManager, ReplicatedStorage, RunService, tbl3
 
@@ -7806,6 +7818,7 @@ __VxezeHubMain = function()
 		end
 	end
 
+	warn("[VX] chegou na linha 7809")
 	SubmergedExit = CFrame.new(11427, -2155, 9730)
 	SubmergedEntrance = CFrame.new(-16270, 25, 1379)
 	SubmergedFloor = -1000
@@ -8169,6 +8182,7 @@ __VxezeHubMain = function()
 		end
 	end)
 
+	warn("[VX] chegou na linha 8172")
 	GetCenter = function(arg)
 		local str2
 
@@ -8611,6 +8625,7 @@ __VxezeHubMain = function()
 		}
 	end
 
+	warn("[VX] chegou na linha 8614")
 	BuildPanel(SettingFarmMainSection, "Farm Setting", FarmSettingPanel)
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
 	callback3 = ElementCollection["Farm Setting"]["Auto Turn On V4"]
@@ -9485,6 +9500,7 @@ __VxezeHubMain = function()
 		end
 	end
 
+	warn("[VX] chegou na linha 9488")
 	spawn(function()
 		while task.wait(Settings["Start Farm"] and StackFarm and 0.03 or 0.3) do
 			local ok, result = pcall(function()
@@ -11135,6 +11151,7 @@ __VxezeHubMain = function()
 		end)
 	end
 
+	warn("[VX] chegou na linha 11138")
 	FarmotherMain = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
 	HiddenEventSection = FarmotherMain.CreateSection("Secret Quest")
 	StatusHiddenProgress = HiddenEventSection.CreateLabel({ Title = "Secret Quest : 0/39 Quests" })
@@ -11493,6 +11510,7 @@ __VxezeHubMain = function()
 		end
 	end
 
+	warn("[VX] chegou na linha 11496")
 	HiddenDialogueLoop = function()
 		while Settings["Auto Secret Quest"] do
 			pcall(AutoHiddenDialogue)
@@ -11845,6 +11863,7 @@ __VxezeHubMain = function()
 		HiddenEvent.prepUntil = nil
 	end
 
+	warn("[VX] chegou na linha 11848")
 	GatherChefIngredients = function()
 		local text = HiddenEvent.chefMissing and HiddenEvent.chefMissing.text or ""
 		local v6 = string.lower(text)
@@ -12203,6 +12222,7 @@ __VxezeHubMain = function()
 		end
 	end
 
+	warn("[VX] chegou na linha 12206")
 	ClaimHiddenReward = function()
 		local v6 = HiddenModules.Guide.getRewardTracker()
 		local target = v6 and v6.Options and v6.Options.Target
@@ -12557,6 +12577,7 @@ __VxezeHubMain = function()
 		HiddenEvent.checked = 0
 	end
 
+	warn("[VX] chegou na linha 12560")
 	TalkHiddenNpc = function(arg, arg2)
 		local DialogueController = require(ReplicatedStorage.DialogueController)
 		HiddenEvent.talking = tick() + 25
@@ -12909,6 +12930,7 @@ __VxezeHubMain = function()
 		return "Snowman failed, retrying", true
 	end
 
+	warn("[VX] chegou na linha 12912")
 	FaceHiddenTarget = function(arg)
 		local humanoidRootPart = localPlayer.Character.HumanoidRootPart
 		humanoidRootPart.CFrame = CFrame.lookAt(humanoidRootPart.Position, Vector3.new(arg.X, humanoidRootPart.Position.Y, arg.Z))
@@ -13261,6 +13283,7 @@ __VxezeHubMain = function()
 		task.wait(1)
 	end
 
+	warn("[VX] chegou na linha 13264")
 	FindHiddenRaidShip = function(arg)
 		local v6 = nil
 		local v7
@@ -13622,6 +13645,7 @@ __VxezeHubMain = function()
 		end
 	end
 
+	warn("[VX] chegou na linha 13625")
 	RunMagmaOreCave = function()
 		local magmaCave = workspace.Map:FindFirstChild("MagmaCave")
 		local humanoidRootPart = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
@@ -14029,6 +14053,7 @@ end)]])
 		}
 	end
 
+	warn("[VX] chegou na linha 14032")
 	do
 		local tbl9 = {}
 
@@ -16311,6 +16336,7 @@ end)]])
 		HiddenQuests = tbl9
 	end
 
+	warn("[VX] chegou na linha 16314")
 	HiddenAnnouncements = {
 		{ "pirate sails", "Battle Plans" },
 		{ "drilling", "Magma Ore Extraction" },
@@ -16998,6 +17024,7 @@ end)]])
 		SetHiddenStep("Waiting " .. n .. " quests" .. (v8 and " (next check in " .. math.ceil(v8 - tick()) .. "s)" or "") .. ": " .. table.concat(tbl12, ", "))
 	end
 
+	warn("[VX] chegou na linha 17001")
 	task.spawn(function()
 		while task.wait(1) do
 			pcall(function()
@@ -17366,6 +17393,7 @@ end)]])
 		return part
 	end
 
+	warn("[VX] chegou na linha 17369")
 	KillMagnetizedEnemy = function(arg)
 		local now = tick()
 
@@ -17722,6 +17750,7 @@ end)]])
 		return nil
 	end
 
+	warn("[VX] chegou na linha 17725")
 	FaceTowardsHorizontal = function(arg, arg2)
 		local position = arg.Position
 		arg.CFrame = CFrame.new(arg.Position, arg.Position + (Vector3.new(arg2.X, arg.Position.Y, arg2.Z) - position).Unit)
@@ -18075,6 +18104,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 18078")
 	CheckBoat = function()
 		local name_ = localPlayer.Name
 
@@ -18546,6 +18576,7 @@ end)]])
 		v6 = v6(tbl11, fn)
 	end
 
+	warn("[VX] chegou na linha 18549")
 	game:GetService("Players").LocalPlayer.PlayerGui.Notifications.ChildAdded:Connect(function(child)
 		if child.Name == "NotificationTemplate" then
 			repeat
@@ -18911,6 +18942,7 @@ end)]])
 		v6 = v6(tbl11, fn)
 	end
 
+	warn("[VX] chegou na linha 18914")
 	FarmObservationSection = FarmotherMain.CreateSection("Quest Observation")
 
 	do
@@ -19270,6 +19302,7 @@ end)]])
 		return tbl11
 	end
 
+	warn("[VX] chegou na linha 19273")
 	do
 		local createDropdown = AutoKillMobSection.CreateDropdown
 		local selectMob = Settings["Select Mob"]
@@ -19621,6 +19654,7 @@ end)]])
 		SaveSettings("Random Devil Fruit", arg)
 	end)
 
+	warn("[VX] chegou na linha 19624")
 	DevilFruitSection.CreateToggle({ Title = "Random Magnet Event", Desc = nil, Default = Settings["Random Magnet Event"] or false }, function(arg)
 		GachaTimers.MagnetEventGacha26 = nil
 		SaveSettings("Random Magnet Event", arg)
@@ -19976,6 +20010,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 19979")
 	DetectMultiStartRaid = function(arg)
 		local tbl12 = {}
 
@@ -20331,6 +20366,7 @@ end)]])
 		SaveSettings("Select Weapon Dungeon", arg)
 	end)
 
+	warn("[VX] chegou na linha 20334")
 	GetInfoDungeon = function(arg)
 		local v7 = game.ReplicatedStorage:WaitForChild("DungeonReplicationObjects"):FindFirstChild(arg, true)
 		if v7 then
@@ -20711,6 +20747,7 @@ end)]])
 		end)
 	end)
 
+	warn("[VX] chegou na linha 20714")
 	DungeonSection.CreateToggle({
 		Title = "Auto Pick Card Dungeon",
 		Desc = nil,
@@ -21389,6 +21426,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 21392")
 	WarnOnce = function(arg, arg2)
 		getgenv().__BFWarned = getgenv().__BFWarned or {}
 		local v7 = getgenv().__BFWarned[arg]
@@ -22971,6 +23009,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 22974")
 	GetSteeringAngleTo = function(arg, arg2)
 		local cFrame = arg.PrimaryPart.CFrame
 		local unit = (cFrame.LookVector * Vector3.new(1, 0, 1)).Unit
@@ -23334,6 +23373,7 @@ end)]])
 		SaveSettings("Drive Boat To Tiki", autoDrive)
 	end)
 
+	warn("[VX] chegou na linha 23337")
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
 
@@ -23685,6 +23725,7 @@ end)]])
 		return false
 	end
 
+	warn("[VX] chegou na linha 23688")
 	ChangeSpeedBoat = function()
 		local maxSpeed = tonumber(Settings["Value Speed Boat"]) or 200
 		local v9 = CheckSpeedBoat()
@@ -24042,6 +24083,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 24045")
 	RaceDracoSection.CreateToggle({
 		Title = "Auto Upgrade Race V2-V3 Draco",
 		Desc = nil,
@@ -24395,6 +24437,7 @@ end)]])
 		return v9, n
 	end
 
+	warn("[VX] chegou na linha 24398")
 	local flag
 	flag = false
 	local n3
@@ -25033,6 +25076,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 25036")
 	RaceDracoSection.CreateToggle({
 		Title = "Fully Trial Draco",
 		Desc = "Auto Craft and Auto Find and Auto Attack and Fix\n Auto Trial and auto Train Race and Buy Gear and Choose Gear",
@@ -25612,6 +25656,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 25615")
 	RaceNormalSection.CreateToggle({
 		Title = "Auto Upgrade Race V2-V3",
 		Desc = nil,
@@ -25976,6 +26021,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 25979")
 	RaceNormalSection.CreateToggle({
 		Title = "Hop Server Find Boss Cursed Captain",
 		Desc = nil,
@@ -26587,6 +26633,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 26590")
 	GetOtherPlayerRaces = function()
 		local tbl15 = {}
 		local v9 = pairs
@@ -26976,6 +27023,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 26979")
 	PlayerTrial = function()
 		local forcefield = workspace.Map["Temple of Time"].FFABorder.Forcefield
 		local position = forcefield.Position
@@ -27326,6 +27374,7 @@ end)]])
 		SaveSettings("Auto Get Rainbow Haki", arg)
 	end)
 
+	warn("[VX] chegou na linha 27329")
 	CountZombie = function(arg)
 		local n = 0
 
@@ -27743,6 +27792,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 27746")
 	getgenv().ToggleSoulGuitar = GetItemsSection.CreateToggle({ Title = "Auto Soul Guitar", Desc = nil, Default = Settings["Auto Soul Guitar"] or false }, function(arg)
 		if arg then
 			spawn(function()
@@ -28167,6 +28217,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 28170")
 	CheckMasterSword = function(arg, arg2)
 		local v9 = next
 		local v10, v11 = GetInventoryItems()
@@ -28558,6 +28609,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 28561")
 	GetItemsSection.CreateToggle({ Title = "Auto Tushita", Desc = nil, Default = Settings["Auto Tushita"] or false }, function(arg)
 		if arg and not Place_Id.sea3() then
 			SaveSettings("Auto Tushita", false)
@@ -29017,6 +29069,7 @@ end)]])
 		end
 	end
 
+	warn("[VX] chegou na linha 29020")
 	getgenv().ToggleAutoYoruMini = GetItemsSection.CreateToggle({
 		Title = "Auto Yoru Mini",
 		Desc = [[u need have 3 haki legendary,
@@ -29368,6 +29421,7 @@ Summon And Kill Rip Indra]],
 		return (DetectMasteryTarget("Sword"))
 	end
 
+	warn("[VX] chegou na linha 29371")
 	RunMasteryInventory = function(arg, arg2, arg3)
 		while Settings[arg2] and task.wait(1.5) do
 			local ok, result = pcall(function()
@@ -29731,6 +29785,7 @@ Summon And Kill Rip Indra]],
 		FarmUpgradeMaterial(name_)
 	end
 
+	warn("[VX] chegou na linha 29734")
 	UpgradeToggleCallback = function(arg, arg2, arg3)
 		return function(arg4)
 			SaveSettings(arg2, arg4)
@@ -30166,6 +30221,7 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
+	warn("[VX] chegou na linha 30169")
 	ToggleAutoFindPrehistoricIsland = FarmingVolcanoSection.CreateToggle({
 		Title = "Auto Find Prehistoric Island",
 		Desc = nil,
@@ -30949,6 +31005,7 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
+	warn("[VX] chegou na linha 30952")
 	FullyVolcanoSection = VolcanoTab.CreateSection("Fully Volcano")
 
 	FullyVolcanoSection.CreateToggle({
@@ -31341,6 +31398,7 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
+	warn("[VX] chegou na linha 31344")
 	EspPanel = {
 		{
 			Mode = "Toggle",
@@ -32093,6 +32151,7 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
+	warn("[VX] chegou na linha 32096")
 	VxezeWebhookLogo = "https://cdn.discordapp.com/attachments/1452263532489080924/1475940850105319495/EAAB692B-49F8-4132-972F-9BF3C1195E1C.png?ex=69f10d88&is=69efbc08&hm=a64ca084d9f7eecfabdea324f89419d3f1b0a3411a55f621f55e12c2a13f7e85&"
 	VxezeWebhookInvite = "**dsc.gg/vxezehub**"
 
@@ -32584,6 +32643,7 @@ Summon And Kill Rip Indra]],
 		end)
 	end
 
+	warn("[VX] chegou na linha 32587")
 	SectionWebhook.CreateToggle({ Title = "Noti Profile", Desc = nil, Default = Settings["Noti Profile"] or false }, function(arg)
 		if arg then
 			spawn(function()
@@ -32937,6 +32997,7 @@ Summon And Kill Rip Indra]],
 		VxezeNotify("Config", "Config reset, rejoin to load default settings", "success")
 	end)
 
+	warn("[VX] chegou na linha 32940")
 	v2.Finish()
 
 	AimSettings = {

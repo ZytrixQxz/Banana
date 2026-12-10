@@ -2432,7 +2432,7 @@ __VxezeHubMain = function()
 			Flag = "InterfaceAcrylic",
 			Text = "Acrylic",
 			Description = "Blur background, needs graphics quality 8+",
-			Default = Settings["Interface Acrylic"] ~= false,
+			Default = Settings["Interface Acrylic"] == true,
 			Callback = function(arg)
 				library:SetBlurEnabled(arg)
 				SaveSettings("Interface Acrylic", arg)
@@ -2673,7 +2673,7 @@ __VxezeHubMain = function()
 			tbl.TabWidth = 118
 			tbl.Resizable = true
 			tbl.Draggable = true
-			tbl.UseBlur = Settings["Interface Acrylic"] ~= false
+			tbl.UseBlur = Settings["Interface Acrylic"] == true
 			tbl.ToggleKeybind = false
 			v3.Window = createWindow(v4, tbl)
 			VxezeBindToggleKey(Enum.KeyCode[Settings["Interface Minimize Key"] or "LeftControl"])

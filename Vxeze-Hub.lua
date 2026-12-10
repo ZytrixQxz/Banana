@@ -7564,7 +7564,45 @@ __VxezeHubMain = function()
 		TweenFrameStepCap = 18
 		TweenStuckSpeedFloor = 120
 		TweenJumpGuard = 40
-		TweenPartTowardCFrame = function(...) end
+		TweenPartTowardCFrame = function(part, goal, speed, epsilon)
+			if typeof(part) ~= "Instance" or not part.Parent or typeof(goal) ~= "CFrame" then
+				return
+			end
+
+			-- ToTarget(cf, true) passa "true" no lugar da velocidade; qualquer valor nao numerico usa a velocidade das configuracoes
+			if type(speed) ~= "number" then
+				speed = TweenSpeedWanted()
+			end
+			speed = math.clamp(speed, 1, 1000)
+
+			local distance = (goal.Position - part.Position).Magnitude
+			if distance < 3 then
+				part.CFrame = goal
+				return
+			end
+
+			if not part:FindFirstChild("FloatForce") then
+				AddFloatForce(part)
+			end
+			getgenv().noclip = true
+
+			local duration = math.max(distance / speed, 0.03)
+			local tween = TweenManager.PlayTween(part, TweenInfo.new(duration, Enum.EasingStyle.Linear), { CFrame = goal }, { TargetEpsilon = tonumber(epsilon) or 12 })
+
+			if tween then
+				if not TweenState.IsMoving then
+					TweenState.MoveStarted = tick()
+				end
+				TweenState.IsMoving = true
+				TweenState.CurrentTween = tween
+				TweenState.Goal = goal
+				TweenState.Part = part
+				TweenState.Speed = speed
+				TweenState.Epsilon = epsilon
+			end
+
+			return tween
+		end
 		RetweenAfterKickGuard = function()local n,L,U=TweenState.Goal,TweenState.Speed,TweenState.Epsilon;StopTweenNow();task.wait(SecurityKick.Retry);local w= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if w and n then TweenPartTowardCFrame(w,n,L,U);end;end
 		TweenState.Pin = RunService.Heartbeat:Connect(function()if not TweenState.IsMoving or not TweenManager.TweenRunning then return;end;local n=TweenState.Part;local L= localPlayer .Character;if not n or not n.Parent or not L or n.Parent~=L then StopTweenNow();return;end;n.AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0);n.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);if not n:FindFirstChild("FloatForce")then AddFloatForce(n);end;getgenv().noclip=true;end)
 
@@ -8226,7 +8264,13 @@ __VxezeHubMain = function()
 			return math.floor(n / v8 * 16777215), n3
 		end
 
-		getgenv().SpamGunDragonStorm = function(...) end
+		getgenv().SpamGunDragonStorm = function(target)
+			if not target then
+				return
+			end
+
+			pcall(SpamGunNamed, "Dragonstorm", target)
+		end
 		getgenv().SpamGunSkullGuitar = function(n)local L=require( modules .CombatUtil);local U= localPlayer .Character;local c=U and(U:FindFirstChild("Skull Guitar"));if not c or(L:IsGunReloading(c))then return;end;c.RemoteEvent:FireServer("TAP",n.Position);end
 	end
 
@@ -9313,7 +9357,22 @@ __VxezeHubMain = function()
 		local ItemReplicationService = require(game:GetService("ReplicatedStorage"):WaitForChild("ItemReplicationService"))
 		local ItemConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("ItemConfig"))
 		GetInventoryItems = function()local n={};local L=require(game:GetService("ReplicatedStorage"):WaitForChild("ItemReplicationService")).KEYS;for U,U in  ItemReplicationService :GetItems(L.QUANTITY)do if U.Value and U.Value>0 then local w,y=pcall(function()return  ItemConfig .match(U.ItemId):unwrap();end);if w and y and y.Display then local w,S=y.Display.Category,y.Index and y.Index.StorageKey;local K,R=if w=="Blox Fruit"then S or y.Display.Name or"ItemId_"..U.ItemId else y.Display.Name or S or"ItemId_"..U.ItemId, ItemReplicationService :ReadItem(L.MASTERY,U.ItemId,U.NetworkedUID)or 0;table.insert(n,{Name=K,Type=w,Count=U.Value,Mastery=R,ItemId=U.ItemId,UID=U.NetworkedUID});end;end;end;return n;end
-		CheckItemInventory = function(...) end
+		CheckItemInventory = function(itemName)
+			if not itemName then
+				return false
+			end
+
+			local ok, items = pcall(GetInventoryItems)
+			if ok and type(items) == "table" then
+				for _, item in ipairs(items) do
+					if item.Name == itemName then
+						return true
+					end
+				end
+			end
+
+			return false
+		end
 
 		DetectModelDestroyTyrant = function()
 			local v5 = next

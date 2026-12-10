@@ -1666,38 +1666,152 @@ __VxezeHubMain = function()
 		travel = "map-pin",
 	}
 
+	VxezeNotifyState = { Last = {}, Gui = nil, Holder = nil }
+
+	VxezeNotifyColors = {
+		info = Color3.fromRGB(90, 160, 255),
+		success = Color3.fromRGB(80, 210, 120),
+		warning = Color3.fromRGB(255, 190, 70),
+		error = Color3.fromRGB(255, 90, 90),
+		start = Color3.fromRGB(80, 210, 120),
+		stop = Color3.fromRGB(255, 120, 120),
+		found = Color3.fromRGB(180, 130, 255),
+		reward = Color3.fromRGB(255, 215, 90),
+		travel = Color3.fromRGB(90, 200, 230),
+	}
+
+	VxezeNotifyHolder = function()
+		local state = VxezeNotifyState
+
+		if state.Gui and state.Gui.Parent and state.Holder then
+			return state.Holder
+		end
+
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "VxezeNotifications"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 999
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+		local parent
+		pcall(function()
+			if gethui then
+				parent = gethui()
+			end
+		end)
+		if not parent then
+			pcall(function()
+				parent = game:GetService("CoreGui")
+			end)
+		end
+		gui.Parent = parent or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+
+		local holder = Instance.new("Frame")
+		holder.Name = "Holder"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(1, 1)
+		holder.Position = UDim2.new(1, -14, 1, -14)
+		holder.Size = UDim2.new(0, 280, 1, -28)
+		holder.Parent = gui
+
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		layout.Padding = UDim.new(0, 6)
+		layout.Parent = holder
+
+		state.Gui = gui
+		state.Holder = holder
+		return holder
+	end
+
 	VxezeNotify = function(arg, arg2, arg3, arg4)
-		arg3 = arg3 or "info"
-		local str
+		-- always keep the log line
+		pcall(VxezeLog, arg, arg2)
 
-		if arg3 == "start" or arg3 == "found" or arg3 == "travel" then
-			str = "info"
-		elseif arg3 == "reward" or arg3 == "success" then
-			str = "success"
-		elseif arg3 ~= "stop" then
-			str = arg3
-		else
-			str = "warning"
-		end
+		-- the toast itself must never break (or freeze) the feature that called it
+		task.spawn(function()
+			pcall(function()
+				local opts = type(arg4) == "table" and arg4 or {}
+				local kind = type(arg3) == "string" and arg3 or "info"
+				local key = tostring(opts.Key or (tostring(arg) .. tostring(arg2)))
+				local gap = tonumber(opts.Repeat) or 4
+				local now = tick()
+				local last = VxezeNotifyState.Last[key]
 
-		arg4 = arg4 or {}
-		VxezeLog(arg, arg2)
-		if not VxezeUI.Interface then
-			return
-		end
+				if last and now - last < gap then
+					return
+				end
+				VxezeNotifyState.Last[key] = now
 
-		VxezeUI.Interface.CreateNoti({
-			Title = "BF - Notification!",
-			Desc = tostring(arg) .. ": " .. tostring(arg2),
-			SubContent = arg4.SubContent,
-			ShowTime = arg4.Duration or 5,
-			Repeat = arg4.Repeat,
-			Key = arg4.Key or arg .. "|" .. arg2,
-			Type = str,
-			Icon = arg4.Icon or VxezeNotifyIcons[arg3],
-			Color = arg4.Color,
-			Actions = arg4.Actions,
-		})
+				local holder = VxezeNotifyHolder()
+				local color = VxezeNotifyColors[kind] or VxezeNotifyColors.info
+				local duration = tonumber(opts.Duration) or 4
+
+				local card = Instance.new("Frame")
+				card.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+				card.BackgroundTransparency = 0.08
+				card.BorderSizePixel = 0
+				card.Size = UDim2.new(1, 0, 0, 0)
+				card.AutomaticSize = Enum.AutomaticSize.Y
+				card.LayoutOrder = math.floor(now * 100) % 1000000
+				card.Parent = holder
+
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0, 8)
+				corner.Parent = card
+
+				local pad = Instance.new("UIPadding")
+				pad.PaddingTop = UDim.new(0, 8)
+				pad.PaddingBottom = UDim.new(0, 8)
+				pad.PaddingLeft = UDim.new(0, 14)
+				pad.PaddingRight = UDim.new(0, 10)
+				pad.Parent = card
+
+				local bar = Instance.new("Frame")
+				bar.BackgroundColor3 = color
+				bar.BorderSizePixel = 0
+				bar.Size = UDim2.new(0, 3, 1, 0)
+				bar.Position = UDim2.new(0, -14, 0, 0)
+				bar.Parent = card
+
+				local list = Instance.new("UIListLayout")
+				list.Padding = UDim.new(0, 2)
+				list.Parent = card
+
+				local title = Instance.new("TextLabel")
+				title.BackgroundTransparency = 1
+				title.Size = UDim2.new(1, 0, 0, 16)
+				title.Font = Enum.Font.GothamBold
+				title.TextSize = 13
+				title.TextXAlignment = Enum.TextXAlignment.Left
+				title.TextColor3 = color
+				title.Text = tostring(arg)
+				title.LayoutOrder = 1
+				title.Parent = card
+
+				local body = Instance.new("TextLabel")
+				body.BackgroundTransparency = 1
+				body.Size = UDim2.new(1, 0, 0, 0)
+				body.AutomaticSize = Enum.AutomaticSize.Y
+				body.Font = Enum.Font.Gotham
+				body.TextSize = 12
+				body.TextWrapped = true
+				body.TextXAlignment = Enum.TextXAlignment.Left
+				body.TextYAlignment = Enum.TextYAlignment.Top
+				body.TextColor3 = Color3.fromRGB(225, 225, 235)
+				body.Text = tostring(arg2 or "")
+				body.LayoutOrder = 2
+				body.Parent = card
+
+				task.delay(duration, function()
+					pcall(function()
+						card:Destroy()
+					end)
+				end)
+			end)
+		end)
 	end
 
 	VxezeReadList = function(arg, arg2)
@@ -2618,6 +2732,9 @@ __VxezeHubMain = function()
 	CreateVxezeInterface = function()
 		local v2 = VxezeLoadUI()
 		VxezeUI.Library = v2
+		pcall(function()
+			v2.Notify = function() end
+		end)
 		VxezeUI.Pages = {}
 		VxezeUI.Toggles = {}
 		v2:PreloadIcons({ "Lucide" })
@@ -2631,32 +2748,7 @@ __VxezeHubMain = function()
 		local interface = { Library = v2, Options = v2.Flags }
 		VxezeUI.Interface = interface
 
-		interface.CreateNoti = function(arg)
-			local str = tostring(arg.Desc or "")
-			local n = tonumber(arg.ShowTime) or 5
-			local now = os.clock()
-			local key = arg.Key or str
-			local flag = VxezeUI.RecentNotify[key]
-
-			if flag then
-				flag = now - VxezeUI.RecentNotify[key] < (arg.Repeat or n)
-			end
-
-			if flag then
-				return
-			end
-			VxezeUI.RecentNotify[key] = now
-
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = arg.SubContent and str .. "\n" .. tostring(arg.SubContent) or str,
-				Duration = n,
-				Type = arg.Type,
-				Icon = arg.Icon,
-				Color = arg.Color,
-				Actions = arg.Actions,
-			})
-		end
+		interface.CreateNoti = function() end
 
 		interface.CreateMain = function()
 			local v3 = VxezeUI
@@ -2746,13 +2838,6 @@ __VxezeHubMain = function()
 			VxezeShowWindow()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
-
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
-				Type = "success",
-				Duration = 5,
-			})
 
 			task.spawn(VxezeBuildAllPages)
 		end
@@ -7426,6 +7511,21 @@ __VxezeHubMain = function()
 		TweenSpeedWanted = function()return math.clamp(tonumber(Settings["Speed Tween"])or TweenSpeedLimit,1,TweenSpeedLimit);end
 		StopTweenNow = function()TweenState.IsMoving=false;TweenState.CurrentTween=nil;TweenState.Goal=nil;TweenState.Resets=0;TweenState.LastPos=nil;TweenManager.CancelTweenOnly();local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n then n.AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0);n.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);end;if not ToggleNoclip()and not TweenRecentlyRequested()then SetNoClip(false);end;end
 		TweenRecentlyRequested = function()return tick()-( tbl3 .LastCall or 0)<1.5;end
+		task.spawn(function()
+			while task.wait(1) do
+				pcall(function()
+					local char = localPlayer.Character
+					local root = char and char:FindFirstChild("HumanoidRootPart")
+					local float = root and root:FindFirstChild("FloatForce")
+
+					if float and tick() - (tbl3.LastCall or 0) > 4 and not TweenManager.TweenRunning then
+						TweenManager.CancelCurrent()
+						getgenv().noclip = false
+						root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+					end
+				end)
+			end
+		end)
 		getgenv().CharSpeedState = getgenv().CharSpeedState or { cap = 1000, nextRaise = 0 }
 		CharSpeedState = getgenv().CharSpeedState
 		TweenFrameStepCap = 18
@@ -8737,7 +8837,7 @@ __VxezeHubMain = function()
 			Title = "Start Farm",
 			Key = "Start Farm",
 			Fallback = false,
-			SoftRequire = function()
+			Require = function()
 				if not Settings["Select Method Farm"] then
 					return false, "Pick a farm method first"
 				end
@@ -8760,7 +8860,7 @@ __VxezeHubMain = function()
 			Title = "Farm Mastery",
 			Key = "Farm Mastery",
 			Fallback = false,
-			SoftRequire = function()
+			Require = function()
 				if not Settings["Start Farm"] then
 					return false, "Turn on Start Farm first"
 				end
@@ -8788,7 +8888,7 @@ __VxezeHubMain = function()
 			Title = "Farm Material",
 			Key = "Farm Material",
 			Fallback = false,
-			SoftRequire = function()
+			Require = function()
 				if not Settings["Start Farm"] then
 					return false, "Turn on Start Farm first"
 				end
@@ -33007,11 +33107,6 @@ Summon And Kill Rip Indra]],
 			AimActive = flag4
 		end
 	end)
-
-	if not getgenv().VxezeAimHook then
-		getgenv().VxezeAimHook = true
-		hookmetamethod(game, "__namecall", newcclosure(function(...) end))
-	end
 
 	RunService = game:GetService("RunService")
 	runAsync = require(game.ReplicatedStorage.Util.runAsync)

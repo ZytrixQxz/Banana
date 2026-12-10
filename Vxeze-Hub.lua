@@ -1667,37 +1667,9 @@ __VxezeHubMain = function()
 	}
 
 	VxezeNotify = function(arg, arg2, arg3, arg4)
-		arg3 = arg3 or "info"
-		local str
-
-		if arg3 == "start" or arg3 == "found" or arg3 == "travel" then
-			str = "info"
-		elseif arg3 == "reward" or arg3 == "success" then
-			str = "success"
-		elseif arg3 ~= "stop" then
-			str = arg3
-		else
-			str = "warning"
-		end
-
-		arg4 = arg4 or {}
-		VxezeLog(arg, arg2)
-		if not VxezeUI.Interface then
-			return
-		end
-
-		VxezeUI.Interface.CreateNoti({
-			Title = "BF - Notification!",
-			Desc = tostring(arg) .. ": " .. tostring(arg2),
-			SubContent = arg4.SubContent,
-			ShowTime = arg4.Duration or 5,
-			Repeat = arg4.Repeat,
-			Key = arg4.Key or arg .. "|" .. arg2,
-			Type = str,
-			Icon = arg4.Icon or VxezeNotifyIcons[arg3],
-			Color = arg4.Color,
-			Actions = arg4.Actions,
-		})
+		-- PATCH: notificacao desligada (barrinha em zero travava tudo)
+		pcall(function() VxezeLog(arg, arg2) end)
+		return
 	end
 
 	VxezeReadList = function(arg, arg2)
@@ -2632,32 +2604,8 @@ __VxezeHubMain = function()
 		VxezeUI.Interface = interface
 
 		interface.CreateNoti = function(arg)
-			-- Notifications disabled to avoid the countdown/progress-bar freeze.
+			-- PATCH: CreateNoti desligado
 			return
-			local str = tostring(arg.Desc or "")
-			local n = tonumber(arg.ShowTime) or 5
-			local now = os.clock()
-			local key = arg.Key or str
-			local flag = VxezeUI.RecentNotify[key]
-
-			if flag then
-				flag = now - VxezeUI.RecentNotify[key] < (arg.Repeat or n)
-			end
-
-			if flag then
-				return
-			end
-			VxezeUI.RecentNotify[key] = now
-
-			v2:Notify({
-				Title = "BF - Notification!",
-				Text = arg.SubContent and str .. "\n" .. tostring(arg.SubContent) or str,
-				Duration = n,
-				Type = arg.Type,
-				Icon = arg.Icon,
-				Color = arg.Color,
-				Actions = arg.Actions,
-			})
 		end
 
 		interface.CreateMain = function()
@@ -2749,7 +2697,13 @@ __VxezeHubMain = function()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
-			-- Startup notification disabled; its timed bar may be triggering the freeze.
+			-- PATCH: Notify de loaded removido
+			if false then v2:Notify({
+				Title = "BF - Notification!",
+				Text = "Vxeze Hub loaded, press the button or LeftControl to hide",
+				Type = "success",
+				Duration = 5,
+			})
 
 			task.spawn(VxezeBuildAllPages)
 		end
@@ -11328,12 +11282,10 @@ __VxezeHubMain = function()
 			return
 		end
 
-		-- Safety fix: do not anchor the player's root part during the hidden-event hold.
-		-- Anchoring here can leave the character frozen if the release path is interrupted.
 		if HiddenEvent.anchored ~= humanoidRootPart then
 			humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
-			humanoidRootPart.AssemblyAngularVelocity = Vector3.zero
-			HiddenEvent.anchored = nil
+			humanoidRootPart.Anchored = true
+			HiddenEvent.anchored = humanoidRootPart
 		end
 
 		HiddenEvent.holdTime = tick()

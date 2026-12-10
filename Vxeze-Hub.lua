@@ -8103,6 +8103,12 @@ __VxezeHubMain = function()
 		v_u_16 = 1
 		CameraShakerMain = require(game:GetService("ReplicatedStorage").Util.CameraShaker.Main)
 		CameraShaker = require(game:GetService("ReplicatedStorage").Util.CameraShaker)
+		pcall(function()
+			local BananaCameraShaker = require(game.ReplicatedStorage.Util.CameraShaker)
+			if BananaCameraShaker and BananaCameraShaker.Stop then
+				BananaCameraShaker:Stop()
+			end
+		end)
 		SendHits = function(n,L) RegisterHit :FireServer(n,L);end
 		AttackMelee = function(n)local L=game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool");if not L then return;end;local U=AttackAOE(n,false);if not U then return;end;n=game.Players.LocalPlayer.Character.Humanoid;local w=n and n.RootPart;w=w and w.Parent;local y= CombatUtil :GetMovesetAnimCache(n);if y then n= CombatUtil :GetWeaponName(L);local L= CombatUtil :GetWeaponData(n);local S,K=L.WeaponType,L.Moveset;if  CombatUtil :CanAttack(w,S)then v_u_33=true;v_u_32=5;v_u_21=os.clock();v_u_27+=1;if v_u_27>#K.Basic then v_u_27=1;end;L=y[ CombatUtil :GetPureWeaponName(n).."-basic"..v_u_27]; reRegisterAttack :FireServer(L.Length/(L:GetAttribute("SpeedMult")or 1));SendHits(table.remove(U,1)[2],U);L:Play(0.100000001,1,1*(L:GetAttribute("SpeedMult")or 1));v_u_28=true;task.delay(L.Length/(L:GetAttribute("SpeedMult")or 1)*v_u_16,function()v_u_28=false;end);v_u_31=L;table.clear(U);return true;end;return true;end;end
 		v_u_27 = 0
@@ -8650,6 +8656,30 @@ __VxezeHubMain = function()
 				Title = "Kill Aura Only Raid And Volcano",
 				Key = "Kill Aura Only Raid And Volcano",
 				Fallback = false,
+			},
+			{
+				Mode = "Toggle",
+				Title = "Auto Click",
+				Key = "Auto Click",
+				Fallback = false,
+				OnChange = function()
+					RunFarmLoop("Auto Click", 0.03, function()
+						local character = localPlayer.Character
+						if not character then
+							return
+						end
+						local weaponName = NameWeapon("Blox Fruit")
+						if weaponName and character:FindFirstChild(weaponName) then
+							local hits = AttackAOE(80, true)
+							if not hits then
+								return
+							end
+							getgenv().UseFruitM1(hits[1][1])
+						else
+							getgenv().AttackFunctionnhungSuperTrial()
+						end
+					end)
+				end,
 			},
 			{
 				Mode = "Slider",

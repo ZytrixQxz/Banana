@@ -45,11 +45,13 @@ __VxezeHubMain = function()
 			Settings[arg] = arg2
 		end
 
-		if not isfolder(FolderName) then
-			makefolder(FolderName)
-		end
+		pcall(function()
+			if not isfolder(FolderName) then
+				makefolder(FolderName)
+			end
 
-		writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+			writefile(FolderName .. "/" .. SaveFileName, HttpService:JSONEncode(Settings))
+		end)
 	end
 
 	if getgenv().Config then
@@ -58,6 +60,10 @@ __VxezeHubMain = function()
 	end
 
 	ReadSetting = function()
+		if not (isfolder and readfile and writefile and makefolder) then
+			return Settings
+		end
+
 		local ok, result = pcall(function()
 			if not isfolder(FolderName) then
 				makefolder(FolderName)
@@ -66,11 +72,14 @@ __VxezeHubMain = function()
 			return HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))
 		end)
 
-		if ok then
+		if ok and type(result) == "table" then
 			return result
 		end
 		SaveSettings()
-		return ReadSetting()
+		local ok2, result2 = pcall(function()
+			return HttpService:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))
+		end)
+		return ok2 and type(result2) == "table" and result2 or Settings
 	end
 
 	Settings = ReadSetting()
@@ -1472,6 +1481,11 @@ __VxezeHubMain = function()
 		end
 		VxezeUI.Errors[str] = true
 		print("[Vxeze Hub] " .. str)
+		pcall(function()
+			if VxezeNotify then
+				VxezeNotify("Error", str:sub(1, 160), "error", { Key = "err" .. str, Duration = 8 })
+			end
+		end)
 	end
 
 	VxezeSafe = function(arg, arg2)
@@ -1744,6 +1758,28 @@ __VxezeHubMain = function()
 					return
 				end
 				VxezeNotifyState.Last[key] = now
+
+				-- 1) the Hub's own notification
+				local lib = VxezeUI and VxezeUI.Library
+				if lib and type(lib.Notify) == "function" then
+					local shown = pcall(function()
+						lib:Notify({
+							Title = tostring(arg),
+							Content = tostring(arg2 or ""),
+							Text = tostring(arg2 or ""),
+							Description = tostring(arg2 or ""),
+							SubContent = opts.SubContent,
+							Duration = tonumber(opts.Duration) or 4,
+							Type = kind,
+							Icon = opts.Icon and ("Lucide:" .. opts.Icon) or nil,
+						})
+					end)
+					if shown then
+						return
+					end
+				end
+
+				-- 2) fallback: simple toast
 
 				local holder = VxezeNotifyHolder()
 				local color = VxezeNotifyColors[kind] or VxezeNotifyColors.info
@@ -2732,9 +2768,6 @@ __VxezeHubMain = function()
 	CreateVxezeInterface = function()
 		local v2 = VxezeLoadUI()
 		VxezeUI.Library = v2
-		pcall(function()
-			v2.Notify = function() end
-		end)
 		VxezeUI.Pages = {}
 		VxezeUI.Toggles = {}
 		v2:PreloadIcons({ "Lucide" })

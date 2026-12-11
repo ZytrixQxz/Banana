@@ -22978,7 +22978,305 @@ end)]])
 			return false
 		end
 
+		-- ===== Find Leviathan: Kaitun patrol (never turns back) =====
+		-- Heights/dodges and the route come from the Banana Kaitun; Protect Boat and Raise Boat stand down while it runs.
+		do
+			local RunService = game:GetService("RunService")
+			local KT = { gen = 0, state = 1, aligningY = false }
+			getgenv().__KTFind = KT
+
+			local SEA1 = Vector3.new(-14202.8643, 0, 447.1369)
+			local SEA6 = Vector3.new(-16143.5469, 0, 37085.2148)
+			local FORWARD_X = -16256.7344
+			local SPAWN = Vector3.new(-16204.9668, 0, 474.9888)
+
+			local function num(key, default)
+				return tonumber(Settings[key]) or default
+			end
+
+			local function flat(v)
+				return Vector3.new(v.X, 0, v.Z)
+			end
+
+			local function waterLevel()
+				local ok, y = pcall(function()
+					local plane = workspace.Map["WaterBase-Plane"]
+					return plane.Position.Y + plane.Size.Y / 2
+				end)
+				return ok and y or 20
+			end
+
+			local function stopMove()
+				KT.target = nil
+				if KT.conn then
+					KT.conn:Disconnect()
+					KT.conn = nil
+				end
+				if KT.align then
+					KT.align.Enabled = false
+				end
+				local char = localPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+
+			-- Kaitun mover: AlignPosition on the HumanoidRootPart (the boat comes along because you are seated on it).
+			-- When the height differs by more than 25 studs it first goes up/down, then moves sideways.
+			local function moveTo(cf)
+				local char = localPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if not hrp then
+					return
+				end
+				KT.target = cf
+				local speed = math.clamp(num("Value Speed Tween Boat", 250), 50, 390)
+
+				if not KT.align or KT.align.Parent ~= hrp then
+					if KT.align then
+						KT.align:Destroy()
+					end
+					if KT.attTarget then
+						KT.attTarget:Destroy()
+					end
+					if KT.attRoot then
+						KT.attRoot:Destroy()
+					end
+					KT.attTarget = Instance.new("Attachment")
+					KT.attTarget.Name = "KTFindTarget"
+					KT.attTarget.Parent = workspace.Terrain
+					KT.attRoot = Instance.new("Attachment")
+					KT.attRoot.Name = "KTFindRoot"
+					KT.attRoot.Parent = hrp
+					local align = Instance.new("AlignPosition")
+					align.Name = "KTFindAlign"
+					align.Mode = Enum.PositionAlignmentMode.TwoAttachment
+					align.Attachment0 = KT.attRoot
+					align.Attachment1 = KT.attTarget
+					align.MaxForce = 9e99
+					align.MaxVelocity = speed
+					align.Responsiveness = 200
+					align.ApplyAtCenterOfMass = true
+					align.Parent = hrp
+					KT.align = align
+				end
+
+				local goal = cf.Position
+				if goal.Y < waterLevel() then
+					goal = Vector3.new(goal.X, hrp.Position.Y, goal.Z)
+				end
+				if math.abs(goal.Y - hrp.Position.Y) > 25 then
+					KT.aligningY = true
+					KT.attTarget.WorldPosition = Vector3.new(hrp.Position.X, goal.Y, hrp.Position.Z)
+				else
+					KT.aligningY = false
+					KT.attTarget.WorldPosition = goal
+				end
+				KT.align.MaxVelocity = speed
+				KT.align.Enabled = true
+
+				if not KT.conn then
+					KT.conn = RunService.PostSimulation:Connect(function()
+						local c = localPlayer.Character
+						local h = c and c:FindFirstChild("HumanoidRootPart")
+						local target = KT.target
+						if not h or not target or not KT.align or not KT.attTarget then
+							return
+						end
+						h.AssemblyAngularVelocity = Vector3.zero
+						local pos = h.Position
+						local final = target.Position
+						if final.Y < waterLevel() then
+							final = Vector3.new(final.X, pos.Y, final.Z)
+						end
+						KT.align.MaxVelocity = math.clamp(num("Value Speed Tween Boat", 250), 50, 390)
+						if KT.aligningY then
+							if math.abs(final.Y - pos.Y) <= 3 then
+								KT.aligningY = false
+								KT.attTarget.WorldPosition = final
+							else
+								local cur = KT.attTarget.WorldPosition
+								KT.attTarget.WorldPosition = Vector3.new(cur.X, final.Y, cur.Z)
+							end
+						else
+							KT.attTarget.WorldPosition = final
+						end
+					end)
+				end
+			end
+
+			-- position of a living sea mob/boat (nil when dead or unknown)
+			local function livePos(mob)
+				local ok, hp = pcall(function()
+					local health = mob:FindFirstChild("Health")
+					if health and health:IsA("ValueBase") then
+						return health.Value
+					end
+					local hum = mob:FindFirstChildOfClass("Humanoid")
+					return hum and hum.Health
+				end)
+				if ok and type(hp) == "number" and hp <= 0 then
+					return nil
+				end
+				local root = mob.PrimaryPart or mob:FindFirstChild("HumanoidRootPart")
+				if root then
+					return root.Position
+				end
+				local ok2, pivot = pcall(function()
+					return mob:GetPivot()
+				end)
+				return ok2 and pivot and pivot.Position or nil
+			end
+
+			-- unwanted sea event (everything except the Leviathan) within 3500 studs -> fly higher
+			local function eventNear(hrp)
+				local enemies = workspace:FindFirstChild("Enemies")
+				if enemies then
+					for _, mob in ipairs(enemies:GetChildren()) do
+						local n = mob.Name
+						if n:find("Piranha") or n:find("Shark") or n:find("Fish Crew Member") or n:find("Brigade") or n:find("FishBoat") then
+							local p = livePos(mob)
+							if p and (p - hrp.Position).Magnitude <= 3500 then
+								return true
+							end
+						end
+					end
+				end
+				local beasts = workspace:FindFirstChild("SeaBeasts")
+				if beasts then
+					for _, mob in ipairs(beasts:GetChildren()) do
+						if mob.Name:find("SeaBeast") then
+							local p = livePos(mob)
+							if p and (p - hrp.Position).Magnitude <= 4000 then
+								return true
+							end
+						end
+					end
+				end
+				return false
+			end
+
+			-- Prehistoric / Mystic Island within 4500 studs (horizontal) -> fly higher
+			local function islandNear(hrp)
+				local map = workspace:FindFirstChild("Map")
+				if not map then
+					return false
+				end
+				for _, name in ipairs({ "PrehistoricIsland", "MysticIsland" }) do
+					local island = map:FindFirstChild(name)
+					if island then
+						local ok, pivot = pcall(function()
+							return island:GetPivot()
+						end)
+						if ok and (flat(pivot.Position) - flat(hrp.Position)).Magnitude <= 4500 then
+							return true
+						end
+					end
+				end
+				return false
+			end
+
+			local function frozenDimension()
+				local ok, found = pcall(function()
+					return workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+				end)
+				return ok and found
+			end
+
+
+			-- Called every tick by AutoFindLeviathan while you are seated on your boat.
+			KTFindStop = function()
+				local boat = KT.boat
+				local startY = KT.startY
+				local was = KT.moving
+				KT.moving, KT.boat, KT.startY = false, nil, nil
+				getgenv().__KTFindActive = false
+				stopMove()
+				if was and boat and boat.Parent then
+					pcall(function()
+						TurnOffNoclipBoat(boat)
+						local seat = boat:FindFirstChild("VehicleSeat")
+						if seat and startY and math.abs(seat.Position.Y - startY) > 3 then
+							seat.CFrame = seat.CFrame + Vector3.new(0, startY - seat.Position.Y, 0)
+						end
+					end)
+				end
+			end
+
+			KTFindStep = function(boat)
+				local char = localPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if not hrp or not hum then
+					return
+				end
+				getgenv().OldBoat = boat
+				getgenv().__KTFindActive = true
+				if KT.boat ~= boat then
+					KT.boat = boat
+					KT.startY = boat.VehicleSeat.Position.Y
+				end
+
+				-- the Terrorshark / Sea Beast dodge of Vxeze owns the boat while it runs
+				if getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge then
+					stopMove()
+					KT.moving = false
+					return
+				end
+				KT.moving = true
+
+				-- keeps boat and character from getting stuck on islands
+				if tick() >= (KT.nextNoclip or 0) then
+					KT.nextNoclip = tick() + 0.5
+					NoclipBoat(boat)
+					for _, part in ipairs(char:GetDescendants()) do
+						if part:IsA("BasePart") and part.CanCollide then
+							part.CanCollide = false
+						end
+					end
+				end
+
+				local pos = hrp.Position
+				if flat(pos - SPAWN).Magnitude < 500 then
+					KT.state = 1
+				end
+
+				-- flight height: normal / unwanted event near / island near (Kaitun logic)
+				local bay = num("Kaitun Flight Height", 20)
+				if Settings["Kaitun Ignore Sea Event"] ~= false and eventNear(hrp) then
+					bay = num("Kaitun Ignore Height", 500)
+				end
+				if Settings["Kaitun Ignore Island"] ~= false and islandNear(hrp) then
+					bay = num("Kaitun Ignore Island Height", 800)
+				end
+
+				if KT.state == 1 then
+					moveTo(CFrame.new(SEA1.X, bay, SEA1.Z))
+					if (flat(pos) - SEA1).Magnitude <= 200 then
+						KT.state = 2
+					end
+				elseif KT.state == 2 then
+					KT.state = 3
+				elseif KT.state == 3 then
+					moveTo(CFrame.new(SEA6.X, bay, SEA6.Z))
+					if pos.Z >= SEA6.Z or (flat(pos) - SEA6).Magnitude <= 200 then
+						KT.state = 4
+					end
+				else
+					-- last leg: always aims ahead of the boat, so it never ends and never turns back
+					moveTo(CFrame.new(FORWARD_X, bay, pos.Z + 5000))
+				end
+			end
+		end
+
+
 		AutoFindLeviathan = function()
+			if not CheckBoatFind() or game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") or (Settings["Auto Destroy IDK"] and (getgenv().DesIdk or getgenv().DesIdk2)) then
+				KTFindStop()
+			end
+
 			if Settings["Auto Destroy IDK"] and getgenv().DesIdk then
 				getgenv().DesIdk2 = true
 				return
@@ -23017,140 +23315,7 @@ end)]])
 						wait(3)
 					end
 				elseif v10 then
-					getgenv().noclip = false
-					local n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
-					local cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
-					local y = v10.VehicleSeat.Position.Y
-					local maxForce = v10.VehicleSeat.BodyVelocity.MaxForce
-					wait(0.5)
-					v10.VehicleSeat.BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-					local v12 = SubtractValues(v10.VehicleSeat.Position.Y, 1000)
-					local flag3
-
-					if not localPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.Visible then
-						wait(0.2)
-						v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, v12, 0)
-						wait(1)
-						flag3 = true
-					else
-						wait(0.2)
-						v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, SubtractValues(v10.VehicleSeat.Position.Y, 160), 0)
-						wait(1)
-						flag3 = false
-					end
-
-					local flag4 = false
-
-					while true do
-						task.wait(0.5)
-
-						if (getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge) and Settings["Auto Find Leviathan"] and localPlayer.Character.Humanoid.Sit then
-							if getgenv().TweenBoat then
-								pcall(function()
-									getgenv().TweenBoat:Pause()
-									getgenv().TweenBoat:Cancel()
-								end)
-							end
-							continue
-						end
-
-						NoclipBoat(v10)
-
-						if localPlayer.Character:FindFirstChild("HumanoidRootPart") and localPlayer.Character:FindFirstChild("Humanoid") then
-							local v13 = next
-							local descendants, v14 = localPlayer.Character:GetDescendants()
-
-							for _, v15 in v13, descendants, v14 do
-								if (v15:IsA("MeshPart") or v15:IsA("Part")) and v15.CanCollide then
-									v15.CanCollide = false
-								end
-							end
-						end
-
-						if flag3 and (localPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.Visible and localPlayer.PlayerGui.Main.Compass.Frame.DangerText.Visible and tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.Compass.Frame.DangerLevel.TextLabel.Text) >= 1 or DangerDistance(localPlayer.Character.HumanoidRootPart.CFrame) >= 4000) then
-							getgenv().TweenBoat:Pause()
-							getgenv().TweenBoat:Cancel()
-							wait(0.5)
-							v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, SubtractValues(v10.VehicleSeat.Position.Y, 160), 0)
-							wait(0.5)
-							flag3 = false
-						end
-
-						if not flag3 and v10.VehicleSeat.Position.Y < 150 then
-							if getgenv().TweenBoat then
-								getgenv().TweenBoat:Pause()
-								getgenv().TweenBoat:Cancel()
-							end
-
-							if getgenv().TweenBoatBack then
-								getgenv().TweenBoatBack:Pause()
-								getgenv().TweenBoatBack:Cancel()
-							end
-
-							wait(0.5)
-							v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, SubtractValues(v10.VehicleSeat.Position.Y, 160), 0)
-						end
-
-						if not flag4 and DetectSeaEventDodge(true) and v10.VehicleSeat.Position.Y < 500 then
-							n4 = CFrame.new(-118834.515625, 500, -78.950584411621094) * CFrame.new(0, 0, 99999999)
-							cframe = CFrame.new(-32975.9921875, 500, 25963.7109375)
-
-							if getgenv().TweenBoat then
-								getgenv().TweenBoat:Pause()
-								getgenv().TweenBoat:Cancel()
-							end
-
-							if getgenv().TweenBoatBack then
-								getgenv().TweenBoatBack:Pause()
-								getgenv().TweenBoatBack:Cancel()
-							end
-
-							wait(0.5)
-							v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, SubtractValues(v10.VehicleSeat.Position.Y, 500), 0)
-							wait(0.5)
-							flag4 = true
-						elseif flag4 and not DetectSeaEventDodge(true) then
-							n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
-							cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
-
-							if getgenv().TweenBoat then
-								getgenv().TweenBoat:Pause()
-								getgenv().TweenBoat:Cancel()
-							end
-
-							if getgenv().TweenBoatBack then
-								getgenv().TweenBoatBack:Pause()
-								getgenv().TweenBoatBack:Cancel()
-							end
-
-							wait(0.5)
-							v10.VehicleSeat.CFrame = v10.VehicleSeat.CFrame * CFrame.new(0, SubtractValues(v10.VehicleSeat.Position.Y, 160), 0)
-							wait(0.5)
-							flag4 = false
-						end
-
-						ManageTween(v10.VehicleSeat, n4, 350, "TweenBoat")
-
-						if not (not Settings["Auto Find Leviathan"] or not localPlayer.Character.Humanoid.Sit or game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") or Settings["Auto Destroy IDK"] and getgenv().DesIdk) then
-							continue
-						end
-						break
-					end
-
-					v10.VehicleSeat.BodyVelocity.MaxForce = maxForce
-					getgenv().OldBoat = v10
-
-					if getgenv().TweenBoat then
-						getgenv().TweenBoat:Pause()
-						getgenv().TweenBoat:Cancel()
-					end
-
-					if getgenv().TweenBoatBack then
-						getgenv().TweenBoatBack:Pause()
-						getgenv().TweenBoatBack:Cancel()
-					end
-
-					v10.VehicleSeat.CFrame = CFrame.new(v10.VehicleSeat.Position.X, y, v10.VehicleSeat.Position.Z)
+					KTFindStep(v10)
 				elseif v11 and Settings["Auto Buy Boat Beast Hunter"] then
 					if not localPlayer.Character.Humanoid.Sit then
 						ToTarget(v11.VehicleSeat.CFrame)
@@ -23389,8 +23554,57 @@ end)]])
 				end)
 			end
 
+			if not arg then
+				pcall(KTFindStop)
+			end
 			SaveSettings("Auto Find Leviathan", arg)
 		end)
+
+			LeviathanEventSection.CreateSlider({
+				Title = "Kaitun Flight Height",
+				Min = 10,
+				Max = 500,
+				Default = Settings["Kaitun Flight Height"] or 20,
+				Precise = false,
+			}, function(arg)
+				SaveSettings("Kaitun Flight Height", arg)
+			end)
+
+			LeviathanEventSection.CreateToggle({
+				Title = "Kaitun Ignore Sea Event",
+				Desc = "Flies higher when an unwanted sea event is near",
+				Default = Settings["Kaitun Ignore Sea Event"] ~= false,
+			}, function(arg)
+				SaveSettings("Kaitun Ignore Sea Event", arg)
+			end)
+
+			LeviathanEventSection.CreateSlider({
+				Title = "Kaitun Ignore Height",
+				Min = 50,
+				Max = 1500,
+				Default = Settings["Kaitun Ignore Height"] or 500,
+				Precise = false,
+			}, function(arg)
+				SaveSettings("Kaitun Ignore Height", arg)
+			end)
+
+			LeviathanEventSection.CreateToggle({
+				Title = "Kaitun Ignore Island",
+				Desc = "Flies higher near Prehistoric or Mystic Island",
+				Default = Settings["Kaitun Ignore Island"] ~= false,
+			}, function(arg)
+				SaveSettings("Kaitun Ignore Island", arg)
+			end)
+
+			LeviathanEventSection.CreateSlider({
+				Title = "Kaitun Ignore Island Height",
+				Min = 50,
+				Max = 2000,
+				Default = Settings["Kaitun Ignore Island Height"] or 800,
+				Precise = false,
+			}, function(arg)
+				SaveSettings("Kaitun Ignore Island Height", arg)
+			end)
 
 		LeviathanEventSection.CreateToggle({
 			Title = "Auto Start Leviathan",
@@ -24190,7 +24404,7 @@ end)]])
 				end
 				return
 			end
-			if Settings["Auto Find Leviathan"] or getgenv().ReadyToDodge or ReadyToDodge then
+			if Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge then
 				if st.active then
 					stop()
 				end
@@ -24315,7 +24529,7 @@ end)]])
 				return
 			end
 			-- independente: só trava o Y; o Leviathan e os desvios controlam a altura sozinhos
-			if Settings["Auto Find Leviathan"] or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
+			if Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
 				return
 			end
 			pcall(function()

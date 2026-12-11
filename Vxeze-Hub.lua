@@ -9228,8 +9228,24 @@ __VxezeHubMain = function()
 			return text
 		end
 
+		-- Banana's method: reads the game's own quest data, not only the screen.
+		GetQuestDataMob = function()
+			local data = GuideModule and GuideModule.Data and GuideModule.Data.QuestData
+			if data then
+				for mob in pairs(data.Task or {}) do
+					return mob
+				end
+			end
+		end
+
 		HasQuest = function()
-			return GetQuestFrame() ~= nil or GetMainQuestText() ~= nil
+			local data = GuideModule and GuideModule.Data and GuideModule.Data.QuestData
+			if data ~= nil or GetQuestFrame() ~= nil or GetMainQuestText() ~= nil then
+				QuestDetectionWorks = true
+				return true
+			end
+			-- Detection never saw a quest: trust the one just accepted at the NPC.
+			return not QuestDetectionWorks and AcceptedQuest ~= nil and tick() - AcceptedQuest.At < 120
 		end
 
 		-- Turns the quest sentence into the exact mob name (longest known name found in it).
@@ -9254,6 +9270,16 @@ __VxezeHubMain = function()
 		end
 
 		GetQuestMob = function()
+			local dataMob = GetQuestDataMob()
+			if dataMob then
+				return dataMob
+			end
+			if not QuestDetectionWorks and AcceptedQuest and tick() - AcceptedQuest.At < 120 then
+				local entry = Quests[AcceptedQuest.Name] and Quests[AcceptedQuest.Name][AcceptedQuest.Id]
+				if entry then
+					return (next(entry.Task))
+				end
+			end
 			local frame = GetQuestFrame()
 			local main = GetMainQuestText()
 			local text = frame and frame.description.Text
@@ -9371,6 +9397,7 @@ __VxezeHubMain = function()
 			if (position - humanoidRootPart.Position).Magnitude <= 8 and humanoid.Health > 0 then
 				local id = v5.Id
 				CommF:InvokeServer("StartQuest", tostring(v5.QuestName), id)
+				AcceptedQuest = { Name = tostring(v5.QuestName), Id = id, At = tick() }
 			else
 				ToTarget(CFrame.new(position) * CFrame.new(0, 4, 2), true)
 			end
@@ -9494,6 +9521,7 @@ __VxezeHubMain = function()
 			if (v5.Position - humanoidRootPart.Position).Magnitude <= 8 then
 				if humanoid.Health > 0 then
 					CommF:InvokeServer("StartQuest", arg, arg2)
+					AcceptedQuest = { Name = arg, Id = arg2, At = tick() }
 				end
 			else
 				ToTarget(v5 * CFrame.new(0, 4, 2), true)
@@ -9941,6 +9969,29 @@ __VxezeHubMain = function()
 		end
 	end
 
+	-- Diagnostic: prints the farm state every 5s (search VXDBG in the console).
+	spawn(function()
+		warn("[VXDBG] V3 teste 1 carregado")
+		while task.wait(5) do
+			local ok, err = pcall(function()
+				local method = Settings["Select Method Farm"]
+				local mob = GetQuestMob()
+				local enemy = mob and DetectMob(mob)
+				local spawnPart = mob and DetectPartSpawnMob(mob)
+				warn("[VXDBG] start=" .. tostring(Settings["Start Farm"])
+					.. " stack=" .. tostring(StackFarm)
+					.. " metodo=" .. tostring(method)
+					.. " missao=" .. tostring(HasQuest())
+					.. " mob=" .. tostring(mob)
+					.. " vivo=" .. tostring(enemy ~= nil)
+					.. " spawn=" .. tostring(spawnPart ~= nil))
+			end)
+			if not ok then
+				warn("[VXDBG] erro: " .. tostring(err))
+			end
+		end
+	end)
+
 	spawn(function()
 		while task.wait(Settings["Start Farm"] and StackFarm and 0.03 or 0.3) do
 			local ok, result = pcall(function()
@@ -9951,6 +10002,28 @@ __VxezeHubMain = function()
 
 			if result then
 				PrintOnce(result)
+			end
+		end
+	end)
+
+	-- Diagnostic: shows in F9 why the farm is standing still.
+	task.spawn(function()
+		while task.wait(4) do
+			if Settings["Start Farm"] then
+				local ok, err = pcall(function()
+					local mob = GetQuestMob()
+					local root = localPlayer.Character.HumanoidRootPart
+					warn("[VX-FARM] metodo=" .. tostring(Settings["Select Method Farm"])
+						.. " | stack=" .. tostring(StackFarm)
+						.. " | missao=" .. tostring(HasQuest())
+						.. " | mob=" .. tostring(mob)
+						.. " | vivo=" .. tostring(mob ~= nil and DetectMob(mob) ~= nil)
+						.. " | spawn=" .. tostring(mob ~= nil and DetectPartSpawnMob(mob) ~= nil)
+						.. " | pos=" .. tostring(Vector3.new(math.floor(root.Position.X), math.floor(root.Position.Y), math.floor(root.Position.Z))))
+				end)
+				if not ok then
+					warn("[VX-FARM] erro: " .. tostring(err))
+				end
 			end
 		end
 	end)

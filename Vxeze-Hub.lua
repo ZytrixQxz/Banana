@@ -9302,9 +9302,28 @@ __VxezeHubMain = function()
 			return tbl11
 		end
 
+		-- Same idea as the Elite Hunter: ask for the quest right away, then confirm it showed up.
+		RemoteQuestSentAt = {}
+		TryRemoteQuest = function(questName, questId)
+			if HasQuest() then
+				return true
+			end
+			-- No waiting: sends and moves on. The 2s only avoids spamming the server.
+			if questName and tick() - (RemoteQuestSentAt[questName] or 0) >= 2 then
+				RemoteQuestSentAt[questName] = tick()
+				pcall(function()
+					CommF:InvokeServer("StartQuest", questName, questId)
+				end)
+			end
+			return HasQuest()
+		end
+
 		TakeQuestLevel = function()
 			local v5 = FindQuestForLevel(localPlayer.Data.Level.Value)
 			if not v5 or not v5.Pos then
+				return
+			end
+			if TryRemoteQuest(tostring(v5.QuestName), v5.Id) then
 				return
 			end
 			local position = typeof(v5.Pos) == "CFrame" and v5.Pos.Position or v5.Pos
@@ -9315,7 +9334,6 @@ __VxezeHubMain = function()
 			end
 
 			if (position - humanoidRootPart.Position).Magnitude <= 8 and humanoid.Health > 0 then
-				wait(2)
 				local id = v5.Id
 				CommF:InvokeServer("StartQuest", tostring(v5.QuestName), id)
 			else
@@ -9417,6 +9435,10 @@ __VxezeHubMain = function()
 		QuestMatchesMethod = function(c)if typeof(c)~="table"then return true;end;local n=GetQuestMob();if not n or n==""then return false;end;for L,L in ipairs(c)do if string.find(n,L,1,true)then return true;end;end;return false;end
 
 		QuestBoneAndkatakuri = function(arg, arg2)
+			if TryRemoteQuest(arg, arg2) then
+				return
+			end
+
 			local v5 = getgenv().questpoint[arg]
 
 			if not v5 then
@@ -9437,7 +9459,6 @@ __VxezeHubMain = function()
 			if (v5.Position - humanoidRootPart.Position).Magnitude <= 8 then
 				if humanoid.Health > 0 then
 					CommF:InvokeServer("StartQuest", arg, arg2)
-					task.wait(0.5)
 				end
 			else
 				ToTarget(v5 * CFrame.new(0, 4, 2), true)
@@ -11413,16 +11434,18 @@ __VxezeHubMain = function()
 						end
 		
 		
-						local questName = GetEliteQuestName()
-						if not questName then
+						local function RequestEliteQuest()
+							if tick() - (EliteRequestAt or 0) < 2 then return end
+							EliteRequestAt = tick()
 							pcall(function()
 								game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter")
 							end)
-							local questDeadline = tick() + 10
-							repeat
-								task.wait(0.25)
-								questName = GetEliteQuestName()
-							until questName or tick() >= questDeadline or not Settings["Auto Elite Hunter"]
+						end
+
+						local questName = GetEliteQuestName()
+						if not questName then
+							RequestEliteQuest()
+							questName = GetEliteQuestName()
 						end
 						if not Settings["Auto Elite Hunter"] then return end
 		
@@ -11457,6 +11480,7 @@ __VxezeHubMain = function()
 							local targetName = target.Name
 							repeat
 								task.wait(0.05)
+								if not GetEliteQuestName() then RequestEliteQuest() end
 								if not IsMobAlive(target) then target = FindElite(targetName) or DetectEliteHunter() end
 								if target and IsMobAlive(target) then
 									local hrp = target:FindFirstChild("HumanoidRootPart")

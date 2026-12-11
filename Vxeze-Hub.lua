@@ -1460,7 +1460,7 @@ __VxezeHubMain = function()
 		tbl.SubTabOrder = {
 			Main = { "Status", "Server", "Local Player" },
 			Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
-			World = { "Dungeon", "Race", "Items" },
+			Outros = { "Dungeon", "Race", "Items" },
 			Sea = { "Sea" },
 			Boat = { "Boat" },
 			Volcano = { "Volcano" },
@@ -23202,7 +23202,7 @@ end)]])
 		-- Heights/dodges and the route come from the Banana Kaitun; Protect Boat and Raise Boat stand down while it runs.
 		do
 			local RunService = game:GetService("RunService")
-			local KT = { gen = 0, state = 1, aligningY = false }
+			local KT = { gen = 0, state = nil, aligningY = false }
 			getgenv().__KTFind = KT
 
 			local SEA1 = Vector3.new(-14202.8643, 0, 447.1369)
@@ -23435,6 +23435,7 @@ end)]])
 				local startY = KT.startY
 				local was = KT.moving
 				KT.moving, KT.boat, KT.startY = false, nil, nil
+    KT.state = nil
 				getgenv().__KTFindActive = false
 				stopMove()
 				if was and boat and boat.Parent then
@@ -23486,8 +23487,16 @@ end)]])
 				end
 
 				local pos = hrp.Position
-				if flat(pos - SPAWN).Magnitude < 500 then
-					KT.state = 1
+				-- FIX: nunca reseta p/ o spawn. Inicializa UMA vez pela posicao atual:
+				-- perto do inicio -> state 1 | no meio do mar -> state 3 | depois do SEA6 -> state 4 (patrulha p/ frente)
+				if KT.state == nil then
+					if pos.Z >= SEA6.Z then
+						KT.state = 4
+					elseif pos.Z > 2000 then
+						KT.state = 3
+					else
+						KT.state = 1
+					end
 				end
 
 				-- flight height: normal / unwanted event near / island near (Kaitun logic)

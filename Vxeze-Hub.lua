@@ -9837,7 +9837,7 @@ __VxezeHubMain = function()
 		end
 
 		QuestAbandonAt = 0
-		QuestMatchesMethod = function(c)if typeof(c)~="table"then return true;end;local n=GetQuestMob();if not n or n==""then return false;end;for L,L in ipairs(c)do if string.find(n,L,1,true)then return true;end;end;return false;end
+		QuestMatchesMethod = function(c)if typeof(c)~="table"then return true;end;local n=GetQuestMob();if not n or n==""then return true;end;for L,L in ipairs(c)do if string.find(n,L,1,true)then return true;end;end;return false;end
 
 		QuestBoneAndkatakuri = function(arg, arg2)
 			if TryRemoteQuest(arg, arg2) then
@@ -10137,9 +10137,15 @@ __VxezeHubMain = function()
 			else
 				if Settings["Accept Quest [ Cake / Bone / Tiki ]"] and localPlayer.Data.Level.Value >= n then
 					if HasQuest() and not QuestMatchesMethod(tbl12) then
+						-- a boss fight / quest window refresh can briefly look like a wrong quest: only abandon if it stays wrong
+						QuestMismatchSince = QuestMismatchSince or tick()
+						if tick() - QuestMismatchSince < 5 then
+							return
+						end
 						local v5 = QuestAbandonAt
 
 						if tick() - v5 > 3 then
+							QuestMismatchSince = nil
 							QuestAbandonAt = tick()
 							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest")
 							-- Limpa o registro da quest antiga; senao HasQuest() continua true e ele fica so abandonando
@@ -10150,6 +10156,8 @@ __VxezeHubMain = function()
 
 						return
 					end
+
+					QuestMismatchSince = nil
 
 					if not HasQuest() then
 						QuestBoneAndkatakuri(str2, 2)

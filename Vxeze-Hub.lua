@@ -9216,14 +9216,49 @@ __VxezeHubMain = function()
 			end
 		end
 
-		HasQuest = function()return GetQuestFrame()~=nil;end
+		-- Same quest window the Elite Hunter reads (PlayerGui.Main.Quest).
+		GetMainQuestText = function()
+			local text
+			pcall(function()
+				local quest = localPlayer.PlayerGui.Main.Quest
+				if quest.Visible then
+					text = quest.Container.QuestTitle.Title.Text
+				end
+			end)
+			return text
+		end
+
+		HasQuest = function()
+			return GetQuestFrame() ~= nil or GetMainQuestText() ~= nil
+		end
+
+		-- Turns the quest sentence into the exact mob name (longest known name found in it).
+		QuestMobFromText = function(text)
+			local best
+			for _, quest in pairs(Quests or {}) do
+				for _, entry in pairs(quest) do
+					for mob in pairs(type(entry) == "table" and entry.Task or {}) do
+						local plural = mob:gsub("y$", "ie"):gsub("man$", "men")
+						if (string.find(text, mob, 1, true) or string.find(text, plural, 1, true)) and (not best or #mob > #best) then
+							best = mob
+						end
+					end
+				end
+			end
+			return best
+		end
 
 		GetQuestTitle = function()
 			local v5 = GetQuestFrame()
-			return v5 and v5.header.textLabel.Text .. " " .. v5.progress.Text or ""
+			return v5 and v5.header.textLabel.Text .. " " .. v5.progress.Text or GetMainQuestText() or ""
 		end
 
-		GetQuestMob = function()local c=GetQuestFrame();return c and c.description.Text;end
+		GetQuestMob = function()
+			local frame = GetQuestFrame()
+			local main = GetMainQuestText()
+			local text = frame and frame.description.Text
+			return (text and QuestMobFromText(text)) or (main and QuestMobFromText(main)) or text or main
+		end
 
 		CFrameQuest = function()
 			local tbl11 = {}
@@ -9841,9 +9876,9 @@ __VxezeHubMain = function()
 						end
 						local v6 = DetectNameTablePart(str3)
 						local v7 = DetectPartSpawnMob(v6)
+						table.insert(tbl5, v6)
 
 						if v7 then
-							table.insert(tbl5, v6)
 
 							while true do
 								task.wait()

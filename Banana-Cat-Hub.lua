@@ -378,6 +378,7 @@ pcall(function()
 	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
 		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
 	end
+end)
 
 -- ===== Notificacoes nativas do Hub (da interface do Banana) =====
 local __nativeNoti
@@ -2319,208 +2320,208 @@ __BananaHubMain = function()
 		Settings = "cog",
 	}
 
-\tVxezeBuildSection = function(arg, arg2)
-\t\t-- Pagina do Banana por nome da pagina do Vxeze (plana, sem Grupo/SubTab -> sem duplicar).
-\t\tBananaPagesByName = BananaPagesByName or {}
-\t\tlocal bananaPage = BananaPagesByName[arg.Name]
-\t\tif not bananaPage then
-\t\t\tbananaPage = BananaMain.CreatePage({ Page_Name = arg.Name, Page_Title = arg.Name })
-\t\t\tBananaPagesByName[arg.Name] = bananaPage
-\t\tend
-\t\tlocal tbl = {}
-\t\ttbl.Section = bananaPage.CreateSection(arg2)
-\t\tlocal tbl2
-\t\ttbl2 = {
-\t\t\tCreateToggle = function(arg3, arg4)
-\t\t\t\tlocal v3 = VxezeSafe(arg3.Title, arg4)
-\t\t\t\tlocal flag = arg3.Default and true or false
-\t\t\t\tlocal function fn(arg5, ...)
-\t\t\t\t\tlocal flag2 = flag and not arg5 and ComputeNoclip
-\t\t\t\t\tlocal flag3 = false
-\t\t\t\t\tif flag2 then
-\t\t\t\t\t\tlocal result
-\t\t\t\t\t\tflag3, result = pcall(ComputeNoclip)
-\t\t\t\t\t\tflag3 = flag3 and result == true
-\t\t\t\t\tend
-\t\t\t\t\tif v3 then v3(arg5, ...) end
-\t\t\t\t\tlocal flag4 = flag and not arg5
-\t\t\t\t\tflag = arg5 and true or false
-\t\t\t\t\tif flag4 and flag3 then
-\t\t\t\t\t\tlocal ok, result = pcall(ComputeNoclip)
-\t\t\t\t\t\tif not (ok and result) then VxezeHardStopTween() task.delay(0.5, ReleaseTweenPhysics) end
-\t\t\t\t\tend
-\t\t\t\tend
-\t\t\t\tlocal tbl3 = { value = arg3.Default and true or false }
-\t\t\t\tlocal tbl4 = {
-\t\t\t\t\tState = tbl3,
-\t\t\t\t\tSetStage = function(arg5, arg6)
-\t\t\t\t\t\tlocal value = arg6 and true or false
-\t\t\t\t\t\tif tbl3.toggle then
-\t\t\t\t\t\t\tif tbl3.toggle.SetStage then tbl3.toggle:SetStage(value)
-\t\t\t\t\t\t\telseif tbl3.toggle.Set then tbl3.toggle:Set(value) end
-\t\t\t\t\t\telse
-\t\t\t\t\t\t\ttbl3.value = value
-\t\t\t\t\t\t\tif fn then task.spawn(fn, value) end
-\t\t\t\t\t\tend
-\t\t\t\t\tend,
-\t\t\t\t}
-\t\t\t\ttable.insert(VxezeUI.Toggles, tbl4)
-\t\t\t\tif fn then task.spawn(fn, tbl3.value) end
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\tlocal flag2 = false
-\t\t\t\t\ttbl3.toggle = tbl.Section:CreateToggle({ Title = arg3.Title, Desc = arg3.Desc, Default = tbl3.value }, function(value)
-\t\t\t\t\t\tif flag2 then tbl3.value = value if fn then fn(value) end end
-\t\t\t\t\tend)
-\t\t\t\t\tflag2 = true
-\t\t\t\tend)
-\t\t\t\treturn tbl4
-\t\t\tend,
-\t\t\tCreateButton = function(arg3, arg4)
-\t\t\t\tlocal v3 = VxezeSafe(arg3.Title, arg4)
-\t\t\t\tlocal v4 = VxezeUI.ConfirmButtons[arg3.Title]
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\ttbl.Section:CreateButton({ Title = arg3.Title, Desc = arg3.Desc }, function()
-\t\t\t\t\t\tif not v3 then return end
-\t\t\t\t\t\tif v4 then VxezeConfirm(arg3.Title, v4, v3) else v3() end
-\t\t\t\t\tend)
-\t\t\t\tend)
-\t\t\tend,
-\t\t\tCreateLabel = function(arg3)
-\t\t\t\tlocal tbl3 = {}
-\t\t\t\ttbl3.text = tostring(arg3.Title or "")
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\tlocal v3, v4 = VxezeSplitStatus(tbl3.text)
-\t\t\t\t\ttbl3.title = v3
-\t\t\t\t\ttbl3.content = v4
-\t\t\t\t\t-- zzzz: label simples (Title). Mostra "Titulo: conteudo" completo.
-\t\t\t\t\ttbl3.paragraph = tbl.Section:CreateLabel({ Title = tbl3.text })
-\t\t\t\tend)
-\t\t\t\treturn { SetText = function(arg4)
-\t\t\t\t\tlocal text = tostring(arg4)
-\t\t\t\t\tif text == tbl3.text then return end
-\t\t\t\t\ttbl3.text = text
-\t\t\t\t\tlocal paragraph = tbl3.paragraph
-\t\t\t\t\tif not paragraph then return end
-\t\t\t\t\tlocal v3, v4 = VxezeSplitStatus(text)
-\t\t\t\t\ttbl3.title = v3
-\t\t\t\t\ttbl3.content = v4
-\t\t\t\t\tif paragraph.SetText then paragraph:SetText(text)
-\t\t\t\t\telseif paragraph.Set then paragraph:Set(text) end
-\t\t\t\tend }
-\t\t\tend,
-\t\t\tCreateBox = function(arg3, arg4)
-\t\t\t\tlocal v3 = VxezeSafe(arg3.Title, arg4)
-\t\t\t\tlocal tbl3 = {}
-\t\t\t\ttbl3.value = arg3.Default ~= nil and tostring(arg3.Default) or ""
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\ttbl.Section:CreateBox({ Title = arg3.Title, Desc = arg3.Desc, Default = tbl3.value, Placeholder = arg3.Placeholder, Number = arg3.Number == true }, function(value)
-\t\t\t\t\t\ttbl3.value = value
-\t\t\t\t\t\tif v3 then v3(value) end
-\t\t\t\t\tend)
-\t\t\t\tend)
-\t\t\tend,
-\t\t\tCreateSlider = function(arg3, arg4)
-\t\t\t\tlocal v3 = VxezeSafe(arg3.Title, arg4)
-\t\t\t\tlocal min = arg3.Min or 0
-\t\t\t\tlocal max = arg3.Max or 100
-\t\t\t\tlocal n = 10 ^ (arg3.Precise and max - min <= 10 and 1 or 0)
-\t\t\t\tlocal tbl3 = {}
-\t\t\t\ttbl3.value = math.floor(math.clamp(tonumber(arg3.Default) or min, min, max) * n + 0.5) / n
-\t\t\t\tlocal tbl4 = {
-\t\t\t\t\tState = tbl3,
-\t\t\t\t\tSetValue = function(arg5, arg6)
-\t\t\t\t\t\tlocal value = math.floor(math.clamp(tonumber(arg6) or min, min, max) * n + 0.5) / n
-\t\t\t\t\t\tif tbl3.slider then
-\t\t\t\t\t\t\tif tbl3.slider.SetValue then tbl3.slider:SetValue(value)
-\t\t\t\t\t\t\telseif tbl3.slider.Set then tbl3.slider:Set(value) end
-\t\t\t\t\t\telse
-\t\t\t\t\t\t\ttbl3.value = value
-\t\t\t\t\t\t\tif v3 then task.spawn(v3, value) end
-\t\t\t\t\t\tend
-\t\t\t\t\tend,
-\t\t\t\t\tGet = function() return tbl3.value end,
-\t\t\t\t}
-\t\t\t\tif v3 then task.spawn(v3, tbl3.value) end
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\ttbl3.slider = tbl.Section:CreateSlider({ Title = arg3.Title, Desc = arg3.Desc, Min = min, Max = max, Default = tbl3.value, Precise = arg3.Precise ~= false }, function(value)
-\t\t\t\t\t\tif value ~= tbl3.value then tbl3.value = value if v3 then v3(value) end end
-\t\t\t\t\tend)
-\t\t\t\tend)
-\t\t\t\treturn tbl4
-\t\t\tend,
-\t\t\tCreateDropdown = function(arg3, arg4)
-\t\t\t\tlocal v3 = VxezeSafe(arg3.Title, arg4)
-\t\t\t\tif arg3.Slider then
-\t\t\t\t\tlocal v5 = VxezeReadList(arg3.List)
-\t\t\t\t\tfor _, v6 in ipairs(v5) do
-\t\t\t\t\t\tlocal v7 = arg3.List[v6]
-\t\t\t\t\t\ttbl2.CreateSlider({ Title = arg3.Title .. " - " .. tostring(v7.Title), Min = v7.Min, Max = v7.Max, Default = v7.Default, Precise = v7.Precise }, function(default)
-\t\t\t\t\t\t\tv7.Default = default
-\t\t\t\t\t\t\tif v3 then v3(nil, v7) end
-\t\t\t\t\t\tend)
-\t\t\t\t\tend
-\t\t\t\t\treturn {}
-\t\t\t\tend
-\t\t\t\tlocal flag = arg3.Selected == true
-\t\t\t\tlocal v4, v5 = VxezeReadList(arg3.List, flag)
-\t\t\t\tlocal tbl3 = { values = v4, selected = {}, value = arg3.Default }
-\t\t\t\tfor _, v6 in ipairs(v5) do tbl3.selected[v6] = true end
-\t\t\t\tVxezeQueue(nil, function()
-\t\t\t\t\tlocal tbl4
-\t\t\t\t\tif flag then
-\t\t\t\t\t\ttbl4 = {}
-\t\t\t\t\t\tfor _, value in ipairs(tbl3.values) do if tbl3.selected[value] then table.insert(tbl4, value) end end
-\t\t\t\t\telse tbl4 = tbl3.value end
-\t\t\t\t\t-- zzzz: multi chama callback (item, bool) por mudanca; single chama (valor).
-\t\t\t\t\ttbl3.dropdown = tbl.Section:CreateDropdown({ Title = arg3.Title, Desc = arg3.Desc, List = tbl3.values, Search = arg3.Search == true or #tbl3.values > 12, Selected = flag, Default = tbl4 }, function(value, value2)
-\t\t\t\t\t\tif not flag then
-\t\t\t\t\t\t\ttbl3.value = value
-\t\t\t\t\t\t\tif v3 then v3(value) end
-\t\t\t\t\t\t\treturn
-\t\t\t\t\t\tend
-\t\t\t\t\t\t-- multi (zzzz): (item, bool)
-\t\t\t\t\t\tif type(value) == "string" and type(value2) == "boolean" then
-\t\t\t\t\t\t\ttbl3.selected[value] = value2 or nil
-\t\t\t\t\t\t\tif v3 then v3(value, value2) end
-\t\t\t\t\t\t\treturn
-\t\t\t\t\t\tend
-\t\t\t\t\t\t-- multi (tabela completa, se a lib devolver assim)
-\t\t\t\t\t\tlocal tbl5 = {}
-\t\t\t\t\t\tif type(value) == "table" then for k, v6 in pairs(value) do if v6 == true then tbl5[k] = true elseif type(v6) == "string" then tbl5[v6] = true end end end
-\t\t\t\t\t\tfor _, value2 in ipairs(tbl3.values) do
-\t\t\t\t\t\t\tlocal flag2 = tbl5[value2] == true
-\t\t\t\t\t\t\tif tbl3.selected[value2] == true ~= flag2 then tbl3.selected[value2] = flag2 or nil if v3 then v3(value2, flag2) end end
-\t\t\t\t\t\tend
-\t\t\t\t\tend)
-\t\t\t\tend)
-\t\t\t\treturn {
-\t\t\t\t\tState = tbl3,
-\t\t\t\t\tSetValue = function(arg5, value)
-\t\t\t\t\t\ttbl3.value = value
-\t\t\t\t\t\tif tbl3.dropdown then
-\t\t\t\t\t\t\tif tbl3.dropdown.SetValue then tbl3.dropdown:SetValue(value)
-\t\t\t\t\t\t\telseif tbl3.dropdown.Set then tbl3.dropdown:Set(value) end
-\t\t\t\t\t\telseif v3 then task.spawn(v3, value) end
-\t\t\t\t\tend,
-\t\t\t\t\tGetNewList = function(arg5, arg6)
-\t\t\t\t\t\tlocal v7, v8 = VxezeReadList(arg6, flag)
-\t\t\t\t\t\ttbl3.values = v7
-\t\t\t\t\t\tfor _, v9 in ipairs(v8) do tbl3.selected[v9] = true end
-\t\t\t\t\t\tlocal dropdown = tbl3.dropdown
-\t\t\t\t\t\tif not dropdown then return end
-\t\t\t\t\t\tif dropdown.GetNewList then dropdown:GetNewList(tbl3.values)
-\t\t\t\t\t\telseif dropdown.SetOptions then dropdown:SetOptions(tbl3.values) end
-\t\t\t\t\t\tif flag then
-\t\t\t\t\t\t\tlocal tbl4 = {}
-\t\t\t\t\t\t\tfor _, value in ipairs(tbl3.values) do if tbl3.selected[value] then table.insert(tbl4, value) end end
-\t\t\t\t\t\t\tif dropdown.Set then dropdown:Set(tbl4, true) end
-\t\t\t\t\t\tend
-\t\t\t\t\tend,
-\t\t\t\t}
-\t\t\tend,
-\t\t}
-\t\treturn tbl2
-\tend
+	VxezeBuildSection = function(arg, arg2)
+		-- Pagina do Banana por nome da pagina do Vxeze (plana, sem Grupo/SubTab -> sem duplicar).
+		BananaPagesByName = BananaPagesByName or {}
+		local bananaPage = BananaPagesByName[arg.Name]
+		if not bananaPage then
+			bananaPage = BananaMain.CreatePage({ Page_Name = arg.Name, Page_Title = arg.Name })
+			BananaPagesByName[arg.Name] = bananaPage
+		end
+		local tbl = {}
+		tbl.Section = bananaPage.CreateSection(arg2)
+		local tbl2
+		tbl2 = {
+			CreateToggle = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local flag = arg3.Default and true or false
+				local function fn(arg5, ...)
+					local flag2 = flag and not arg5 and ComputeNoclip
+					local flag3 = false
+					if flag2 then
+						local result
+						flag3, result = pcall(ComputeNoclip)
+						flag3 = flag3 and result == true
+					end
+					if v3 then v3(arg5, ...) end
+					local flag4 = flag and not arg5
+					flag = arg5 and true or false
+					if flag4 and flag3 then
+						local ok, result = pcall(ComputeNoclip)
+						if not (ok and result) then VxezeHardStopTween() task.delay(0.5, ReleaseTweenPhysics) end
+					end
+				end
+				local tbl3 = { value = arg3.Default and true or false }
+				local tbl4 = {
+					State = tbl3,
+					SetStage = function(arg5, arg6)
+						local value = arg6 and true or false
+						if tbl3.toggle then
+							if tbl3.toggle.SetStage then tbl3.toggle:SetStage(value)
+							elseif tbl3.toggle.Set then tbl3.toggle:Set(value) end
+						else
+							tbl3.value = value
+							if fn then task.spawn(fn, value) end
+						end
+					end,
+				}
+				table.insert(VxezeUI.Toggles, tbl4)
+				if fn then task.spawn(fn, tbl3.value) end
+				VxezeQueue(nil, function()
+					local flag2 = false
+					tbl3.toggle = tbl.Section:CreateToggle({ Title = arg3.Title, Desc = arg3.Desc, Default = tbl3.value }, function(value)
+						if flag2 then tbl3.value = value if fn then fn(value) end end
+					end)
+					flag2 = true
+				end)
+				return tbl4
+			end,
+			CreateButton = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local v4 = VxezeUI.ConfirmButtons[arg3.Title]
+				VxezeQueue(nil, function()
+					tbl.Section:CreateButton({ Title = arg3.Title, Desc = arg3.Desc }, function()
+						if not v3 then return end
+						if v4 then VxezeConfirm(arg3.Title, v4, v3) else v3() end
+					end)
+				end)
+			end,
+			CreateLabel = function(arg3)
+				local tbl3 = {}
+				tbl3.text = tostring(arg3.Title or "")
+				VxezeQueue(nil, function()
+					local v3, v4 = VxezeSplitStatus(tbl3.text)
+					tbl3.title = v3
+					tbl3.content = v4
+					-- zzzz: label simples (Title). Mostra "Titulo: conteudo" completo.
+					tbl3.paragraph = tbl.Section:CreateLabel({ Title = tbl3.text })
+				end)
+				return { SetText = function(arg4)
+					local text = tostring(arg4)
+					if text == tbl3.text then return end
+					tbl3.text = text
+					local paragraph = tbl3.paragraph
+					if not paragraph then return end
+					local v3, v4 = VxezeSplitStatus(text)
+					tbl3.title = v3
+					tbl3.content = v4
+					if paragraph.SetText then paragraph:SetText(text)
+					elseif paragraph.Set then paragraph:Set(text) end
+				end }
+			end,
+			CreateBox = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local tbl3 = {}
+				tbl3.value = arg3.Default ~= nil and tostring(arg3.Default) or ""
+				VxezeQueue(nil, function()
+					tbl.Section:CreateBox({ Title = arg3.Title, Desc = arg3.Desc, Default = tbl3.value, Placeholder = arg3.Placeholder, Number = arg3.Number == true }, function(value)
+						tbl3.value = value
+						if v3 then v3(value) end
+					end)
+				end)
+			end,
+			CreateSlider = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local min = arg3.Min or 0
+				local max = arg3.Max or 100
+				local n = 10 ^ (arg3.Precise and max - min <= 10 and 1 or 0)
+				local tbl3 = {}
+				tbl3.value = math.floor(math.clamp(tonumber(arg3.Default) or min, min, max) * n + 0.5) / n
+				local tbl4 = {
+					State = tbl3,
+					SetValue = function(arg5, arg6)
+						local value = math.floor(math.clamp(tonumber(arg6) or min, min, max) * n + 0.5) / n
+						if tbl3.slider then
+							if tbl3.slider.SetValue then tbl3.slider:SetValue(value)
+							elseif tbl3.slider.Set then tbl3.slider:Set(value) end
+						else
+							tbl3.value = value
+							if v3 then task.spawn(v3, value) end
+						end
+					end,
+					Get = function() return tbl3.value end,
+				}
+				if v3 then task.spawn(v3, tbl3.value) end
+				VxezeQueue(nil, function()
+					tbl3.slider = tbl.Section:CreateSlider({ Title = arg3.Title, Desc = arg3.Desc, Min = min, Max = max, Default = tbl3.value, Precise = arg3.Precise ~= false }, function(value)
+						if value ~= tbl3.value then tbl3.value = value if v3 then v3(value) end end
+					end)
+				end)
+				return tbl4
+			end,
+			CreateDropdown = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				if arg3.Slider then
+					local v5 = VxezeReadList(arg3.List)
+					for _, v6 in ipairs(v5) do
+						local v7 = arg3.List[v6]
+						tbl2.CreateSlider({ Title = arg3.Title .. " - " .. tostring(v7.Title), Min = v7.Min, Max = v7.Max, Default = v7.Default, Precise = v7.Precise }, function(default)
+							v7.Default = default
+							if v3 then v3(nil, v7) end
+						end)
+					end
+					return {}
+				end
+				local flag = arg3.Selected == true
+				local v4, v5 = VxezeReadList(arg3.List, flag)
+				local tbl3 = { values = v4, selected = {}, value = arg3.Default }
+				for _, v6 in ipairs(v5) do tbl3.selected[v6] = true end
+				VxezeQueue(nil, function()
+					local tbl4
+					if flag then
+						tbl4 = {}
+						for _, value in ipairs(tbl3.values) do if tbl3.selected[value] then table.insert(tbl4, value) end end
+					else tbl4 = tbl3.value end
+					-- zzzz: multi chama callback (item, bool) por mudanca; single chama (valor).
+					tbl3.dropdown = tbl.Section:CreateDropdown({ Title = arg3.Title, Desc = arg3.Desc, List = tbl3.values, Search = arg3.Search == true or #tbl3.values > 12, Selected = flag, Default = tbl4 }, function(value, value2)
+						if not flag then
+							tbl3.value = value
+							if v3 then v3(value) end
+							return
+						end
+						-- multi (zzzz): (item, bool)
+						if type(value) == "string" and type(value2) == "boolean" then
+							tbl3.selected[value] = value2 or nil
+							if v3 then v3(value, value2) end
+							return
+						end
+						-- multi (tabela completa, se a lib devolver assim)
+						local tbl5 = {}
+						if type(value) == "table" then for k, v6 in pairs(value) do if v6 == true then tbl5[k] = true elseif type(v6) == "string" then tbl5[v6] = true end end end
+						for _, value2 in ipairs(tbl3.values) do
+							local flag2 = tbl5[value2] == true
+							if tbl3.selected[value2] == true ~= flag2 then tbl3.selected[value2] = flag2 or nil if v3 then v3(value2, flag2) end end
+						end
+					end)
+				end)
+				return {
+					State = tbl3,
+					SetValue = function(arg5, value)
+						tbl3.value = value
+						if tbl3.dropdown then
+							if tbl3.dropdown.SetValue then tbl3.dropdown:SetValue(value)
+							elseif tbl3.dropdown.Set then tbl3.dropdown:Set(value) end
+						elseif v3 then task.spawn(v3, value) end
+					end,
+					GetNewList = function(arg5, arg6)
+						local v7, v8 = VxezeReadList(arg6, flag)
+						tbl3.values = v7
+						for _, v9 in ipairs(v8) do tbl3.selected[v9] = true end
+						local dropdown = tbl3.dropdown
+						if not dropdown then return end
+						if dropdown.GetNewList then dropdown:GetNewList(tbl3.values)
+						elseif dropdown.SetOptions then dropdown:SetOptions(tbl3.values) end
+						if flag then
+							local tbl4 = {}
+							for _, value in ipairs(tbl3.values) do if tbl3.selected[value] then table.insert(tbl4, value) end end
+							if dropdown.Set then dropdown:Set(tbl4, true) end
+						end
+					end,
+				}
+			end,
+		}
+		return tbl2
+	end
 
 	VxezeResetConfig = function()
 		for _, toggle in ipairs(VxezeUI.Toggles) do

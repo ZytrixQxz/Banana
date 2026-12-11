@@ -19294,7 +19294,8 @@ end)]])
 				wait()
 			until child:FindFirstChild("TranslateMe")
 
-			if child.TranslateMe.Text == "Head back to the Dojo to complete more tasks." then
+			local noteText = string.lower(tostring(child.TranslateMe.Text))
+			if noteText:find("head back", 1, true) or noteText:find("complete more tasks", 1, true) then
 				getgenv().QuestHunterDragon = nil
 			end
 		end
@@ -31327,6 +31328,11 @@ Summon And Kill Rip Indra]],
 					else
 						local response = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
 
+						if getgenv().__DHCleared and type(response) == "table" and response.Text then
+							getgenv().__DHFarPollOff = true
+						end
+						getgenv().__DHCleared = false
+
 						if not response or response and not response.Text then
 							getgenv().QuestHunterDragon = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "RequestQuest" } })).Text
 						else
@@ -31335,6 +31341,28 @@ Summon And Kill Rip Indra]],
 						end
 					end
 				else
+					-- quest finished but the notification never fired: poll the quest state and go back to the Dragon Hunter
+					if not getgenv().__DHFarPollOff and tick() - (getgenv().__DHPollAt or 0) >= 3 then
+						getgenv().__DHPollAt = tick()
+						local okc, res = pcall(function()
+							return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
+						end)
+						if okc then
+							if type(res) == "table" and res.Text then
+								getgenv().__DHNoText = 0
+								getgenv().QuestHunterDragon = res.Text
+							else
+								getgenv().__DHNoText = (getgenv().__DHNoText or 0) + 1
+								if getgenv().__DHNoText >= 2 then
+									getgenv().__DHNoText = 0
+									getgenv().__DHCleared = true
+									getgenv().QuestHunterDragon = nil
+									return
+								end
+							end
+						end
+					end
+
 					local v9 = DetectEmberTemplate()
 
 					if v9 then

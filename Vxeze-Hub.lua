@@ -2527,7 +2527,29 @@ __VxezeHubMain = function()
 			flag = false
 		end)
 
-		UserInputService.InputChanged:Connect(function(...) end)
+		UserInputService.InputChanged:Connect(function(input)
+			if not v2 then
+				return
+			end
+			if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			-- touch: only follow the finger that started the drag
+			if v2.UserInputType == Enum.UserInputType.Touch and input ~= v2 then
+				return
+			end
+
+			local delta = input.Position - position
+			if not flag and delta.Magnitude < 6 then
+				return
+			end
+			flag = true
+
+			local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+			local x = math.clamp(position2.X.Offset + delta.X, 0, math.max(0, viewport.X - frame.AbsoluteSize.X))
+			local y = math.clamp(position2.Y.Offset + delta.Y, 0, math.max(0, viewport.Y - frame.AbsoluteSize.Y))
+			frame.Position = UDim2.fromOffset(x, y)
+		end)
 
 		UserInputService.InputEnded:Connect(function(input)
 			if not v2 or input.UserInputType ~= v2.UserInputType then

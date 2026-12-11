@@ -23244,12 +23244,12 @@ end)]])
 				end
 
 				-- flight height: normal / unwanted event near / island near (Kaitun logic)
-				local bay = num("Kaitun Flight Height", 20)
-				if Settings["Kaitun Ignore Sea Event"] ~= false and eventNear(hrp) then
-					bay = num("Kaitun Ignore Height", 500)
+				local bay = 175
+				if eventNear(hrp) then
+					bay = 400
 				end
-				if Settings["Kaitun Ignore Island"] ~= false and islandNear(hrp) then
-					bay = num("Kaitun Ignore Island Height", 800)
+				if islandNear(hrp) then
+					bay = 400
 				end
 
 				if KT.state == 1 then
@@ -23559,52 +23559,6 @@ end)]])
 			end
 			SaveSettings("Auto Find Leviathan", arg)
 		end)
-
-			LeviathanEventSection.CreateSlider({
-				Title = "Kaitun Flight Height",
-				Min = 10,
-				Max = 500,
-				Default = Settings["Kaitun Flight Height"] or 20,
-				Precise = false,
-			}, function(arg)
-				SaveSettings("Kaitun Flight Height", arg)
-			end)
-
-			LeviathanEventSection.CreateToggle({
-				Title = "Kaitun Ignore Sea Event",
-				Desc = "Flies higher when an unwanted sea event is near",
-				Default = Settings["Kaitun Ignore Sea Event"] ~= false,
-			}, function(arg)
-				SaveSettings("Kaitun Ignore Sea Event", arg)
-			end)
-
-			LeviathanEventSection.CreateSlider({
-				Title = "Kaitun Ignore Height",
-				Min = 50,
-				Max = 1500,
-				Default = Settings["Kaitun Ignore Height"] or 500,
-				Precise = false,
-			}, function(arg)
-				SaveSettings("Kaitun Ignore Height", arg)
-			end)
-
-			LeviathanEventSection.CreateToggle({
-				Title = "Kaitun Ignore Island",
-				Desc = "Flies higher near Prehistoric or Mystic Island",
-				Default = Settings["Kaitun Ignore Island"] ~= false,
-			}, function(arg)
-				SaveSettings("Kaitun Ignore Island", arg)
-			end)
-
-			LeviathanEventSection.CreateSlider({
-				Title = "Kaitun Ignore Island Height",
-				Min = 50,
-				Max = 2000,
-				Default = Settings["Kaitun Ignore Island Height"] or 800,
-				Precise = false,
-			}, function(arg)
-				SaveSettings("Kaitun Ignore Island Height", arg)
-			end)
 
 		LeviathanEventSection.CreateToggle({
 			Title = "Auto Start Leviathan",

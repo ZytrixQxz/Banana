@@ -9586,6 +9586,15 @@ __VxezeHubMain = function()
 			if QuestFinished then
 				return false
 			end
+			-- quest window shows full progress (x/x): the quest is done, go back to the NPC for a new one
+			do
+				local frame = GetQuestFrame()
+				local progressText = frame and frame.progress and frame.progress.Text
+				local cur, need = string.match(tostring(progressText or ""), "(%d+)%s*/%s*(%d+)")
+				if cur and need and tonumber(need) > 0 and tonumber(cur) >= tonumber(need) then
+					return false
+				end
+			end
 			local data = GuideModule and GuideModule.Data and GuideModule.Data.QuestData
 			if data ~= nil or GetQuestFrame() ~= nil or GetMainQuestText() ~= nil then
 				QuestDetectionWorks = true
@@ -10385,6 +10394,7 @@ __VxezeHubMain = function()
 						.. " | stack=" .. tostring(StackFarm)
 						.. " | missao=" .. tostring(HasQuest())
 						.. " | mortes=" .. tostring(AcceptedQuest and AcceptedQuest.Kills or 0)
+						.. " | progresso=" .. tostring(GetQuestFrame() and GetQuestFrame().progress.Text or GetMainQuestText())
 						.. " | mob=" .. tostring(mob)
 						.. " | vivo=" .. tostring(mob ~= nil and DetectMob(mob) ~= nil)
 						.. " | spawn=" .. tostring(mob ~= nil and DetectPartSpawnMob(mob) ~= nil)

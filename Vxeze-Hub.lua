@@ -2788,7 +2788,7 @@ __VxezeHubMain = function()
 			local createWindow = v4.CreateWindow
 
 			local tbl = {
-				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [ Free ]"),
+				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Freemium]"),
 				Subtitle = "True v2",
 				Size = UDim2.fromOffset(640, 470),
 			}
@@ -8136,8 +8136,90 @@ __VxezeHubMain = function()
 		v_u_32 = 0
 		v_u_21 = 0
 		v_u_16 = 1
-		AttackFunction = function(n)if  localPlayer .Character.Stun.Value~=0 then return;end;if not Settings["Attack No Animation "]then AttackMelee(n);else local L=AttackAOE(n,false);if not L then return;end; reRegisterAttack :FireServer(0); RegisterHit :FireServer(table.remove(L,1)[2],L);table.clear(L);end;end
-		getgenv().AttackFunctionnhungSuperTrial = function()if  localPlayer .Character.Stun.Value~=0 then return;end;local n=AttackAOE(80,true);if not n then return;end; reRegisterAttack :FireServer(0); RegisterHit :FireServer(table.remove(n,1)[2],n);table.clear(n);end
+		-- Click anti-lag (Banana): mede o ping a cada 1s e reduz os envios quando ele sobe
+		getgenv().__ClickPing = 0
+		if not getgenv().__ClickPingLoop then
+			getgenv().__ClickPingLoop = true
+			task.spawn(function()
+				while true do
+					pcall(function()
+						getgenv().__ClickPing = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+					end)
+					task.wait(1)
+				end
+			end)
+		end
+		getgenv().ClickPower = getgenv().ClickPower or 4
+		function ClickRepsNow()
+			local ping = tonumber(getgenv().__ClickPing) or 0
+			local reps = math.clamp(tonumber(getgenv().ClickPower) or 4, 1, 8)
+			if ping > 0 and ping < 70 then
+				reps = math.min(8, reps + 2)
+			end
+			if ping > 300 then
+				return 1
+			elseif ping > 200 then
+				return math.min(reps, 2)
+			elseif ping > 120 then
+				return math.min(reps, 3)
+			end
+			return reps
+		end
+		-- Orçamento de envios por segundo (token bucket): suaviza rajadas sem passar do limite da rede
+		function ClickFiresNow()
+			local now = os.clock()
+			local ping = tonumber(getgenv().__ClickPing) or 0
+			local rate = (ping < 70 and 140) or (ping < 120 and 110) or (ping < 200 and 70) or 40
+			local bucket = getgenv().__ClickBucket or 6
+			local last = getgenv().__ClickLast or now
+			bucket = math.min(8, bucket + (now - last) * rate)
+			getgenv().__ClickLast = now
+			local n = math.min(ClickRepsNow(), math.floor(bucket))
+			getgenv().__ClickBucket = bucket - n
+			return n
+		end
+		AttackFunction = function(n)
+			if localPlayer.Character.Stun.Value ~= 0 then
+				return
+			end
+			if not Settings["Attack No Animation "] then
+				AttackMelee(n)
+			else
+				local fires = ClickFiresNow()
+				if fires < 1 then
+					return
+				end
+				local hits = AttackAOE(n, false)
+				if not hits then
+					return
+				end
+				local mainHit = table.remove(hits, 1)[2]
+				for _ = 1, fires do
+					reRegisterAttack:FireServer(0)
+					RegisterHit:FireServer(mainHit, hits)
+				end
+				table.clear(hits)
+			end
+		end
+		getgenv().AttackFunctionnhungSuperTrial = function()
+			if localPlayer.Character.Stun.Value ~= 0 then
+				return
+			end
+			local fires = ClickFiresNow()
+			if fires < 1 then
+				return
+			end
+			local hits = AttackAOE(80, true)
+			if not hits then
+				return
+			end
+			local mainHit = table.remove(hits, 1)[2]
+			for _ = 1, fires do
+				reRegisterAttack:FireServer(0)
+				RegisterHit:FireServer(mainHit, hits)
+			end
+			table.clear(hits)
+		end
 		getgenv().AttackFunctionnhungSuper = getgenv().AttackFunctionnhungSuperTrial
 		v_u_50 = nil
 		v_u_51 = 1
@@ -21034,7 +21116,7 @@ end)]])
 			if not arg or not arg:IsA("BasePart") or typeof(target) ~= "CFrame" then
 				return
 			end
-			local speed = math.max(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 350, 1)
+			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 390, 1, 390)
 			arg3 = arg3 or "TweenBoat"
 			if not obj[arg] and (arg.Position - target.Position).Magnitude <= n3 then
 				return
@@ -21219,6 +21301,23 @@ end)]])
 
 			getgenv().TweenBoat = nil
 		end
+
+		-- Reaplica a velocidade configurada do Tween Boat a cada 0.05s (Banana):
+		-- se a física/colisão reduzir o cap, o valor salvo em Value Speed Tween Boat volta sozinho.
+		task.spawn(function()
+			while task.wait(0.05) do
+				pcall(function()
+					local configuredSpeed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 390, 1, 390)
+					local activeTween = getgenv().TweenBoat
+					if activeTween and activeTween.PlaybackState == Enum.PlaybackState.Playing then
+						activeTween.Speed = configuredSpeed
+						boatSpeed.cap = configuredSpeed
+						boatSpeed.ceiling = configuredSpeed
+						boatSpeed.nextRaise = 0
+					end
+				end)
+			end
+		end)
 
 		NoclipBoat = function(arg)
 			for _, descendant in ipairs(arg:GetDescendants()) do
@@ -23053,7 +23152,7 @@ end)]])
 					end
 
 					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+						v9.VehicleSeat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
 						NoclipBoat(v9)
 					end)
 
@@ -23085,7 +23184,7 @@ end)]])
 					end
 
 					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+						v9.VehicleSeat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
 						NoclipBoat(v9)
 					end)
 
@@ -23329,11 +23428,11 @@ end)]])
 	LeviathanEventSection.CreateSlider({
 		Title = "Speed Boat Auto Drive",
 		Min = 0,
-		Max = 500,
-		Default = Settings["Speed Boat Auto Drive"] or 300,
+		Max = 300,
+		Default = math.min(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 300),
 		Precise = true,
 	}, function(arg)
-		SaveSettings("Speed Boat Auto Drive", arg)
+		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(arg) or 300, 0, 300))
 	end)
 
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
@@ -23367,6 +23466,328 @@ end)]])
 
 		SaveSettings("Drive Boat To Hydra", autoDrive)
 	end)
+
+	BoatProtectSection = SeaEventTab.CreateSection("Raise And Protect Boat")
+
+	do
+		-- Reset leve ao desligar o Raise: o barco volta ao normal e não fica preso no ar
+		local function ResetRaisedBoat()
+			pcall(function()
+				local boat = getgenv().__RaisedBoat
+				getgenv().__RaisedBoat = nil
+				boat = boat or CheckBoat()
+				if boat and boat.Parent then
+					pcall(TurnOffNoclipBoat, boat)
+					local seat = boat:FindFirstChild("VehicleSeat")
+					if seat then
+						seat.AssemblyLinearVelocity = Vector3.zero
+						seat.AssemblyAngularVelocity = Vector3.zero
+					end
+				end
+			end)
+		end
+
+		BoatProtectSection.CreateToggle({
+			Title = "Raise Boat Manual Drive",
+			Desc = "The boat rises above the sea and you keep driving it manually. Set the height below (keep it low so the sea danger level still counts).",
+			Default = Settings["Raise Boat Manual Drive"] or false,
+		}, function(arg)
+			SaveSettings("Raise Boat Manual Drive", arg)
+			if not arg then
+				ResetRaisedBoat()
+			end
+		end)
+
+		BoatProtectSection.CreateSlider({
+			Title = "Boat Height",
+			Min = 5,
+			Max = 175,
+			Default = Settings["Boat Height"] or 175,
+			Precise = false,
+		}, function(arg)
+			SaveSettings("Boat Height", arg)
+		end)
+	end
+
+	-- Protect Boat: quando você está FORA do barco e aparece um Sea Event (Sea Beast, Terrorshark, Ship, Shark, Piranha),
+	-- o barco sobe para 175 (250 enquanto houver Sea Beast, Terrorshark ou Ship perto) e anda em triângulo
+	-- (400 studs por lado, curva de 120 graus) até o evento acabar.
+	-- Leve: detecção a cada 1s e por frame só enquanto o barco está protegido.
+	do
+		getgenv().__ProtectBoatGen = (getgenv().__ProtectBoatGen or 0) + 1
+		local gen = getgenv().__ProtectBoatGen
+		pcall(function()
+			if getgenv().__ProtectBoatConn then
+				getgenv().__ProtectBoatConn:Disconnect()
+			end
+		end)
+		local HEIGHT, HIGH_HEIGHT, LEG, SPEED, CLEAR_AFTER = 175, 250, 400, 90, 6
+		local HSPEED = 260 -- velocidade horizontal (studs/s) durante a proteção
+		local st = { active = false, boat = nil, baseY = 8, wps = nil, idx = 1, rot0 = nil, lastEvent = 0, descending = false, acc = 0 }
+
+		local function stop()
+			st.active, st.boat, st.wps, st.descending, st.releasing, st.high = false, nil, nil, false, false, false
+			getgenv().__ProtectBoatActive = false
+			getgenv().__KitsuneProtectBusy = false
+		end
+		getgenv().__ProtectBoatStop = stop
+
+		local function isSeated()
+			local char = localPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			return hum ~= nil and hum.SeatPart ~= nil
+		end
+
+		-- true quando o evento é Sea Beast, Terrorshark ou Ship (o barco sobe para HIGH_HEIGHT)
+		local function eventNear()
+			if type(DetectSeaEvents) ~= "function" then
+				st.high = false
+				return false
+			end
+			local ok, r = pcall(DetectSeaEvents, true)
+			if ok and r then
+				st.high = r.Name == "SeaBeast1" or r.Name == "Terrorshark" or r:FindFirstChild("Engine") ~= nil
+				return true
+			end
+			st.high = false
+			return false
+		end
+
+		local function begin(boat)
+			local vs = boat:FindFirstChild("VehicleSeat")
+			if not vs then
+				return false
+			end
+			local base = boat:GetAttribute("NexoraBaseY")
+			if not base then
+				base = (vs.Position.Y < 30) and vs.Position.Y or 8
+				boat:SetAttribute("NexoraBaseY", base)
+			end
+			local pivot = boat:GetPivot()
+			local p = pivot.Position
+			local look = Vector3.new(pivot.LookVector.X, 0, pivot.LookVector.Z)
+			look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+			local p0 = Vector3.new(p.X, 0, p.Z)
+			local d1 = CFrame.Angles(0, math.rad(120), 0):VectorToWorldSpace(look)
+			local p1 = p0 + look * LEG
+			local p2 = p1 + d1 * LEG
+			st.boat, st.baseY, st.rot0 = boat, base, pivot - p
+			st.wps, st.idx, st.descending, st.active = { p1, p2, p0 }, 1, false, true
+			getgenv().__ProtectBoatActive = true
+			return true
+		end
+
+		-- Move o barco. Com o jogador sentado o barco anda pelo assento para o jogador ir junto;
+		-- PivotTo no modelo todo só é usado sem ninguém a bordo.
+		local function moveBoat(boat, pivot, target, riding)
+			local vs = boat:FindFirstChild("VehicleSeat")
+			if riding and vs then
+				vs.CFrame = (target * pivot:Inverse()) * vs.CFrame
+			else
+				boat:PivotTo(target)
+			end
+			if vs then
+				vs.AssemblyLinearVelocity = Vector3.zero
+				vs.AssemblyAngularVelocity = Vector3.zero
+			end
+		end
+
+		getgenv().__ProtectBoatConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			if getgenv().__ProtectBoatGen ~= gen then
+				return
+			end
+			local forced = getgenv().__KitsuneProtectBoat == true
+			if forced then
+				st.wasForced = true
+			elseif st.wasForced then
+				st.wasForced = false
+				if st.active then
+					st.releasing, st.descending = true, true
+				end
+			end
+			if not forced and not st.releasing and not Settings["Protect Boat"] then
+				if st.active then
+					stop()
+				end
+				return
+			end
+			if Settings["Auto Find Leviathan"] or getgenv().ReadyToDodge or ReadyToDodge then
+				if st.active then
+					stop()
+				end
+				return
+			end
+			-- detecção a cada 1s (barata)
+			st.acc = st.acc + dt
+			if st.acc >= 1 then
+				st.acc = 0
+				pcall(function()
+					if forced then
+						eventNear()
+						st.lastEvent = tick()
+						st.descending = false
+						if not st.active then
+							local boat = CheckBoat()
+							if boat and begin(boat) then
+								getgenv().__KitsuneProtectBusy = true
+							end
+						end
+						return
+					end
+					if st.releasing then
+						return
+					end
+					if isSeated() then
+						if st.active then
+							stop()
+						end
+						return
+					end
+					if eventNear() then
+						st.lastEvent = tick()
+						st.descending = false
+						if not st.active then
+							local boat = CheckBoat()
+							if boat then
+								begin(boat)
+							end
+						end
+					elseif st.active and tick() - st.lastEvent > CLEAR_AFTER then
+						st.descending = true
+					end
+				end)
+			end
+			if not st.active then
+				return
+			end
+			pcall(function()
+				local boat = st.boat
+				if not boat or not boat.Parent or (isSeated() and not forced and not st.releasing) then
+					stop()
+					return
+				end
+				local pivot = boat:GetPivot()
+				local pos = pivot.Position
+				local riding = isSeated() and (forced or st.releasing)
+				local targetY = st.baseY + (st.descending and 0 or (st.high and HIGH_HEIGHT or HEIGHT))
+				local newY = pos.Y + math.clamp(targetY - pos.Y, -SPEED * dt, SPEED * dt)
+				local nx, nz = pos.X, pos.Z
+				if st.descending then
+					if math.abs(newY - st.baseY) < 0.5 then
+						moveBoat(boat, pivot, CFrame.new(nx, st.baseY, nz) * st.rot0, riding)
+						stop()
+						return
+					end
+				else
+					-- anda todo frame (mesmo subindo); o passo que sobra passa para a próxima quina
+					local remaining = (riding and SPEED or HSPEED) * dt
+					for _i = 1, 3 do
+						local wp = st.wps[st.idx]
+						local d = Vector3.new(wp.X - nx, 0, wp.Z - nz)
+						if d.Magnitude <= remaining then
+							nx, nz = wp.X, wp.Z
+							remaining = remaining - d.Magnitude
+							st.idx = st.idx % 3 + 1
+						else
+							local u = d.Unit
+							nx, nz = nx + u.X * remaining, nz + u.Z * remaining
+							break
+						end
+					end
+				end
+				if riding then
+					-- jogador a bordo: mantém a direção (sem giros de 120 graus que jogariam o jogador longe)
+					moveBoat(boat, pivot, CFrame.new(nx, newY, nz) * st.rot0, true)
+				else
+					local yaw = math.rad(120 * (st.idx - 1))
+					moveBoat(boat, pivot, CFrame.new(nx, newY, nz) * CFrame.Angles(0, yaw, 0) * st.rot0, false)
+				end
+			end)
+		end)
+	end
+
+	BoatProtectSection.CreateToggle({
+		Title = "Protect Boat",
+		Desc = "When you are OUT of the boat and a Sea Event is detected (Sea Beast, Terrorshark, Ship...), the boat rises to 175 (250 while a Sea Beast, Terrorshark or Ship is near) and keeps moving in a triangle (400 studs per side) until the event ends.",
+		Default = Settings["Protect Boat"] or false,
+	}, function(arg)
+		SaveSettings("Protect Boat", arg)
+		if not arg and getgenv().__ProtectBoatStop then
+			pcall(getgenv().__ProtectBoatStop)
+		end
+	end)
+
+	-- Raise Boat Manual Drive: sobe o barco (só o eixo Y) enquanto você está sentado nele. X/Z e a direção ficam livres,
+	-- então a direção continua manual. Ao desligar o toggle o barco volta sozinho.
+	do
+		getgenv().__BoatRaiseGen = (getgenv().__BoatRaiseGen or 0) + 1
+		local gen = getgenv().__BoatRaiseGen
+		pcall(function()
+			if getgenv().__BoatRaiseConn then
+				getgenv().__BoatRaiseConn:Disconnect()
+			end
+		end)
+		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function()
+			if getgenv().__BoatRaiseGen ~= gen then
+				return
+			end
+			-- desligado: não reseta todo frame (isso travava o jogador); o reset já é feito uma vez no toggle
+			if not Settings["Raise Boat Manual Drive"] then
+				return
+			end
+			-- independente: só trava o Y; o Leviathan e os desvios controlam a altura sozinhos
+			if Settings["Auto Find Leviathan"] or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
+				return
+			end
+			pcall(function()
+				local char = localPlayer.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				local seat = hum and hum.SeatPart
+				local boats = workspace:FindFirstChild("Boats")
+				local boat
+				if seat and seat:IsA("VehicleSeat") then
+					boat = seat:FindFirstAncestorOfClass("Model")
+					if not boat or not boats or boat.Parent ~= boats then
+						boat = nil
+					end
+					if boat then
+						getgenv().__RaisedBoat = boat
+					end
+				else
+					-- saiu do barco: continua segurando o mesmo barco na altura e você anda normal nele
+					boat = getgenv().__RaisedBoat
+					if boat and not boat:IsDescendantOf(workspace) then
+						getgenv().__RaisedBoat = nil
+						boat = nil
+					end
+				end
+				if not boat then
+					return
+				end
+				local vs = boat:FindFirstChild("VehicleSeat") or seat
+				if not vs then
+					return
+				end
+				local base = boat:GetAttribute("NexoraBaseY")
+				if not base then
+					base = (vs.Position.Y < 30) and vs.Position.Y or 8
+					boat:SetAttribute("NexoraBaseY", base)
+				end
+				local height = math.clamp(tonumber(Settings["Boat Height"]) or 175, 5, 175)
+				local targetY = base + height
+				local pivot = boat:GetPivot()
+				if math.abs(pivot.Position.Y - targetY) > 0.05 then
+					local pos = pivot.Position
+					local rot = pivot - pos
+					boat:PivotTo(CFrame.new(pos.X, targetY, pos.Z) * rot)
+				end
+				local v = vs.AssemblyLinearVelocity
+				if math.abs(v.Y) > 0.01 then
+					vs.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+				end
+			end)
+		end)
+	end
 
 	BoatSettingSection = SeaEventTab.CreateSection("Boat Setting")
 
@@ -23656,8 +24077,8 @@ end)]])
 	BoatSettingSection.CreateSlider({
 		Title = "Value Speed Boat",
 		Min = 0,
-		Max = 500,
-		Default = Settings["Value Speed Boat"] or 200,
+		Max = 300,
+		Default = math.min(tonumber(Settings["Value Speed Boat"]) or 300, 300),
 		Precise = true,
 	}, function(arg)
 		SaveSettings("Value Speed Boat", arg)
@@ -23666,15 +24087,15 @@ end)]])
 	BoatSettingSection.CreateSlider({
 		Title = "Value Speed Tween Boat",
 		Min = 50,
-		Max = 2000,
-		Default = tonumber(Settings["Value Speed Tween Boat"]) or 350,
+		Max = 390,
+		Default = math.min(tonumber(Settings["Value Speed Tween Boat"]) or 390, 390),
 		Precise = true,
 	}, function(arg)
 		SaveSettings("Value Speed Tween Boat", arg)
 		local tweenBoat = getgenv().TweenBoat
 
 		if tweenBoat and tweenBoat.Speed then
-			tweenBoat.Speed = math.max(tonumber(arg) or 350, 1)
+			tweenBoat.Speed = math.clamp(tonumber(arg) or 390, 1, 390)
 		end
 	end)
 
@@ -23690,26 +24111,39 @@ end)]])
 	end)
 
 	CheckSpeedBoat = function()
-		local n = tonumber(Settings["Value Speed Boat"]) or 200
-		local v9 = CheckBoat()
-
-		if v9 then
-			local vehicleSeat = v9:FindFirstChild("VehicleSeat")
-			if vehicleSeat and vehicleSeat.MaxSpeed + 1 < n then
-				return v9
+		local ok, result = pcall(function()
+			local char = localPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local seatPart = hum and hum.SeatPart
+			if seatPart then
+				local seated = seatPart:FindFirstAncestorOfClass("Model")
+				if seated and seated:FindFirstChild("VehicleSeat", true) then
+					return seated
+				end
 			end
+			local found = CheckBoatFind and CheckBoatFind()
+			if found then
+				return found
+			end
+			return CheckBoat()
+		end)
+		if ok then
+			return result
 		end
-
 		return false
 	end
 
 	ChangeSpeedBoat = function()
-		local maxSpeed = tonumber(Settings["Value Speed Boat"]) or 200
-		local v9 = CheckSpeedBoat()
-
-		if v9 then
-			v9.VehicleSeat.MaxSpeed = maxSpeed
-		end
+		pcall(function()
+			local maxSpeed = math.clamp(tonumber(Settings["Value Speed Boat"]) or 300, 0, 300)
+			local boat = CheckSpeedBoat()
+			if boat and boat.Parent then
+				local vehicleSeat = boat:FindFirstChild("VehicleSeat", true) or boat:FindFirstChild("VehicleSeat")
+				if vehicleSeat then
+					vehicleSeat.MaxSpeed = maxSpeed
+				end
+			end
+		end)
 	end
 
 	BoatSettingSection.CreateToggle({ Title = "Change Speed Boat", Desc = nil, Default = Settings["Change Speed Boat"] or false }, function(arg)

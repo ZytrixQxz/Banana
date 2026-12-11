@@ -5597,17 +5597,27 @@ __VxezeHubMain = function()
 		local n = 0
 		local RunService = game:GetService("RunService")
 		local Stats = game:GetService("Stats")
-		RunService.RenderStepped:Connect(function(...) end)
+		-- FIX: o contador de frames nunca era incrementado, por isso o FPS ficava 0
+		RunService.RenderStepped:Connect(function()
+			n += 1
+		end)
 		local now = os.clock()
 
 		while task.wait(1) do
 			local now2 = os.clock()
 			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
+			n = 0
 			local value = nil
 
 			pcall(function()
-				value = Stats.PerformanceStats.Ping:GetValue()
+				value = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
 			end)
+
+			if not value then
+				pcall(function()
+					value = Stats.PerformanceStats.Ping:GetValue()
+				end)
+			end
 
 			if not value then
 				pcall(function()
@@ -6429,7 +6439,105 @@ __VxezeHubMain = function()
 		return tonumber(response)
 	end
 
-	UpdateStatus = function(...) end
+	-- FIX: UpdateStatus estava vazio, por isso nenhuma label de "Status And Server" era atualizada
+	UpdateStatus = function()
+		local function run(name_, fn)
+			local ok, err = pcall(fn)
+			if not ok then
+				VxezeReportError("Status " .. name_, err)
+			end
+		end
+
+		local sea = GetCurrentSea()
+
+		run("Sea", function()
+			StatusSea.SetText("Sea : " .. (sea > 0 and "Sea " .. sea or "Unknown"))
+		end)
+
+		run("Timer", function()
+			TimerLabel.SetText("Timer : " .. FormatClock(workspace.DistributedGameTime))
+			TimerServerLabel.SetText("Server Timer : " .. GetClockHour() .. "h | " .. CheckClockTime())
+		end)
+
+		run("Legendary Item", function()
+			if SeaOnlyNone(NextTimerServerLabel, "Legendary Item", { 2 }) then
+				if type(ReadLegendarySword) == "function" and type(DealerStatusText) == "function" then
+					NextTimerServerLabel.SetText(DealerStatusText("Legendary Item", PollStatus("LegendarySword", 20, ReadLegendarySword)))
+				else
+					NextTimerServerLabel.SetText("Legendary Item : Checking...")
+				end
+			end
+		end)
+
+		run("Moon", function()
+			StatusMoon.SetText("Moon : " .. CheckMoon() .. " | " .. GetMoonTimeText())
+		end)
+
+		run("Elite Hunter", function()
+			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
+				local boss = DetectEliteHunter()
+				if boss then
+					StatusEliteHunter.SetText("Elite Hunter : 🟢 Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
+				else
+					StatusEliteHunter.SetText("Elite Hunter : 🔴 Not Spawned")
+				end
+			end
+		end)
+
+		run("Tyrant", function()
+			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
+				local eyes = GetTyrantEyes()
+				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "🟢 Ready" or "🔴"))
+			end
+		end)
+
+		run("Cake Prince", function()
+			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
+				if CheckNameBoss("Cake Prince") then
+					StatusKatakuri.SetText("Cake Prince : 🟢 Spawned")
+				else
+					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Leviathan", function()
+			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
+				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
+					Statusspy.SetText("Leviathan : 🟢 Frozen Dimension Spawned")
+				else
+					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Mirage", function()
+			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("MysticIsland")
+				StatusMirage.SetText("Mirage Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+			end
+		end)
+
+		run("Prehistoric", function()
+			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
+				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+			end
+		end)
+
+		run("Frozen Dimension", function()
+			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
+				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+			end
+		end)
+
+		run("Ancient One", function()
+			if SeaOnlyNone(StatusGear, "Ancient One", { 2, 3 }) then
+				StatusGear.SetText("Ancient One : " .. tostring(PollStatus("AncientOne", 3, CheckAcientOneStatus) or "Checking..."))
+			end
+		end)
+	end
 
 	task.spawn(function()
 		while task.wait(2) do
@@ -8395,7 +8503,258 @@ __VxezeHubMain = function()
 		getgenv().SpamGunSkullGuitar = function(n)local L=require( modules .CombatUtil);local U= localPlayer .Character;local c=U and(U:FindFirstChild("Skull Guitar"));if not c or(L:IsGunReloading(c))then return;end;c.RemoteEvent:FireServer("TAP",n.Position);end
 	end
 
-	ShootM1 = function(n)local L,U= localPlayer .Character,NameWeapon("Gun");if not U or not L or not n then return;end;if not L:FindFirstChild(U)then EquipTool(U);return;end;ShootGunAt(n);end
+	-- ===== Sistema de click das Guns (trazido do message.txt) =====
+	-- Usa o Attack do CombatController (upvalue 9) com getTargetInfo trocado, validador do Dragonstorm
+	-- (Validator2 + RE/ShootGunEvent) e thread identity 2 para Skull Guitar / Cannon.
+	-- O sistema antigo (FastGun / ShootGunAt) fica como reserva se o novo nao conseguir atirar.
+	do
+		local Modules = ReplicatedStorage:WaitForChild("Modules")
+		local OldSpamGunNamed = SpamGunNamed
+		local OldSpamGunSkullGuitar = getgenv().SpamGunSkullGuitar
+		local dragonNext = 0
+
+		local function OldShootM1(target)
+			local character, weapon = localPlayer.Character, NameWeapon("Gun")
+			if not weapon or not character or not target then
+				return
+			end
+			if not character:FindFirstChild(weapon) then
+				EquipTool(weapon)
+				return
+			end
+			ShootGunAt(target)
+		end
+
+		local function GetAttackFn()
+			local ok, fn = pcall(function()
+				return getupvalues(require(ReplicatedStorage.Controllers.CombatController).Attack)[9]
+			end)
+			return ok and type(fn) == "function" and fn or nil
+		end
+
+		local function HasThreadIdentity()
+			return type(getthreadidentity) == "function" and type(setthreadidentity) == "function"
+		end
+
+		-- Avanca os contadores do anti-cheat do jogo (upvalues 13-19) e devolve o par para o Validator2
+		local function NextValidator(fn)
+			local u16 = debug.getupvalue(fn, 16)
+			local u14 = debug.getupvalue(fn, 14)
+			local u17 = debug.getupvalue(fn, 17)
+			local u18 = debug.getupvalue(fn, 18)
+			local u15 = debug.getupvalue(fn, 15)
+			local u13 = debug.getupvalue(fn, 13)
+			local u19 = debug.getupvalue(fn, 19)
+			if type(u16) ~= "number" or type(u14) ~= "number" or type(u17) ~= "number" or type(u18) ~= "number" or type(u15) ~= "number" or type(u13) ~= "number" or type(u19) ~= "number" then
+				return nil
+			end
+			local a = ((u15 * u14 + u13 * u16) % u17 * u17 + u13 * u14) % u18
+			local b = math.floor(a / u17)
+			local c = u19 + 1
+			debug.setupvalue(fn, 16, u16)
+			debug.setupvalue(fn, 14, u14)
+			debug.setupvalue(fn, 17, u17)
+			debug.setupvalue(fn, 18, u18)
+			debug.setupvalue(fn, 15, b)
+			debug.setupvalue(fn, 13, a - b * u17)
+			debug.setupvalue(fn, 19, c)
+			return math.floor(a / u18 * 16777215), c
+		end
+
+		local function ResolveTarget(y)
+			if typeof(y) == "CFrame" then
+				return { CFrame = y, Position = y.Position }
+			elseif typeof(y) == "Vector3" then
+				return { CFrame = CFrame.new(y), Position = y }
+			elseif typeof(y) == "Instance" then
+				return y:IsA("BasePart") and y or y:FindFirstChild("HumanoidRootPart") or y:FindFirstChild("Hitbox") or y:IsA("Model") and y.PrimaryPart
+			elseif type(y) == "table" then
+				return y.HumanoidRootPart or y.CFrame and y.Position and y
+			end
+		end
+
+		ShootM1 = function(y, x)
+			task.spawn(function()
+				local character = localPlayer.Character
+				x = x or NameWeapon("Gun")
+				local tool = character and x and character:FindFirstChild(x)
+				local data = ResolveTarget(y)
+				if not tool then
+					if character and x and localPlayer.Backpack:FindFirstChild(x) then
+						EquipTool(x)
+					end
+					return
+				elseif not data then
+					return
+				end
+
+				local ok = pcall(function()
+					if require(Modules.CombatUtil):IsGunReloading(tool) then
+						return
+					end
+
+					local attackFn = GetAttackFn()
+					if not attackFn then
+						error("attack fn")
+					end
+
+					if x == "Dragonstorm" then
+						local v2, v3 = NextValidator(attackFn)
+						if not v2 then
+							error("validator")
+						end
+						ReplicatedStorage.Remotes.Validator2:FireServer(v2, v3)
+						Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
+						task.wait(tool.Cooldown.Value)
+						return
+					end
+
+					local assist
+					for _, up in ipairs(getupvalues(attackFn)) do
+						if type(up) == "table" and type(rawget(up, "getTargetInfo")) == "function" then
+							assist = up
+							break
+						end
+					end
+					if not assist then
+						error("assist")
+					end
+
+					local UIS = game:GetService("UserInputService")
+					local original = assist.getTargetInfo
+					assist.getTargetInfo = function()
+						return { Part = data }
+					end
+
+					local input = {
+						UserInputType = UIS.TouchEnabled and not UIS.MouseEnabled and Enum.UserInputType.Touch or Enum.UserInputType.MouseButton1,
+						Position = Vector3.new(0, 0, 0),
+					}
+
+					if x == "Skull Guitar" or x == "Cannon" then
+						if not HasThreadIdentity() then
+							assist.getTargetInfo = original
+							error("thread identity")
+						end
+						local okId, identity = pcall(getthreadidentity)
+						if okId and identity ~= nil then
+							pcall(function()
+								setthreadidentity(2)
+								attackFn(tool, input)
+							end)
+							pcall(setthreadidentity, identity)
+						end
+					else
+						pcall(attackFn, tool, input)
+					end
+
+					assist.getTargetInfo = original
+				end)
+
+				-- Se o sistema novo nao conseguiu (upvalues mudaram etc.), usa o antigo
+				if not ok then
+					pcall(OldShootM1, y)
+				end
+			end)
+		end
+
+		getgenv().SpamGunDragonStorm = function(target)
+			if not target then
+				return
+			end
+			HoldWeapon("Dragonstorm", 1.5)
+
+			local character = localPlayer.Character
+			local dragonstorm = character and character:FindFirstChild("Dragonstorm")
+			local data = ResolveTarget(target)
+			if not dragonstorm or not data then
+				return
+			end
+
+			local ok = pcall(function()
+				local CombatUtil = require(Modules.CombatUtil)
+				if CombatUtil:IsGunReloading(dragonstorm) or os.clock() < dragonNext then
+					return
+				end
+
+				local attackFn = GetAttackFn()
+				if not attackFn then
+					error("attack fn")
+				end
+				local v2, v3 = NextValidator(attackFn)
+				if not v2 then
+					error("validator")
+				end
+
+				local weaponData = CombatUtil:GetWeaponData(CombatUtil:GetWeaponName(dragonstorm))
+				local speed = dragonstorm.Parent and dragonstorm.Parent:GetAttribute("AttackSpeedMultiplier") or 1
+				local cooldown = weaponData.Cooldown / speed
+
+				dragonstorm:SetAttribute("LocalTotalShots", (dragonstorm:GetAttribute("LocalTotalShots") or 0) + 1)
+				dragonstorm:SetAttribute("IsAutoShooting", true)
+				local overheat = (dragonstorm:GetAttribute("LocalOverheat") or 0) + cooldown
+				dragonstorm:SetAttribute("LocalOverheat", math.min(overheat, weaponData.OverheatLimit))
+				dragonNext = os.clock() + cooldown
+
+				if weaponData.OverheatLimit <= overheat then
+					dragonstorm.Enabled = false
+					dragonstorm:SetAttribute("IsReloading_Client", true)
+					dragonstorm:SetAttribute("IsAutoShooting", nil)
+					dragonNext = os.clock() + weaponData.OverheatCooldown
+					task.delay(weaponData.OverheatCooldown, function()
+						if not dragonstorm.Parent then
+							return
+						end
+						dragonstorm.Enabled = true
+						dragonstorm:SetAttribute("IsReloading_Client", nil)
+						dragonstorm:SetAttribute("LocalOverheat", 0)
+					end)
+				end
+
+				ReplicatedStorage.Remotes.Validator2:FireServer(v2, v3)
+				Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
+			end)
+
+			-- Reserva: sistema antigo do Vxeze
+			if not ok then
+				pcall(OldSpamGunNamed, "Dragonstorm", target)
+			end
+		end
+
+		getgenv().SpamGunSkullGuitar = function(target)
+			if not HasThreadIdentity() and OldSpamGunSkullGuitar then
+				return OldSpamGunSkullGuitar(target)
+			end
+			ShootM1(target, "Skull Guitar")
+		end
+
+		-- Cannon / Skull Guitar passam pelo sistema novo; o resto continua no antigo
+		SpamGunNamed = function(name, target)
+			if name ~= "Cannon" and name ~= "Skull Guitar" then
+				return OldSpamGunNamed(name, target)
+			end
+
+			local character = localPlayer.Character
+			if not character or not target then
+				return false
+			end
+			HoldWeapon(name, 1.5)
+
+			if not character:FindFirstChild(name) then
+				if localPlayer.Backpack:FindFirstChild(name) then
+					EquipTool(name)
+				end
+				return false
+			end
+
+			if not HasThreadIdentity() then
+				return OldSpamGunNamed(name, target)
+			end
+
+			ShootM1(target, name)
+			return true
+		end
+	end
 	KillAuraSweep = function(n,L)local U= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not U then return 0;end;pcall(sethiddenproperty, localPlayer ,"SimulationRadius",1/0);local c=0;for w,w in ipairs(workspace.Enemies:GetChildren())do local y,S=w:FindFirstChild("HumanoidRootPart"),w:FindFirstChild("Humanoid");if y and S and S.Health>0 and(not L or w.Name==L)and(y.Position-U.Position).Magnitude<(n or 150)and(not isnetworkowner or(isnetworkowner(y)))then y.CanCollide=false;S:ChangeState(Enum.HumanoidStateType.Dead);S.Health=0;c+=1;end;end;return c;end
 	KillAuraTick = function()if getgenv().KillMobRaid or not Settings["Kill Aura Only Raid And Volcano"]then return;end;getgenv().KillMobRaid=true;KillAuraSweep(150);task.delay(Settings["Time Delay Kill"]or 5,function()getgenv().KillMobRaid=false;end);end
 	FindNearestVulnerableTarget = function(c,n)local L,U,w,y,S,K,R=require(game:GetService("ReplicatedStorage").Modules.CombatUtil),getgenv().getBladeHits,c.Character,{c.Character.HumanoidRootPart},1/0;for T,u in U(w,y,n,true)do T=L:GetRigOfHitPart(u);if T and(L:IsVulnerable(T))then local n=(c.Character.HumanoidRootPart.Position-u.Position).Magnitude;if n<S then S,K,R=n,T,u;end;end;end;if K and R then return{K,R};end;return nil;end
@@ -9372,16 +9731,8 @@ __VxezeHubMain = function()
 		-- Same idea as the Elite Hunter: ask for the quest right away, then confirm it showed up.
 		RemoteQuestSentAt = {}
 		TryRemoteQuest = function(questName, questId)
-			if HasQuest() then
-				return true
-			end
-			-- No waiting: sends and moves on. The 2s only avoids spamming the server.
-			if questName and tick() - (RemoteQuestSentAt[questName] or 0) >= 2 then
-				RemoteQuestSentAt[questName] = tick()
-				pcall(function()
-					CommF:InvokeServer("StartQuest", questName, questId)
-				end)
-			end
+			-- Aceitar a quest a distancia foi removido: so retorna se ja tem quest.
+			-- Quando false, quem chamou vai ate o NPC e aceita de perto.
 			return HasQuest()
 		end
 

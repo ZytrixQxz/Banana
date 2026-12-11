@@ -9806,6 +9806,9 @@ __VxezeHubMain = function()
 						if tick() - v5 > 3 then
 							QuestAbandonAt = tick()
 							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest")
+							-- Limpa o registro da quest antiga; senao HasQuest() continua true e ele fica so abandonando
+							AcceptedQuest = nil
+							QuestFinished = true
 							VxezeNotify("Accept Quest", "Abandoning the wrong quest so it can take " .. tostring(Settings["Select Method Farm"]), "info", { Key = "questabandon" })
 						end
 

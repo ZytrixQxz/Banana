@@ -8756,7 +8756,6 @@ __VxezeHubMain = function()
 		end
 	end
 	KillAuraSweep = function(n,L)local U= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not U then return 0;end;pcall(sethiddenproperty, localPlayer ,"SimulationRadius",1/0);local c=0;for w,w in ipairs(workspace.Enemies:GetChildren())do local y,S=w:FindFirstChild("HumanoidRootPart"),w:FindFirstChild("Humanoid");if y and S and S.Health>0 and(not L or w.Name==L)and(y.Position-U.Position).Magnitude<(n or 150)and(not isnetworkowner or(isnetworkowner(y)))then y.CanCollide=false;S:ChangeState(Enum.HumanoidStateType.Dead);S.Health=0;c+=1;end;end;return c;end
-	KillAuraTick = function()if getgenv().KillMobRaid or not Settings["Kill Aura Only Raid And Volcano"]then return;end;getgenv().KillMobRaid=true;KillAuraSweep(150);task.delay(Settings["Time Delay Kill"]or 5,function()getgenv().KillMobRaid=false;end);end
 	FindNearestVulnerableTarget = function(c,n)local L,U,w,y,S,K,R=require(game:GetService("ReplicatedStorage").Modules.CombatUtil),getgenv().getBladeHits,c.Character,{c.Character.HumanoidRootPart},1/0;for T,u in U(w,y,n,true)do T=L:GetRigOfHitPart(u);if T and(L:IsVulnerable(T))then local n=(c.Character.HumanoidRootPart.Position-u.Position).Magnitude;if n<S then S,K,R=n,T,u;end;end;end;if K and R then return{K,R};end;return nil;end
 	DetectItemPlr = function(n)if  localPlayer .Character:FindFirstChild(n)or( localPlayer .Backpack:FindFirstChild(n))then return true;end;end
 	SizedParts = setmetatable({}, { __mode = "k" })
@@ -9127,12 +9126,6 @@ __VxezeHubMain = function()
 			},
 			{
 				Mode = "Toggle",
-				Title = "Kill Aura Only Raid And Volcano",
-				Key = "Kill Aura Only Raid And Volcano",
-				Fallback = false,
-			},
-			{
-				Mode = "Toggle",
 				Title = "Auto Click",
 				Key = "Auto Click",
 				Fallback = false,
@@ -9154,14 +9147,6 @@ __VxezeHubMain = function()
 						end
 					end)
 				end,
-			},
-			{
-				Mode = "Slider",
-				Title = "Time Delay Kill",
-				Key = "Time Delay Kill",
-				Min = 0,
-				Max = 5,
-				Fallback = 5,
 			},
 			tbl5,
 			{
@@ -20501,6 +20486,47 @@ end)]])
 		SaveSettings("Get Fruit In Inventory Low Beli", arg)
 	end)
 
+	-- Instant Kill Raid (from Banana Cat Hub)
+	getgenv().InstantKillRaidMobs = function()
+		-- the kill only replicates for mobs this client owns, so push the simulation radius to the max first
+		pcall(function()
+			sethiddenproperty(localPlayer, "SimulationRadius", math.huge)
+		end)
+		pcall(function()
+			sethiddenproperty(localPlayer, "MaximumSimulationRadius", math.huge)
+		end)
+		for _, m in ipairs(game.workspace.Enemies:GetChildren()) do
+			pcall(function()
+				if IsMobAlive(m) then
+					m.HumanoidRootPart.CanCollide = false
+					m.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+					m.Humanoid.Health = 0
+				end
+			end)
+		end
+	end
+
+	RaidsSection.CreateToggle({ Title = "Instant Kill Raid", Desc = nil, Default = Settings["Instant Kill Raid"] or false }, function(arg)
+		SaveSettings("Instant Kill Raid", arg)
+		getgenv().__InstantKillRaidGen = (getgenv().__InstantKillRaidGen or 0) + 1
+		local gen = getgenv().__InstantKillRaidGen
+		if arg then
+			task.spawn(function()
+				while getgenv().__InstantKillRaidGen == gen and Settings["Instant Kill Raid"] do
+					pcall(function()
+						-- only on raid islands 4 and 5
+						local island = CheckInRaid() and GetLastRaidIsland()
+						local num = island and tonumber(island.Name:match("%d+"))
+						if num and num >= 4 then
+							InstantKillRaidMobs()
+						end
+					end)
+					task.wait(0.05)
+				end
+			end)
+		end
+	end)
+
 	getgenv().KillRaidEnemy = function()
 		KillAuraSweep(100000)
 	end
@@ -20641,7 +20667,6 @@ end)]])
 							if v7 then
 								while true do
 									task.wait()
-									KillAuraTick()
 									UsedualFlock()
 									ClickM1(v7)
 									SizePart(v7)
@@ -25590,6 +25615,49 @@ end)]])
 		return v11
 	end
 
+	-- Use Skull Guitar with fix lava (from Banana Cat Hub): clicks the rock on screen every `interval` seconds
+	ClickModelFixLava = function(model, interval)
+		if not model or tick() - (getgenv().__LastRockClick or 0) < (interval or 0.6) then
+			return
+		end
+		getgenv().__LastRockClick = tick()
+		local cam = workspace.CurrentCamera
+		local pos = model:GetPivot().Position
+		local v = cam:WorldToViewportPoint(pos)
+		local vp = cam.ViewportSize
+		if v.Z <= 0 or v.X < 0 or v.Y < 0 or v.X > vp.X or v.Y > vp.Y then
+			cam.CFrame = CFrame.lookAt(cam.CFrame.Position, pos)
+			v = cam:WorldToViewportPoint(pos)
+		end
+		local x, y = math.clamp(v.X, 1, vp.X - 1), math.clamp(v.Y, 1, vp.Y - 1)
+		if getgenv().ClickUseInset then
+			y = y + game:GetService("GuiService"):GetGuiInset().Y
+		end
+		local vim = game:GetService("VirtualInputManager")
+		vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
+		vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
+	end
+
+	UseSkullGuitarFixLava = function(rock)
+		local char = localPlayer.Character
+		if not char or not rock then
+			return
+		end
+		if not char:FindFirstChild("Skull Guitar") then
+			if not localPlayer.Backpack:FindFirstChild("Skull Guitar") and tick() - (getgenv().__SkullLoadTick or 0) > 3 then
+				getgenv().__SkullLoadTick = tick()
+				pcall(function()
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", "Skull Guitar")
+				end)
+			end
+			EquipTool("Skull Guitar")
+			return
+		end
+		if localPlayer:DistanceFromCharacter(rock.WorldPivot.Position) < 100 then
+			ClickModelFixLava(rock, 0.6)
+		end
+	end
+
 	AutoUseSkillFixLava = function()
 		local selectWeaponsFixLava = Settings["Select Weapons Fix Lava"] or {}
 		local Melee = selectWeaponsFixLava.Melee and NameWeapon("Melee", true) or false
@@ -26231,7 +26299,7 @@ end)]])
 								task.wait()
 								ToTarget(v9.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 
-								if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
+								if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" or Settings["Instant Kill Volcano"] then
 									if localPlayer:DistanceFromCharacter(v9.HumanoidRootPart.Position) < 50 then
 										KillRaidEnemy()
 									end
@@ -26240,7 +26308,6 @@ end)]])
 									getgenv().ClickM1Volcano(v9)
 								end
 
-								KillAuraTick()
 								if not (not IsMobAlive(v9) or not Settings["Fully Trial Draco"] or not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland") or not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible) then
 									continue
 								end
@@ -26275,7 +26342,9 @@ end)]])
 											ToTarget(v10.WorldPivot * v15)
 										end
 
-										if localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
+										if Settings["Use Skull Guitar with fix lava"] then
+											UseSkullGuitarFixLava(v10)
+										elseif localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
 											AutoUseSkillFixLava()
 										end
 
@@ -26305,7 +26374,9 @@ end)]])
 										ToTarget(v10.WorldPivot * v11)
 									end
 
-									if localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
+									if Settings["Use Skull Guitar with fix lava"] then
+										UseSkullGuitarFixLava(v10)
+									elseif localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
 										AutoUseSkillFixLava()
 									end
 
@@ -31174,6 +31245,14 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Select Weapons Fix Lava", arg, arg2)
 	end)
 
+	SettingsVolcanoSection.CreateToggle({ Title = "Use Skull Guitar with fix lava", Desc = nil, Default = Settings["Use Skull Guitar with fix lava"] or false }, function(arg)
+		SaveSettings("Use Skull Guitar with fix lava", arg)
+	end)
+
+	SettingsVolcanoSection.CreateToggle({ Title = "Instant Kill Volcano", Desc = nil, Default = Settings["Instant Kill Volcano"] or false }, function(arg)
+		SaveSettings("Instant Kill Volcano", arg)
+	end)
+
 	SettingsVolcanoSection.CreateDropdown({
 		Title = "Select Method Kill Golem",
 		List = { "Click M1", "Instant Kill [ Risk and can bug no die mob ]" },
@@ -31622,7 +31701,7 @@ Summon And Kill Rip Indra]],
 						task.wait()
 						ToTarget(v9.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 
-						if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
+						if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" or Settings["Instant Kill Volcano"] then
 							if localPlayer:DistanceFromCharacter(v9.HumanoidRootPart.Position) < 50 then
 								KillRaidEnemy()
 							end
@@ -31631,7 +31710,6 @@ Summon And Kill Rip Indra]],
 							getgenv().ClickM1Volcano(v9)
 						end
 
-						KillAuraTick()
 						if not (not IsMobAlive(v9) or not Settings["Auto Event Prehistoric Island"]) then
 							continue
 						end
@@ -31666,7 +31744,9 @@ Summon And Kill Rip Indra]],
 									ToTarget(v10.WorldPivot * v15)
 								end
 
-								if localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
+								if Settings["Use Skull Guitar with fix lava"] then
+									UseSkullGuitarFixLava(v10)
+								elseif localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
 									AutoUseSkillFixLava()
 								end
 
@@ -31696,7 +31776,9 @@ Summon And Kill Rip Indra]],
 								ToTarget(v10.WorldPivot * v11)
 							end
 
-							if localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
+							if Settings["Use Skull Guitar with fix lava"] then
+								UseSkullGuitarFixLava(v10)
+							elseif localPlayer:DistanceFromCharacter(v10.WorldPivot.Position) < 100 then
 								AutoUseSkillFixLava()
 							end
 
@@ -32205,7 +32287,7 @@ Summon And Kill Rip Indra]],
 						task.wait()
 						ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(0, 20, 7))
 
-						if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" then
+						if Settings["Select Method Kill Golem"] == "Instant Kill [ Risk and can bug no die mob ]" or Settings["Instant Kill Volcano"] then
 							if localPlayer:DistanceFromCharacter(v10.HumanoidRootPart.Position) < 50 then
 								KillRaidEnemy()
 							end
@@ -32214,7 +32296,6 @@ Summon And Kill Rip Indra]],
 							getgenv().ClickM1Volcano(v10)
 						end
 
-						KillAuraTick()
 						if not (not IsMobAlive(v10) or not Settings["Fully Event Prehistoric Island"]) then
 							continue
 						end
@@ -32249,7 +32330,9 @@ Summon And Kill Rip Indra]],
 									ToTarget(v11.WorldPivot * v16)
 								end
 
-								if localPlayer:DistanceFromCharacter(v11.WorldPivot.Position) < 100 then
+								if Settings["Use Skull Guitar with fix lava"] then
+									UseSkullGuitarFixLava(v11)
+								elseif localPlayer:DistanceFromCharacter(v11.WorldPivot.Position) < 100 then
 									AutoUseSkillFixLava()
 								end
 
@@ -32279,7 +32362,9 @@ Summon And Kill Rip Indra]],
 								ToTarget(v11.WorldPivot * v12)
 							end
 
-							if localPlayer:DistanceFromCharacter(v11.WorldPivot.Position) < 100 then
+							if Settings["Use Skull Guitar with fix lava"] then
+								UseSkullGuitarFixLava(v11)
+							elseif localPlayer:DistanceFromCharacter(v11.WorldPivot.Position) < 100 then
 								AutoUseSkillFixLava()
 							end
 

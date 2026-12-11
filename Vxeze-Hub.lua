@@ -8704,7 +8704,8 @@ __VxezeHubMain = function()
 			end
 
 			local character = localPlayer.Character
-			local dragonstorm = character and character:FindFirstChild("Dragonstorm")
+			-- Aura (manual): usa o Dragonstorm mesmo sem estar equipado (mao ou mochila), so dispara os clicks
+			local dragonstorm = character and (character:FindFirstChild("Dragonstorm") or (manual and localPlayer.Backpack:FindFirstChild("Dragonstorm")))
 			local data = ResolveTarget(target)
 			if not dragonstorm or not data then
 				return
@@ -8726,7 +8727,7 @@ __VxezeHubMain = function()
 				end
 
 				local weaponData = CombatUtil:GetWeaponData(CombatUtil:GetWeaponName(dragonstorm))
-				local speed = dragonstorm.Parent and dragonstorm.Parent:GetAttribute("AttackSpeedMultiplier") or 1
+				local speed = character:GetAttribute("AttackSpeedMultiplier") or 1
 				local cooldown = weaponData.Cooldown / speed
 
 				dragonstorm:SetAttribute("LocalTotalShots", (dragonstorm:GetAttribute("LocalTotalShots") or 0) + 1)
@@ -8794,7 +8795,8 @@ __VxezeHubMain = function()
 					task.wait(0.05)
 					pcall(function()
 						local character = localPlayer.Character
-						if Settings["Kill Aura With DragonStorm"] and character and character:FindFirstChild("Dragonstorm") then
+						-- Nao equipa nada: basta ter o Dragonstorm (mao ou mochila) para o aura disparar os clicks
+						if Settings["Kill Aura With DragonStorm"] and character and (character:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm")) then
 							local target = ClosestTarget()
 							if target then
 								getgenv().SpamGunDragonStorm(target, true)
@@ -9151,14 +9153,14 @@ __VxezeHubMain = function()
 	DragonstormState = function()local n= localPlayer .Character;if n and(n:FindFirstChild("Dragonstorm"))then return"ready";end;if  localPlayer .Backpack:FindFirstChild("Dragonstorm")then return"backpack";end;local c,n=pcall(CheckItemInventory,"Dragonstorm");if c and n then return"inventory";end;return"missing";end
 	StartDragonStormAura = function(...) end
 	local tbl4 = { target = nil, scannedAt = 0 }
-	RunDragonStormAura = function()local n= localPlayer .Character;if not n then return;end;if DragonstormState()=="missing"then return;end;HoldWeapon("Dragonstorm",1.5);if not n:FindFirstChild("Dragonstorm")then EquipTool("Dragonstorm");end;n= tbl4 .target;if not n or not n.Parent or tick()- tbl4 .scannedAt>0.3 then local L=FindNearestVulnerableTarget( localPlayer ,FastGun.Distance);n=L and L[2]; tbl4 .target=n; tbl4 .scannedAt=tick();end;if n and n.Parent then SpamGunNamed("Dragonstorm",n);end;end
+	RunDragonStormAura = function()local n= localPlayer .Character;if not n then return;end;if DragonstormState()=="missing"then return;end;n= tbl4 .target;if not n or not n.Parent or tick()- tbl4 .scannedAt>0.3 then local L=FindNearestVulnerableTarget( localPlayer ,FastGun.Distance);n=L and L[2]; tbl4 .target=n; tbl4 .scannedAt=tick();end;if n and n.Parent then getgenv().SpamGunDragonStorm(n,true);end;end
 	RunTweenSafeItems = function()if CheckNameBoss("Darkbeard")and Settings["Attack Darkbeard"]then return;end;if DetectItemPlr("Fist of Darkness")and Settings["Summon Darkbeard"]then return;end;if not DetectItemPlr("Fist of Darkness")and not DetectItemPlr("God's Chalice")then return;end;if Place_Id.sea2()then ToTarget(CFrame.new(-385.250916,73.0458984,297.388397));else ToTarget(CFrame.new(-12463.8740234375,374.9144592285156,-7523.77392578125));end;end
 	RunTurnOnV3 = function()local n= localPlayer .Character;local c=n and(n:FindFirstChild("RaceTransformed"));if c and c.Value then return;end;game:GetService("ReplicatedStorage").Remotes.CommE:FireServer("ActivateAbility");end
 
 	do
 		local tbl5 = {
 			Mode = "Toggle",
-			Title = "Kill Aura With DragonStorm",
+			Title = "Active Click DragonStorm Mão",
 			Key = "Kill Aura With DragonStorm",
 			Fallback = false,
 			Require = function()
@@ -9967,7 +9969,7 @@ __VxezeHubMain = function()
 			return tonumber(toolTip and Settings["Skill " .. arg .. " " .. toolTip]) or 0.5
 		end
 
-		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;if Settings["Kill Aura With DragonStorm"]and Settings["Start Farm"]and DragonstormState()~="missing"then HoldWeapon("Dragonstorm",1.5);EquipTool("Dragonstorm");return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
+		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
 
 		FarmMastery = function(arg)
 			if not arg or not arg:FindFirstChild("Humanoid") or not arg:FindFirstChild("HumanoidRootPart") then

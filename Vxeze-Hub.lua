@@ -22368,7 +22368,7 @@ end)]])
 							getgenv().AimPos = CFrame.new(localPlayer.Character.HumanoidRootPart.Position.X, -58, localPlayer.Character.HumanoidRootPart.Position.Z)
 						end
 
-						if Settings["Use Dragonstorm For Sea Event"] and v7.Name ~= "SeaBeast1" then
+						if Settings["Use Dragonstorm For Sea Event"] then
 							if Settings["Auto Change Dragonstorm With Skull Guitar"] then
 								if not NameWeapon("Gun") or NameWeapon("Gun") ~= "Dragonstorm" then
 									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({ "LoadItem", "Dragonstorm" }))
@@ -23240,7 +23240,7 @@ end)]])
 								getgenv().AimPos = CFrame.new(localPlayer.Character.HumanoidRootPart.Position.X, -58, localPlayer.Character.HumanoidRootPart.Position.Z)
 							end
 
-							if Settings["Use Dragonstorm For Sea Event"] and v10.Name ~= "SeaBeast1" then
+							if Settings["Use Dragonstorm For Sea Event"] then
 								if Settings["Auto Change Dragonstorm With Skull Guitar"] then
 									if not NameWeapon("Gun") or NameWeapon("Gun") ~= "Dragonstorm" then
 										game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({ "LoadItem", "Dragonstorm" }))

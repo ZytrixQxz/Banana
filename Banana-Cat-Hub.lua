@@ -38862,17 +38862,195 @@ task.delay(3, function() getgenv().__UTHReady = true end) -- only takes effect a
 		return true
 	end
 
+	-- ===== Sistema de click das Guns (o mesmo do Vxeze / message.txt) =====
+	-- Usa o Attack do CombatController (upvalue 9) com getTargetInfo trocado, validador do Dragonstorm
+	-- (Validator2 + RE/ShootGunEvent) e thread identity 2 para Skull Guitar / Cannon.
+	-- O sistema anterior (gunShoot) fica como reserva se este nao conseguir atirar.
+	local Modules = RS:WaitForChild("Modules")
+	local dragonNext = 0
+
+	local function getAttackFn()
+		local ok, fn = pcall(function()
+			return getupvalues(require(RS.Controllers.CombatController).Attack)[9]
+		end)
+		return ok and type(fn) == "function" and fn or nil
+	end
+
+	local function hasThreadIdentity()
+		return type(getthreadidentity) == "function" and type(setthreadidentity) == "function"
+	end
+
+	-- Avanca os contadores do anti-cheat e devolve o par do Validator2.
+	-- Tenta os upvalues 13-19 (versao nova do jogo) e depois 12-18 (versao antiga).
+	local function nextValidator(fn)
+		for _, base in ipairs({ 13, 12 }) do
+			local u, okAll = {}, true
+			for i = 0, 6 do
+				u[i] = debug.getupvalue(fn, base + i)
+				if type(u[i]) ~= "number" then
+					okAll = false
+					break
+				end
+			end
+			if okAll then
+				local V, d, o, Q, I, S, N = u[0], u[1], u[2], u[3], u[4], u[5], u[6]
+				local P = ((o * d + V * Q) % I * I + V * d) % S
+				local o2 = math.floor(P / I)
+				local N2 = N + 1
+				debug.setupvalue(fn, base + 3, Q)
+				debug.setupvalue(fn, base + 1, d)
+				debug.setupvalue(fn, base + 4, I)
+				debug.setupvalue(fn, base + 5, S)
+				debug.setupvalue(fn, base + 2, o2)
+				debug.setupvalue(fn, base, P - o2 * I)
+				debug.setupvalue(fn, base + 6, N2)
+				return math.floor(P / S * 16777215), N2
+			end
+		end
+		return nil
+	end
+
+	local function resolveTarget(y)
+		if typeof(y) == "CFrame" then
+			return { CFrame = y, Position = y.Position }
+		elseif typeof(y) == "Vector3" then
+			return { CFrame = CFrame.new(y), Position = y }
+		elseif typeof(y) == "Instance" then
+			return y:IsA("BasePart") and y or y:FindFirstChild("HumanoidRootPart") or y:FindFirstChild("Hitbox") or y:IsA("Model") and y.PrimaryPart
+		elseif type(y) == "table" then
+			return y.HumanoidRootPart or y.CFrame and y.Position and y
+		end
+	end
+
+	local function newShoot(E, gunName)
+		gunName = gunName or NameWeapon("Gun")
+		local tool = hold(gunName)
+		if not tool then return false end
+		local data = resolveTarget(E)
+		if not data then return false end
+
+		task.spawn(function()
+			local ok = pcall(function()
+				if require(Modules.CombatUtil):IsGunReloading(tool) then return end
+
+				local attackFn = getAttackFn()
+				if not attackFn then error("attack fn") end
+
+				if gunName == "Dragonstorm" then
+					local v2, v3 = nextValidator(attackFn)
+					if not v2 then error("validator") end
+					RS.Remotes.Validator2:FireServer(v2, v3)
+					Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
+					task.wait(tool.Cooldown.Value)
+					return
+				end
+
+				local assist
+				for _, up in ipairs(getupvalues(attackFn)) do
+					if type(up) == "table" and type(rawget(up, "getTargetInfo")) == "function" then
+						assist = up
+						break
+					end
+				end
+				if not assist then error("assist") end
+
+				local UIS = game:GetService("UserInputService")
+				local original = assist.getTargetInfo
+				assist.getTargetInfo = function()
+					return { Part = data }
+				end
+
+				local input = {
+					UserInputType = UIS.TouchEnabled and not UIS.MouseEnabled and Enum.UserInputType.Touch or Enum.UserInputType.MouseButton1,
+					Position = Vector3.new(0, 0, 0),
+				}
+
+				if gunName == "Skull Guitar" or gunName == "Cannon" then
+					if not hasThreadIdentity() then
+						assist.getTargetInfo = original
+						error("thread identity")
+					end
+					local okId, identity = pcall(getthreadidentity)
+					if okId and identity ~= nil then
+						pcall(function()
+							setthreadidentity(2)
+							attackFn(tool, input)
+						end)
+						pcall(setthreadidentity, identity)
+					end
+				else
+					pcall(attackFn, tool, input)
+				end
+
+				assist.getTargetInfo = original
+			end)
+
+			-- reserva: sistema anterior do Banana
+			if not ok then pcall(gunShoot, E, gunName) end
+		end)
+		return true
+	end
+
 	ShootM1 = function(E)
-		local ok, r = pcall(gunShoot, E, nil)
+		local ok, r = pcall(newShoot, E, nil)
 		return ok and r == true
 	end
 	getgenv().ShootM1 = ShootM1
+
 	getgenv().SpamGunDragonStorm = function(E)
-		local ok, r = pcall(gunShoot, E, "Dragonstorm")
-		return ok and r == true
+		local tool = hold("Dragonstorm")
+		local data = resolveTarget(E)
+		if not tool or not data then return false end
+
+		local ok = pcall(function()
+			local CombatUtil = require(Modules.CombatUtil)
+			if CombatUtil:IsGunReloading(tool) or os.clock() < dragonNext then return end
+
+			local attackFn = getAttackFn()
+			if not attackFn then error("attack fn") end
+			local v2, v3 = nextValidator(attackFn)
+			if not v2 then error("validator") end
+
+			local weaponData = CombatUtil:GetWeaponData(CombatUtil:GetWeaponName(tool))
+			local speed = tool.Parent and tool.Parent:GetAttribute("AttackSpeedMultiplier") or 1
+			local cooldown = weaponData.Cooldown / speed
+
+			tool:SetAttribute("LocalTotalShots", (tool:GetAttribute("LocalTotalShots") or 0) + 1)
+			tool:SetAttribute("IsAutoShooting", true)
+			local overheat = (tool:GetAttribute("LocalOverheat") or 0) + cooldown
+			tool:SetAttribute("LocalOverheat", math.min(overheat, weaponData.OverheatLimit))
+			dragonNext = os.clock() + cooldown
+
+			if weaponData.OverheatLimit <= overheat then
+				tool.Enabled = false
+				tool:SetAttribute("IsReloading_Client", true)
+				tool:SetAttribute("IsAutoShooting", nil)
+				dragonNext = os.clock() + weaponData.OverheatCooldown
+				task.delay(weaponData.OverheatCooldown, function()
+					if not tool.Parent then return end
+					tool.Enabled = true
+					tool:SetAttribute("IsReloading_Client", nil)
+					tool:SetAttribute("LocalOverheat", 0)
+				end)
+			end
+
+			RS.Remotes.Validator2:FireServer(v2, v3)
+			Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
+		end)
+
+		if not ok then
+			local ok2, r = pcall(gunShoot, E, "Dragonstorm")
+			return ok2 and r == true
+		end
+		return true
 	end
+
 	getgenv().SpamGunSkullGuitar = function(E)
-		local ok, r = pcall(gunShoot, E, "Skull Guitar")
+		if not hasThreadIdentity() then
+			local ok, r = pcall(gunShoot, E, "Skull Guitar")
+			return ok and r == true
+		end
+		local ok, r = pcall(newShoot, E, "Skull Guitar")
 		return ok and r == true
 	end
 	-- old "physical click" name kept for compatibility: now only the tool's own TAP + Activate (no mouse/touch)

@@ -31266,6 +31266,42 @@ Summon And Kill Rip Indra]],
 
 	FarmingVolcanoSection = VolcanoTab.CreateSection("Farming Volcano")
 
+	getgenv().GetItemCountByName = function(name)
+		local ok, items = pcall(GetInventoryItems)
+		if ok and type(items) == "table" then
+			for _, item in pairs(items) do
+				if item.Name == name and item.Count then
+					return item.Count
+				end
+			end
+		end
+		return 0
+	end
+
+	-- true when the Dragon Hunter quest is finished (no active quest, or progress already full); clears the saved task
+	DragonQuestFinished = function()
+		if getgenv().__DHFarPollOff or tick() - (getgenv().__DHPollAt or 0) < 2 then
+			return false
+		end
+		getgenv().__DHPollAt = tick()
+		local okc, res = pcall(function()
+			return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
+		end)
+		if not okc then
+			return false
+		end
+		if type(res) == "table" and res.Text then
+			local a, b = tostring(res.Text):match("(%d+)%s*/%s*(%d+)")
+			if not (a and b and tonumber(a) >= tonumber(b)) then
+				getgenv().QuestHunterDragon = res.Text
+				return false
+			end
+		end
+		getgenv().__DHCleared = true
+		getgenv().QuestHunterDragon = nil
+		return true
+	end
+
 	AutoCraftinMagnetVol = function()
 		if not CheckItemInventory("Volcanic Magnet") then
 			if not CheckCountItem("Scrap Metal", 10) then
@@ -31339,28 +31375,22 @@ Summon And Kill Rip Indra]],
 							local text = response.Text
 							getgenv().QuestHunterDragon = text
 						end
+						getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
 					end
 				else
-					-- quest finished but the notification never fired: poll the quest state and go back to the Dragon Hunter
-					if not getgenv().__DHFarPollOff and tick() - (getgenv().__DHPollAt or 0) >= 3 then
-						getgenv().__DHPollAt = tick()
-						local okc, res = pcall(function()
-							return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
-						end)
-						if okc then
-							if type(res) == "table" and res.Text then
-								getgenv().__DHNoText = 0
-								getgenv().QuestHunterDragon = res.Text
-							else
-								getgenv().__DHNoText = (getgenv().__DHNoText or 0) + 1
-								if getgenv().__DHNoText >= 2 then
-									getgenv().__DHNoText = 0
-									getgenv().__DHCleared = true
-									getgenv().QuestHunterDragon = nil
-									return
-								end
-							end
+					-- quest finished but the notification never fired: go back to the Dragon Hunter
+					if tick() - (getgenv().__DHEmberAt or 0) >= 3 then
+						getgenv().__DHEmberAt = tick()
+						local startEmbers = getgenv().__DHStartEmbers
+						if startEmbers and GetItemCountByName("Blaze Ember") - startEmbers >= 3 then
+							getgenv().__DHStartEmbers = nil
+							getgenv().QuestHunterDragon = nil
+							return
 						end
+					end
+
+					if DragonQuestFinished() then
+						return
 					end
 
 					local v9 = DetectEmberTemplate()
@@ -31495,7 +31525,7 @@ Summon And Kill Rip Indra]],
 									replicatedStorage6.Target = v10
 								end
 
-								if not (not v10 or not v10.Parent or not Settings["Auto Crafting Volcanic Magnet"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
+								if not (not v10 or not v10.Parent or not Settings["Auto Crafting Volcanic Magnet"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 									continue
 								end
 								break

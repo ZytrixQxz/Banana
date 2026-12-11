@@ -10526,6 +10526,48 @@ __VxezeHubMain = function()
 			Desc = nil,
 			Default = Settings["Auto Collect Fruits"] or false,
 		}, function(arg)
+			if arg then
+				spawn(function()
+					while Settings["Auto Collect Fruits"] and task.wait(0.1) do
+						pcall(function()
+							local char = localPlayer.Character
+							local hrp = char and char:FindFirstChild("HumanoidRootPart")
+							local hum = char and char:FindFirstChildOfClass("Humanoid")
+							if not hrp or not hum or hum.Health <= 0 then
+								return
+							end
+
+							local fruit = GetPathFruit()
+							if fruit then
+								StackFarm = false
+								StackFarmOther = false
+								local handle = fruit.Handle
+								if (handle.Position - hrp.Position).Magnitude <= 5 then
+									getgenv().noclip = false
+									pcall(function()
+										if firetouchinterest then
+											firetouchinterest(hrp, handle, 0)
+											firetouchinterest(hrp, handle, 1)
+										end
+									end)
+									pcall(function()
+										game:GetService("VirtualInputManager"):SendKeyEvent(true, "Space", false, game)
+									end)
+									task.wait()
+									pcall(function()
+										game:GetService("VirtualInputManager"):SendKeyEvent(false, "Space", false, game)
+									end)
+								else
+									ToTarget(handle.CFrame, true)
+								end
+							elseif Settings["Hop Find Fruits / Berries / Chests"] then
+								HopServer()
+								wait(5)
+							end
+						end)
+					end
+				end)
+			end
 			SaveSettings("Auto Collect Fruits", arg)
 		end)
 
@@ -10882,7 +10924,13 @@ __VxezeHubMain = function()
 			SaveSettings("Hop Find Darkbeard", arg)
 		end)
 
-		GetPathFruit = function()local c,n,L=next,game.Workspace:GetChildren();for U,U in c,n,L do if(U:IsA("Tool")or(U:IsA("Model")))and(string.find(U.Name,"Fruit"))and(U:FindFirstChild("Handle"))and(U:GetAttribute("DroppedAt")~=nil or U:GetAttribute("OriginalName")~=nil)then return U;end;end;end
+		GetPathFruit = function()
+			for _, obj in ipairs(game.Workspace:GetChildren()) do
+				if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") and obj:FindFirstChild("Handle") and obj.Handle:IsA("BasePart") then
+					return obj
+				end
+			end
+		end
 
 		GetPirateRaid = function(arg)
 			local v18 = ipairs
@@ -11311,7 +11359,7 @@ __VxezeHubMain = function()
 			end
 		end
 
-		GetNearestChest = function()local n,L,U=next,game:GetService("CollectionService"):GetTagged("_ChestTagged");local w,y,S=1/0;for K,R in n,L,U do if not R:GetAttribute("IsDisabled")and not R:FindFirstChild("Ignored")then K= localPlayer :DistanceFromCharacter(R.Position);if K<w then w,y,S=K,i,R;end;end;end;return S;end
+		GetNearestChest = function()local n,L,U=next,game:GetService("CollectionService"):GetTagged("_ChestTagged");local w,y,S=1/0;for K,R in n,L,U do if not R:GetAttribute("IsDisabled")and not R:FindFirstChild("Ignored")then K= localPlayer :DistanceFromCharacter(R.Position);if K<w then w,y,S=K,R,R;end;end;end;return S;end
 		getgenv().DetectRaidCastle = false
 		getgenv().ValueCollectChestSpawnGod = 0
 
@@ -12076,7 +12124,7 @@ __VxezeHubMain = function()
 						end
 					end
 
-					if Settings["Auto Collect Fruits"] then
+					if false and Settings["Auto Collect Fruits"] then
 						local v18 = GetPathFruit()
 
 						if v18 then
@@ -19556,7 +19604,74 @@ end)]])
 		end
 	end
 
-	AutoChest = function(...) end
+	AutoChest = function()
+		local char = localPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hrp or not hum or hum.Health <= 0 then
+			return
+		end
+
+		local chest = GetNearestChest()
+		if not chest then
+			if Settings["Hop Find Fruits / Berries / Chests"] then
+				HopServer()
+				wait(5)
+			end
+			return
+		end
+
+		StackFarm = false
+		StackFarmOther = false
+		local startedAt, nearSince = os.clock(), nil
+
+		while Settings["Auto Collect Chests"]
+			and chest.Parent
+			and not chest:GetAttribute("IsDisabled")
+			and not chest:FindFirstChild("Ignored")
+			and chest:FindFirstChild("TouchInterest") do
+			task.wait()
+			hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if not hrp then
+				return
+			end
+
+			if (hrp.Position - chest.Position).Magnitude <= 5 then
+				nearSince = nearSince or tick()
+				if tick() - nearSince >= 5 then
+					Instance.new("IntValue", chest).Name = "Ignored"
+					break
+				end
+				pcall(function()
+					if firetouchinterest then
+						firetouchinterest(hrp, chest, 0)
+						firetouchinterest(hrp, chest, 1)
+					end
+				end)
+				pcall(function()
+					game:GetService("VirtualInputManager"):SendKeyEvent(true, "Space", false, game)
+				end)
+				task.wait()
+				pcall(function()
+					game:GetService("VirtualInputManager"):SendKeyEvent(false, "Space", false, game)
+				end)
+			else
+				nearSince = nil
+				ToTarget(chest.CFrame, true)
+			end
+
+			if os.clock() - startedAt > 25 then
+				Instance.new("IntValue", chest).Name = "Ignored"
+				break
+			end
+		end
+
+		if not Settings["Auto Collect Chests"] then
+			pcall(function()
+				StopTweenNow()
+			end)
+		end
+	end
 	RaidLawSection = FarmotherMain.CreateSection("Raid Law")
 
 	do
@@ -23013,13 +23128,32 @@ end)]])
 					KT.conn = nil
 				end
 				if KT.align then
-					KT.align.Enabled = false
+					pcall(function() KT.align.Enabled = false end)
+					pcall(function() KT.align:Destroy() end)
+					KT.align = nil
 				end
+				if KT.attTarget then
+					pcall(function() KT.attTarget:Destroy() end)
+					KT.attTarget = nil
+				end
+				if KT.attRoot then
+					pcall(function() KT.attRoot:Destroy() end)
+					KT.attRoot = nil
+				end
+				KT.aligningY = false
 				local char = localPlayer.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				if hrp then
 					hrp.AssemblyLinearVelocity = Vector3.zero
 					hrp.AssemblyAngularVelocity = Vector3.zero
+				end
+				local seat = hum and hum.SeatPart
+				if seat then
+					pcall(function()
+						seat.AssemblyLinearVelocity = Vector3.zero
+						seat.AssemblyAngularVelocity = Vector3.zero
+					end)
 				end
 			end
 
@@ -23079,6 +23213,10 @@ end)]])
 
 				if not KT.conn then
 					KT.conn = RunService.PostSimulation:Connect(function()
+						if not Settings["Auto Find Leviathan"] then
+							stopMove()
+							return
+						end
 						local c = localPlayer.Character
 						local h = c and c:FindFirstChild("HumanoidRootPart")
 						local target = KT.target
@@ -23206,6 +23344,10 @@ end)]])
 			end
 
 			KTFindStep = function(boat)
+				if not Settings["Auto Find Leviathan"] then
+					KTFindStop()
+					return
+				end
 				local char = localPlayer.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -23554,10 +23696,13 @@ end)]])
 				end)
 			end
 
+			SaveSettings("Auto Find Leviathan", arg)
 			if not arg then
 				pcall(KTFindStop)
+				task.delay(0.35, function()
+					pcall(KTFindStop)
+				end)
 			end
-			SaveSettings("Auto Find Leviathan", arg)
 		end)
 
 		LeviathanEventSection.CreateToggle({

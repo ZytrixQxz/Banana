@@ -9556,73 +9556,22 @@ local function B(C)
 end
 
 GetLevelQuestInfo = B
--- ===== [CHOI AUTO QUEST] quest system taken from Choi Hub (replaces the Banana AFQ.Accept flow) =====
--- Has quest = any text label inside PlayerGui.TrackedQuestFrame (same check as Choi's GetQuestText)
-function ChoiGetQuestText()
-	local text = ""
-	pcall(function()
-		local frame = t.PlayerGui:FindFirstChild("TrackedQuestFrame")
-		if frame then
-			for _, d in ipairs(frame:GetDescendants()) do
-				if d:IsA("TextLabel") then
-					text = text .. " " .. d.Text
-				end
-			end
-		end
-	end)
-	return text
-end
-function ChoiTrackedQuestDescription()
-	local f = t.PlayerGui:FindFirstChild("TrackedQuestFrame")
-	f = f and f:FindFirstChild("Frame")
-	if f and f:FindFirstChild("header") and f:FindFirstChild("progress") then
-		return f:FindFirstChild("description")
-	end
-	return nil
-end
-TakeQuestLevel = function(arg)
-	local info = arg or GetLevelQuestInfo(t.Data.Level.Value)
-	local pg = t.PlayerGui
-	local main = pg and (pg:FindFirstChild("Main") or pg:FindFirstChild("Main (minimal)"))
-	local function hasQuest()
-		if arg ~= nil then
-			return ChoiTrackedQuestDescription() ~= nil
-		end
-		return ChoiGetQuestText() ~= ""
-	end
-	if not info or not info.Pos then
+TakeQuestLevel = function()
+	local V = B(t.Data.Level.Value)
+	if not V or not V.Pos then
 		return
 	end
-	if not (main and main:FindFirstChild("Quest")) then
+	local H, B, C =
+		typeof(V.Pos) == "CFrame" and V.Pos.Position or V.Pos,
+		t.Character and (t.Character:FindFirstChild("HumanoidRootPart")),
+		t.Character and (t.Character:FindFirstChild("Humanoid"))
+	if not B or not C then
 		return
 	end
-	if hasQuest() then
-		return
-	end
-	local pos = typeof(info.Pos) == "CFrame" and info.Pos.Position or info.Pos
-	local hrp = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-	if not hrp or not hum then
-		return
-	end
-	if (pos - hrp.Position).Magnitude <= 8 and hum.Health > 0 then
-		pcall(function()
-			task.wait(2)
-			if hasQuest() or hum.Health <= 0 then
-				return
-			end
-			for _ = 1, 2 do
-				pcall(function()
-					CommF:InvokeServer("StartQuest", tostring(info.QuestName), info.Id)
-				end)
-				task.wait(1)
-				if hasQuest() or hum.Health <= 0 then
-					return
-				end
-			end
-		end)
+	if (H - B.Position).Magnitude <= 8 and C.Health > 0 then
+		AFQ.Accept(tostring(V.QuestName), V.Id)
 	else
-		toTarget(CFrame.new(pos) * CFrame.new(0, 4, 2), true)
+		toTarget(CFrame.new(H) * CFrame.new(0, 4, 2), true)
 	end
 end
 
@@ -9698,27 +9647,25 @@ function TeleportSpawnMob(V)
 	end
 end
 function QuestBoneAndkatakuri(V, H)
-	-- [CHOI AUTO QUEST] Bones / Katakuri / Tyrant: go to the NPC and StartQuest directly (Choi behaviour)
-	local B = getgenv().questpoint and getgenv().questpoint[V]
+	local B = getgenv().questpoint[V]
 	if not B then
 		CFrameQuest()
 		task.wait(1.5)
-		B = getgenv().questpoint and getgenv().questpoint[V]
+		B = getgenv().questpoint[V]
 		if not B then
 			return
 		end
 	end
-	local root = t.Character and t.Character:FindFirstChild("HumanoidRootPart")
-	local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
-	if not root or not hum then
+	local C, J =
+		t.Character and (t.Character:FindFirstChild("HumanoidRootPart")),
+		t.Character and (t.Character:FindFirstChildOfClass("Humanoid"))
+	if not C or not J then
 		return
 	end
-	if (B.Position - root.Position).Magnitude <= 8 then
-		if not (hum.Health > 0) then
-			return
+	if (B.Position - C.Position).Magnitude <= 8 then
+		if J.Health > 0 then
+			return AFQ.Accept(V, H)
 		end
-		CommF:InvokeServer("StartQuest", V, H)
-		task.wait(0.5)
 	else
 		toTarget(B * CFrame.new(0, 4, 2), true)
 	end
@@ -10525,9 +10472,219 @@ end
 
 -- Keeps "has quest" for 3s after the UI was last seen, so a UI flicker while killing a mob
 -- is never read as "quest gone" (that is what made the quest be taken again before completing it).
+-- ===== Quest system ported from Vxeze Hub (Level / Katakuri / Bones / Tyrant) =====
+-- Reads the game's own quest data (GuideModule), counts the kills of the accepted quest and
+-- retakes it right when it is done, and abandons a quest that does not belong to the chosen method.
+AFQ.QuestsModule = require(game.ReplicatedStorage.Quests)
+AFQ.Guide = require(game.ReplicatedStorage:WaitForChild("GuideModule"))
+AFQ.Accepted = nil -- { Name, Id, At, Kills }
+AFQ.Finished = false
+AFQ.DetectionWorks = false
+AFQ.AbandonAt = 0
+AFQ.seenPositive = false
+
+function AFQ.QuestData()
+	local ok, data = pcall(function()
+		return AFQ.Guide and AFQ.Guide.Data and AFQ.Guide.Data.QuestData
+	end)
+	if ok then
+		return data
+	end
+	return nil
+end
+
+function AFQ.DataMob()
+	local data = AFQ.QuestData()
+	if type(data) == "table" and type(data.Task) == "table" then
+		for mob in pairs(data.Task) do
+			return mob
+		end
+	end
+end
+
+-- true when the active quest has every counter at 0 (completed but still on screen)
+function AFQ.QuestDone()
+	local data = AFQ.QuestData()
+	if type(data) == "table" and type(data.Task) == "table" then
+		local any = false
+		for _, left in pairs(data.Task) do
+			any = true
+			if (tonumber(left) or 1) > 0 then
+				AFQ.seenPositive = true
+				return false
+			end
+		end
+		return any
+	end
+	return false
+end
+
 function AFQ.HasQuest()
-	-- [CHOI AUTO QUEST] same check as Choi (TrackedQuestFrame text), no 3s memory
-	return ChoiGetQuestText() ~= ""
+	local seen = AFQ.QuestData() ~= nil or AFQ.QuestTitle() ~= nil
+	if AFQ.Finished then
+		if not seen then
+			AFQ.Finished = false -- the game confirmed the quest is gone
+			AFQ.seenUntil = 0
+		end
+		return false
+	end
+	if seen then
+		AFQ.DetectionWorks = true
+		-- all counters at 0 for 1.5s (after having seen them > 0) = quest completed
+		if AFQ.QuestDone() and AFQ.seenPositive then
+			AFQ.doneSince = AFQ.doneSince or tick()
+			if tick() - AFQ.doneSince >= 1.5 then
+				AFQ.doneSince = nil
+				AFQ.seenPositive = false
+				AFQ.Accepted = nil
+				AFQ.Finished = true
+				AFQ.seenUntil = 0
+				return false
+			end
+		else
+			AFQ.doneSince = nil
+		end
+		AFQ.seenUntil = tick() + 3
+		return true
+	end
+	if tick() < (AFQ.seenUntil or 0) then
+		return true
+	end
+	-- Detection never saw a quest: trust the one just accepted at the NPC.
+	return not AFQ.DetectionWorks and AFQ.Accepted ~= nil and tick() - AFQ.Accepted.At < 300
+end
+
+-- Turns the quest sentence into the exact mob name (longest known name found in it).
+function AFQ.MobFromText(text)
+	local best
+	for _, quest in pairs(AFQ.QuestsModule or {}) do
+		for _, entry in pairs(quest) do
+			for mob in pairs(type(entry) == "table" and type(entry.Task) == "table" and entry.Task or {}) do
+				local plural = mob:gsub("y$", "ie"):gsub("man$", "men")
+				if
+					(string.find(text, mob, 1, true) or string.find(text, plural, 1, true))
+					and (not best or #mob > #best)
+				then
+					best = mob
+				end
+			end
+		end
+	end
+	return best
+end
+
+function AFQ.QuestDesc()
+	local pg = t:FindFirstChild("PlayerGui")
+	local tr = pg and pg:FindFirstChild("TrackedQuestFrame")
+	local fr = tr and tr:FindFirstChild("Frame")
+	return AFQ.ReadText(fr and fr:FindFirstChild("description"))
+end
+
+-- Mob of the quest being done right now (nil when there is no quest).
+function AFQ.QuestMob()
+	if AFQ.Finished then
+		return nil
+	end
+	local dataMob = AFQ.DataMob()
+	if dataMob then
+		return dataMob
+	end
+	if not AFQ.DetectionWorks and AFQ.Accepted and tick() - AFQ.Accepted.At < 300 then
+		local q = AFQ.QuestsModule[AFQ.Accepted.Name]
+		local entry = q and q[AFQ.Accepted.Id]
+		if entry and entry.Task then
+			return (next(entry.Task))
+		end
+	end
+	local desc, title = AFQ.QuestDesc(), AFQ.QuestTitle()
+	return (desc and AFQ.MobFromText(desc)) or (title and AFQ.MobFromText(title)) or desc or title
+end
+
+-- Does the active quest belong to the chosen method? (unknown mob = do not touch it)
+function AFQ.Matches(list)
+	if typeof(list) ~= "table" then
+		return true
+	end
+	local mob = AFQ.QuestMob()
+	if not mob or mob == "" then
+		return true
+	end
+	for _, name in ipairs(list) do
+		if string.find(mob, name, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+function AFQ.Abandon()
+	if tick() - AFQ.AbandonAt <= 3 then
+		return false
+	end
+	AFQ.AbandonAt = tick()
+	pcall(function()
+		CommF:InvokeServer("AbandonQuest")
+	end)
+	AFQ.Accepted = nil
+	AFQ.Finished = true
+	AFQ.seenUntil = 0
+	AFQ.seenPositive = false
+	AFQ.doneSince = nil
+	return true
+end
+
+-- Counts the kills of the accepted quest; when it is done, the farm takes it again.
+getgenv().__AFQWatchGen = (getgenv().__AFQWatchGen or 0) + 1
+do
+	local gen = getgenv().__AFQWatchGen
+	task.spawn(function()
+		local watched = setmetatable({}, { __mode = "k" })
+		while task.wait(0.2) and getgenv().__AFQWatchGen == gen do
+			pcall(function()
+				local current = AFQ.Accepted
+				if not current or not Settings["Auto Farm Active"] then
+					return
+				end
+				local q = AFQ.QuestsModule[current.Name]
+				local entry = q and q[current.Id]
+				if not entry or type(entry.Task) ~= "table" then
+					return
+				end
+				local mob, needed = next(entry.Task)
+				for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+					local humanoid = enemy:FindFirstChildOfClass("Humanoid")
+					local root = enemy:FindFirstChild("HumanoidRootPart")
+					if
+						enemy.Name == mob
+						and humanoid
+						and root
+						and humanoid.Health > 0
+						and watched[humanoid] ~= current
+						and t:DistanceFromCharacter(root.Position) <= 350
+					then
+						watched[humanoid] = current
+						local connection
+						connection = humanoid.HealthChanged:Connect(function(health)
+							if health > 0 then
+								return
+							end
+							connection:Disconnect()
+							if AFQ.Accepted == current then
+								current.Kills = (current.Kills or 0) + 1
+								if current.Kills >= needed then
+									AFQ.Accepted = nil
+									AFQ.Finished = true
+									AFQ.seenUntil = 0
+									AFQ.seenPositive = false
+									AFQ.doneSince = nil
+								end
+							end
+						end)
+					end
+				end
+			end)
+		end
+	end)
 end
 
 -- Accepts a quest at the NPC. Replaces the old "StartQuest + wait for the UI" that could stay stuck forever:
@@ -10536,14 +10693,16 @@ end
 --  * after 2 failures it sends AbandonQuest first (clears a "ghost" quest the HUD does not show);
 --  * backoff between tries; after 5 failures in a row it gives control back to the farm for 30s.
 function AFQ.QuestBlocked()
-	return false -- [CHOI AUTO QUEST] Choi never pauses the quest for 30s after failures
+	return tick() < (AFQ.giveUpUntil or 0)
 end
 
 function AFQ.Accept(questName, questId)
 	if AFQ.QuestBlocked() or tick() < (AFQ.nextTry or 0) then
 		return false
 	end
-	if AFQ.QuestTitle() ~= nil then
+	-- never re-sends StartQuest while a quest is really active (that restarts the progress);
+	-- a quest already counted as finished does not block the next one.
+	if not AFQ.Finished and (AFQ.QuestData() ~= nil or AFQ.QuestTitle() ~= nil) then
 		AFQ.fails = 0
 		AFQ.seenUntil = tick() + 3
 		return true
@@ -10559,11 +10718,15 @@ function AFQ.Accept(questName, questId)
 	pcall(function()
 		CommF:InvokeServer("StartQuest", questName, questId)
 	end)
+	AFQ.Accepted = { Name = questName, Id = questId, At = tick() }
+	AFQ.Finished = false
+	AFQ.seenPositive = false
+	AFQ.doneSince = nil
 	local deadline = tick() + 3
 	local opened = false
 	repeat
 		task.wait(0.1)
-		opened = AFQ.QuestTitle() ~= nil
+		opened = AFQ.QuestData() ~= nil or AFQ.QuestTitle() ~= nil
 	until opened or tick() > deadline
 	if opened then
 		AFQ.fails = 0
@@ -10641,7 +10804,10 @@ function AFQ.TyrantTree()
 						and C.Transparency == 0
 						and J.Transparency == 0
 					then
-						local V = DetectModelDestroyTyrant()
+						local okTree, V = pcall(DetectModelDestroyTyrant)
+						if not okTree then
+							V = nil
+						end
 						if V then
 							if t:DistanceFromCharacter(V.WorldPivot.Position) > 10 then
 								toTarget(V.WorldPivot)
@@ -10692,49 +10858,25 @@ function FarmMethod()
 
 	local f = mobs
 	if not f then
-		local okq, qmob = pcall(GetNameDoubleQuest)
-		f = (okq and qmob) or AFQ.LevelMob() or ""
-	end
-
-	-- Abandon Quest: has a quest that does NOT belong to the selected method (Bones/Katakuri/Tyrant)
-	-- -> abandons it so the right one can be taken at the NPC.
-	if autoQuest and mobs and quest and level >= quest[1] and hasQuest then
-		local text = ChoiGetQuestText()
-		local match = false
-		for _, mob in ipairs(mobs) do
-			local plural = mob:gsub("y$", "ie"):gsub("man$", "men")
-			if string.find(text, mob, 1, true) or string.find(text, plural, 1, true) then
-				match = true
-				break
-			end
-		end
-		AFQ.abandonAt = AFQ.abandonAt or 0
-		if not match then
-			if AFQ.abandonText == text and tick() - AFQ.abandonAt < 6 then
-				-- Quest UI still shows the abandoned quest: treat it as "no quest" so it goes to the NPC
-				hasQuest = false
-			elseif tick() - AFQ.abandonAt > 3 then
-				AFQ.abandonAt = tick()
-				AFQ.abandonText = text
-				pcall(function()
-					CommF:InvokeServer("AbandonQuest")
-				end)
-				return
-			else
-				return
-			end
-		end
+		f = AFQ.QuestMob() or AFQ.LevelMob() or ""
 	end
 
 	-- Auto Quest [Level]: no quest -> go to the NPC and take it
-	if autoQuest and not hasQuest and typeof(f) == "string" and not AFQ.QuestBlocked() then
+	if autoQuest and not mobs and not hasQuest and typeof(f) == "string" and not AFQ.QuestBlocked() then
 		TakeQuestLevel()
 		return
 	end
 	-- Auto Quest [Katakuri/Bones/Tyrant]
-	if autoQuest and quest and level >= quest[1] and not hasQuest and not AFQ.QuestBlocked() then
-		QuestBoneAndkatakuri(quest[2], quest[3])
-		return
+	if autoQuest and quest and level >= quest[1] and not AFQ.QuestBlocked() then
+		-- a quest from another method (old Level quest etc.) never completes here: abandon it first
+		if hasQuest and not AFQ.Matches(mobs) then
+			AFQ.Abandon()
+			return
+		end
+		if not hasQuest then
+			QuestBoneAndkatakuri(quest[2], quest[3])
+			return
+		end
 	end
 	if quest and level < quest[1] then
 		warn(("[AutoFarm] Level %s < %s (minimum of the method)"):format(level, quest[1]))
@@ -38862,195 +39004,17 @@ task.delay(3, function() getgenv().__UTHReady = true end) -- only takes effect a
 		return true
 	end
 
-	-- ===== Sistema de click das Guns (o mesmo do Vxeze / message.txt) =====
-	-- Usa o Attack do CombatController (upvalue 9) com getTargetInfo trocado, validador do Dragonstorm
-	-- (Validator2 + RE/ShootGunEvent) e thread identity 2 para Skull Guitar / Cannon.
-	-- O sistema anterior (gunShoot) fica como reserva se este nao conseguir atirar.
-	local Modules = RS:WaitForChild("Modules")
-	local dragonNext = 0
-
-	local function getAttackFn()
-		local ok, fn = pcall(function()
-			return getupvalues(require(RS.Controllers.CombatController).Attack)[9]
-		end)
-		return ok and type(fn) == "function" and fn or nil
-	end
-
-	local function hasThreadIdentity()
-		return type(getthreadidentity) == "function" and type(setthreadidentity) == "function"
-	end
-
-	-- Avanca os contadores do anti-cheat e devolve o par do Validator2.
-	-- Tenta os upvalues 13-19 (versao nova do jogo) e depois 12-18 (versao antiga).
-	local function nextValidator(fn)
-		for _, base in ipairs({ 13, 12 }) do
-			local u, okAll = {}, true
-			for i = 0, 6 do
-				u[i] = debug.getupvalue(fn, base + i)
-				if type(u[i]) ~= "number" then
-					okAll = false
-					break
-				end
-			end
-			if okAll then
-				local V, d, o, Q, I, S, N = u[0], u[1], u[2], u[3], u[4], u[5], u[6]
-				local P = ((o * d + V * Q) % I * I + V * d) % S
-				local o2 = math.floor(P / I)
-				local N2 = N + 1
-				debug.setupvalue(fn, base + 3, Q)
-				debug.setupvalue(fn, base + 1, d)
-				debug.setupvalue(fn, base + 4, I)
-				debug.setupvalue(fn, base + 5, S)
-				debug.setupvalue(fn, base + 2, o2)
-				debug.setupvalue(fn, base, P - o2 * I)
-				debug.setupvalue(fn, base + 6, N2)
-				return math.floor(P / S * 16777215), N2
-			end
-		end
-		return nil
-	end
-
-	local function resolveTarget(y)
-		if typeof(y) == "CFrame" then
-			return { CFrame = y, Position = y.Position }
-		elseif typeof(y) == "Vector3" then
-			return { CFrame = CFrame.new(y), Position = y }
-		elseif typeof(y) == "Instance" then
-			return y:IsA("BasePart") and y or y:FindFirstChild("HumanoidRootPart") or y:FindFirstChild("Hitbox") or y:IsA("Model") and y.PrimaryPart
-		elseif type(y) == "table" then
-			return y.HumanoidRootPart or y.CFrame and y.Position and y
-		end
-	end
-
-	local function newShoot(E, gunName)
-		gunName = gunName or NameWeapon("Gun")
-		local tool = hold(gunName)
-		if not tool then return false end
-		local data = resolveTarget(E)
-		if not data then return false end
-
-		task.spawn(function()
-			local ok = pcall(function()
-				if require(Modules.CombatUtil):IsGunReloading(tool) then return end
-
-				local attackFn = getAttackFn()
-				if not attackFn then error("attack fn") end
-
-				if gunName == "Dragonstorm" then
-					local v2, v3 = nextValidator(attackFn)
-					if not v2 then error("validator") end
-					RS.Remotes.Validator2:FireServer(v2, v3)
-					Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
-					task.wait(tool.Cooldown.Value)
-					return
-				end
-
-				local assist
-				for _, up in ipairs(getupvalues(attackFn)) do
-					if type(up) == "table" and type(rawget(up, "getTargetInfo")) == "function" then
-						assist = up
-						break
-					end
-				end
-				if not assist then error("assist") end
-
-				local UIS = game:GetService("UserInputService")
-				local original = assist.getTargetInfo
-				assist.getTargetInfo = function()
-					return { Part = data }
-				end
-
-				local input = {
-					UserInputType = UIS.TouchEnabled and not UIS.MouseEnabled and Enum.UserInputType.Touch or Enum.UserInputType.MouseButton1,
-					Position = Vector3.new(0, 0, 0),
-				}
-
-				if gunName == "Skull Guitar" or gunName == "Cannon" then
-					if not hasThreadIdentity() then
-						assist.getTargetInfo = original
-						error("thread identity")
-					end
-					local okId, identity = pcall(getthreadidentity)
-					if okId and identity ~= nil then
-						pcall(function()
-							setthreadidentity(2)
-							attackFn(tool, input)
-						end)
-						pcall(setthreadidentity, identity)
-					end
-				else
-					pcall(attackFn, tool, input)
-				end
-
-				assist.getTargetInfo = original
-			end)
-
-			-- reserva: sistema anterior do Banana
-			if not ok then pcall(gunShoot, E, gunName) end
-		end)
-		return true
-	end
-
 	ShootM1 = function(E)
-		local ok, r = pcall(newShoot, E, nil)
+		local ok, r = pcall(gunShoot, E, nil)
 		return ok and r == true
 	end
 	getgenv().ShootM1 = ShootM1
-
 	getgenv().SpamGunDragonStorm = function(E)
-		local tool = hold("Dragonstorm")
-		local data = resolveTarget(E)
-		if not tool or not data then return false end
-
-		local ok = pcall(function()
-			local CombatUtil = require(Modules.CombatUtil)
-			if CombatUtil:IsGunReloading(tool) or os.clock() < dragonNext then return end
-
-			local attackFn = getAttackFn()
-			if not attackFn then error("attack fn") end
-			local v2, v3 = nextValidator(attackFn)
-			if not v2 then error("validator") end
-
-			local weaponData = CombatUtil:GetWeaponData(CombatUtil:GetWeaponName(tool))
-			local speed = tool.Parent and tool.Parent:GetAttribute("AttackSpeedMultiplier") or 1
-			local cooldown = weaponData.Cooldown / speed
-
-			tool:SetAttribute("LocalTotalShots", (tool:GetAttribute("LocalTotalShots") or 0) + 1)
-			tool:SetAttribute("IsAutoShooting", true)
-			local overheat = (tool:GetAttribute("LocalOverheat") or 0) + cooldown
-			tool:SetAttribute("LocalOverheat", math.min(overheat, weaponData.OverheatLimit))
-			dragonNext = os.clock() + cooldown
-
-			if weaponData.OverheatLimit <= overheat then
-				tool.Enabled = false
-				tool:SetAttribute("IsReloading_Client", true)
-				tool:SetAttribute("IsAutoShooting", nil)
-				dragonNext = os.clock() + weaponData.OverheatCooldown
-				task.delay(weaponData.OverheatCooldown, function()
-					if not tool.Parent then return end
-					tool.Enabled = true
-					tool:SetAttribute("IsReloading_Client", nil)
-					tool:SetAttribute("LocalOverheat", 0)
-				end)
-			end
-
-			RS.Remotes.Validator2:FireServer(v2, v3)
-			Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
-		end)
-
-		if not ok then
-			local ok2, r = pcall(gunShoot, E, "Dragonstorm")
-			return ok2 and r == true
-		end
-		return true
+		local ok, r = pcall(gunShoot, E, "Dragonstorm")
+		return ok and r == true
 	end
-
 	getgenv().SpamGunSkullGuitar = function(E)
-		if not hasThreadIdentity() then
-			local ok, r = pcall(gunShoot, E, "Skull Guitar")
-			return ok and r == true
-		end
-		local ok, r = pcall(newShoot, E, "Skull Guitar")
+		local ok, r = pcall(gunShoot, E, "Skull Guitar")
 		return ok and r == true
 	end
 	-- old "physical click" name kept for compatibility: now only the tool's own TAP + Activate (no mouse/touch)

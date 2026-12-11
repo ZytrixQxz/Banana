@@ -8403,9 +8403,16 @@ __VxezeHubMain = function()
 
 	localPlayer.CharacterAdded:Connect(HookToolClickRemotes)
 	IsTargetInMeleeRange = function(n)return  localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"))and n and(n:FindFirstChild("HumanoidRootPart"))and n.Humanoid.Health>0 and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<70;end
-	getgenv().ClickM1 = function(c,n)if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
+	getgenv().ClickM1 = function(c,n)if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart")) end return end if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
 
 	getgenv().ClickM1Dungeon = function(arg, arg2)
+		if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then
+			if arg and arg.Parent then
+				getgenv().SpamGunDragonStorm(arg.PrimaryPart or arg:FindFirstChild("HumanoidRootPart"))
+			end
+			return
+		end
+
 		if not IsTargetInMeleeRange(arg) then
 			return
 		end
@@ -8420,6 +8427,13 @@ __VxezeHubMain = function()
 	end
 
 	getgenv().ClickM1Volcano = function(arg, arg2)
+		if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then
+			if arg and arg.Parent then
+				getgenv().SpamGunDragonStorm(arg.PrimaryPart or arg:FindFirstChild("HumanoidRootPart"))
+			end
+			return
+		end
+
 		if not IsTargetInMeleeRange(arg) then
 			return
 		end
@@ -8680,11 +8694,14 @@ __VxezeHubMain = function()
 			end)
 		end
 
-		getgenv().SpamGunDragonStorm = function(target)
+		getgenv().SpamGunDragonStorm = function(target, manual)
 			if not target then
 				return
 			end
-			HoldWeapon("Dragonstorm", 1.5)
+			-- Manual clicks do not lock the weapon, so you can still swap.
+			if not manual then
+				HoldWeapon("Dragonstorm", 1.5)
+			end
 
 			local character = localPlayer.Character
 			local dragonstorm = character and character:FindFirstChild("Dragonstorm")
@@ -8741,6 +8758,51 @@ __VxezeHubMain = function()
 			if not ok then
 				pcall(OldSpamGunNamed, "Dragonstorm", target)
 			end
+		end
+
+		-- Dragonstorm in hand: fires its remote by itself at the closest NPC, boss, sea beast or ship.
+		do
+			for _, connection in ipairs(getgenv().DragonClickConnections or {}) do
+				connection:Disconnect()
+			end
+			getgenv().DragonClickConnections = nil
+
+			local function ClosestTarget()
+				local best, bestDistance = nil, 300
+				for _, folderName in ipairs({ "Enemies", "SeaBeasts" }) do
+					local folder = workspace:FindFirstChild(folderName)
+					for _, model in ipairs(folder and folder:GetChildren() or {}) do
+						local part = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Hitbox")
+							or model:IsA("Model") and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true))
+						local health = model:FindFirstChildOfClass("Humanoid") or model:FindFirstChild("Health")
+						local value = health and (health:IsA("Humanoid") and health.Health or health:IsA("ValueBase") and health.Value)
+						if part and not (type(value) == "number" and value <= 0) then
+							local distance = localPlayer:DistanceFromCharacter(part.Position)
+							if distance < bestDistance then
+								best, bestDistance = part, distance
+							end
+						end
+					end
+				end
+				return best
+			end
+
+			local token = {}
+			getgenv().DragonAutoToken = token
+			task.spawn(function()
+				while getgenv().DragonAutoToken == token do
+					task.wait(0.05)
+					pcall(function()
+						local character = localPlayer.Character
+						if character and character:FindFirstChild("Dragonstorm") then
+							local target = ClosestTarget()
+							if target then
+								getgenv().SpamGunDragonStorm(target, true)
+							end
+						end
+					end)
+				end
+			end)
 		end
 
 		getgenv().SpamGunSkullGuitar = function(target)

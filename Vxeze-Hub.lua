@@ -1405,6 +1405,12 @@ __VxezeHubMain = function()
 			{ Name = "Main", Icon = "gauge" },
 			{ Name = "Farm", Icon = "target" },
 			{ Name = "World", Icon = "globe" },
+			{ Name = "Sea", Icon = "waves" },
+			{ Name = "Boat", Icon = "sailboat" },
+			{ Name = "Volcano", Icon = "flame" },
+			{ Name = "Raid", Icon = "shield" },
+			{ Name = "Kitsune", Icon = "moon" },
+			{ Name = "Leviathan", Icon = "anchor" },
 			{ Name = "Shop", Icon = "shopping-cart" },
 			{ Name = "Visual", Icon = "monitor" },
 			{ Line = true },
@@ -1420,9 +1426,9 @@ __VxezeHubMain = function()
 			Farming = { "Farm", "Farming", "swords" },
 			["Stack Farming"] = { "Farm", "Stack", "layers" },
 			["Farming Other"] = { "Farm", "Other", "sparkles" },
-			["Sea Event"] = { "World", "Sea", "waves" },
-			["Fruit and Raid, Dungeon"] = { "World", "Raid", "shield" },
-			["Volcano Event"] = { "World", "Volcano", "flame" },
+			["Sea Event"] = { "Sea", "Sea", "waves" },
+			["Fruit and Raid, Dungeon"] = { "Raid", "Raid", "shield" },
+			["Volcano Event"] = { "Volcano", "Volcano", "flame" },
 			["Upgrade Race"] = { "World", "Race", "dna" },
 			["Get and Upgrade Items"] = { "World", "Items", "package" },
 			Shop = { "Shop", "Shop", "shopping-bag" },
@@ -1444,14 +1450,23 @@ __VxezeHubMain = function()
 			["Stack Farming/Darkbeard"] = { "Farm", "Boss", "skull" },
 			["Fruit and Raid, Dungeon/Join Dungeon"] = { "World", "Dungeon", "door-open" },
 			["Fruit and Raid, Dungeon/Dungeon"] = { "World", "Dungeon", "door-open" },
-			["Farming Other/Raid Law"] = { "World", "Raid", "shield" },
-			["Sea Event/Boat Setting"] = { "World", "Boat", "sailboat" },
+			["Farming Other/Raid Law"] = { "Raid", "Raid", "shield" },
+			["Sea Event/Boat Setting"] = { "Boat", "Boat", "sailboat" },
+			["Sea Event/Raise And Protect Boat"] = { "Boat", "Boat", "sailboat" },
+			["Sea Event/Kitsune Event"] = { "Kitsune", "Kitsune", "moon" },
+			["Sea Event/Leviathan Event"] = { "Leviathan", "Leviathan", "anchor" },
 		}
 
 		tbl.SubTabOrder = {
 			Main = { "Status", "Server", "Local Player" },
 			Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
-			World = { "Sea", "Boat", "Raid", "Dungeon", "Volcano", "Race", "Items" },
+			World = { "Dungeon", "Race", "Items" },
+			Sea = { "Sea" },
+			Boat = { "Boat" },
+			Volcano = { "Volcano" },
+			Raid = { "Raid" },
+			Kitsune = { "Kitsune" },
+			Leviathan = { "Leviathan" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
 			Webhook = { "Webhook" },
@@ -2789,7 +2804,7 @@ __VxezeHubMain = function()
 
 			local tbl = {
 				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Freemium]"),
-				Subtitle = "True v2",
+				Subtitle = "V3 Beta Verdadeiro",
 				Size = UDim2.fromOffset(640, 470),
 			}
 
@@ -5567,7 +5582,7 @@ __VxezeHubMain = function()
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
 	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
-		local str = "https://dsc.gg/vxezehub"
+		local str = "https://discord.gg/9gUdqUfSxE"
 		local set = setclipboard or toclipboard or Clipboard and Clipboard.set
 
 		if set then
@@ -11349,48 +11364,129 @@ __VxezeHubMain = function()
 					end
 
 					if Settings["Auto Elite Hunter"] then
-						local v18 = DetectEliteHunter()
-
-						if v18 then
-							StackFarm = false
-							StackFarmOther = false
-							local name_ = v18.Name
-
-							if not string.find(GetQuestTitle(), name_) or not HasQuest() then
-								game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("AbandonQuest")
-								game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter")
-							else
-								while true do
-									task.wait()
-									SizePart(v18)
-
-									if Settings["Select Weapon"] == "Blox Fruit" then
-										ToTarget(v18.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
-									else
-										ToTarget(v18.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+						-- Keeps the original quest request and the original Elite detection.
+						-- If the NPC is not loaded yet, goes to the spawn marker and searches again.
+						local EliteNames = { "Deandre", "Urban", "Diablo" }
+		
+						local function GetEliteQuestName()
+							local found
+							pcall(function()
+								local quest = localPlayer.PlayerGui.Main.Quest
+								if quest and quest.Visible then
+									local titleObj = quest.Container.QuestTitle.Title
+								local title = titleObj and tostring(titleObj.Text) or ""
+								for _, name in ipairs(EliteNames) do
+									if string.find(title, name, 1, true) then
+										found = name
+										break
 									end
-
-									ClickM1(v18)
-									UsedualFlock()
-									if not (not IsMobAlive(v18) or not Settings["Auto Elite Hunter"]) then
-										continue
-									end
-									break
-								end
-
-								if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then
-									getgenv().QuestTrainer.CountKillMob = getgenv().QuestTrainer.CountKillMob + 1
 								end
 							end
-
+							end)
+							return found
+						end
+		
+						local function FindElite(name)
+							local target = name and DetectMob(name) or DetectMob(EliteNames)
+							if target and IsMobAlive(target) then return target end
+							target = DetectEliteHunter()
+							if target then return target end
+							-- Far away: searches anywhere (ReplicatedStorage, workspace, instances outside the tree).
+							local wanted = name and { name } or EliteNames
+							local function scan(root)
+								if not root then return nil end
+							-- Avoids stopping at a dead/unloaded copy of the same Elite.
+							for _, inst in ipairs(root:GetDescendants()) do
+								if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
+									return inst
+								end
+							end
+							end
+							local found = scan(game:GetService("ReplicatedStorage")) or scan(workspace)
+							if found then return found end
+							pcall(function()
+								for _, inst in ipairs(getnilinstances and getnilinstances() or {}) do
+									if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then found = inst; break end
+								end
+							end)
+							return found
+						end
+		
+		
+						local questName = GetEliteQuestName()
+						if not questName then
+							pcall(function()
+								game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EliteHunter")
+							end)
+							local questDeadline = tick() + 10
+							repeat
+								task.wait(0.25)
+								questName = GetEliteQuestName()
+							until questName or tick() >= questDeadline or not Settings["Auto Elite Hunter"]
+						end
+						if not Settings["Auto Elite Hunter"] then return end
+		
+						-- Uses only the hub's original movement (toTarget on the Elite's HRP).
+						-- Here it only searches/revalidates the NPC; it does not create a separate movement to the spawn.
+						local target = FindElite(questName)
+						-- Only waits while there is an active quest; hop is not blocked by the search.
+						while not target and questName and Settings["Auto Elite Hunter"] and not Settings["Hop Server Elite Hunter"] do
+							task.wait(0.5)
+							questName = GetEliteQuestName() or questName
+							target = FindElite(questName) or DetectEliteHunter()
+							if not target then
+								-- No model loaded: goes to the Elite's spawn point (toTarget handles the long distance).
+								local spawnPart
+								pcall(function()
+									local spawns = workspace._WorldOrigin.EnemySpawns
+									for _, n in ipairs(questName and { questName } or EliteNames) do
+										local sp = spawns:FindFirstChild(n, true)
+										if sp then
+											spawnPart = sp:IsA("BasePart") and sp or sp:FindFirstChildWhichIsA("BasePart", true)
+											if spawnPart then break end
+										end
+									end
+								end)
+								if spawnPart then ToTarget(spawnPart.CFrame * CFrame.new(0, 40, 0)) end
+							end
+						end
+		
+						if target and IsMobAlive(target) then
+							StackFarm = false
+							StackFarmOther = false
+							local targetName = target.Name
+							repeat
+								task.wait(0.05)
+								if not IsMobAlive(target) then target = FindElite(targetName) or DetectEliteHunter() end
+								if target and IsMobAlive(target) then
+									local hrp = target:FindFirstChild("HumanoidRootPart")
+									if hrp then
+										pcall(SizePart, target)
+										local offset = Settings["Select Weapon"] == "Blox Fruit"
+											and CFrame.new(-7, getgenv().YPosFruit or 20, 0)
+											or CFrame.new(7, 20, 0)
+										ToTarget(hrp.CFrame * offset)
+										ClickM1(target)
+										UsedualFlock()
+									end
+								else
+									-- The target may have been unloaded; goes back to searching for the real model.
+									target = FindElite(targetName) or DetectEliteHunter()
+								end
+							until not Settings["Auto Elite Hunter"] or not target or not IsMobAlive(target)
+							if getgenv().QuestTrainer and getgenv().QuestTrainer.CountKillMob then
+								getgenv().QuestTrainer.CountKillMob = getgenv().QuestTrainer.CountKillMob + 1
+							end
 							return
 						end
-
-						if Settings["Hop Server Elite Hunter"] then
-							if not DetectItemPlr("God's Chalice") then
+		
+						if Settings["Auto Elite Hunter"] then
+							if Settings["Hop Server Elite Hunter"] and not DetectItemPlr("God's Chalice") then
 								HopServer()
+							elseif DetectItemPlr("God's Chalice") then
+								ToTarget(CFrame.new(-12463.8740234375, 374.9144592285156, -7523.77392578125))
 							else
-								ToTarget(CFrame.new(-12463.8740234375, 374.91445922851562, -7523.77392578125))
+								VxezeNotify("Elite Hunter", "Searching Elite spawn", "warning", { Key = "elitesearch" })
 							end
 						end
 					end
@@ -22416,20 +22512,6 @@ end)]])
 					getgenv().noclip = false
 					local n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
 					local cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
-					local flag2
-
-					if Settings["Will Back When over 10km"] then
-						if DistanceFindLeviathan() >= 12000 then
-							flag2 = true
-						elseif DistanceFindLeviathan() <= 4800 then
-							flag2 = false
-						else
-							flag2 = false
-						end
-					else
-						flag2 = false
-					end
-
 					local y = v10.VehicleSeat.Position.Y
 					local maxForce = v10.VehicleSeat.BodyVelocity.MaxForce
 					wait(0.5)
@@ -22453,6 +22535,17 @@ end)]])
 
 					while true do
 						task.wait(0.5)
+
+						if (getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge) and Settings["Auto Find Leviathan"] and localPlayer.Character.Humanoid.Sit then
+							if getgenv().TweenBoat then
+								pcall(function()
+									getgenv().TweenBoat:Pause()
+									getgenv().TweenBoat:Cancel()
+								end)
+							end
+							continue
+						end
+
 						NoclipBoat(v10)
 
 						if localPlayer.Character:FindFirstChild("HumanoidRootPart") and localPlayer.Character:FindFirstChild("Humanoid") then
@@ -22528,31 +22621,9 @@ end)]])
 							flag4 = false
 						end
 
-						local v13
-
-						if Settings["Will Back When over 10km"] then
-							if DistanceFindLeviathan() >= 10000 then
-								flag2 = true
-							elseif DistanceFindLeviathan() <= 4800 then
-								flag2 = false
-							end
-
-							if flag2 then
-								ManageTween(v10.VehicleSeat, cframe, 350, "TweenBoatBack")
-								v13 = flag2
-							else
-								v13 = flag2
-							end
-						else
-							v13 = flag2
-						end
-
-						if not v13 or not Settings["Will Back When over 10km"] then
-							ManageTween(v10.VehicleSeat, n4, 350, "TweenBoat")
-						end
+						ManageTween(v10.VehicleSeat, n4, 350, "TweenBoat")
 
 						if not (not Settings["Auto Find Leviathan"] or not localPlayer.Character.Humanoid.Sit or game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") or Settings["Auto Destroy IDK"] and getgenv().DesIdk) then
-							flag2 = v13
 							continue
 						end
 						break
@@ -32555,7 +32626,7 @@ Summon And Kill Rip Indra]],
 	end
 
 	VxezeWebhookLogo = "https://cdn.discordapp.com/attachments/1452263532489080924/1475940850105319495/EAAB692B-49F8-4132-972F-9BF3C1195E1C.png?ex=69f10d88&is=69efbc08&hm=a64ca084d9f7eecfabdea324f89419d3f1b0a3411a55f621f55e12c2a13f7e85&"
-	VxezeWebhookInvite = "**dsc.gg/vxezehub**"
+	VxezeWebhookInvite = "**discord.gg/9gUdqUfSxE**"
 
 	local tbl17 = {
 		Username = "W SCRIPT HUB",
@@ -32855,7 +32926,7 @@ Summon And Kill Rip Indra]],
 			Username = "W SCRIPT HUB",
 			Title = "BF - Notification!",
 			FooterText = "- Vxeze Hub : Noti Profile",
-			Content = "**dsc.gg/vxezehub**",
+			Content = "**discord.gg/9gUdqUfSxE**",
 			FruitMinValue = 1000000,
 			ItemMinRarity = 3,
 			MaxFieldLen = 1024,

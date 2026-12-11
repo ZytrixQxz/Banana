@@ -1404,7 +1404,7 @@ __VxezeHubMain = function()
 		tbl.Groups = {
 			{ Name = "Main", Icon = "gauge" },
 			{ Name = "Farm", Icon = "target" },
-			{ Name = "World", Icon = "globe" },
+			{ Name = "Outros", Icon = "globe" },
 			{ Name = "Sea", Icon = "waves" },
 			{ Name = "Boat", Icon = "sailboat" },
 			{ Name = "Volcano", Icon = "flame" },
@@ -1429,8 +1429,8 @@ __VxezeHubMain = function()
 			["Sea Event"] = { "Sea", "Sea", "waves" },
 			["Fruit and Raid, Dungeon"] = { "Raid", "Raid", "shield" },
 			["Volcano Event"] = { "Volcano", "Volcano", "flame" },
-			["Upgrade Race"] = { "World", "Race", "dna" },
-			["Get and Upgrade Items"] = { "World", "Items", "package" },
+			["Upgrade Race"] = { "Outros", "Race", "dna" },
+			["Get and Upgrade Items"] = { "Outros", "Items", "package" },
 			Shop = { "Shop", "Shop", "shopping-bag" },
 			ESP = { "Visual", "ESP", "eye" },
 			PVP = { "Visual", "PVP", "crosshair" },
@@ -1448,8 +1448,8 @@ __VxezeHubMain = function()
 			["Stack Farming/Soul Reaper"] = { "Farm", "Boss", "skull" },
 			["Stack Farming/Dough King"] = { "Farm", "Boss", "skull" },
 			["Stack Farming/Darkbeard"] = { "Farm", "Boss", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "World", "Dungeon", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "World", "Dungeon", "door-open" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Outros", "Dungeon", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Outros", "Dungeon", "door-open" },
 			["Farming Other/Raid Law"] = { "Raid", "Raid", "shield" },
 			["Sea Event/Boat Setting"] = { "Boat", "Boat", "sailboat" },
 			["Sea Event/Raise And Protect Boat"] = { "Boat", "Boat", "sailboat" },
@@ -2825,8 +2825,8 @@ __VxezeHubMain = function()
 			local createWindow = v4.CreateWindow
 
 			local tbl = {
-				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Freemium]"),
-				Subtitle = "V3 Beta Verdadeiro",
+				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Premium BF]"),
+				Subtitle = "V3 Verdadeiro",
 				Size = UDim2.fromOffset(640, 470),
 			}
 
@@ -8794,7 +8794,7 @@ __VxezeHubMain = function()
 					task.wait(0.05)
 					pcall(function()
 						local character = localPlayer.Character
-						if character and character:FindFirstChild("Dragonstorm") then
+						if Settings["Kill Aura With DragonStorm"] and character and character:FindFirstChild("Dragonstorm") then
 							local target = ClosestTarget()
 							if target then
 								getgenv().SpamGunDragonStorm(target, true)
@@ -9233,31 +9233,6 @@ __VxezeHubMain = function()
 				end,
 			},
 			tbl5,
-			{
-				Mode = "Toggle",
-				Title = "Fast Kill Aura Dragon Storm (RISK)",
-				Key = "Fast Kill Aura Dragon Storm (RISK)",
-				Fallback = false,
-				Require = tbl5.Require,
-				OnChange = function()
-					local fastTarget = { part = nil, scannedAt = 0 }
-					RunFarmLoop("Fast Kill Aura Dragon Storm (RISK)", 0.05, function()
-						local character = localPlayer.Character
-						if not character or not character:FindFirstChild("Dragonstorm") then
-							return
-						end
-						-- a busca de alvos e pesada: so refaz a cada 0.3s ou quando o alvo some
-						if not fastTarget.part or not fastTarget.part.Parent or tick() - fastTarget.scannedAt > 0.3 then
-							local found = FindNearestVulnerableTarget(localPlayer, FastGun.Distance)
-							fastTarget.part = found and found[2]
-							fastTarget.scannedAt = tick()
-						end
-						if fastTarget.part and fastTarget.part.Parent then
-							pcall(ShootGunAt, fastTarget.part)
-						end
-					end)
-				end,
-			},
 			{
 				Mode = "Toggle",
 				Title = "Auto Turn On Buso",

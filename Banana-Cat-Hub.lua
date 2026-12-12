@@ -5810,7 +5810,7 @@ __VxezeHubMain = function()
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < arg2
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
 		end
 
 		if flag then
@@ -6010,7 +6010,7 @@ __VxezeHubMain = function()
 	end
 
 	task.spawn(function()
-		while task.wait(2) do
+		while task.wait(0.5) do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then
@@ -7921,7 +7921,7 @@ __VxezeHubMain = function()
 			},
 		}
 
-		ResolveShootGun = function()if FastGun.fn then return FastGun.fn;end;if tick()-FastGun.looked<3 then return nil;end;FastGun.looked=tick();for c,n in ipairs(getgc(false))do if type(n)=="function"and(islclosure(n))then c=debug.getinfo(n);if c and c.numparams==2 then local c,L=pcall(debug.getconstants,n);if c and(table.find(L,"LocalShotsLeft"))and(table.find(L,"LocalTotalShots"))then FastGun.fn=n;break;end;end;end;end;if FastGun.fn then for c,c in ipairs(getupvalues(FastGun.fn))do if type(c)=="table"and type(rawget(c,"getTargetInfo"))=="function"then FastGun.assist=c;break;end;end;end;return FastGun.fn;end
+		ResolveShootGun = function()if FastGun.fn then return FastGun.fn;end;FastGun.misses=FastGun.misses or 0;if tick()-FastGun.looked<math.min(3*2^FastGun.misses,120)then return nil;end;FastGun.looked=tick();FastGun.misses=FastGun.misses+1;for c,n in ipairs(getgc(false))do if type(n)=="function"and(islclosure(n))then c=debug.getinfo(n);if c and c.numparams==2 then local c,L=pcall(debug.getconstants,n);if c and(table.find(L,"LocalShotsLeft"))and(table.find(L,"LocalTotalShots"))then FastGun.fn=n;break;end;end;end;end;if FastGun.fn then for c,c in ipairs(getupvalues(FastGun.fn))do if type(c)=="table"and type(rawget(c,"getTargetInfo"))=="function"then FastGun.assist=c;break;end;end;end;return FastGun.fn;end
 		GunData = function(n)local L=FastGun.data[n];if L then return L;end;local U,w=pcall(function()return require( modules .CombatUtil):GetWeaponData(n);end);L=U and type(w)=="table"and w or{};FastGun.data[n]=L;return L;end
 		AimPartOf = function(c)if typeof(c)=="Vector3"then return{CFrame=CFrame.new(c),Position=c};end;if typeof(c)=="CFrame"then return{CFrame=c,Position=c.Position};end;if typeof(c)~="Instance"then return nil;end;if c:IsA("BasePart")then return c;end;local n=c:FindFirstChild("HumanoidRootPart")or(c:FindFirstChild("Hitbox"))or c.PrimaryPart;if n then return n;end;local n,L=pcall(function()return c:GetPivot();end);return n and{CFrame=L,Position=L.Position}or nil;end
 		GunReady = function(n,L)local U,w=tick(),tonumber(L.Cooldown)or 0.2;if L.ShootStyle=="Gatling"then local y,S=(tonumber(L.OverheatLimit)or 3)-0.1,FastGun.heat[n.Name];if not S then S={heat=0,cooling=false,prev=U};FastGun.heat[n.Name]=S;end;local L=U-S.prev;S.prev=U;if S.cooling or L>0.4 then S.heat=math.max(S.heat-L,0);if S.heat<=0 then S.cooling=false;end;else S.heat=S.heat+L;if S.heat>=y then S.cooling=true;end;end;if S.cooling then return false;end;else if not n.Enabled or(tonumber(n:GetAttribute("LocalShotsLeft"))or 1)<1 then return false;end;if require( modules .CombatUtil):IsGunReloading(n)then return false;end;end;return U-(FastGun.last[n.Name]or 0)>=w;end
@@ -8243,9 +8243,10 @@ __VxezeHubMain = function()
 
 			local token = {}
 			getgenv().DragonAutoToken = token
+			local cached, lastScan = nil, 0
 			task.spawn(function()
 				while getgenv().DragonAutoToken == token do
-					task.wait(0.05)
+					task.wait(0.1)
 					pcall(function()
 						local character = localPlayer.Character
 						-- Nao equipa nada: basta ter o Dragonstorm (mao ou mochila) para o aura disparar os clicks
@@ -8256,7 +8257,11 @@ __VxezeHubMain = function()
 							or tick() - (getgenv().DragonFarmTick or 0) < 1.5
 							or tick() - (getgenv().SeaEventDSFarmTick or 0) < 1.5
 						if not farmUsing and Settings["Kill Aura With DragonStorm"] and character and (character:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm")) then
-							local target = ClosestTarget()
+							if tick() - lastScan > 0.3 or not (cached and cached.Parent) then
+								lastScan = tick()
+								cached = ClosestTarget()
+							end
+							local target = cached
 							if target then
 								getgenv().SpamGunDragonStorm(target, true)
 							end
@@ -8336,6 +8341,97 @@ __VxezeHubMain = function()
 
 	DetectMob = function(c)local n=Settings["Bring Mob"]and(HeldBringTarget(c));if n then return n;end;local n,L=1/0;for U,w in pairs(game.Workspace.Enemies:GetChildren())do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then U=(w.HumanoidRootPart.Position-game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position).magnitude;if U<n then n,L=U,w;end;end;end;return L;end
 	CheckNameBoss = function(c)local n,L,U=next,game.ReplicatedStorage:GetChildren();for w,w in n,L,U do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;n,U,L=next,game.Workspace.Enemies:GetChildren();for w,w in n,U,L do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;end
+	-- ===== Map scan: separate file (Vxeze Hub/MapScan.lua), runs once in its own thread =====
+	VxezeMapScanSource = [==[
+local scan = { Ready = false, Nil = {} }
+getgenv().VxezeMapScan = scan
+local HttpService = game:GetService("HttpService")
+local path = tostring(FolderName or "Vxeze Hub") .. "/MapScan_" .. tostring(game.PlaceId) .. ".json"
+
+task.spawn(function()
+	-- 1) Saved scan from an earlier run: no scanning at all, spawns are rebuilt from the file.
+	local ok, saved = pcall(function()
+		return HttpService:JSONDecode(readfile(path))
+	end)
+	if ok and type(saved) == "table" and #saved > 0 then
+		local holder = Instance.new("Folder")
+		holder.Name = "VxezeSpawnCache"
+		local out = {}
+		for i, entry in ipairs(saved) do
+			local part = Instance.new("Part")
+			part.Name = entry.n
+			part.Anchored = true
+			part.CFrame = CFrame.new(table.unpack(entry.c))
+			if entry.d then
+				part:SetAttribute("DisplayName", entry.d)
+			end
+			part.Parent = holder
+			out[#out + 1] = part
+			if i % 200 == 0 then
+				task.wait()
+			end
+		end
+		scan.Nil = out
+		scan.Ready = true
+		return
+	end
+
+	-- 2) First run on this map: one scan, then it is saved (delete the file to scan again).
+	local okScan, list = pcall(function()
+		return getnilinstances()
+	end)
+	local out, data, slice = {}, {}, os.clock()
+	if okScan and type(list) == "table" then
+		for _, inst in ipairs(list) do
+			if typeof(inst) == "Instance" and inst:IsA("Part") then
+				local display = inst:GetAttribute("DisplayName")
+				if display or string.find(inst.Name, "Lv.", 1, true) then
+					out[#out + 1] = inst
+					data[#data + 1] = { n = inst.Name, d = display, c = { inst.CFrame:GetComponents() } }
+				end
+			end
+			if os.clock() - slice > 0.004 then
+				task.wait()
+				slice = os.clock()
+			end
+		end
+	end
+	scan.Nil = out
+	scan.Ready = true
+	pcall(function()
+		if #data > 0 then
+			if not isfolder(FolderName) then
+				makefolder(FolderName)
+			end
+			writefile(path, HttpService:JSONEncode(data))
+		end
+	end)
+end)
+]==]
+	getgenv().VxezeMapScan = nil
+	task.spawn(function()
+		local path = FolderName .. "/MapScan.lua"
+		local source = VxezeMapScanSource
+		pcall(function()
+			if not isfolder(FolderName) then
+				makefolder(FolderName)
+			end
+			writefile(path, VxezeMapScanSource)
+			source = readfile(path)
+		end)
+		local chunk = loadstring(source)
+		if chunk then
+			pcall(chunk)
+		end
+	end)
+	WaitMapScan = function()
+		local deadline = tick() + 30
+		while tick() < deadline and not (getgenv().VxezeMapScan and getgenv().VxezeMapScan.Ready) do
+			task.wait(0.2)
+		end
+		return getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}
+	end
+
 	getgenv().TableMobSpawn = {}
 
 	spawn(function()
@@ -8358,7 +8454,7 @@ __VxezeHubMain = function()
 			end
 		end
 
-		for _, v5 in pairs(getnilinstances()) do
+		for _, v5 in pairs(WaitMapScan()) do
 			addSpawn(v5)
 		end
 
@@ -8507,7 +8603,7 @@ __VxezeHubMain = function()
 		end
 		ActionHandlerMiss = ActionHandlerMiss or {}
 		local str2 = arg .. "/" .. tostring(arg2)
-		if tick() - (ActionHandlerMiss[str2] or 0) < 10 then
+		if tick() - (ActionHandlerMiss[str2] or 0) < 45 then
 			return nil
 		end
 		ActionHandlerMiss[str2] = tick()
@@ -9338,7 +9434,7 @@ __VxezeHubMain = function()
 				NilSpawnCache = {}
 				NilSpawnCacheAt = tick()
 
-				for _, v6 in pairs(getnilinstances()) do
+				for _, v6 in pairs(getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}) do
 					if v6:IsA("Part") then
 						table.insert(NilSpawnCache, v6)
 					end
@@ -9665,11 +9761,19 @@ __VxezeHubMain = function()
 				VxezeNotify("Farm Tiki", "Breaking the tree to spawn Tyrant of the Skies", "info", { Key = "tyranttree" })
 			end
 
-			-- X and Z skills of the Select Weapon, whenever they are ready
-			if TyrantTreeSkills(n) then
-				return
+			-- Use Cannon on (and owned): only the Cannon and its own skills are used.
+			local cannonOnly = false
+			if Settings["Use Cannon to Break Vases"] ~= false then
+				local owner = localPlayer.Character
+				cannonOnly = (owner and owner:FindFirstChild("Cannon") or localPlayer.Backpack:FindFirstChild("Cannon") or CheckItemInventory("Cannon")) and true or false
+				if not cannonOnly and tick() - (info.noCannon or 0) > 30 then
+					info.noCannon = tick()
+					VxezeNotify("Farm Tiki", "No Cannon found, using the other methods", "warning", { Key = "nocannon" })
+				end
 			end
 
+			-- X and Z skills of the Select Weapon, whenever they are ready
+			
 			local character = localPlayer.Character
 			if not character then
 				return
@@ -9715,48 +9819,54 @@ __VxezeHubMain = function()
 				return true
 			end
 
-			-- Stages (8s each on the same tree): Cannon -> Skull Guitar -> every attack together.
-			local stages = {}
-			if Settings["Use Cannon to Break Vases"] ~= false and HasGun("Cannon") then
-				table.insert(stages, "Cannon")
-			end
-			if HasGun("Skull Guitar") then
-				table.insert(stages, "Skull Guitar")
-			end
-			table.insert(stages, "All")
-			local stage = stages[math.min(math.floor((tick() - info.since) / 8) + 1, #stages)]
-
-			if stage ~= "All" then
-				ShootTool(stage)
+			-- Cannon only when "Use Cannon to Break Vases" is on; otherwise it rotates the weapon types.
+			if cannonOnly then
+				ShootTool("Cannon")
+				if character:FindFirstChild("Cannon") then
+					getgenv().AimPos = CFrame.new(position)
+					AimForceUntil = tick() + 1
+					for _, key in ipairs({ "X", "Z" }) do
+						if IsSkillOffCooldown("Cannon", key) then
+							PressSkillKey(key, 0.05)
+							task.wait(0.1)
+						end
+					end
+				end
 				return
 			end
 
-			if tick() - TreeBreaker.told > 30 then
-				TreeBreaker.told = tick()
-				VxezeNotify("Farm Tiki", "Gun click did not break it, using Melee, Sword, Gun and Fruit together", "info", { Key = "treeall" })
-			end
+			-- Melee -> Sword -> Fruit -> Gun -> Skull Guitar, each one with its skills and its attack, in a loop.
 			getgenv().AimPos = CFrame.new(position)
 			AimForceUntil = tick() + 1
-			WeaponLock.name = nil
-			WeaponLock.expires = 0
-			for _, kind in ipairs({ "Melee", "Sword", "Gun", "Blox Fruit" }) do
-				local name = NameWeapon(kind)
+			for _, kind in ipairs({ "Melee", "Sword", "Blox Fruit", "Gun", "Skull Guitar" }) do
+				local name = kind == "Skull Guitar" and HasGun("Skull Guitar") and "Skull Guitar" or kind ~= "Skull Guitar" and NameWeapon(kind) or nil
 				if name then
-					if not character:FindFirstChild(name) then
+					WeaponLock.name = nil
+					WeaponLock.expires = 0
+					if kind == "Skull Guitar" then
+						ShootTool("Skull Guitar")
+					elseif not character:FindFirstChild(name) then
 						EquipTool(name)
 						task.wait(0.12)
 					end
-					if kind == "Melee" or kind == "Sword" then
-						pcall(AttackFunction, 30)
-					elseif kind == "Blox Fruit" then
-						pcall(getgenv().UseFruitM1, n)
-					elseif aim then
-						pcall(ShootM1, aim)
+					if character:FindFirstChild(name) then
+						for _, key in ipairs({ "Z", "X", "C" }) do
+							if IsSkillOffCooldown(name, key) then
+								PressSkillKey(key, 0.05)
+								task.wait(0.1)
+							end
+						end
+						if kind == "Melee" or kind == "Sword" then
+							pcall(AttackFunction, 30)
+						elseif kind == "Blox Fruit" then
+							pcall(getgenv().UseFruitM1, n)
+						elseif kind == "Gun" and aim then
+							pcall(ShootM1, aim)
+						end
 					end
 					task.wait(0.1)
 				end
 			end
-			pcall(AutoAllSkill)
 		end
 
 		FarmMethod = function()
@@ -10019,7 +10129,7 @@ __VxezeHubMain = function()
 	-- Counts the kills of the accepted quest; when it is done, the farm takes it again.
 	task.spawn(function()
 		local watched = setmetatable({}, { __mode = "k" })
-		while task.wait(0.2) do
+		while task.wait(0.5) do
 			pcall(function()
 				local current = AcceptedQuest
 				if not current or not Settings["Start Farm"] then
@@ -10028,6 +10138,9 @@ __VxezeHubMain = function()
 				local entry = require(game.ReplicatedStorage.Quests)[current.Name][current.Id]
 				local mob, needed = next(entry.Task)
 				for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+					if enemy.Name ~= mob then
+						continue
+					end
 					local humanoid = enemy:FindFirstChildOfClass("Humanoid")
 					local root = enemy:FindFirstChild("HumanoidRootPart")
 					if enemy.Name == mob and humanoid and root and humanoid.Health > 0 and watched[humanoid] ~= current and localPlayer:DistanceFromCharacter(root.Position) <= 350 then
@@ -10049,30 +10162,6 @@ __VxezeHubMain = function()
 					end
 				end
 			end)
-		end
-	end)
-
-	-- Diagnostic: shows in F9 why the farm is standing still.
-	task.spawn(function()
-		while task.wait(4) do
-			if Settings["Start Farm"] then
-				local ok, err = pcall(function()
-					local mob = GetQuestMob()
-					local root = localPlayer.Character.HumanoidRootPart
-					warn("[VX-FARM] metodo=" .. tostring(Settings["Select Method Farm"])
-						.. " | stack=" .. tostring(StackFarm)
-						.. " | missao=" .. tostring(HasQuest())
-						.. " | mortes=" .. tostring(AcceptedQuest and AcceptedQuest.Kills or 0)
-						.. " | progresso=" .. tostring(GetQuestFrame() and GetQuestFrame().progress.Text or GetMainQuestText())
-						.. " | mob=" .. tostring(mob)
-						.. " | vivo=" .. tostring(mob ~= nil and DetectMob(mob) ~= nil)
-						.. " | spawn=" .. tostring(mob ~= nil and DetectPartSpawnMob(mob) ~= nil)
-						.. " | pos=" .. tostring(Vector3.new(math.floor(root.Position.X), math.floor(root.Position.Y), math.floor(root.Position.Z))))
-				end)
-				if not ok then
-					warn("[VX-FARM] erro: " .. tostring(err))
-				end
-			end
 		end
 	end)
 

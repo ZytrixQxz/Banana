@@ -9849,7 +9849,8 @@ __VxezeHubMain = function()
 
 			if not flag then
 				local v6 = NilSpawnCacheAt
-				flag = tick() - v6 > 120
+				-- scans the map once; scans again only if it found nothing (at most every 30s)
+				flag = #NilSpawnCache == 0 and tick() - v6 > 30
 			end
 
 			if flag then

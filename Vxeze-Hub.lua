@@ -8664,8 +8664,8 @@ __VxezeHubMain = function()
 			if not manual then
 				getgenv().DragonFarmTick = tick()
 			end
-			-- Manual clicks do not lock the weapon, so you can still swap.
-			if not manual then
+			-- "auto" (Auto-Fire) is the same click the farms use: it holds the weapon like they do.
+			if manual ~= true then
 				HoldWeapon("Dragonstorm", 1.5)
 			end
 
@@ -8735,7 +8735,7 @@ __VxezeHubMain = function()
 			getgenv().DragonClickConnections = nil
 
 			local function ClosestTarget()
-				local best, bestDistance = nil, 300
+				local best, bestDistance = nil, tonumber(Settings["DragonStorm Auto-Fire Distance"]) or 300
 				for _, folderName in ipairs({ "Enemies", "SeaBeasts" }) do
 					local folder = workspace:FindFirstChild(folderName)
 					for _, model in ipairs(folder and folder:GetChildren() or {}) do
@@ -8748,6 +8748,19 @@ __VxezeHubMain = function()
 							if distance < bestDistance then
 								best, bestDistance = part, distance
 							end
+						end
+					end
+				end
+
+				-- Other players too (the server decides whether PvP damage is allowed).
+				for _, other in ipairs(game:GetService("Players"):GetPlayers()) do
+					local character = other ~= localPlayer and other.Character
+					local root = character and character:FindFirstChild("HumanoidRootPart")
+					local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+					if root and humanoid and humanoid.Health > 0 then
+						local distance = localPlayer:DistanceFromCharacter(root.Position)
+						if distance < bestDistance then
+							best, bestDistance = root, distance
 						end
 					end
 				end
@@ -9316,6 +9329,14 @@ end)
 				end,
 			},
 			tbl5,
+			{
+				Mode = "Slider",
+				Title = "DragonStorm Auto-Fire Distance",
+				Key = "DragonStorm Auto-Fire Distance",
+				Min = 50,
+				Max = 1000,
+				Fallback = 300,
+			},
 			{
 				Mode = "Toggle",
 				Title = "Auto Turn On Buso",

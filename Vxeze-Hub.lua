@@ -12218,25 +12218,31 @@ end)
 							if target and IsMobAlive(target) then return target end
 							target = DetectEliteHunter()
 							if target then return target end
-							-- Far away: searches anywhere (ReplicatedStorage, workspace, instances outside the tree).
+							-- Light search only (no GetDescendants): direct children of ReplicatedStorage and Enemies.
 							local wanted = name and { name } or EliteNames
 							local function scan(root)
 								if not root then return nil end
-							-- Avoids stopping at a dead/unloaded copy of the same Elite.
-							for _, inst in ipairs(root:GetDescendants()) do
-								if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
-									return inst
+								for _, inst in ipairs(root:GetChildren()) do
+									if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
+										return inst
+									end
 								end
 							end
-							end
-							local found = scan(game:GetService("ReplicatedStorage")) or scan(workspace)
+							local found = scan(game:GetService("ReplicatedStorage")) or scan(workspace:FindFirstChild("Enemies"))
 							if found then return found end
-							pcall(function()
-								for _, inst in ipairs(getnilinstances and getnilinstances() or {}) do
-									if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then found = inst; break end
-								end
-							end)
-							return found
+							-- Instances outside the tree: heavy, so at most once every 30s.
+							if tick() - (EliteNilScanAt or 0) > 30 then
+								EliteNilScanAt = tick()
+								pcall(function()
+									for _, inst in ipairs(getnilinstances and getnilinstances() or {}) do
+										if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
+											EliteNilFound = inst
+											break
+										end
+									end
+								end)
+							end
+							return EliteNilFound and EliteNilFound.Parent == nil and IsMobAlive(EliteNilFound) and EliteNilFound or nil
 						end
 		
 		

@@ -9621,7 +9621,143 @@ __VxezeHubMain = function()
 		HopFindNotice = {}
 		SpecialHop = function(c)local n=tostring(c);if tick()-(HopFindNotice[n]or 0)<30 then return;end;HopFindNotice[n]=tick();VxezeNotify("Hop Find",n.." not found here, hopping to a new server","info",{Key="hopfind"..n,Repeat=30});HopServer();end
 		TreeBreaker = { tree = nil, told = 0 }
-		BreakTyrantTree = function(n)getgenv().AimPos=n.WorldPivot;if TreeBreaker.tree~=n then TreeBreaker.tree=n;VxezeNotify("Farm Tiki","Breaking the tree to spawn Tyrant of the Skies","info",{Key="tyranttree"});end;if Settings["Use Cannon to Break Vases"]~=false then local cannonOwner= localPlayer .Character;if cannonOwner and(cannonOwner:FindFirstChild("Cannon")or( localPlayer .Backpack:FindFirstChild("Cannon")))then HoldWeapon("Cannon",3);SpamGunNamed("Cannon",n);return;end;end;local L= localPlayer .Character;if not(L and(L:FindFirstChild("Skull Guitar"))or( localPlayer .Backpack:FindFirstChild("Skull Guitar"))or(CheckItemInventory("Skull Guitar")))then local U=n.WorldPivot.Position;local w=CFrame.lookAt(U+Vector3.new(0,3,7),U);if  localPlayer :DistanceFromCharacter(w.Position)>6 then ToTarget(w);return;end;if tick()-TreeBreaker.told>30 then TreeBreaker.told=tick();VxezeNotify("Farm Tiki","No Skull Guitar, breaking the tree with weapon skills","info",{Key="noguitar"});end;getgenv().AimPos=CFrame.new(U);AimForceUntil=tick()+1;AutoAllSkill();return;end;HoldWeapon("Skull Guitar",3);if not(L and(L:FindFirstChild("Skull Guitar")))and not  localPlayer .Backpack:FindFirstChild("Skull Guitar")then if tick()-(TreeBreaker.loaded or 0)>3 then TreeBreaker.loaded=tick();game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem","Skull Guitar");end;return;end;if not SpamGunNamed("Skull Guitar",n)and  localPlayer .Character and( localPlayer .Character:FindFirstChild("Skull Guitar"))then pcall(getgenv().SpamGunSkullGuitar,n.WorldPivot);end;end
+		-- Uses the X and Z skills of the Select Weapon while breaking the Tyrant's vases.
+		TyrantTreeSkills = function(tree)
+			local character = localPlayer.Character
+			if not character or not tree or not tree.Parent then
+				return false
+			end
+			local weapon = NameWeapon(Settings["Select Weapon"] or "Melee", true)
+			if not weapon then
+				return false
+			end
+			local ready = {}
+			for _, key in ipairs({ "X", "Z" }) do
+				if IsSkillOffCooldown(weapon.Name, key) then
+					table.insert(ready, key)
+				end
+			end
+			if #ready == 0 then
+				return false
+			end
+			WeaponLock.name = nil
+			WeaponLock.expires = 0
+			if not character:FindFirstChild(weapon.Name) then
+				EquipTool(weapon.Name)
+				task.wait(0.1)
+			end
+			getgenv().AimPos = tree.WorldPivot
+			AimForceUntil = tick() + 1
+			for _, key in ipairs(ready) do
+				PressSkillKey(key, 0.05)
+				task.wait(0.1)
+			end
+			return true
+		end
+
+		BreakTyrantTree = function(n)
+			getgenv().AimPos = n.WorldPivot
+			local info = TreeBreaker
+			if info.tree ~= n then
+				info.tree = n
+				info.since = tick()
+				info.loaded = {}
+				VxezeNotify("Farm Tiki", "Breaking the tree to spawn Tyrant of the Skies", "info", { Key = "tyranttree" })
+			end
+
+			-- X and Z skills of the Select Weapon, whenever they are ready
+			if TyrantTreeSkills(n) then
+				return
+			end
+
+			local character = localPlayer.Character
+			if not character then
+				return
+			end
+			local aim = n.PrimaryPart or n:FindFirstChildWhichIsA("BasePart", true)
+			local position = n.WorldPivot.Position
+
+			-- stand next to the tree
+			local stand = CFrame.lookAt(position + Vector3.new(0, 3, 7), position)
+			if localPlayer:DistanceFromCharacter(stand.Position) > 9 then
+				ToTarget(stand)
+				return
+			end
+
+			local function HasGun(name)
+				return character:FindFirstChild(name) or localPlayer.Backpack:FindFirstChild(name) or CheckItemInventory(name)
+			end
+
+			-- Fires one gun-like tool; returns false when it is not available.
+			local function ShootTool(name)
+				if not HasGun(name) then
+					return false
+				end
+				if not (character:FindFirstChild(name) or localPlayer.Backpack:FindFirstChild(name)) then
+					if tick() - (info.loaded[name] or 0) > 3 then
+						info.loaded[name] = tick()
+						game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", name)
+					end
+					return true
+				end
+				HoldWeapon(name, 3)
+				if not character:FindFirstChild(name) then
+					EquipTool(name)
+					return true
+				end
+				local shot = aim and SpamGunNamed(name, aim)
+				if not shot and aim then
+					shot = pcall(ShootM1, aim, name)
+				end
+				if name == "Skull Guitar" then
+					pcall(getgenv().SpamGunSkullGuitar, n.WorldPivot)
+				end
+				return true
+			end
+
+			-- Stages (8s each on the same tree): Cannon -> Skull Guitar -> every attack together.
+			local stages = {}
+			if Settings["Use Cannon to Break Vases"] ~= false and HasGun("Cannon") then
+				table.insert(stages, "Cannon")
+			end
+			if HasGun("Skull Guitar") then
+				table.insert(stages, "Skull Guitar")
+			end
+			table.insert(stages, "All")
+			local stage = stages[math.min(math.floor((tick() - info.since) / 8) + 1, #stages)]
+
+			if stage ~= "All" then
+				ShootTool(stage)
+				return
+			end
+
+			if tick() - TreeBreaker.told > 30 then
+				TreeBreaker.told = tick()
+				VxezeNotify("Farm Tiki", "Gun click did not break it, using Melee, Sword, Gun and Fruit together", "info", { Key = "treeall" })
+			end
+			getgenv().AimPos = CFrame.new(position)
+			AimForceUntil = tick() + 1
+			WeaponLock.name = nil
+			WeaponLock.expires = 0
+			for _, kind in ipairs({ "Melee", "Sword", "Gun", "Blox Fruit" }) do
+				local name = NameWeapon(kind)
+				if name then
+					if not character:FindFirstChild(name) then
+						EquipTool(name)
+						task.wait(0.12)
+					end
+					if kind == "Melee" or kind == "Sword" then
+						pcall(AttackFunction, 30)
+					elseif kind == "Blox Fruit" then
+						pcall(getgenv().UseFruitM1, n)
+					elseif aim then
+						pcall(ShootM1, aim)
+					end
+					task.wait(0.1)
+				end
+			end
+			pcall(AutoAllSkill)
+		end
 
 		FarmMethod = function()
 			local selectMethodFarm = Settings["Select Method Farm"]

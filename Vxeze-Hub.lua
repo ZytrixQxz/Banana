@@ -8854,6 +8854,58 @@ __VxezeHubMain = function()
 
 	DetectMob = function(c)local n=Settings["Bring Mob"]and(HeldBringTarget(c));if n then return n;end;local n,L=1/0;for U,w in pairs(game.Workspace.Enemies:GetChildren())do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then U=(w.HumanoidRootPart.Position-game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position).magnitude;if U<n then n,L=U,w;end;end;end;return L;end
 	CheckNameBoss = function(c)local n,L,U=next,game.ReplicatedStorage:GetChildren();for w,w in n,L,U do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;n,U,L=next,game.Workspace.Enemies:GetChildren();for w,w in n,U,L do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;end
+	-- ===== Map scan: separate file (Vxeze Hub/MapScan.lua), runs once in its own thread =====
+	VxezeMapScanSource = [==[
+local scan = { Ready = false, Nil = {} }
+getgenv().VxezeMapScan = scan
+-- All map scanning lives here: first scan now, then again every 30 seconds.
+task.spawn(function()
+	while true do
+		local ok, list = pcall(function()
+			return getnilinstances()
+		end)
+		if ok and type(list) == "table" then
+			local out, slice = {}, os.clock()
+			for _, inst in ipairs(list) do
+				if typeof(inst) == "Instance" and inst:IsA("Part") then
+					out[#out + 1] = inst
+				end
+				if os.clock() - slice > 0.004 then
+					task.wait()
+					slice = os.clock()
+				end
+			end
+			scan.Nil = out
+		end
+		scan.Ready = true
+		task.wait(30)
+	end
+end)
+]==]
+	getgenv().VxezeMapScan = nil
+	task.spawn(function()
+		local path = FolderName .. "/MapScan.lua"
+		local source = VxezeMapScanSource
+		pcall(function()
+			if not isfolder(FolderName) then
+				makefolder(FolderName)
+			end
+			writefile(path, VxezeMapScanSource)
+			source = readfile(path)
+		end)
+		local chunk = loadstring(source)
+		if chunk then
+			pcall(chunk)
+		end
+	end)
+	WaitMapScan = function()
+		local deadline = tick() + 30
+		while tick() < deadline and not (getgenv().VxezeMapScan and getgenv().VxezeMapScan.Ready) do
+			task.wait(0.2)
+		end
+		return getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}
+	end
+
 	getgenv().TableMobSpawn = {}
 
 	spawn(function()
@@ -8876,7 +8928,7 @@ __VxezeHubMain = function()
 			end
 		end
 
-		for _, v5 in pairs(getnilinstances()) do
+		for _, v5 in pairs(WaitMapScan()) do
 			addSpawn(v5)
 		end
 
@@ -9849,15 +9901,14 @@ __VxezeHubMain = function()
 
 			if not flag then
 				local v6 = NilSpawnCacheAt
-				-- scans the map once; scans again only if it found nothing (at most every 30s)
-				flag = #NilSpawnCache == 0 and tick() - v6 > 30
+				flag = tick() - v6 > 30
 			end
 
 			if flag then
 				NilSpawnCache = {}
 				NilSpawnCacheAt = tick()
 
-				for _, v6 in pairs(getnilinstances()) do
+				for _, v6 in pairs(getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}) do
 					if v6:IsA("Part") then
 						table.insert(NilSpawnCache, v6)
 					end

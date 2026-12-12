@@ -8403,9 +8403,10 @@ __VxezeHubMain = function()
 
 	localPlayer.CharacterAdded:Connect(HookToolClickRemotes)
 	IsTargetInMeleeRange = function(n)return  localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"))and n and(n:FindFirstChild("HumanoidRootPart"))and n.Humanoid.Health>0 and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<70;end
-	getgenv().ClickM1 = function(c,n)if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart")) end return end if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
+	getgenv().ClickM1 = function(c,n)getgenv().FarmClickTick=tick() if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart")) end return end if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
 
 	getgenv().ClickM1Dungeon = function(arg, arg2)
+		getgenv().FarmClickTick = tick()
 		if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then
 			if arg and arg.Parent then
 				getgenv().SpamGunDragonStorm(arg.PrimaryPart or arg:FindFirstChild("HumanoidRootPart"))
@@ -8427,6 +8428,7 @@ __VxezeHubMain = function()
 	end
 
 	getgenv().ClickM1Volcano = function(arg, arg2)
+		getgenv().FarmClickTick = tick()
 		if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then
 			if arg and arg.Parent then
 				getgenv().SpamGunDragonStorm(arg.PrimaryPart or arg:FindFirstChild("HumanoidRootPart"))
@@ -8800,7 +8802,11 @@ __VxezeHubMain = function()
 						local character = localPlayer.Character
 						-- Nao equipa nada: basta ter o Dragonstorm (mao ou mochila) para o aura disparar os clicks
 						-- A farm / sea event is already shooting with it: do not click on top of it.
-						local farmUsing = tick() - (getgenv().DragonFarmTick or 0) < 1.5 or tick() - (getgenv().SeaEventDSFarmTick or 0) < 1.5
+						local farmActive = Settings["Start Farm"] or tick() - (getgenv().FarmClickTick or 0) < 1.5
+						-- Select Weapon = Gun and a farm running: the farm is the one using the Dragonstorm.
+						local farmUsing = (farmActive and (Settings["Select Weapon"] == "Gun" or Settings["Select Weapon Dungeon"] == "Gun"))
+							or tick() - (getgenv().DragonFarmTick or 0) < 1.5
+							or tick() - (getgenv().SeaEventDSFarmTick or 0) < 1.5
 						if not farmUsing and Settings["Kill Aura With DragonStorm"] and character and (character:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm")) then
 							local target = ClosestTarget()
 							if target then

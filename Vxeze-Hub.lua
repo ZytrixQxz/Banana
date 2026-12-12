@@ -8698,6 +8698,9 @@ __VxezeHubMain = function()
 			if not target then
 				return
 			end
+			if not manual then
+				getgenv().DragonFarmTick = tick()
+			end
 			-- Manual clicks do not lock the weapon, so you can still swap.
 			if not manual then
 				HoldWeapon("Dragonstorm", 1.5)
@@ -8796,7 +8799,9 @@ __VxezeHubMain = function()
 					pcall(function()
 						local character = localPlayer.Character
 						-- Nao equipa nada: basta ter o Dragonstorm (mao ou mochila) para o aura disparar os clicks
-						if Settings["Kill Aura With DragonStorm"] and character and (character:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm")) then
+						-- A farm / sea event is already shooting with it: do not click on top of it.
+						local farmUsing = tick() - (getgenv().DragonFarmTick or 0) < 1.5 or tick() - (getgenv().SeaEventDSFarmTick or 0) < 1.5
+						if not farmUsing and Settings["Kill Aura With DragonStorm"] and character and (character:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm")) then
 							local target = ClosestTarget()
 							if target then
 								getgenv().SpamGunDragonStorm(target, true)
@@ -9160,7 +9165,8 @@ __VxezeHubMain = function()
 	do
 		local tbl5 = {
 			Mode = "Toggle",
-			Title = "Active Click DragonStorm Mão",
+			Title = "DragonStorm Auto-Fire",
+			Desc = "Shoots by itself, only when no farm is using the Dragonstorm",
 			Key = "Kill Aura With DragonStorm",
 			Fallback = false,
 			Require = function()
@@ -9195,6 +9201,18 @@ __VxezeHubMain = function()
 				Fallback = "Melee",
 				OnChange = function(arg)
 					SaveSettings("Select Weapon", arg or "Melee")
+					-- Swap right away: drop the weapon lock and equip the new type now.
+					WeaponLock.name = nil
+					WeaponLock.expires = 0
+					WeaponCache = {}
+					task.spawn(function()
+						pcall(function()
+							local name = NameWeapon(arg or "Melee")
+							if name then
+								EquipTool(name)
+							end
+						end)
+					end)
 				end,
 			},
 			{

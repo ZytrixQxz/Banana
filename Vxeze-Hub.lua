@@ -7778,7 +7778,7 @@ __VxezeHubMain = function()
 
 		FailedEntrances = {}
 		LowHealth = false
-		UpdateRetreat = function(c)if not Settings["Teleport Y"]or not c or c.MaxHealth<=0 then LowHealth=false;return;end;local n=c.Health/c.MaxHealth;if n<(tonumber(Settings["% Health Player"])or 40)/100 then LowHealth=true;elseif n>0.8 then LowHealth=false;end;end
+		UpdateRetreat = function(c)if getgenv().AutoHealForce ~= nil then LowHealth = getgenv().AutoHealForce;return;end;if not Settings["Teleport Y"]or not c or c.MaxHealth<=0 then LowHealth=false;return;end;local n=c.Health/c.MaxHealth;if n<(tonumber(Settings["% Health Player"])or 40)/100 then LowHealth=true;elseif n>0.8 then LowHealth=false;end;end
 		FlatDistance = function(c,n)if not c or not n then return 1/0;end;return(Vector3.new(c.X,0,c.Z)-Vector3.new(n.X,0,n.Z)).Magnitude;end
 		AreaAt = function(c)local n=GetLocationPartAt(c);return n and n.Name or"";end
 		TempleOfTimeSpot = CFrame.new(28609.392578125, 14896.533203125, 106.42165374755859)
@@ -35148,7 +35148,189 @@ Summon And Kill Rip Indra]],
 			end
 		end)
 
-		-- ---------- Controls: hotkeys, search, favorites ----------
+		-- ---------- PvP: spectate, target lock, anti stun, auto heal ----------
+		local PvpSection = ExtrasPage.CreateSection("PvP")
+		local function PlayerNames()
+			local list = {}
+			for _, other in ipairs(Players:GetPlayers()) do
+				if other ~= localPlayer then
+					table.insert(list, other.Name)
+				end
+			end
+			table.sort(list)
+			return list
+		end
+
+		local function SelectedPlayer()
+			local name = Settings["Extras Player"]
+			local found = name and Players:FindFirstChild(tostring(name))
+			return found ~= localPlayer and found or nil
+		end
+
+		local function ResetCamera()
+			local humanoid = AliveHumanoid(localPlayer.Character)
+			if humanoid then
+				workspace.CurrentCamera.CameraSubject = humanoid
+			end
+		end
+
+		local playerDropdown = PvpSection.CreateDropdown({
+			Title = "Select Player (Spectate / Lock)",
+			List = PlayerNames(),
+			Search = true,
+			Default = Settings["Extras Player"] or nil,
+		}, function(name)
+			SaveSettings("Extras Player", name)
+		end)
+		PvpSection.CreateButton({ Title = "Refresh Players" }, function()
+			playerDropdown:GetNewList(PlayerNames())
+		end)
+
+		BuildPanel(PvpSection, "ExtrasPvp", {
+			{
+				Mode = "Toggle", Title = "Spectate Player", Desc = "Camera follows the selected player", Key = "Spectate Player", Fallback = false,
+				OnChange = function(value)
+					if not value then
+						ResetCamera()
+					end
+				end,
+			},
+			{ Mode = "Dropdown", Title = "Target Lock Mode", Key = "Target Lock Mode", List = { "Nearest Player", "Nearest Enemy", "Selected Player" }, Fallback = "Nearest Player" },
+			{ Mode = "Toggle", Title = "Target Lock", Desc = "Skills and shots aim at the locked target", Key = "Target Lock", Fallback = false },
+			{ Mode = "Toggle", Title = "Target Lock Camera", Desc = "Camera also turns to the locked target", Key = "Target Lock Camera", Fallback = false },
+			{ Mode = "Toggle", Title = "Anti Stun", Desc = "Clears stun and ragdoll on your side", Key = "Anti Stun", Fallback = false },
+			{ Mode = "Toggle", Title = "Auto Heal", Desc = "Below the health % it flies up until you recover", Key = "Auto Heal", Fallback = false },
+			{ Mode = "Slider", Title = "Auto Heal Health %", Key = "Auto Heal Health %", Min = 5, Max = 90, Fallback = 35 },
+			{ Mode = "Slider", Title = "Auto Heal Resume %", Key = "Auto Heal Resume %", Min = 50, Max = 100, Fallback = 80 },
+		})
+
+		-- Spectate
+		task.spawn(function()
+			while task.wait(0.25) do
+				if Settings["Spectate Player"] then
+					pcall(function()
+						local target = SelectedPlayer()
+						local humanoid = target and target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+						if humanoid and workspace.CurrentCamera.CameraSubject ~= humanoid then
+							workspace.CurrentCamera.CameraSubject = humanoid
+						end
+					end)
+				end
+			end
+		end)
+
+		-- Target Lock
+		local function LockTarget()
+			local mode = Settings["Target Lock Mode"] or "Nearest Player"
+			if mode == "Selected Player" then
+				local chosen = SelectedPlayer()
+				local character = chosen and chosen.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				return root and AliveHumanoid(character) and root or nil
+			end
+			local best, bestDistance = nil, math.huge
+			if mode == "Nearest Enemy" then
+				local folder = workspace:FindFirstChild("Enemies")
+				for _, model in ipairs(folder and folder:GetChildren() or {}) do
+					local root = model:FindFirstChild("HumanoidRootPart")
+					if root and AliveHumanoid(model) then
+						local distance = localPlayer:DistanceFromCharacter(root.Position)
+						if distance < bestDistance then
+							best, bestDistance = root, distance
+						end
+					end
+				end
+				return best
+			end
+			for _, other in ipairs(Players:GetPlayers()) do
+				local character = other ~= localPlayer and other.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root and AliveHumanoid(character) and not getgenv().VxIsProtected(other) then
+					local distance = localPlayer:DistanceFromCharacter(root.Position)
+					if distance < bestDistance then
+						best, bestDistance = root, distance
+					end
+				end
+			end
+			return best
+		end
+
+		task.spawn(function()
+			while task.wait(0.05) do
+				if Settings["Target Lock"] then
+					pcall(function()
+						local root = LockTarget()
+						if root then
+							getgenv().AimPos = root.CFrame
+							AimForceUntil = tick() + 0.3
+							if Settings["Target Lock Camera"] then
+								local camera = workspace.CurrentCamera
+								camera.CFrame = CFrame.lookAt(camera.CFrame.Position, root.Position)
+							end
+						end
+					end)
+				end
+			end
+		end)
+
+		-- Anti Stun
+		task.spawn(function()
+			while task.wait(0.1) do
+				if Settings["Anti Stun"] then
+					pcall(function()
+						local character = localPlayer.Character
+						local stun = character and character:FindFirstChild("Stun")
+						if stun and stun.Value ~= 0 then
+							stun.Value = 0
+						end
+						local humanoid = AliveHumanoid(character)
+						if humanoid then
+							local state = humanoid:GetState()
+							if state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown then
+								humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+							end
+						end
+					end)
+				end
+			end
+		end)
+
+		-- Auto Heal: drives the hub's own low health retreat (every tween goes up while it is on)
+		local healAnchor = nil
+		task.spawn(function()
+			while task.wait(0.2) do
+				if Settings["Auto Heal"] then
+					pcall(function()
+						local character = localPlayer.Character
+						local humanoid = AliveHumanoid(character)
+						local root = character and character:FindFirstChild("HumanoidRootPart")
+						if not humanoid or not root then
+							getgenv().AutoHealForce = nil
+							healAnchor = nil
+							return
+						end
+						local percent = humanoid.Health / humanoid.MaxHealth * 100
+						if percent < (tonumber(Settings["Auto Heal Health %"]) or 35) then
+							if not getgenv().AutoHealForce then
+								healAnchor = root.CFrame
+							end
+							getgenv().AutoHealForce = true
+						elseif percent >= (tonumber(Settings["Auto Heal Resume %"]) or 80) then
+							getgenv().AutoHealForce = false
+							healAnchor = nil
+						end
+						if getgenv().AutoHealForce and healAnchor then
+							ToTarget(healAnchor)
+						end
+					end)
+				elseif getgenv().AutoHealForce ~= nil then
+					getgenv().AutoHealForce = nil
+					healAnchor = nil
+				end
+			end
+		end)
+
+		-- ---------- Controls: search and favorites ----------
 		local function FindToggle(title)
 			title = Trim(title):lower()
 			for key, entry in pairs(ElementByKey or {}) do

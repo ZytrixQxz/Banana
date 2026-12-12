@@ -5810,7 +5810,7 @@ __VxezeHubMain = function()
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < arg2
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
 		end
 
 		if flag then
@@ -6010,7 +6010,7 @@ __VxezeHubMain = function()
 	end
 
 	task.spawn(function()
-		while task.wait(2) do
+		while task.wait(0.5) do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then
@@ -8345,28 +8345,67 @@ __VxezeHubMain = function()
 	VxezeMapScanSource = [==[
 local scan = { Ready = false, Nil = {} }
 getgenv().VxezeMapScan = scan
--- All map scanning lives here: first scan now, then again every 30 seconds.
+local HttpService = game:GetService("HttpService")
+local path = tostring(FolderName or "Vxeze Hub") .. "/MapScan_" .. tostring(game.PlaceId) .. ".json"
+
 task.spawn(function()
-	while true do
-		local ok, list = pcall(function()
-			return getnilinstances()
-		end)
-		if ok and type(list) == "table" then
-			local out, slice = {}, os.clock()
-			for _, inst in ipairs(list) do
-				if typeof(inst) == "Instance" and inst:IsA("Part") then
+	-- 1) Saved scan from an earlier run: no scanning at all, spawns are rebuilt from the file.
+	local ok, saved = pcall(function()
+		return HttpService:JSONDecode(readfile(path))
+	end)
+	if ok and type(saved) == "table" and #saved > 0 then
+		local holder = Instance.new("Folder")
+		holder.Name = "VxezeSpawnCache"
+		local out = {}
+		for i, entry in ipairs(saved) do
+			local part = Instance.new("Part")
+			part.Name = entry.n
+			part.Anchored = true
+			part.CFrame = CFrame.new(table.unpack(entry.c))
+			if entry.d then
+				part:SetAttribute("DisplayName", entry.d)
+			end
+			part.Parent = holder
+			out[#out + 1] = part
+			if i % 200 == 0 then
+				task.wait()
+			end
+		end
+		scan.Nil = out
+		scan.Ready = true
+		return
+	end
+
+	-- 2) First run on this map: one scan, then it is saved (delete the file to scan again).
+	local okScan, list = pcall(function()
+		return getnilinstances()
+	end)
+	local out, data, slice = {}, {}, os.clock()
+	if okScan and type(list) == "table" then
+		for _, inst in ipairs(list) do
+			if typeof(inst) == "Instance" and inst:IsA("Part") then
+				local display = inst:GetAttribute("DisplayName")
+				if display or string.find(inst.Name, "Lv.", 1, true) then
 					out[#out + 1] = inst
-				end
-				if os.clock() - slice > 0.004 then
-					task.wait()
-					slice = os.clock()
+					data[#data + 1] = { n = inst.Name, d = display, c = { inst.CFrame:GetComponents() } }
 				end
 			end
-			scan.Nil = out
+			if os.clock() - slice > 0.004 then
+				task.wait()
+				slice = os.clock()
+			end
 		end
-		scan.Ready = true
-		task.wait(30)
 	end
+	scan.Nil = out
+	scan.Ready = true
+	pcall(function()
+		if #data > 0 then
+			if not isfolder(FolderName) then
+				makefolder(FolderName)
+			end
+			writefile(path, HttpService:JSONEncode(data))
+		end
+	end)
 end)
 ]==]
 	getgenv().VxezeMapScan = nil

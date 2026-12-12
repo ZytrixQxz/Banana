@@ -6323,7 +6323,7 @@ __VxezeHubMain = function()
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < arg2
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
 		end
 
 		if flag then
@@ -6523,7 +6523,7 @@ __VxezeHubMain = function()
 	end
 
 	task.spawn(function()
-		while task.wait(2) do
+		while task.wait(0.5) do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then

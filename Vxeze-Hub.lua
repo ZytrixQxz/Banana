@@ -1413,6 +1413,7 @@ __VxezeHubMain = function()
 			{ Name = "Leviathan", Icon = "anchor" },
 			{ Name = "Shop", Icon = "shopping-cart" },
 			{ Name = "Visual", Icon = "monitor" },
+			{ Name = "Extras", Icon = "sparkles" },
 			{ Line = true },
 			{ Name = "Webhook", Icon = "webhook" },
 			{ Name = "Setting", Icon = "settings" },
@@ -1434,6 +1435,7 @@ __VxezeHubMain = function()
 			Shop = { "Shop", "Shop", "shopping-bag" },
 			ESP = { "Visual", "ESP", "eye" },
 			PVP = { "Visual", "PVP", "crosshair" },
+			Extras = { "Extras", "Extras", "sparkles" },
 			Webhook = { "Webhook", "Webhook", "send" },
 			Setting = { "Setting", "Setting", "wrench" },
 		}
@@ -1469,6 +1471,7 @@ __VxezeHubMain = function()
 			Leviathan = { "Leviathan" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
+			Extras = { "Extras" },
 			Webhook = { "Webhook" },
 			Setting = { "Setting" },
 		}
@@ -2911,7 +2914,7 @@ __VxezeHubMain = function()
 		end
 	end
 
-	BuildElement = function(c,n,L)local U=if L.Mode=="Toggle"then(c.CreateToggle({Title=L.Title,Desc=L.Desc,Default=SpecDefault(L)},function(w)if w and L.Require then local y,S=L.Require();if not y then if L.Key then SaveSettings(L.Key,false);end;local y=ElementCollection[n]and ElementCollection[n][L.Title];if y and y.SetStage then y:SetStage(false);end;VxezeNotify(L.Title,S or"Cannot turn this on right now","warning",{Key="require"..L.Title});return;end;end;if w and L.SoftRequire then local y,S=L.SoftRequire();if not y then VxezeNotify(L.Title,S or"This might not work right now","warning",{Key="softrequire"..L.Title});end;end;ApplySpec(L,w);end))else if L.Mode=="Slider"then(c.CreateSlider({Title=L.Title,Desc=L.Desc,Min=L.Min,Max=L.Max,Default=SpecDefault(L),Precise=L.Precise~=false},function(w)ApplySpec(L,w);end))else if L.Mode=="Dropdown"then(c.CreateDropdown({Title=L.Title,Desc=L.Desc,List=if type(L.List)=="function"then(L.List())else L.List,Search=L.Search or false,Selected=L.Multi or false,Default=SpecDefault(L)},function(w,y)ApplySpec(L,w,y);end))else if L.Mode=="Button"then(c.CreateButton({Title=L.Title,Desc=L.Desc},function()if L.OnChange then L.OnChange();end;end))else if L.Mode=="Label"then(c.CreateLabel({Title=L.Title}))else nil;ElementCollection[n]=ElementCollection[n]or{};ElementCollection[n][L.Title]=U;return U;end
+	BuildElement = function(c,n,L)local U=if L.Mode=="Toggle"then(c.CreateToggle({Title=L.Title,Desc=L.Desc,Default=SpecDefault(L)},function(w)if w and L.Require then local y,S=L.Require();if not y then if L.Key then SaveSettings(L.Key,false);end;local y=ElementCollection[n]and ElementCollection[n][L.Title];if y and y.SetStage then y:SetStage(false);end;VxezeNotify(L.Title,S or"Cannot turn this on right now","warning",{Key="require"..L.Title});return;end;end;if w and L.SoftRequire then local y,S=L.SoftRequire();if not y then VxezeNotify(L.Title,S or"This might not work right now","warning",{Key="softrequire"..L.Title});end;end;ApplySpec(L,w);end))else if L.Mode=="Slider"then(c.CreateSlider({Title=L.Title,Desc=L.Desc,Min=L.Min,Max=L.Max,Default=SpecDefault(L),Precise=L.Precise~=false},function(w)ApplySpec(L,w);end))else if L.Mode=="Dropdown"then(c.CreateDropdown({Title=L.Title,Desc=L.Desc,List=if type(L.List)=="function"then(L.List())else L.List,Search=L.Search or false,Selected=L.Multi or false,Default=SpecDefault(L)},function(w,y)ApplySpec(L,w,y);end))else if L.Mode=="Button"then(c.CreateButton({Title=L.Title,Desc=L.Desc},function()if L.OnChange then L.OnChange();end;end))else if L.Mode=="Label"then(c.CreateLabel({Title=L.Title}))else nil;ElementCollection[n]=ElementCollection[n]or{};ElementCollection[n][L.Title]=U;ElementByKey=ElementByKey or{};if L.Key then ElementByKey[L.Key]={obj=U,spec=L,page=n};end;return U;end
 	BuildPanel = function(c,n,L)getgenv().PanelFailures=getgenv().PanelFailures or{};for U,U in ipairs(L)do local L,w=pcall(BuildElement,c,n,U);if not L then table.insert(getgenv().PanelFailures,tostring(U.Title).." -> "..tostring(w));VxezeReportError(U.Title or n,w);end;end;return ElementCollection[n];end
 
 	Remote = function(arg, arg2, arg3)
@@ -8718,7 +8721,18 @@ __VxezeHubMain = function()
 				end
 
 				ReplicatedStorage.Remotes.Validator2:FireServer(v2, v3)
-				Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, { data })
+				local shots = { data }
+				if manual == true then
+					for _, extra in ipairs(getgenv().DragonExtraTargets or {}) do
+						if extra.Parent then
+							local extraData = ResolveTarget(extra)
+							if extraData then
+								shots[#shots + 1] = extraData
+							end
+						end
+					end
+				end
+				Modules.Net:FindFirstChild("RE/ShootGunEvent"):FireServer(data.Position, shots)
 			end)
 
 			-- Reserva: sistema antigo do Vxeze
@@ -8735,7 +8749,8 @@ __VxezeHubMain = function()
 			getgenv().DragonClickConnections = nil
 
 			local function ClosestTarget()
-				local best, bestDistance = nil, tonumber(Settings["DragonStorm Auto-Fire Distance"]) or 300
+				local range = tonumber(Settings["DragonStorm Auto-Fire Distance"]) or 300
+				local candidates = {}
 				for _, folderName in ipairs({ "Enemies", "SeaBeasts" }) do
 					local folder = workspace:FindFirstChild(folderName)
 					for _, model in ipairs(folder and folder:GetChildren() or {}) do
@@ -8745,8 +8760,8 @@ __VxezeHubMain = function()
 						local value = health and (health:IsA("Humanoid") and health.Health or health:IsA("ValueBase") and health.Value)
 						if part and not (type(value) == "number" and value <= 0) then
 							local distance = localPlayer:DistanceFromCharacter(part.Position)
-							if distance < bestDistance then
-								best, bestDistance = part, distance
+							if distance < range then
+								table.insert(candidates, { part = part, distance = distance })
 							end
 						end
 					end
@@ -8757,14 +8772,27 @@ __VxezeHubMain = function()
 					local character = other ~= localPlayer and other.Character
 					local root = character and character:FindFirstChild("HumanoidRootPart")
 					local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-					if root and humanoid and humanoid.Health > 0 then
+					if root and humanoid and humanoid.Health > 0 and not (getgenv().VxIsProtected and getgenv().VxIsProtected(other)) then
 						local distance = localPlayer:DistanceFromCharacter(root.Position)
-						if distance < bestDistance then
-							best, bestDistance = root, distance
+						if distance < range then
+							table.insert(candidates, { part = root, distance = distance })
 						end
 					end
 				end
-				return best
+
+				table.sort(candidates, function(a, b)
+					return a.distance < b.distance
+				end)
+
+				-- Multi Target: the next closest ones ride along in the same shot.
+				local extras = {}
+				if Settings["Multi Target"] then
+					for index = 2, math.min(#candidates, tonumber(Settings["Multi Target Count"]) or 3) do
+						table.insert(extras, candidates[index].part)
+					end
+				end
+				getgenv().DragonExtraTargets = extras
+				return candidates[1] and candidates[1].part or nil
 			end
 
 			local token = {}
@@ -34915,6 +34943,356 @@ Summon And Kill Rip Indra]],
 					PrintOnce(result)
 				end
 			end
+		end)
+	end
+
+	-- ===== Extras tab: safety, combat helpers, controls and profiles =====
+	do
+		local Players = game:GetService("Players")
+		local UIS = game:GetService("UserInputService")
+		local GuiService = game:GetService("GuiService")
+		local TeleportService = game:GetService("TeleportService")
+		local ExtrasPage = Main.CreatePage({ Page_Name = "Extras", Page_Title = "Extras" })
+		local SafetySection = ExtrasPage.CreateSection("Safety")
+		local CombatSection = ExtrasPage.CreateSection("Combat")
+		local ControlSection = ExtrasPage.CreateSection("Controls")
+		local ProfileSection = ExtrasPage.CreateSection("Profiles")
+		local FavoriteSection = ExtrasPage.CreateSection("Favorites")
+
+		local function Trim(text)
+			return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+		end
+
+		local function AliveHumanoid(model)
+			local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+			return humanoid and humanoid.Health > 0 and humanoid or nil
+		end
+
+		-- ---------- Whitelist / friends ----------
+		local friendCache = {}
+		getgenv().VxIsProtected = function(player)
+			if not player or player == localPlayer then
+				return true
+			end
+			for name in string.gmatch(tostring(Settings["Whitelist Players"] or ""), "[^,;]+") do
+				local wanted = Trim(name):lower()
+				if wanted ~= "" and (player.Name:lower() == wanted or player.DisplayName:lower() == wanted) then
+					return true
+				end
+			end
+			if Settings["Protect Friends"] then
+				if friendCache[player] == nil then
+					local ok, result = pcall(localPlayer.IsFriendsWith, localPlayer, player.UserId)
+					friendCache[player] = ok and result == true
+				end
+				return friendCache[player]
+			end
+			return false
+		end
+
+		-- ---------- Safety ----------
+		BuildPanel(SafetySection, "ExtrasSafety", {
+			{ Mode = "Toggle", Title = "Anti AFK", Desc = "Stops the 20 minute idle kick", Key = "Anti AFK", Default = Settings["Anti AFK"] ~= false },
+			{ Mode = "Toggle", Title = "Anti Kick", Desc = "Blocks client side Kick calls (server kicks cannot be blocked)", Key = "Anti Kick", Fallback = false },
+			{ Mode = "Toggle", Title = "Auto Reconnect", Desc = "Rejoins and reloads the hub when you get disconnected", Key = "Auto Reconnect", Fallback = false },
+			{ Mode = "Toggle", Title = "Protect Friends", Desc = "Auto-Fire and Bounty Farm never target your Roblox friends", Key = "Protect Friends", Fallback = true },
+		})
+		SafetySection.CreateBox({
+			Title = "Whitelist Players",
+			Placeholder = "name1, name2",
+			Number = false,
+			Default = Settings["Whitelist Players"] or nil,
+		}, function(text)
+			SaveSettings("Whitelist Players", tostring(text or ""))
+		end)
+
+		if not getgenv().__VxAntiAfk then
+			getgenv().__VxAntiAfk = localPlayer.Idled:Connect(function()
+				if Settings["Anti AFK"] ~= false then
+					pcall(function()
+						local virtualUser = game:GetService("VirtualUser")
+						virtualUser:CaptureController()
+						virtualUser:ClickButton2(Vector2.new())
+					end)
+				end
+			end)
+		end
+
+		if not getgenv().__VxKickHook and hookfunction then
+			getgenv().__VxKickHook = true
+			pcall(function()
+				local original
+				original = hookfunction(localPlayer.Kick, newcclosure and newcclosure(function(self, ...)
+					if Settings["Anti Kick"] and self == localPlayer then
+						return
+					end
+					return original(self, ...)
+				end) or function(self, ...)
+					if Settings["Anti Kick"] and self == localPlayer then
+						return
+					end
+					return original(self, ...)
+				end)
+			end)
+		end
+
+		if not getgenv().__VxReconnect then
+			local attempts = 0
+			getgenv().__VxReconnect = GuiService.ErrorMessageChanged:Connect(function()
+				if not Settings["Auto Reconnect"] or attempts >= 3 then
+					return
+				end
+				attempts += 1
+				task.delay(6, function()
+					pcall(QueueHiddenReload)
+					pcall(function()
+						TeleportService:Teleport(game.PlaceId, localPlayer)
+					end)
+				end)
+			end)
+		end
+
+		-- ---------- Combat ----------
+		BuildPanel(CombatSection, "ExtrasCombat", {
+			{ Mode = "Toggle", Title = "Multi Target", Desc = "Auto-Fire hits several targets with one shot", Key = "Multi Target", Fallback = false },
+			{ Mode = "Slider", Title = "Multi Target Count", Key = "Multi Target Count", Min = 2, Max = 6, Fallback = 3 },
+			{ Mode = "Toggle", Title = "Bounty Farm", Desc = "Hunts players for Bounty/Honor (PvP). Uses your Select Weapon", Key = "Bounty Farm", Fallback = false },
+			{ Mode = "Toggle", Title = "Bounty Farm Hop When No Player", Key = "Bounty Farm Hop", Fallback = true },
+		})
+		local function HeldTool()
+			return localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Tool")
+		end
+
+		local function EnsureWeapon(kind)
+			local name = NameWeapon(kind)
+			if name and not (localPlayer.Character and localPlayer.Character:FindFirstChild(name)) then
+				WeaponLock.name = nil
+				WeaponLock.expires = 0
+				EquipTool(name)
+				task.wait(0.12)
+			end
+			return name
+		end
+
+		-- Bounty Farm
+		local bountyTarget, bountyEmptySince, pvpAt = nil, nil, 0
+		local function PickBountyTarget()
+			local best, bestDistance = nil, math.huge
+			for _, other in ipairs(Players:GetPlayers()) do
+				local character = other ~= localPlayer and other.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root and AliveHumanoid(character) and not character:FindFirstChildOfClass("ForceField") and not getgenv().VxIsProtected(other) then
+					local distance = localPlayer:DistanceFromCharacter(root.Position)
+					if distance < bestDistance then
+						best, bestDistance = other, distance
+					end
+				end
+			end
+			return best
+		end
+
+		task.spawn(function()
+			while task.wait(0.1) do
+				if Settings["Bounty Farm"] and localPlayer.Character and AliveHumanoid(localPlayer.Character) then
+					pcall(function()
+						if tick() - pvpAt > 10 then
+							pvpAt = tick()
+							task.spawn(function()
+								pcall(function()
+									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EnablePvp")
+								end)
+							end)
+						end
+
+						local character = bountyTarget and bountyTarget.Character
+						if not (character and AliveHumanoid(character) and character:FindFirstChild("HumanoidRootPart") and not character:FindFirstChildOfClass("ForceField")) then
+							bountyTarget = PickBountyTarget()
+							character = bountyTarget and bountyTarget.Character
+						end
+
+						if not character then
+							bountyEmptySince = bountyEmptySince or tick()
+							if Settings["Bounty Farm Hop"] ~= false and tick() - bountyEmptySince > 20 then
+								bountyEmptySince = tick()
+								HopServer()
+							end
+							return
+						end
+						bountyEmptySince = nil
+
+						local root = character.HumanoidRootPart
+						local tool = HeldTool()
+						if not tool then
+							EnsureWeapon(Settings["Select Weapon"] or "Melee")
+							tool = HeldTool()
+						end
+						getgenv().AimPos = root.CFrame
+						AimForceUntil = tick() + 1
+						ToTarget(root.CFrame * CFrame.new(0, 7, 4))
+						if localPlayer:DistanceFromCharacter(root.Position) < 40 and tool then
+							if tool.ToolTip == "Melee" or tool.ToolTip == "Sword" then
+								AttackFunction(40)
+							else
+								getgenv().ClickM1(character)
+							end
+							for _, key in ipairs({ "Z", "X", "C" }) do
+								if IsSkillOffCooldown(tool.Name, key) then
+									PressSkillKey(key, 0.05)
+								end
+							end
+						end
+					end)
+				else
+					bountyTarget = nil
+				end
+			end
+		end)
+
+		-- ---------- Controls: hotkeys, search, favorites ----------
+		local function FindToggle(title)
+			title = Trim(title):lower()
+			for key, entry in pairs(ElementByKey or {}) do
+				if entry.spec.Mode == "Toggle" and tostring(entry.spec.Title):lower() == title then
+					return key, entry
+				end
+			end
+		end
+
+		ControlSection.CreateBox({
+			Title = "Search Function",
+			Placeholder = "type a name and press Enter",
+			Number = false,
+		}, function(text)
+			local query = Trim(text):lower()
+			if query == "" then
+				return
+			end
+			local found = {}
+			for _, entry in pairs(ElementByKey or {}) do
+				local title = tostring(entry.spec.Title)
+				if title:lower():find(query, 1, true) then
+					table.insert(found, title .. " (" .. tostring(entry.page) .. ")")
+				end
+			end
+			table.sort(found)
+			VxezeNotify("Search", #found > 0 and table.concat(found, " | ", 1, math.min(#found, 8)) or "Nothing found", "info", { Key = "search", Repeat = 0, Duration = 8 })
+		end)
+
+		local toggleTitles = {}
+		for _, entry in pairs(ElementByKey or {}) do
+			if entry.spec.Mode == "Toggle" and entry.spec.Title then
+				toggleTitles[tostring(entry.spec.Title)] = false
+			end
+		end
+
+		FavoriteSection.CreateDropdown({
+			Title = "Favorites List",
+			List = PrepareMultiSelectList(toggleTitles, Settings["Favorites"]),
+			Search = true,
+			Selected = true,
+			Default = Settings["Favorites"] or nil,
+		}, function(name, state)
+			SaveSettings("Favorites", name, state)
+		end)
+
+		local favoriteMade = {}
+		local function AddFavorites()
+			local added = 0
+			for title, enabled in pairs(Settings["Favorites"] or {}) do
+				if enabled and not favoriteMade[title] then
+					local key, entry = FindToggle(title)
+					if entry then
+						favoriteMade[title] = true
+						added += 1
+						FavoriteSection.CreateToggle({ Title = "★ " .. title, Default = Settings[key] and true or false }, function(value)
+							pcall(function()
+								entry.obj:SetStage(value)
+							end)
+						end)
+					end
+				end
+			end
+			return added
+		end
+		AddFavorites()
+		FavoriteSection.CreateButton({ Title = "Add Chosen Favorites Now", Desc = "Builds the toggles of the favorites you just picked" }, function()
+			VxezeNotify("Favorites", AddFavorites() .. " added", "info", { Key = "favadd", Repeat = 0 })
+		end)
+
+		-- ---------- Profiles ----------
+		local ProfileFolder = FolderName .. "/Profiles"
+		local function ProfilePath(name)
+			return ProfileFolder .. "/" .. tostring(name):gsub("[^%w_%- ]", "") .. ".json"
+		end
+		local profileName = Settings["Profile Name"] or ""
+		ProfileSection.CreateBox({
+			Title = "Profile Name",
+			Placeholder = "Farm Level",
+			Number = false,
+			Default = profileName ~= "" and profileName or nil,
+		}, function(text)
+			profileName = Trim(text)
+			SaveSettings("Profile Name", profileName)
+		end)
+
+		ProfileSection.CreateButton({ Title = "Save Profile", Desc = "Saves every setting under the name above" }, function()
+			if profileName == "" then
+				VxezeNotify("Profiles", "Type a profile name first", "warning", { Key = "profname" })
+				return
+			end
+			local ok = pcall(function()
+				if not isfolder(ProfileFolder) then
+					makefolder(ProfileFolder)
+				end
+				writefile(ProfilePath(profileName), HttpService:JSONEncode(Settings))
+			end)
+			VxezeNotify("Profiles", ok and ("Saved: " .. profileName) or "Could not save", ok and "info" or "warning", { Key = "profsave", Repeat = 0 })
+		end)
+
+		ProfileSection.CreateButton({ Title = "Load Profile", Desc = "Applies the saved profile right now" }, function()
+			local ok, data = pcall(function()
+				return HttpService:JSONDecode(readfile(ProfilePath(profileName)))
+			end)
+			if not ok or type(data) ~= "table" then
+				VxezeNotify("Profiles", "Profile not found: " .. tostring(profileName), "warning", { Key = "profload", Repeat = 0 })
+				return
+			end
+			task.spawn(function()
+				local count = 0
+				for key, value in pairs(data) do
+					if key ~= "Profile Name" then
+						local entry = ElementByKey and ElementByKey[key]
+						local applied = false
+						if entry and type(value) ~= "table" then
+							applied = pcall(function()
+								if entry.spec.Mode == "Toggle" then
+									entry.obj:SetStage(value)
+								else
+									entry.obj:SetValue(value)
+								end
+							end)
+						end
+						if not applied then
+							SaveSettings(key, value)
+						end
+						count += 1
+						if count % 8 == 0 then
+							task.wait()
+						end
+					end
+				end
+				VxezeNotify("Profiles", "Loaded: " .. tostring(profileName), "info", { Key = "profloaded", Repeat = 0 })
+			end)
+		end)
+
+		ProfileSection.CreateButton({ Title = "List Profiles" }, function()
+			local names = {}
+			pcall(function()
+				for _, path in ipairs(listfiles(ProfileFolder)) do
+					table.insert(names, (path:match("([^/\\]+)%.json$")))
+				end
+			end)
+			VxezeNotify("Profiles", #names > 0 and table.concat(names, ", ") or "No profiles yet", "info", { Key = "proflist", Repeat = 0, Duration = 8 })
 		end)
 	end
 

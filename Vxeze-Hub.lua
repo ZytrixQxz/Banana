@@ -19508,9 +19508,9 @@ end)]])
 				wait()
 			until child:FindFirstChild("TranslateMe")
 
-			local noteText = string.lower(tostring(child.TranslateMe.Text))
-			if noteText:find("head back", 1, true) or noteText:find("complete more tasks", 1, true) then
-				getgenv().QuestHunterDragon = nil
+			-- Reconhece o aviso em ingles e em portugues ("Volte ao Dojo para completar mais tarefas")
+			if DragonHunterDoneText(child.TranslateMe.Text) then
+				DragonHunterTaskFinished()
 			end
 		end
 
@@ -19622,7 +19622,48 @@ end)]])
 		return not (tree:FindFirstChild("Meshes/bambootree", true) or tree:FindFirstChild("Meshes/plant1_Icosphere", true))
 	end
 
-	-- Counts finished targets of the task (number comes from the task text); at the end it goes back to the NPC.
+	-- Textos de "tarefa concluida" do Dragon Hunter (ingles e portugues).
+	DragonHunterDoneText = function(text)
+		text = string.lower(tostring(text or ""))
+		for _, phrase in ipairs({ "more tasks", "head back", "volte ao dojo", "mais tarefas", "tarefa conclu", "tarefas conclu", "task complete", "tasks complete" }) do
+			if string.find(text, phrase, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- Fecha a tarefa atual e manda o script voltar ao NPC para pegar a recompensa / proxima tarefa.
+	DragonHunterTaskFinished = function()
+		if getgenv().QuestHunterDragon then
+			DragonHunterClaim = true
+		end
+		getgenv().QuestHunterDragon = nil
+		DragonHunterCount = 0
+	end
+
+	-- Tambem escuta a mensagem central da tela (como "Tarefa concluida!"), que nem sempre vem pelas Notifications.
+	task.spawn(function()
+		pcall(function()
+			if getgenv().DragonHunterGuiConnection then
+				getgenv().DragonHunterGuiConnection:Disconnect()
+			end
+			local playerGui = localPlayer:WaitForChild("PlayerGui")
+			getgenv().DragonHunterGuiConnection = playerGui.DescendantAdded:Connect(function(object)
+				if not object:IsA("TextLabel") or not getgenv().QuestHunterDragon or not Settings["Auto Dragon Hunter"] then
+					return
+				end
+				task.delay(0.25, function()
+					if object.Parent and DragonHunterDoneText(object.Text) then
+						DragonHunterTaskFinished()
+					end
+				end)
+			end)
+		end)
+	end)
+
+	-- Counts finished targets of the task; at the end it goes back to the NPC.
+	-- Arvores: sao sempre 10 no total. Hydra / Venomous: usa o numero do texto da tarefa.
 	DragonHunterCountDone = function()
 		local text = getgenv().QuestHunterDragon
 		if not text then
@@ -19630,6 +19671,10 @@ end)]])
 		end
 		DragonHunterCount = (DragonHunterCount or 0) + 1
 		local needed = tonumber(string.match(text, "%d+")) or 3
+		local lowered = string.lower(text)
+		if string.find(lowered, "tree", 1, true) or string.find(lowered, "árvore", 1, true) or string.find(lowered, "arvore", 1, true) then
+			needed = 10
+		end
 		if needed and DragonHunterCount >= needed then
 			getgenv().QuestHunterDragon = nil
 		end
@@ -19650,9 +19695,8 @@ end)]])
 				local label = child:FindFirstChild("TranslateMe")
 				local text = label and tostring(label.Text) or ""
 				local lowered = string.lower(text)
-				if string.find(lowered, "more tasks", 1, true) or string.find(lowered, "head back", 1, true) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
-					getgenv().QuestHunterDragon = nil
-					DragonHunterCount = 0
+				if DragonHunterDoneText(lowered) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
+					DragonHunterTaskFinished()
 				end
 			end)
 		end)

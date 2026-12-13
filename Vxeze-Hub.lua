@@ -19765,6 +19765,19 @@ end)]])
 		return false
 	end
 
+	-- Counts finished targets of the task (number comes from the task text); at the end it goes back to the NPC.
+	DragonHunterCountDone = function()
+		local text = getgenv().QuestHunterDragon
+		if not text then
+			return
+		end
+		DragonHunterCount = (DragonHunterCount or 0) + 1
+		local needed = tonumber(string.match(text, "%d+"))
+		if needed and DragonHunterCount >= needed then
+			getgenv().QuestHunterDragon = nil
+		end
+	end
+
 	AutoDragonHunter = function()
 		if not GoToSea(3) then
 			return
@@ -19787,28 +19800,14 @@ end)]])
 					text = request and request.Text
 				end
 				getgenv().QuestHunterDragon = text and IsDragonHunterTask(text) and text or nil
+				DragonHunterCount = 0
+				DragonHunterTaskAt = tick()
 			end
 		else
-			-- Every 3s: if the task is finished, go back to the NPC for the next one.
-			if tick() - (DragonHunterCheckAt or 0) > 3 then
-				DragonHunterCheckAt = tick()
-				local ok, response = pcall(function()
-					return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
-				end)
-				if ok then
-					local text = response and response.Text
-					if DragonHunterTaskDone(text) then
-						-- two checks in a row, so one odd reply does not send it back to the NPC
-						DragonHunterDoneCount = (DragonHunterDoneCount or 0) + 1
-						if DragonHunterDoneCount >= 2 then
-							DragonHunterDoneCount = 0
-							getgenv().QuestHunterDragon = nil
-							return
-						end
-					else
-						DragonHunterDoneCount = 0
-					end
-				end
+			-- Safety: a task that takes too long is dropped, to ask the NPC again.
+			if tick() - (DragonHunterTaskAt or tick()) > 600 then
+				getgenv().QuestHunterDragon = nil
+				return
 			end
 
 			local v7 = DetectEmberTemplate()
@@ -19869,6 +19868,9 @@ end)]])
 						end
 						break
 					end
+					if not IsMobAlive(v8) and Settings["Auto Dragon Hunter"] and not v7 then
+						DragonHunterCountDone()
+					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 				local v8 = DetectMob("Venomous Assailant")
@@ -19911,6 +19913,9 @@ end)]])
 						end
 						break
 					end
+					if not IsMobAlive(v8) and Settings["Auto Dragon Hunter"] and not v7 then
+						DragonHunterCountDone()
+					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "trees") then
 				local currentCamera = workspace.CurrentCamera
@@ -19947,6 +19952,9 @@ end)]])
 							continue
 						end
 						break
+					end
+					if Settings["Auto Dragon Hunter"] and not v7 and (not v8.Parent or v8:GetAttribute("AlreadyDestroyedClient")) then
+						DragonHunterCountDone()
 					end
 				end
 			end

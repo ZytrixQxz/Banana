@@ -2776,7 +2776,7 @@ __VxezeHubMain = function()
 			local createWindow = v4.CreateWindow
 
 			local tbl = {
-				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Premium BF]"),
+				Title = "Vxeze Hub [ Paid ]",
 				Subtitle = "V2 - Blox Fruits",
 				Size = UDim2.fromOffset(640, 470),
 			}

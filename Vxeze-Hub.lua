@@ -9530,6 +9530,19 @@ __VxezeHubMain = function()
 		},
 		{
 			Mode = "Toggle",
+			Title = "Equip DragonStorm to Kill Boss Tiki",
+			Desc = "Tiki farm: equips the DragonStorm to kill the Tyrant of the Skies, then goes back to Select Weapon",
+			Key = "Equip DragonStorm to Kill Boss Tiki",
+			Fallback = false,
+			Require = function()
+				if Settings["Select Method Farm"] ~= "Tiki" then
+					return false, "Only works with the Tiki method"
+				end
+				return true
+			end,
+		},
+		{
+			Mode = "Toggle",
 			Title = "Accept Quest [ Cake / Bone / Tiki ]",
 			Desc = "Takes the quest that matches the farm method when you meet the level",
 			Key = "Accept Quest [ Cake / Bone / Tiki ]",
@@ -10391,14 +10404,50 @@ __VxezeHubMain = function()
 								ToTarget(v5.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 							end
 
-							UsedualFlock()
-							ClickM1(v5)
+							local owner = localPlayer.Character
+							local hasDragon = Settings["Equip DragonStorm to Kill Boss Tiki"] and owner and (owner:FindFirstChild("Dragonstorm") or localPlayer.Backpack:FindFirstChild("Dragonstorm"))
+							if Settings["Equip DragonStorm to Kill Boss Tiki"] and not hasDragon then
+								if CheckItemInventory("Dragonstorm") then
+									-- owned but not loaded yet: load it (at most every 3s)
+									if tick() - (DragonLoadAt or 0) > 3 then
+										DragonLoadAt = tick()
+										pcall(function()
+											game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", "Dragonstorm")
+										end)
+									end
+								else
+									-- the player does not have it: turn the option off and warn
+									SaveSettings("Equip DragonStorm to Kill Boss Tiki", false)
+									for _, collection in pairs(ElementCollection) do
+										local element = collection["Equip DragonStorm to Kill Boss Tiki"]
+										if element then
+											pcall(function()
+												element:SetStage(false)
+											end)
+										end
+									end
+									VxezeNotify("Equip DragonStorm to Kill Boss Tiki", "You do not have the DragonStorm, the option was turned off", "warning", { Key = "tikidragon" })
+								end
+							end
+							if hasDragon then
+								HoldWeapon("Dragonstorm", 1)
+								UsedualFlock()
+								if owner:FindFirstChild("Dragonstorm") and v5:FindFirstChild("HumanoidRootPart") then
+									pcall(getgenv().SpamGunDragonStorm, v5.HumanoidRootPart, true)
+								end
+							else
+								UsedualFlock()
+								ClickM1(v5)
+							end
 							if not (not IsMobAlive(v5) or not Settings["Start Farm"] or not StackFarm) then
 								continue
 							end
 							break
 						end
 
+						-- boss dead: back to the Select Weapon of the settings
+						WeaponLock.name = nil
+						WeaponLock.expires = 0
 						return
 					end
 
@@ -19601,10 +19650,8 @@ end)]])
 						local ok, text = pcall(function()
 							return obj.Text
 						end)
-						if ok and DragonHunterIsDone(text) then
+						if ok and DragonHunterIsDone(text) and tick() - (getgenv().__DHTaskAt or 0) > 20 then
 							getgenv().QuestHunterDragon = nil
-							getgenv().__DHRequestNext = true
-							getgenv().__DHRequestNext = true
 						end
 					end)
 				end
@@ -19614,7 +19661,7 @@ end)]])
 
 	-- Asks the server if the task is finished (progress full, no active task, or a done flag) and clears it.
 	DragonHunterTaskDone = function()
-		if not getgenv().QuestHunterDragon or tick() - (getgenv().__DHTaskAt or 0) < 4 or tick() - (getgenv().__DHCheckAt or 0) < 1 then
+		if not getgenv().QuestHunterDragon or tick() - (getgenv().__DHTaskAt or 0) < 20 or tick() - (getgenv().__DHCheckAt or 0) < 1 then
 			return false
 		end
 		getgenv().__DHCheckAt = tick()
@@ -19691,7 +19738,6 @@ end)]])
 			getgenv().QuestHunterDragon = nil
 			getgenv().__DHTaskAt = nil
 			getgenv().__DHTrees = nil
-			getgenv().__DHRequestNext = true
 			VxezeNotify("Dragon Hunter", "Trees done, going back to the Dragon Hunter", "info", { Key = "dhtrees" })
 		end
 
@@ -19723,7 +19769,6 @@ end)]])
 			task.wait()
 			-- "Task completed" notification or the server says it is finished: stop and go back to the NPC
 			if DragonHunterTaskDone() then
-				getgenv().__DHRequestNext = true
 				return
 			end
 			local pivot = tree.WorldPivot
@@ -19762,19 +19807,6 @@ end)]])
 			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
 				ToTarget(dragonHunter.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4))
 			else
-				if getgenv().__DHRequestNext then
-					getgenv().__DHRequestNext = nil
-					local okNext, nextTask = pcall(function()
-						return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "RequestQuest" } }))
-					end)
-					if okNext and type(nextTask) == "table" and nextTask.Text then
-						getgenv().QuestHunterDragon = nextTask.Text
-						getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
-						getgenv().__DHTaskAt = tick()
-						return
-					end
-				end
-
 				local response = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
 
 				if getgenv().__DHCleared and type(response) == "table" and response.Text then
@@ -19804,7 +19836,6 @@ end)]])
 			end
 
 			if DragonHunterTaskDone() then
-				getgenv().__DHRequestNext = true
 				return
 			end
 
@@ -33078,6 +33109,31 @@ Summon And Kill Rip Indra]],
 		return str3
 	end
 
+	-- ESP Fruit uses the color of the fruit rarity (the game's own rarity color, or a fixed one).
+	FruitRarityColors = {
+		Common = Color3.fromRGB(190, 190, 190),
+		Uncommon = Color3.fromRGB(60, 150, 255),
+		Rare = Color3.fromRGB(170, 70, 255),
+		Legendary = Color3.fromRGB(255, 60, 190),
+		Mythical = Color3.fromRGB(255, 45, 45),
+	}
+
+	FruitRarityColor = function(model, name)
+		local ok, result = pcall(function()
+			local list = require(game:GetService("ReplicatedStorage").FruitInfo).List
+			local base = string.gsub(tostring(name), " Fruit.*$", "")
+			local info = list[model:GetAttribute("OriginalName") or ""] or list[base .. "-" .. base] or list[base]
+			local rarity = info and info.Rarity
+			if rarity then
+				if typeof(rarity.Color) == "Color3" then
+					return rarity.Color
+				end
+				return FruitRarityColors[rarity.Name]
+			end
+		end)
+		return ok and result or nil
+	end
+
 	EspFruit = function()
 		local v9 = GetEspFruit()
 		if not v9 then
@@ -33092,7 +33148,7 @@ Summon And Kill Rip Indra]],
 		intValue.Name = "Ignored"
 		intValue.Parent = handle
 
-		local color = ({
+		local color = FruitRarityColor(v9, v10) or ({
 			["Leopard Fruit"] = Color3.fromRGB(255, 170, 0),
 			["Dragon (East) Fruit"] = Color3.fromRGB(255, 0, 0),
 			["Dragon (West) Fruit"] = Color3.fromRGB(255, 80, 80),

@@ -2777,12 +2777,12 @@ __VxezeHubMain = function()
 
 			local tbl = {
 				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Premium BF]"),
-				Subtitle = "True V2 - Blox Fruits",
-				Size = UDim2.fromOffset(720, 520),
+				Subtitle = "V2 - Blox Fruits",
+				Size = UDim2.fromOffset(640, 470),
 			}
 
-			tbl.MinSize = Vector2.new(560, 400)
-			tbl.TabWidth = 170
+			tbl.MinSize = Vector2.new(480, 360)
+			tbl.TabWidth = 118
 			tbl.Resizable = true
 			tbl.Draggable = true
 			tbl.UseBlur = Settings["Interface Acrylic"] == true
@@ -19579,7 +19579,7 @@ end)]])
 		end
 	end
 
-	-- Dragon Hunter tasks: same task logic as Auto Crafting Volcanic Magnet (quest, embers, Hydra Enforcers, Venomous Assailants, trees)
+	-- Dragon Hunter: task logic of Auto Crafting Volcanic Magnet, only the NPC quest + Hydra Enforcer / Venomous Assailant / tree tasks
 	AutoDragonHunter = function()
 		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
@@ -19600,38 +19600,9 @@ end)]])
 					local text = response.Text
 					getgenv().QuestHunterDragon = text
 				end
-				getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
 			end
 		else
-			-- quest finished but the notification never fired: go back to the Dragon Hunter
-			if tick() - (getgenv().__DHEmberAt or 0) >= 3 then
-				getgenv().__DHEmberAt = tick()
-				local startEmbers = getgenv().__DHStartEmbers
-				if startEmbers and GetItemCountByName("Blaze Ember") - startEmbers >= 3 then
-					getgenv().__DHStartEmbers = nil
-					getgenv().QuestHunterDragon = nil
-					return
-				end
-			end
-
 			if DragonQuestFinished() then
-				return
-			end
-
-			local v9 = DetectEmberTemplate()
-
-			if v9 then
-				Instance.new("IntValue", v9).Name = "Ignored"
-
-				while true do
-					wait()
-					ToTarget(v9.Part.CFrame)
-					if not (not v9 or not v9.Parent) then
-						continue
-					end
-					break
-				end
-
 				return
 			end
 
@@ -19647,7 +19618,7 @@ end)]])
 						while true do
 							wait()
 							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or v9) then
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"]) then
 								continue
 							end
 							break
@@ -19671,7 +19642,7 @@ end)]])
 							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"]) then
 							continue
 						end
 						break
@@ -19689,7 +19660,7 @@ end)]])
 						while true do
 							wait()
 							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or v9) then
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"]) then
 								continue
 							end
 							break
@@ -19713,7 +19684,7 @@ end)]])
 							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"]) then
 							continue
 						end
 						break
@@ -19750,7 +19721,7 @@ end)]])
 							replicatedStorage6.Target = v10
 						end
 
-						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
+						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 							continue
 						end
 						break

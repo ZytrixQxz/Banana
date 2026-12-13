@@ -1402,74 +1402,64 @@ __VxezeHubMain = function()
 		tbl.ButtonImage = "rbxassetid://87167480222237"
 
 		tbl.Groups = {
-			{ Name = "Main", Icon = "gauge" },
-			{ Name = "Farm", Icon = "target" },
-			{ Name = "Outros", Icon = "globe" },
-			{ Name = "Sea", Icon = "waves" },
-			{ Name = "Boat", Icon = "sailboat" },
-			{ Name = "Volcano", Icon = "flame" },
-			{ Name = "Raid", Icon = "shield" },
-			{ Name = "Kitsune", Icon = "moon" },
-			{ Name = "Leviathan", Icon = "anchor" },
-			{ Name = "Shop", Icon = "shopping-cart" },
-			{ Name = "Visual", Icon = "monitor" },
+			{ Name = "Home", Icon = "house" },
+			{ Name = "Grind", Icon = "swords" },
+			{ Name = "Progress", Icon = "trending-up" },
+			{ Name = "Voyage", Icon = "sailboat" },
+			{ Name = "Merchant", Icon = "store" },
+			{ Name = "Overlay", Icon = "eye" },
 			{ Line = true },
-			{ Name = "Webhook", Icon = "webhook" },
+			{ Name = "Alerts", Icon = "bell" },
 			{ Name = "Setting", Icon = "settings" },
 		}
 
 		tbl.PageGroups = {
-			["Status And Server"] = { "Main", "Status", "activity" },
-			LocalPlayer = { "Main", "Local Player", "user-round" },
-			["Setting Farm"] = { "Farm", "Setting", "sliders-horizontal" },
-			["Hold and Select Skill"] = { "Farm", "Skills", "keyboard" },
-			Farming = { "Farm", "Farming", "swords" },
-			["Stack Farming"] = { "Farm", "Stack", "layers" },
-			["Farming Other"] = { "Farm", "Other", "sparkles" },
-			["Sea Event"] = { "Sea", "Sea", "waves" },
-			["Fruit and Raid, Dungeon"] = { "Raid", "Raid", "shield" },
-			["Volcano Event"] = { "Volcano", "Volcano", "flame" },
-			["Upgrade Race"] = { "Outros", "Race", "dna" },
-			["Get and Upgrade Items"] = { "Outros", "Items", "package" },
-			Shop = { "Shop", "Shop", "shopping-bag" },
-			ESP = { "Visual", "ESP", "eye" },
-			PVP = { "Visual", "PVP", "crosshair" },
-			Webhook = { "Webhook", "Webhook", "send" },
+			["Status And Server"] = { "Home", "Overview", "activity" },
+			LocalPlayer = { "Home", "Actor", "user-round" },
+			["Setting Farm"] = { "Grind", "Setting", "sliders-horizontal" },
+			["Hold and Select Skill"] = { "Grind", "Skills", "keyboard" },
+			Farming = { "Grind", "Farming", "swords" },
+			["Stack Farming"] = { "Grind", "Stack", "layers" },
+			["Farming Other"] = { "Grind", "Other", "sparkles" },
+			["Sea Event"] = { "Voyage", "Sea", "waves" },
+			["Fruit and Raid, Dungeon"] = { "Progress", "Raid", "shield" },
+			["Volcano Event"] = { "Voyage", "Volcano", "flame" },
+			["Upgrade Race"] = { "Progress", "Race", "dna" },
+			["Get and Upgrade Items"] = { "Progress", "Items", "package" },
+			Shop = { "Merchant", "Shop", "shopping-bag" },
+			ESP = { "Overlay", "ESP", "eye" },
+			PVP = { "Overlay", "PVP", "crosshair" },
+			Webhook = { "Alerts", "Webhook", "send" },
 			Setting = { "Setting", "Setting", "wrench" },
 		}
 
 		tbl.SectionRoutes = {
-			["Status And Server/Server"] = { "Main", "Server", "server" },
-			["Farming Other/Secret Quest"] = { "Farm", "Stack", "star" },
-			["Farming Other/Mob Farm"] = { "Farm", "Farming", "swords" },
-			["Farming Other/Boss Farm"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Elite Hunter"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Rip Indra"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Soul Reaper"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Dough King"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Darkbeard"] = { "Farm", "Boss", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Outros", "Dungeon", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "Outros", "Dungeon", "door-open" },
-			["Farming Other/Raid Law"] = { "Raid", "Raid", "shield" },
-			["Sea Event/Boat Setting"] = { "Boat", "Boat", "sailboat" },
-			["Sea Event/Raise And Protect Boat"] = { "Boat", "Boat", "sailboat" },
-			["Sea Event/Kitsune Event"] = { "Kitsune", "Kitsune", "moon" },
-			["Sea Event/Leviathan Event"] = { "Leviathan", "Leviathan", "anchor" },
+			["Status And Server/Server"] = { "Home", "Network", "server" },
+			["Farming Other/Secret Quest"] = { "Grind", "Stack", "star" },
+			["Farming Other/Mob Farm"] = { "Grind", "Farming", "swords" },
+			["Farming Other/Boss Farm"] = { "Grind", "Boss", "skull" },
+			["Stack Farming/Elite Hunter"] = { "Grind", "Boss", "skull" },
+			["Stack Farming/Rip Indra"] = { "Grind", "Boss", "skull" },
+			["Stack Farming/Soul Reaper"] = { "Grind", "Boss", "skull" },
+			["Stack Farming/Dough King"] = { "Grind", "Boss", "skull" },
+			["Stack Farming/Darkbeard"] = { "Grind", "Boss", "skull" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Progress", "Dungeon", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Progress", "Dungeon", "door-open" },
+			["Farming Other/Raid Law"] = { "Progress", "Raid", "shield" },
+			["Sea Event/Boat Setting"] = { "Voyage", "Boat", "sailboat" },
+			["Sea Event/Raise And Protect Boat"] = { "Voyage", "Boat", "sailboat" },
+			["Sea Event/Kitsune Event"] = { "Voyage", "Kitsune", "moon" },
+			["Sea Event/Leviathan Event"] = { "Voyage", "Leviathan", "anchor" },
 		}
 
 		tbl.SubTabOrder = {
-			Main = { "Status", "Server", "Local Player" },
-			Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
-			Outros = { "Dungeon", "Race", "Items" },
-			Sea = { "Sea" },
-			Boat = { "Boat" },
-			Volcano = { "Volcano" },
-			Raid = { "Raid" },
-			Kitsune = { "Kitsune" },
-			Leviathan = { "Leviathan" },
-			Shop = { "Shop" },
-			Visual = { "ESP", "PVP" },
-			Webhook = { "Webhook" },
+			Home = { "Overview", "Network", "Actor" },
+			Grind = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
+			Progress = { "Dungeon", "Race", "Items", "Raid" },
+			Voyage = { "Sea", "Boat", "Volcano", "Kitsune", "Leviathan" },
+			Merchant = { "Shop" },
+			Overlay = { "ESP", "PVP" },
+			Alerts = { "Webhook" },
 			Setting = { "Setting" },
 		}
 
@@ -1989,7 +1979,7 @@ __VxezeHubMain = function()
 			Queue = {},
 			Built = false,
 			Group = arg,
-			Tab = (VxezeUI.Tabs[arg] or VxezeUI.Tabs.Main):AddSubTab({ Name = arg2, Icon = "Lucide:" .. lucide }),
+			Tab = (VxezeUI.Tabs[arg] or VxezeUI.Tabs.Home):AddSubTab({ Name = arg2, Icon = "Lucide:" .. lucide }),
 		}
 
 		pcall(function()
@@ -2787,12 +2777,12 @@ __VxezeHubMain = function()
 
 			local tbl = {
 				Title = "Vxeze Hub" .. (getgenv().Premium and " [ Premium ]" or " [Premium BF]"),
-				Subtitle = "V3 Verdadeiro",
-				Size = UDim2.fromOffset(640, 470),
+				Subtitle = "True V2 - Blox Fruits",
+				Size = UDim2.fromOffset(720, 520),
 			}
 
-			tbl.MinSize = Vector2.new(480, 360)
-			tbl.TabWidth = 118
+			tbl.MinSize = Vector2.new(560, 400)
+			tbl.TabWidth = 170
 			tbl.Resizable = true
 			tbl.Draggable = true
 			tbl.UseBlur = Settings["Interface Acrylic"] == true
@@ -2830,7 +2820,7 @@ __VxezeHubMain = function()
 
 			return { CreatePage = function(arg)
 				local pageName = arg.Page_Name
-				local tbl2 = VxezeUI.PageGroups[pageName] or { "Main", pageName, "circle" }
+				local tbl2 = VxezeUI.PageGroups[pageName] or { "Home", pageName, "circle" }
 				local v5 = VxezePane(tbl2[1], tbl2[2], tbl2[3])
 
 				if pageName == "Setting" then
@@ -5561,10 +5551,10 @@ __VxezeHubMain = function()
 		ExecutorName = tostring(v3) .. (v4 and v4 ~= "" and " " .. tostring(v4) or "")
 	end)
 
-	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
+	SectionScriptCheck = PageStatusAndServer.CreateSection("Blox Fruit")
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
-	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
+	SectionScriptCheck.CreateButton({ Title = "Copy Discord Invite" }, function()
 		local str = "https://discord.gg/9gUdqUfSxE"
 		local set = setclipboard or toclipboard or Clipboard and Clipboard.set
 

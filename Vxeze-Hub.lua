@@ -19615,8 +19615,6 @@ end)]])
 						end)
 						if ok and DragonHunterIsDone(text) then
 							getgenv().QuestHunterDragon = nil
-							getgenv().__DHTreeCount = 0
-							getgenv().__DHNoTree = nil
 						end
 					end)
 				end
@@ -19624,12 +19622,70 @@ end)]])
 		end)
 	end)
 
+	-- Asks the server if the task is finished (progress full, no active task, or a done flag) and clears it.
+	DragonHunterTaskDone = function()
+		if not getgenv().QuestHunterDragon or tick() - (getgenv().__DHTaskAt or 0) < 4 or tick() - (getgenv().__DHCheckAt or 0) < 1 then
+			return false
+		end
+		getgenv().__DHCheckAt = tick()
+		local ok, res = pcall(function()
+			return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
+		end)
+		if not ok then
+			return false
+		end
+		-- prints what the server answers (F9) so a task that never ends can be diagnosed
+		pcall(function()
+			if type(res) == "table" then
+				local parts = {}
+				for k, v in pairs(res) do
+					if type(v) == "table" then
+						for k2, v2 in pairs(v) do
+							table.insert(parts, tostring(k) .. "." .. tostring(k2) .. "=" .. tostring(v2))
+						end
+					else
+						table.insert(parts, tostring(k) .. "=" .. tostring(v))
+					end
+				end
+				PrintOnce("[DragonHunter] Check: " .. table.concat(parts, " | "))
+			else
+				PrintOnce("[DragonHunter] Check: " .. tostring(res))
+			end
+		end)
+		local done = false
+		if type(res) ~= "table" then
+			done = not res
+		else
+			local quest = type(res.Quest) == "table" and res.Quest or res
+			local goal, progress = tonumber(quest.Goal), tonumber(quest.Progress)
+			if goal and progress and progress >= goal then
+				done = true
+			end
+			if res.Completed == true or res.Complete == true or res.Done == true or res.ReadyToClaim == true or res.CanClaim == true or res.Finished == true then
+				done = true
+			end
+			if res.Text == nil or res.Text == "" then
+				if type(res.Quest) ~= "table" then
+					done = true
+				end
+			else
+				local a, b = string.match(tostring(res.Text), "(%d+)%s*/%s*(%d+)")
+				if a and b and tonumber(a) >= tonumber(b) then
+					done = true
+				end
+			end
+		end
+		if done then
+			getgenv().QuestHunterDragon = nil
+			getgenv().__DHTaskAt = nil
+		end
+		return done
+	end
+
 	AutoDragonHunter = function()
 		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
 		if not getgenv().QuestHunterDragon then
-			getgenv().__DHTreeCount = 0
-			getgenv().__DHNoTree = nil
 			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
 				ToTarget(dragonHunter.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4))
 			else
@@ -19647,6 +19703,7 @@ end)]])
 					getgenv().QuestHunterDragon = text
 				end
 				getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
+				getgenv().__DHTaskAt = tick()
 			end
 		else
 			-- quest finished but the notification never fired: go back to the Dragon Hunter
@@ -19660,7 +19717,7 @@ end)]])
 				end
 			end
 
-			if DragonQuestFinished() then
+			if DragonHunterTaskDone() then
 				return
 			end
 
@@ -19770,7 +19827,6 @@ end)]])
 				local currentCamera = workspace.CurrentCamera
 
 				if v10 then
-					getgenv().__DHNoTree = nil
 					Instance.new("IntValue", v10).Name = "Ignored"
 					local now = tick()
 
@@ -19797,32 +19853,10 @@ end)]])
 							replicatedStorage6.Target = v10
 						end
 
-						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
+						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonHunterTaskDone()) then
 							continue
 						end
 						break
-					end
-
-					if not v10.Parent or v10:GetAttribute("AlreadyDestroyedClient") then
-						-- tree destroyed: count it; when the number of the task is reached, go back to the NPC
-						local text = getgenv().QuestHunterDragon
-						if text then
-							getgenv().__DHTreeCount = (getgenv().__DHTreeCount or 0) + 1
-							local done, goal = string.match(text, "(%d+)%s*/%s*(%d+)")
-							local needed = goal and (tonumber(goal) - tonumber(done)) or tonumber(string.match(text, "%d+"))
-							if needed and getgenv().__DHTreeCount >= needed then
-								getgenv().__DHTreeCount = 0
-								getgenv().QuestHunterDragon = nil
-							end
-						end
-					end
-				else
-					-- no tree left for 4s: the task is done, go back to the NPC
-					getgenv().__DHNoTree = getgenv().__DHNoTree or tick()
-					if tick() - getgenv().__DHNoTree > 4 then
-						getgenv().__DHNoTree = nil
-						getgenv().__DHTreeCount = 0
-						getgenv().QuestHunterDragon = nil
 					end
 				end
 			end

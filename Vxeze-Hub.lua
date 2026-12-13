@@ -2177,7 +2177,7 @@ __VxezeHubMain = function()
 					local v5 = tbl3
 					tbl3.title = v3
 					v5.content = v4
-					tbl3.paragraph = tbl.Section:AddParagraph({ Title = v3, Text = v4 })
+					tbl3.paragraph = tbl.Section:AddParagraph({ Title = v3, Text = v4, Image = arg3.Icon, Icon = arg3.Icon })
 				end)
 
 				return { SetText = function(arg4)
@@ -5552,6 +5552,18 @@ __VxezeHubMain = function()
 	end)
 
 	SectionScriptCheck = PageStatusAndServer.CreateSection("Blox Fruit")
+	pcall(function()
+		local info = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+		local icon = info and info.IconImageAssetId and info.IconImageAssetId ~= 0 and ("rbxassetid://" .. info.IconImageAssetId) or ("rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150")
+		pcall(function()
+			local url = "https://i.postimg.cc/4NcXqsxq/file-00000000a138820eb6d9644ad6f8a87c.png"
+			local path = "Vxeze Hub/GameIcon.png"
+			if isfolder and not isfolder("Vxeze Hub") then makefolder("Vxeze Hub") end
+			if not (isfile and isfile(path)) then writefile(path, game:HttpGet(url)) end
+			icon = (getcustomasset or getsynasset)(path)
+		end)
+		SectionScriptCheck.CreateLabel({ Title = "Blox Fruits : Place Id: " .. game.PlaceId .. " | Paid", Icon = icon })
+	end)
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
 	SectionScriptCheck.CreateButton({ Title = "Copy Discord Invite" }, function()
@@ -10198,7 +10210,16 @@ __VxezeHubMain = function()
 
 			-- Use Cannon on (and owned): only the Cannon and its own skills are used.
 			local cannonOnly = false
-			if Settings["Use Cannon to Break Vases"] ~= false then
+			local hasGuitar = false
+			do
+				local ownerG = localPlayer.Character
+				hasGuitar = (ownerG and ownerG:FindFirstChild("Skull Guitar") or localPlayer.Backpack:FindFirstChild("Skull Guitar") or CheckItemInventory("Skull Guitar")) and true or false
+				if not hasGuitar and tick() - (info.noGuitar or 0) > 30 then
+					info.noGuitar = tick()
+					VxezeNotify("Farm Tiki", "No Skull Guitar found, using the other methods", "warning", { Key = "noguitar" })
+				end
+			end
+			if not hasGuitar and Settings["Use Cannon to Break Vases"] ~= false then
 				local owner = localPlayer.Character
 				cannonOnly = (owner and owner:FindFirstChild("Cannon") or localPlayer.Backpack:FindFirstChild("Cannon") or CheckItemInventory("Cannon")) and true or false
 				if not cannonOnly and tick() - (info.noCannon or 0) > 30 then
@@ -10252,6 +10273,22 @@ __VxezeHubMain = function()
 					pcall(getgenv().SpamGunSkullGuitar, n.WorldPivot)
 				end
 				return true
+			end
+
+			-- Skull Guitar only: its click plus Z and X skills
+			if hasGuitar then
+				ShootTool("Skull Guitar")
+				if character:FindFirstChild("Skull Guitar") then
+					getgenv().AimPos = CFrame.new(position)
+					AimForceUntil = tick() + 1
+					for _, key in ipairs({ "Z", "X" }) do
+						if IsSkillOffCooldown("Skull Guitar", key) then
+							PressSkillKey(key, 0.05)
+							task.wait(0.1)
+						end
+					end
+				end
+				return
 			end
 
 			-- Cannon only when "Use Cannon to Break Vases" is on; otherwise it rotates the weapon types.

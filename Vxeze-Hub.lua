@@ -12139,19 +12139,7 @@ __VxezeHubMain = function()
 							end
 							local found = scan(game:GetService("ReplicatedStorage")) or scan(workspace:FindFirstChild("Enemies"))
 							if found then return found end
-							-- Instances outside the tree: heavy, so at most once every 30s.
-							if tick() - (EliteNilScanAt or 0) > 30 then
-								EliteNilScanAt = tick()
-								pcall(function()
-									for _, inst in ipairs(getnilinstances and getnilinstances() or {}) do
-										if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
-											EliteNilFound = inst
-											break
-										end
-									end
-								end)
-							end
-							return EliteNilFound and EliteNilFound.Parent == nil and IsMobAlive(EliteNilFound) and EliteNilFound or nil
+							return nil
 						end
 		
 		
@@ -20423,7 +20411,7 @@ end)]])
 	AutoKillMobSection = FarmotherMain.CreateSection("Mob Farm")
 
 	TableMob = function()
-		local v6 = getnilinstances()
+		local v6 = workspace._WorldOrigin.EnemySpawns:GetChildren()
 		local tbl11 = {}
 		local tbl12 = {}
 		local v7 = next

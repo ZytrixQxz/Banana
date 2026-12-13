@@ -5562,6 +5562,7 @@ __VxezeHubMain = function()
 			if not (isfile and isfile(path)) then writefile(path, game:HttpGet(url)) end
 			icon = (getcustomasset or getsynasset)(path)
 		end)
+		getgenv().VxezeGameIcon = icon
 		SectionScriptCheck.CreateLabel({ Title = "Blox Fruits : Place Id: " .. game.PlaceId .. " | Paid", Icon = icon })
 	end)
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
@@ -5614,6 +5615,180 @@ __VxezeHubMain = function()
 			StatusScriptLabel.SetText("Status Script : Fps " .. n2 .. " | Ping " .. value .. " ms | " .. ExecutorName)
 			now = now2
 		end
+	end)
+
+	-- Game card + header chip (overlay), like the reference image
+	task.spawn(function()
+		pcall(function()
+			local Players = game:GetService("Players")
+			local RunService = game:GetService("RunService")
+			local Stats = game:GetService("Stats")
+			local UIS = game:GetService("UserInputService")
+			local parent = game:GetService("CoreGui")
+			pcall(function() parent = gethui() or parent end)
+			local startTime = os.time()
+			local icon = getgenv().VxezeGameIcon or ("rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150")
+
+			local gui = Instance.new("Folder")
+
+			local function corner(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o end
+			local function stroke(o, col) local st = Instance.new("UIStroke") st.Color = col or Color3.fromRGB(60, 60, 70) st.Thickness = 1 st.Parent = o end
+			local function text(par, str, size, col, font, pos, sz, align)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Text = str
+				l.TextSize = size
+				l.TextColor3 = col
+				l.Font = font or Enum.Font.GothamMedium
+				l.Position = pos
+				l.Size = sz
+				l.TextXAlignment = align or Enum.TextXAlignment.Left
+				l.Parent = par
+				return l
+			end
+			local white, grey = Color3.fromRGB(240, 240, 245), Color3.fromRGB(150, 150, 165)
+
+			-- header chip (top right)
+			local chip = Instance.new("TextButton")
+			chip.Text = ""
+			chip.AutoButtonColor = false
+			chip.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+			chip.AnchorPoint = Vector2.new(1, 0)
+			chip.Position = UDim2.new(1, -70, 0, 8)
+			chip.ZIndex = 50
+			chip.Name = "VxezeGameChip"
+			chip.Size = UDim2.fromOffset(140, 34)
+			chip.Parent = nil
+			corner(chip, 17) stroke(chip)
+			local ci = Instance.new("ImageLabel")
+			ci.BackgroundTransparency = 1
+			ci.Image = icon
+			ci.Position = UDim2.fromOffset(5, 5)
+			ci.Size = UDim2.fromOffset(24, 24)
+			ci.Parent = chip
+			corner(ci, 12)
+			text(chip, "Blox Fruits", 13, white, Enum.Font.GothamBold, UDim2.fromOffset(36, 0), UDim2.new(1, -42, 1, 0))
+
+			-- card
+			local card = Instance.new("Frame")
+			card.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+			card.Size = UDim2.new(1, 0, 0, 236)
+			card.LayoutOrder = -1000
+			card.Name = "VxezeGameCard"
+			card.Parent = nil
+			corner(card, 12) stroke(card)
+
+			local gi = Instance.new("ImageLabel")
+			gi.BackgroundTransparency = 1
+			gi.Image = icon
+			gi.Position = UDim2.fromOffset(12, 12)
+			gi.Size = UDim2.fromOffset(52, 52)
+			gi.Parent = card
+			corner(gi, 10)
+			text(card, "Blox Fruits", 16, white, Enum.Font.GothamBold, UDim2.fromOffset(74, 14), UDim2.new(1, -150, 0, 20))
+			text(card, "Place Id: " .. game.PlaceId, 11, grey, Enum.Font.Gotham, UDim2.fromOffset(74, 36), UDim2.new(1, -86, 0, 16))
+			local badge = Instance.new("Frame")
+			badge.BackgroundColor3 = Color3.fromRGB(230, 170, 40)
+			badge.Position = UDim2.new(1, -62, 0, 14)
+			badge.Size = UDim2.fromOffset(48, 20)
+			badge.Parent = card
+			corner(badge, 10)
+			text(badge, "Paid", 11, Color3.fromRGB(30, 22, 5), Enum.Font.GothamBold, UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center)
+
+			local discord = Instance.new("TextButton")
+			discord.Text = "Copy Discord Invite"
+			discord.Font = Enum.Font.GothamMedium
+			discord.TextSize = 12
+			discord.TextColor3 = white
+			discord.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+			discord.Position = UDim2.fromOffset(12, 76)
+			discord.Size = UDim2.new(1, -24, 0, 30)
+			discord.Parent = card
+			corner(discord, 8)
+			discord.MouseButton1Click:Connect(function()
+				local str = "https://discord.gg/9gUdqUfSxE"
+				local set = setclipboard or toclipboard
+				if set then pcall(set, str) end
+				discord.Text = set and "Copied!" or str
+				task.delay(1.5, function() discord.Text = "Copy Discord Invite" end)
+			end)
+
+			text(card, "Status  >  Session Telemetry", 11, grey, Enum.Font.GothamBold, UDim2.fromOffset(12, 114), UDim2.new(1, -24, 0, 16))
+			local rows = {}
+			for i, name in ipairs({ "Script", "Sea", "Executor Time", "Server Time" }) do
+				local y = 134 + (i - 1) * 24
+				text(card, name, 12, grey, Enum.Font.Gotham, UDim2.fromOffset(12, y), UDim2.fromOffset(100, 20))
+				rows[name] = text(card, "...", 12, white, Enum.Font.GothamMedium, UDim2.fromOffset(110, y), UDim2.new(1, -122, 0, 20), Enum.TextXAlignment.Right)
+			end
+
+			local function fmt(t)
+				t = math.max(0, math.floor(t))
+				return string.format("%02d:%02d:%02d", t // 3600, t % 3600 // 60, t % 60)
+			end
+
+			chip.MouseButton1Click:Connect(function() card.Visible = not card.Visible end)
+
+			local frames = 0
+			RunService.RenderStepped:Connect(function() frames += 1 end)
+			local last = os.clock()
+			local function libGui()
+				for _, root in ipairs({ parent, game:GetService("CoreGui"), localPlayer:FindFirstChild("PlayerGui") }) do
+					if root then
+						for _, g in ipairs(root:GetChildren()) do
+							if g:IsA("ScreenGui") then
+								for _, d in ipairs(g:GetDescendants()) do
+									if d:IsA("TextLabel") and d.Text == "Copy Discord Invite" then
+										return g, d
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+
+			-- mount the card inside the hub's Home "Blox Fruit" section, and the chip in the window corner
+			local function mount()
+				if card.Parent and chip.Parent then
+					return
+				end
+				local g, lbl = libGui()
+				if not g then
+					return
+				end
+				local row = lbl
+				while row.Parent and row.Parent ~= g and not row.Parent:FindFirstChildWhichIsA("UIListLayout") do
+					row = row.Parent
+				end
+				local list = row.Parent
+				if list and list ~= g and list:FindFirstChildWhichIsA("UIListLayout") then
+					card.Parent = list
+				end
+				local win = row
+				while win.Parent and win.Parent ~= g do
+					win = win.Parent
+				end
+				if win and win:IsA("GuiObject") then
+					chip.Parent = win
+				end
+			end
+
+			while true do
+				task.wait(1)
+				pcall(mount)
+				local nowc = os.clock()
+				local fps = math.floor(frames / math.max(nowc - last, 0.001) + 0.5)
+				frames, last = 0, nowc
+				local ping = 0
+				pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5) end)
+				local sea = "?"
+				pcall(function() sea = tostring(GetCurrentSea()) end)
+				rows["Script"].Text = fps .. " FPS | " .. ping .. " ms"
+				rows["Sea"].Text = "Sea " .. sea .. " | " .. #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+				rows["Executor Time"].Text = fmt(os.time() - startTime)
+				rows["Server Time"].Text = fmt(workspace.DistributedGameTime)
+			end
+		end)
 	end)
 
 	SectionStatus = PageStatusAndServer.CreateSection("Status")

@@ -19611,6 +19611,17 @@ end)]])
 		return false
 	end
 
+	-- A tree counts as destroyed when it is gone, flagged as destroyed, or its mesh is no longer there (same check for every flow).
+	DragonHunterTreeDestroyed = function(tree)
+		if not tree or not tree.Parent then
+			return true
+		end
+		if tree:GetAttribute("AlreadyDestroyedClient") then
+			return true
+		end
+		return not (tree:FindFirstChild("Meshes/bambootree", true) or tree:FindFirstChild("Meshes/plant1_Icosphere", true))
+	end
+
 	-- Counts finished targets of the task (number comes from the task text); at the end it goes back to the NPC.
 	DragonHunterCountDone = function()
 		local text = getgenv().QuestHunterDragon
@@ -19870,12 +19881,12 @@ end)]])
 							replicatedStorage6.Target = v8
 						end
 
-						if not (not v8 or not v8.Parent or not Settings["Auto Dragon Hunter"] or v7 or v8:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
+						if not (not v8 or DragonHunterTreeDestroyed(v8) or not Settings["Auto Dragon Hunter"] or v7 or tick() - now >= 15) then
 							continue
 						end
 						break
 					end
-					if Settings["Auto Dragon Hunter"] and not v7 and (not v8.Parent or v8:GetAttribute("AlreadyDestroyedClient")) then
+					if Settings["Auto Dragon Hunter"] and not v7 and DragonHunterTreeDestroyed(v8) then
 						DragonHunterCountDone()
 					end
 				else
@@ -26396,6 +26407,7 @@ end)]])
 										local text = response.Text
 										getgenv().QuestHunterDragon = text
 									end
+									DragonHunterCount = 0
 								end
 							else
 								local v9 = DetectEmberTemplate()
@@ -26456,6 +26468,9 @@ end)]])
 											end
 											break
 										end
+										if not IsMobAlive(v10) and Settings["Fully Trial Draco"] and not v9 then
+											DragonHunterCountDone()
+										end
 									end
 								elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 									local v10 = DetectMob("Venomous Assailant")
@@ -26498,6 +26513,9 @@ end)]])
 											end
 											break
 										end
+										if not IsMobAlive(v10) and Settings["Fully Trial Draco"] and not v9 then
+											DragonHunterCountDone()
+										end
 									end
 								elseif string.find(getgenv().QuestHunterDragon, "trees") then
 									local currentCamera = workspace.CurrentCamera
@@ -26530,10 +26548,13 @@ end)]])
 												replicatedStorage6.Target = v10
 											end
 
-											if not (not v10 or not v10.Parent or not Settings["Fully Trial Draco"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
+											if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Fully Trial Draco"] or v9 or tick() - now >= 15) then
 												continue
 											end
 											break
+										end
+										if Settings["Fully Trial Draco"] and not v9 and DragonHunterTreeDestroyed(v10) then
+											DragonHunterCountDone()
 										end
 									end
 								end
@@ -31747,6 +31768,7 @@ Summon And Kill Rip Indra]],
 							getgenv().QuestHunterDragon = text
 						end
 						getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
+						DragonHunterCount = 0
 					end
 				else
 					-- quest finished but the notification never fired: go back to the Dragon Hunter
@@ -31822,6 +31844,9 @@ Summon And Kill Rip Indra]],
 								end
 								break
 							end
+							if not IsMobAlive(v10) and Settings["Auto Crafting Volcanic Magnet"] and not v9 then
+								DragonHunterCountDone()
+							end
 						end
 					elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 						local v10 = DetectMob("Venomous Assailant")
@@ -31864,6 +31889,9 @@ Summon And Kill Rip Indra]],
 								end
 								break
 							end
+							if not IsMobAlive(v10) and Settings["Auto Crafting Volcanic Magnet"] and not v9 then
+								DragonHunterCountDone()
+							end
 						end
 					elseif string.find(getgenv().QuestHunterDragon, "trees") then
 						local v10 = DetectTree()
@@ -31896,10 +31924,13 @@ Summon And Kill Rip Indra]],
 									replicatedStorage6.Target = v10
 								end
 
-								if not (not v10 or not v10.Parent or not Settings["Auto Crafting Volcanic Magnet"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
+								if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Auto Crafting Volcanic Magnet"] or v9 or tick() - now >= 15 or DragonQuestFinished()) then
 									continue
 								end
 								break
+							end
+							if Settings["Auto Crafting Volcanic Magnet"] and not v9 and DragonHunterTreeDestroyed(v10) then
+								DragonHunterCountDone()
 							end
 						end
 					end
@@ -32408,6 +32439,7 @@ Summon And Kill Rip Indra]],
 								local text = response.Text
 								getgenv().QuestHunterDragon = text
 							end
+							DragonHunterCount = 0
 						end
 					else
 						local v9 = DetectEmberTemplate()
@@ -32468,6 +32500,9 @@ Summon And Kill Rip Indra]],
 									end
 									break
 								end
+								if not IsMobAlive(v10) and Settings["Fully Event Prehistoric Island"] and not v9 then
+									DragonHunterCountDone()
+								end
 							end
 						elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 							local v10 = DetectMob("Venomous Assailant")
@@ -32504,6 +32539,9 @@ Summon And Kill Rip Indra]],
 									end
 									break
 								end
+								if not IsMobAlive(v10) and Settings["Fully Event Prehistoric Island"] and not v9 then
+									DragonHunterCountDone()
+								end
 							end
 						elseif string.find(getgenv().QuestHunterDragon, "trees") then
 							local currentCamera = workspace.CurrentCamera
@@ -32536,10 +32574,13 @@ Summon And Kill Rip Indra]],
 										replicatedStorage6.Target = v10
 									end
 
-									if not (not v10 or not v10.Parent or not Settings["Fully Event Prehistoric Island"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
+									if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Fully Event Prehistoric Island"] or v9 or tick() - now >= 15) then
 										continue
 									end
 									break
+								end
+								if Settings["Fully Event Prehistoric Island"] and not v9 and DragonHunterTreeDestroyed(v10) then
+									DragonHunterCountDone()
 								end
 							end
 						end

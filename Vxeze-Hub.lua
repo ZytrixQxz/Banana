@@ -19682,6 +19682,84 @@ end)]])
 		return done
 	end
 
+	-- Dragon Hunter trees (rewritten): the NPC gives the task, the trees that must be broken are counted,
+	-- and when all of them are broken the hunter goes back to the "Dragon Hunter" NPC for the next task.
+	DragonHunterBreakTrees = function()
+		local state = getgenv().__DHTrees
+		if not state or state.id ~= getgenv().__DHTaskAt then
+			state = {
+				id = getgenv().__DHTaskAt,
+				needed = tonumber(string.match(tostring(getgenv().QuestHunterDragon), "%d+")) or 3,
+				broken = 0,
+				idle = 0,
+				startedAt = tick(),
+			}
+			getgenv().__DHTrees = state
+		end
+
+		local function Finish()
+			getgenv().QuestHunterDragon = nil
+			getgenv().__DHTaskAt = nil
+			getgenv().__DHTrees = nil
+			getgenv().__DHRequestNext = true
+			VxezeNotify("Dragon Hunter", "Trees done, going back to the Dragon Hunter", "info", { Key = "dhtrees" })
+		end
+
+		if state.broken >= state.needed or tick() - state.startedAt > 300 then
+			Finish()
+			return
+		end
+
+		local tree = DetectTree()
+		if not tree then
+			-- no tree left to break: with at least one broken, the task is over
+			state.idle = state.idle + 1
+			if state.idle >= 30 and state.broken > 0 then
+				Finish()
+			end
+			return
+		end
+		state.idle = 0
+		Instance.new("IntValue", tree).Name = "Ignored"
+
+		local startedAt = tick()
+		local camera = workspace.CurrentCamera
+		local okMouse, Mouse = pcall(function()
+			return require(game:GetService("ReplicatedStorage").Mouse)
+		end)
+
+		while Settings["Auto Dragon Hunter"] and getgenv().QuestHunterDragon and tree.Parent
+			and not tree:GetAttribute("AlreadyDestroyedClient") and tick() - startedAt < 15 do
+			task.wait()
+			local pivot = tree.WorldPivot
+			local aim = pivot
+			if localPlayer:DistanceFromCharacter(pivot.Position) < 50 then
+				pcall(AutoAllSkill)
+			end
+			if tree:FindFirstChild("Meshes/plant1_Icosphere", true) then
+				ToTarget(pivot)
+			else
+				-- under the tree, aiming up at it
+				ToTarget(CFrame.new((pivot * CFrame.new(5, -20, 0)).Position))
+				aim = CFrame.new((pivot * CFrame.new(0, -20, 0)).Position)
+			end
+			getgenv().AimPos = aim
+			if okMouse and type(Mouse) == "table" then
+				pcall(function()
+					Mouse.Hit = CFrame.new(camera.CFrame.Position, aim.Position)
+					Mouse.Target = tree
+				end)
+			end
+		end
+
+		if not tree.Parent or tree:GetAttribute("AlreadyDestroyedClient") then
+			state.broken = state.broken + 1
+			if state.broken >= state.needed then
+				Finish()
+			end
+		end
+	end
+
 	AutoDragonHunter = function()
 		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
@@ -19689,6 +19767,19 @@ end)]])
 			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
 				ToTarget(dragonHunter.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4))
 			else
+				if getgenv().__DHRequestNext then
+					getgenv().__DHRequestNext = nil
+					local okNext, nextTask = pcall(function()
+						return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "RequestQuest" } }))
+					end)
+					if okNext and type(nextTask) == "table" and nextTask.Text then
+						getgenv().QuestHunterDragon = nextTask.Text
+						getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
+						getgenv().__DHTaskAt = tick()
+						return
+					end
+				end
+
 				local response = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
 
 				if getgenv().__DHCleared and type(response) == "table" and response.Text then
@@ -19717,7 +19808,7 @@ end)]])
 				end
 			end
 
-			if DragonHunterTaskDone() then
+			if not string.find(getgenv().QuestHunterDragon, "trees") and DragonHunterTaskDone() then
 				return
 			end
 
@@ -19823,42 +19914,7 @@ end)]])
 					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "trees") then
-				local v10 = DetectTree()
-				local currentCamera = workspace.CurrentCamera
-
-				if v10 then
-					Instance.new("IntValue", v10).Name = "Ignored"
-					local now = tick()
-
-					while true do
-						wait()
-						local position = v10.WorldPivot.Position
-
-						if localPlayer:DistanceFromCharacter(position) < 50 then
-							AutoAllSkill()
-						end
-
-						if v10:FindFirstChild("Meshes/plant1_Icosphere", true) then
-							ToTarget(v10.WorldPivot)
-							local worldPivot = v10.WorldPivot
-							getgenv().AimPos = worldPivot
-							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position)
-							replicatedStorage6.Target = v10
-						else
-							local position2 = (v10.WorldPivot * CFrame.new(5, -20, 0)).Position
-							local position3 = (v10.WorldPivot * CFrame.new(0, -20, 0)).Position
-							ToTarget(CFrame.new(position2))
-							getgenv().AimPos = CFrame.new(position3)
-							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position3)
-							replicatedStorage6.Target = v10
-						end
-
-						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonHunterTaskDone()) then
-							continue
-						end
-						break
-					end
-				end
+				DragonHunterBreakTrees()
 			end
 		end
 	end

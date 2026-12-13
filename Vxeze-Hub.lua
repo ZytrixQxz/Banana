@@ -19798,6 +19798,30 @@ end)]])
 		end)
 	end)
 
+	-- Same idea as the Dojo Trainer: ask the server for the quest and compare Progress with Goal.
+	DragonHunterQuestComplete = function(response)
+		local quest = type(response.Quest) == "table" and response.Quest or response
+		local goal, progress = tonumber(quest.Goal), tonumber(quest.Progress)
+		if goal and progress and progress >= goal then
+			return true
+		end
+		return response.Completed == true or response.Complete == true or response.Done == true
+	end
+
+	DragonHunterDescribe = function(response)
+		local parts = {}
+		for key, value in pairs(response) do
+			if type(value) == "table" then
+				for key2, value2 in pairs(value) do
+					table.insert(parts, tostring(key) .. "." .. tostring(key2) .. "=" .. tostring(value2))
+				end
+			else
+				table.insert(parts, tostring(key) .. "=" .. tostring(value))
+			end
+		end
+		return table.concat(parts, " | ")
+	end
+
 	AutoDragonHunter = function()
 		if not GoToSea(3) then
 			return
@@ -19813,6 +19837,12 @@ end)]])
 			if localPlayer:DistanceFromCharacter(v6.HumanoidRootPart.Position) > 8 then
 				ToTarget(v6.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4))
 			else
+				if DragonHunterClaim then
+					DragonHunterClaim = false
+					pcall(function()
+						game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "ClaimQuest" } }))
+					end)
+				end
 				local response = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
 				local text = response and response.Text
 
@@ -19830,6 +19860,26 @@ end)]])
 			if tick() - (DragonHunterTaskAt or tick()) > 600 then
 				getgenv().QuestHunterDragon = nil
 				return
+			end
+
+			-- Every 2s: asks the server if the task is complete (Goal / Progress), like the Dojo Trainer does.
+			if tick() - (DragonHunterCheckAt or 0) > 2 then
+				DragonHunterCheckAt = tick()
+				local ok, response = pcall(function()
+					return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
+				end)
+				if ok and type(response) == "table" then
+					local description = DragonHunterDescribe(response)
+					if DragonHunterLastLog ~= description then
+						DragonHunterLastLog = description
+						PrintOnce("[DragonHunter] " .. description)
+					end
+					if DragonHunterQuestComplete(response) then
+						getgenv().QuestHunterDragon = nil
+						DragonHunterClaim = true
+						return
+					end
+				end
 			end
 
 			local v7 = DetectEmberTemplate()

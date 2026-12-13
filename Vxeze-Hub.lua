@@ -19675,9 +19675,21 @@ end)]])
 		if string.find(lowered, "tree", 1, true) or string.find(lowered, "árvore", 1, true) or string.find(lowered, "arvore", 1, true) then
 			needed = 10
 		end
+		PrintOnce("[DragonHunter] " .. DragonHunterCount .. "/" .. needed)
 		if needed and DragonHunterCount >= needed then
-			getgenv().QuestHunterDragon = nil
+			-- Meta batida: volta pro NPC, pega a recompensa e a proxima tarefa
+			DragonHunterTaskFinished()
 		end
+	end
+
+	-- Tarefa de arvores? (o contador local de 10 manda; o Goal/Progress do servidor nao encerra antes)
+	DragonHunterIsTreeTask = function()
+		local text = getgenv().QuestHunterDragon
+		if not text then
+			return false
+		end
+		text = string.lower(text)
+		return string.find(text, "tree", 1, true) ~= nil or string.find(text, "árvore", 1, true) ~= nil or string.find(text, "arvore", 1, true) ~= nil
 	end
 
 	-- The game says "Head back to the Dojo to complete more tasks." when the task is done (same signal Banana uses).
@@ -19761,13 +19773,13 @@ end)]])
 			end
 		else
 			-- Safety: a task that takes too long is dropped, to ask the NPC again.
-			if tick() - (DragonHunterTaskAt or tick()) > 600 then
+			if tick() - (DragonHunterTaskAt or tick()) > (DragonHunterIsTreeTask() and 1500 or 600) then
 				getgenv().QuestHunterDragon = nil
 				return
 			end
 
 			-- Every 2s: asks the server if the task is complete (Goal / Progress), like the Dojo Trainer does.
-			if tick() - (DragonHunterCheckAt or 0) > 2 then
+			if not DragonHunterIsTreeTask() and tick() - (DragonHunterCheckAt or 0) > 2 then
 				DragonHunterCheckAt = tick()
 				local ok, response = pcall(function()
 					return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))

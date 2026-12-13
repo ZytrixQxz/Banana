@@ -19629,7 +19629,7 @@ end)]])
 			return
 		end
 		DragonHunterCount = (DragonHunterCount or 0) + 1
-		local needed = tonumber(string.match(text, "%d+"))
+		local needed = tonumber(string.match(text, "%d+")) or 3
 		if needed and DragonHunterCount >= needed then
 			getgenv().QuestHunterDragon = nil
 		end
@@ -19849,7 +19849,7 @@ end)]])
 						DragonHunterCountDone()
 					end
 				end
-			elseif string.find(getgenv().QuestHunterDragon, "trees") then
+			elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
 				local currentCamera = workspace.CurrentCamera
 				local v8 = DetectTree()
 
@@ -26517,7 +26517,7 @@ end)]])
 											DragonHunterCountDone()
 										end
 									end
-								elseif string.find(getgenv().QuestHunterDragon, "trees") then
+								elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
 									local currentCamera = workspace.CurrentCamera
 									local v10 = DetectTree()
 
@@ -31893,7 +31893,7 @@ Summon And Kill Rip Indra]],
 								DragonHunterCountDone()
 							end
 						end
-					elseif string.find(getgenv().QuestHunterDragon, "trees") then
+					elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
 						local v10 = DetectTree()
 						local currentCamera = workspace.CurrentCamera
 
@@ -32543,7 +32543,7 @@ Summon And Kill Rip Indra]],
 									DragonHunterCountDone()
 								end
 							end
-						elseif string.find(getgenv().QuestHunterDragon, "trees") then
+						elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
 							local currentCamera = workspace.CurrentCamera
 							local v10 = DetectTree()
 

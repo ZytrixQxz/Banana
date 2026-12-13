@@ -19584,6 +19584,8 @@ end)]])
 		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
 		if not getgenv().QuestHunterDragon then
+			getgenv().__DHTreeCount = 0
+			getgenv().__DHNoTree = nil
 			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
 				ToTarget(dragonHunter.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4))
 			else
@@ -19724,6 +19726,7 @@ end)]])
 				local currentCamera = workspace.CurrentCamera
 
 				if v10 then
+					getgenv().__DHNoTree = nil
 					Instance.new("IntValue", v10).Name = "Ignored"
 					local now = tick()
 
@@ -19754,6 +19757,28 @@ end)]])
 							continue
 						end
 						break
+					end
+
+					if not v10.Parent or v10:GetAttribute("AlreadyDestroyedClient") then
+						-- tree destroyed: count it; when the number of the task is reached, go back to the NPC
+						local text = getgenv().QuestHunterDragon
+						if text then
+							getgenv().__DHTreeCount = (getgenv().__DHTreeCount or 0) + 1
+							local done, goal = string.match(text, "(%d+)%s*/%s*(%d+)")
+							local needed = goal and (tonumber(goal) - tonumber(done)) or tonumber(string.match(text, "%d+"))
+							if needed and getgenv().__DHTreeCount >= needed then
+								getgenv().__DHTreeCount = 0
+								getgenv().QuestHunterDragon = nil
+							end
+						end
+					end
+				else
+					-- no tree left for 4s: the task is done, go back to the NPC
+					getgenv().__DHNoTree = getgenv().__DHNoTree or tick()
+					if tick() - getgenv().__DHNoTree > 4 then
+						getgenv().__DHNoTree = nil
+						getgenv().__DHTreeCount = 0
+						getgenv().QuestHunterDragon = nil
 					end
 				end
 			end

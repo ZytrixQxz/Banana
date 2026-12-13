@@ -19744,7 +19744,25 @@ end)]])
 	end
 
 	IsDragonHunterTask = function(text)
-		return string.find(text, "Hydra Enforcers") or string.find(text, "Venomous Assailants") or string.find(text, "trees")
+		text = string.lower(tostring(text))
+		return string.find(text, "hydra enforcer") or string.find(text, "venomous assailant") or string.find(text, "tree")
+	end
+
+	-- Only true when the NPC says there is nothing left to do (no text, or a "done / come back" message).
+	DragonHunterTaskDone = function(text)
+		if not text then
+			return true
+		end
+		text = string.lower(tostring(text))
+		if IsDragonHunterTask(text) then
+			return false
+		end
+		for _, word in ipairs({ "complete", "done", "finish", "return", "come back", "thank", "well done", "tomorrow" }) do
+			if string.find(text, word, 1, true) then
+				return true
+			end
+		end
+		return false
 	end
 
 	AutoDragonHunter = function()
@@ -19779,11 +19797,17 @@ end)]])
 				end)
 				if ok then
 					local text = response and response.Text
-					if not (text and IsDragonHunterTask(text)) then
-						getgenv().QuestHunterDragon = nil
-						return
+					if DragonHunterTaskDone(text) then
+						-- two checks in a row, so one odd reply does not send it back to the NPC
+						DragonHunterDoneCount = (DragonHunterDoneCount or 0) + 1
+						if DragonHunterDoneCount >= 2 then
+							DragonHunterDoneCount = 0
+							getgenv().QuestHunterDragon = nil
+							return
+						end
+					else
+						DragonHunterDoneCount = 0
 					end
-					getgenv().QuestHunterDragon = text
 				end
 			end
 

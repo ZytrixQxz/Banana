@@ -19789,7 +19789,8 @@ end)]])
 				task.wait(0.2)
 				local label = child:FindFirstChild("TranslateMe")
 				local text = label and tostring(label.Text) or ""
-				if string.find(text, "complete more tasks", 1, true) or string.find(text, "Head back", 1, true) then
+				local lowered = string.lower(text)
+				if string.find(lowered, "more tasks", 1, true) or string.find(lowered, "head back", 1, true) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
 					getgenv().QuestHunterDragon = nil
 					DragonHunterCount = 0
 				end
@@ -19802,7 +19803,9 @@ end)]])
 			return
 		end
 		local v6 = DetectNpc("Dragon Hunter")
-		if not v6 then
+		if not v6 and not getgenv().QuestHunterDragon then
+			-- The NPC is not loaded while you are far away: fly to the Dragon Dojo until it appears.
+			ToTarget(CFrame.new(5661.5302734375, 1013.411315918, -334.9619140625))
 			return
 		end
 
@@ -19941,6 +19944,7 @@ end)]])
 				local v8 = DetectTree()
 
 				if v8 then
+					DragonHunterNoTree = nil
 					Instance.new("IntValue", v8).Name = "Ignored"
 					local now = tick()
 
@@ -19975,6 +19979,13 @@ end)]])
 					if Settings["Auto Dragon Hunter"] and not v7 and (not v8.Parent or v8:GetAttribute("AlreadyDestroyedClient")) then
 						DragonHunterCountDone()
 					end
+				else
+					-- No tree left to destroy: the task is done, go back to the NPC for the next one.
+					DragonHunterNoTree = DragonHunterNoTree or tick()
+					if tick() - DragonHunterNoTree > 4 then
+						DragonHunterNoTree = nil
+						getgenv().QuestHunterDragon = nil
+					end
 				end
 			end
 		end
@@ -19984,9 +19995,21 @@ end)]])
 		if arg then
 			spawn(function()
 				while Settings["Auto Dragon Hunter"] and task.wait(0.1) do
+					local startedAt = tick()
 					local ok, result = pcall(function()
 						AutoDragonHunter()
 					end)
+
+					-- Nothing to do for ~12s with a task active (all done / no targets): go back to the NPC.
+					if getgenv().QuestHunterDragon and tick() - startedAt < 0.5 then
+						DragonHunterQuick = (DragonHunterQuick or 0) + 1
+						if DragonHunterQuick >= 120 then
+							DragonHunterQuick = 0
+							getgenv().QuestHunterDragon = nil
+						end
+					else
+						DragonHunterQuick = 0
+					end
 
 					if result then
 						PrintOnce(result)

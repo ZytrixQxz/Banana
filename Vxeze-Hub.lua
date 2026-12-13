@@ -19508,9 +19508,9 @@ end)]])
 				wait()
 			until child:FindFirstChild("TranslateMe")
 
-			-- Reconhece o aviso em ingles e em portugues ("Volte ao Dojo para completar mais tarefas")
-			if DragonHunterDoneText(child.TranslateMe.Text) then
-				DragonHunterTaskFinished()
+			local noteText = string.lower(tostring(child.TranslateMe.Text))
+			if noteText:find("head back", 1, true) or noteText:find("complete more tasks", 1, true) then
+				getgenv().QuestHunterDragon = nil
 			end
 		end
 
@@ -19611,85 +19611,17 @@ end)]])
 		return false
 	end
 
-	-- A tree counts as destroyed when it is gone, flagged as destroyed, or its mesh is no longer there (same check for every flow).
-	DragonHunterTreeDestroyed = function(tree)
-		if not tree or not tree.Parent then
-			return true
-		end
-		if tree:GetAttribute("AlreadyDestroyedClient") then
-			return true
-		end
-		return not (tree:FindFirstChild("Meshes/bambootree", true) or tree:FindFirstChild("Meshes/plant1_Icosphere", true))
-	end
-
-	-- Textos de "tarefa concluida" do Dragon Hunter (ingles e portugues).
-	DragonHunterDoneText = function(text)
-		text = string.lower(tostring(text or ""))
-		for _, phrase in ipairs({ "more tasks", "head back", "volte ao dojo", "mais tarefas", "tarefa conclu", "tarefas conclu", "task complete", "tasks complete" }) do
-			if string.find(text, phrase, 1, true) then
-				return true
-			end
-		end
-		return false
-	end
-
-	-- Fecha a tarefa atual e manda o script voltar ao NPC para pegar a recompensa / proxima tarefa.
-	DragonHunterTaskFinished = function()
-		if getgenv().QuestHunterDragon then
-			DragonHunterClaim = true
-		end
-		getgenv().QuestHunterDragon = nil
-		DragonHunterCount = 0
-	end
-
-	-- Tambem escuta a mensagem central da tela (como "Tarefa concluida!"), que nem sempre vem pelas Notifications.
-	task.spawn(function()
-		pcall(function()
-			if getgenv().DragonHunterGuiConnection then
-				getgenv().DragonHunterGuiConnection:Disconnect()
-			end
-			local playerGui = localPlayer:WaitForChild("PlayerGui")
-			getgenv().DragonHunterGuiConnection = playerGui.DescendantAdded:Connect(function(object)
-				if not object:IsA("TextLabel") or not getgenv().QuestHunterDragon or not Settings["Auto Dragon Hunter"] then
-					return
-				end
-				task.delay(0.25, function()
-					if object.Parent and DragonHunterDoneText(object.Text) then
-						DragonHunterTaskFinished()
-					end
-				end)
-			end)
-		end)
-	end)
-
-	-- Counts finished targets of the task; at the end it goes back to the NPC.
-	-- Arvores: sao sempre 10 no total. Hydra / Venomous: usa o numero do texto da tarefa.
+	-- Counts finished targets of the task (number comes from the task text); at the end it goes back to the NPC.
 	DragonHunterCountDone = function()
 		local text = getgenv().QuestHunterDragon
 		if not text then
 			return
 		end
 		DragonHunterCount = (DragonHunterCount or 0) + 1
-		local needed = tonumber(string.match(text, "%d+")) or 3
-		local lowered = string.lower(text)
-		if string.find(lowered, "tree", 1, true) or string.find(lowered, "árvore", 1, true) or string.find(lowered, "arvore", 1, true) then
-			needed = 10
-		end
-		PrintOnce("[DragonHunter] " .. DragonHunterCount .. "/" .. needed)
+		local needed = tonumber(string.match(text, "%d+"))
 		if needed and DragonHunterCount >= needed then
-			-- Meta batida: volta pro NPC, pega a recompensa e a proxima tarefa
-			DragonHunterTaskFinished()
+			getgenv().QuestHunterDragon = nil
 		end
-	end
-
-	-- Tarefa de arvores? (o contador local de 10 manda; o Goal/Progress do servidor nao encerra antes)
-	DragonHunterIsTreeTask = function()
-		local text = getgenv().QuestHunterDragon
-		if not text then
-			return false
-		end
-		text = string.lower(text)
-		return string.find(text, "tree", 1, true) ~= nil or string.find(text, "árvore", 1, true) ~= nil or string.find(text, "arvore", 1, true) ~= nil
 	end
 
 	-- The game says "Head back to the Dojo to complete more tasks." when the task is done (same signal Banana uses).
@@ -19707,8 +19639,9 @@ end)]])
 				local label = child:FindFirstChild("TranslateMe")
 				local text = label and tostring(label.Text) or ""
 				local lowered = string.lower(text)
-				if DragonHunterDoneText(lowered) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
-					DragonHunterTaskFinished()
+				if string.find(lowered, "more tasks", 1, true) or string.find(lowered, "head back", 1, true) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
+					getgenv().QuestHunterDragon = nil
+					DragonHunterCount = 0
 				end
 			end)
 		end)
@@ -19738,75 +19671,98 @@ end)]])
 		return table.concat(parts, " | ")
 	end
 
+	-- ===== Tasks do Dragon Hunter (logica trazida do Auto Crafting Volcanic Magnet) =====
+	getgenv().GetItemCountByName = function(name)
+		local ok, items = pcall(GetInventoryItems)
+		if ok and type(items) == "table" then
+			for _, item in pairs(items) do
+				if item.Name == name and item.Count then
+					return item.Count
+				end
+			end
+		end
+		return 0
+	end
+
+	-- true when the Dragon Hunter quest is finished (no active quest, or progress already full); clears the saved task
+	DragonQuestFinished = function()
+		if getgenv().__DHFarPollOff or tick() - (getgenv().__DHPollAt or 0) < 2 then
+			return false
+		end
+		getgenv().__DHPollAt = tick()
+		local okc, res = pcall(function()
+			return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
+		end)
+		if not okc then
+			return false
+		end
+		if type(res) == "table" and res.Text then
+			local a, b = tostring(res.Text):match("(%d+)%s*/%s*(%d+)")
+			if not (a and b and tonumber(a) >= tonumber(b)) then
+				getgenv().QuestHunterDragon = res.Text
+				return false
+			end
+		end
+		getgenv().__DHCleared = true
+		getgenv().QuestHunterDragon = nil
+		return true
+	end
+
 	AutoDragonHunter = function()
 		if not GoToSea(3) then
 			return
 		end
-		local v6 = DetectNpc("Dragon Hunter")
-		if not v6 and not getgenv().QuestHunterDragon then
+		local dragonHunter = DetectNpc("Dragon Hunter")
+		if not dragonHunter and not getgenv().QuestHunterDragon then
 			-- The NPC is not loaded while you are far away: fly to the Dragon Dojo until it appears.
 			ToTarget(CFrame.new(5661.5302734375, 1013.411315918, -334.9619140625))
 			return
 		end
 
 		if not getgenv().QuestHunterDragon then
-			if localPlayer:DistanceFromCharacter(v6.HumanoidRootPart.Position) > 8 then
-				ToTarget(v6.HumanoidRootPart.CFrame * CFrame.new(0, 0, 4))
+			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
+				ToTarget(dragonHunter.HumanoidRootPart.CFrame * CFrame.new(0, 4, 4))
 			else
-				if DragonHunterClaim then
-					DragonHunterClaim = false
-					pcall(function()
-						game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "ClaimQuest" } }))
-					end)
-				end
 				local response = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
-				local text = response and response.Text
 
-				-- No task (or an old "done" message): ask the NPC for a new one.
-				if not (text and IsDragonHunterTask(text)) then
-					local request = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "RequestQuest" } }))
-					text = request and request.Text
+				if getgenv().__DHCleared and type(response) == "table" and response.Text then
+					getgenv().__DHFarPollOff = true
 				end
-				getgenv().QuestHunterDragon = text and IsDragonHunterTask(text) and text or nil
-				DragonHunterCount = 0
-				DragonHunterTaskAt = tick()
+				getgenv().__DHCleared = false
+
+				if not response or response and not response.Text then
+					getgenv().QuestHunterDragon = game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "RequestQuest" } })).Text
+				else
+					local text = response.Text
+					getgenv().QuestHunterDragon = text
+				end
+				getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
 			end
 		else
-			-- Safety: a task that takes too long is dropped, to ask the NPC again.
-			if tick() - (DragonHunterTaskAt or tick()) > (DragonHunterIsTreeTask() and 1500 or 600) then
-				getgenv().QuestHunterDragon = nil
+			-- quest finished but the notification never fired: go back to the Dragon Hunter
+			if tick() - (getgenv().__DHEmberAt or 0) >= 3 then
+				getgenv().__DHEmberAt = tick()
+				local startEmbers = getgenv().__DHStartEmbers
+				if startEmbers and GetItemCountByName("Blaze Ember") - startEmbers >= 3 then
+					getgenv().__DHStartEmbers = nil
+					getgenv().QuestHunterDragon = nil
+					return
+				end
+			end
+
+			if DragonQuestFinished() then
 				return
 			end
 
-			-- Every 2s: asks the server if the task is complete (Goal / Progress), like the Dojo Trainer does.
-			if not DragonHunterIsTreeTask() and tick() - (DragonHunterCheckAt or 0) > 2 then
-				DragonHunterCheckAt = tick()
-				local ok, response = pcall(function()
-					return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer(unpack({ { Context = "Check" } }))
-				end)
-				if ok and type(response) == "table" then
-					local description = DragonHunterDescribe(response)
-					if DragonHunterLastLog ~= description then
-						DragonHunterLastLog = description
-						PrintOnce("[DragonHunter] " .. description)
-					end
-					if DragonHunterQuestComplete(response) then
-						getgenv().QuestHunterDragon = nil
-						DragonHunterClaim = true
-						return
-					end
-				end
-			end
+			local ember = DetectEmberTemplate()
 
-			local v7 = DetectEmberTemplate()
-
-			if v7 then
-				Instance.new("IntValue", v7).Name = "Ignored"
+			if ember then
+				Instance.new("IntValue", ember).Name = "Ignored"
 
 				while true do
 					wait()
-					ToTarget(v7.Part.CFrame)
-					if not (not v7 or not v7.Parent) then
+					ToTarget(ember.Part.CFrame)
+					if not (not ember or not ember.Parent) then
 						continue
 					end
 					break
@@ -19816,18 +19772,18 @@ end)]])
 			end
 
 			if string.find(getgenv().QuestHunterDragon, "Hydra Enforcers") then
-				local v8 = DetectMob("Hydra Enforcer")
+				local mob = DetectMob("Hydra Enforcer")
 
-				if not v8 then
-					local v9 = DetectPartSpawnMob("Hydra Enforcer", true)
+				if not mob then
+					local spawnPart = DetectPartSpawnMob("Hydra Enforcer", true)
 
-					if v9 then
-						Instance.new("IntValue", v9).Name = "Ignored"
+					if spawnPart then
+						Instance.new("IntValue", spawnPart).Name = "Ignored"
 
 						while true do
 							wait()
-							ToTarget(v9.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v9.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or v7) then
+							ToTarget(spawnPart.CFrame * CFrame.new(0, 60, 0))
+							if not (localPlayer:DistanceFromCharacter(spawnPart.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or ember) then
 								continue
 							end
 							break
@@ -19840,39 +19796,36 @@ end)]])
 				else
 					while true do
 						task.wait()
-						SizePart(v8)
-						BringMob(v8)
+						SizePart(mob)
+						BringMob(mob)
 						UsedualFlock()
-						ClickM1(v8)
+						ClickM1(mob)
 
 						if Settings["Select Weapon"] == "Blox Fruit" then
-							ToTarget(v8.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
+							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
 						else
-							ToTarget(v8.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v8) or not Settings["Auto Dragon Hunter"] or v7) then
+						if not (not IsMobAlive(mob) or not Settings["Auto Dragon Hunter"] or ember) then
 							continue
 						end
 						break
-					end
-					if not IsMobAlive(v8) and Settings["Auto Dragon Hunter"] and not v7 then
-						DragonHunterCountDone()
 					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
-				local v8 = DetectMob("Venomous Assailant")
+				local mob = DetectMob("Venomous Assailant")
 
-				if not v8 then
-					local v9 = DetectPartSpawnMob("Venomous Assailant", true)
+				if not mob then
+					local spawnPart = DetectPartSpawnMob("Venomous Assailant", true)
 
-					if v9 then
-						Instance.new("IntValue", v9).Name = "Ignored"
+					if spawnPart then
+						Instance.new("IntValue", spawnPart).Name = "Ignored"
 
 						while true do
 							wait()
-							ToTarget(v9.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v9.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or v7) then
+							ToTarget(spawnPart.CFrame * CFrame.new(0, 60, 0))
+							if not (localPlayer:DistanceFromCharacter(spawnPart.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or ember) then
 								continue
 							end
 							break
@@ -19885,72 +19838,58 @@ end)]])
 				else
 					while true do
 						task.wait()
-						SizePart(v8)
-						BringMob(v8)
+						SizePart(mob)
+						BringMob(mob)
 						UsedualFlock()
-						ClickM1(v8)
+						ClickM1(mob)
 
 						if Settings["Select Weapon"] == "Blox Fruit" then
-							ToTarget(v8.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
+							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
 						else
-							ToTarget(v8.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v8) or not Settings["Auto Dragon Hunter"] or v7) then
+						if not (not IsMobAlive(mob) or not Settings["Auto Dragon Hunter"] or ember) then
 							continue
 						end
 						break
 					end
-					if not IsMobAlive(v8) and Settings["Auto Dragon Hunter"] and not v7 then
-						DragonHunterCountDone()
-					end
 				end
-			elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
+			elseif string.find(getgenv().QuestHunterDragon, "trees") then
+				local tree = DetectTree()
 				local currentCamera = workspace.CurrentCamera
-				local v8 = DetectTree()
 
-				if v8 then
-					DragonHunterNoTree = nil
-					Instance.new("IntValue", v8).Name = "Ignored"
+				if tree then
+					Instance.new("IntValue", tree).Name = "Ignored"
 					local now = tick()
 
 					while true do
-						task.wait()
-						local position = v8.WorldPivot.Position
+						wait()
+						local position = tree.WorldPivot.Position
 
 						if localPlayer:DistanceFromCharacter(position) < 50 then
 							AutoAllSkill()
 						end
 
-						if v8:FindFirstChild("Meshes/plant1_Icosphere", true) then
-							ToTarget(v8.WorldPivot)
-							local worldPivot = v8.WorldPivot
+						if tree:FindFirstChild("Meshes/plant1_Icosphere", true) then
+							ToTarget(tree.WorldPivot)
+							local worldPivot = tree.WorldPivot
 							getgenv().AimPos = worldPivot
 							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position)
-							replicatedStorage6.Target = v8
+							replicatedStorage6.Target = tree
 						else
-							local position2 = (v8.WorldPivot * CFrame.new(5, -20, 0)).Position
-							local position3 = (v8.WorldPivot * CFrame.new(0, -20, 0)).Position
+							local position2 = (tree.WorldPivot * CFrame.new(5, -20, 0)).Position
+							local position3 = (tree.WorldPivot * CFrame.new(0, -20, 0)).Position
 							ToTarget(CFrame.new(position2))
 							getgenv().AimPos = CFrame.new(position3)
 							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position3)
-							replicatedStorage6.Target = v8
+							replicatedStorage6.Target = tree
 						end
 
-						if not (not v8 or DragonHunterTreeDestroyed(v8) or not Settings["Auto Dragon Hunter"] or v7 or tick() - now >= 15) then
+						if not (not tree or not tree.Parent or not Settings["Auto Dragon Hunter"] or ember or tree:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 							continue
 						end
 						break
-					end
-					if Settings["Auto Dragon Hunter"] and not v7 and DragonHunterTreeDestroyed(v8) then
-						DragonHunterCountDone()
-					end
-				else
-					-- No tree left to destroy: the task is done, go back to the NPC for the next one.
-					DragonHunterNoTree = DragonHunterNoTree or tick()
-					if tick() - DragonHunterNoTree > 4 then
-						DragonHunterNoTree = nil
-						getgenv().QuestHunterDragon = nil
 					end
 				end
 			end
@@ -26463,7 +26402,6 @@ end)]])
 										local text = response.Text
 										getgenv().QuestHunterDragon = text
 									end
-									DragonHunterCount = 0
 								end
 							else
 								local v9 = DetectEmberTemplate()
@@ -26524,9 +26462,6 @@ end)]])
 											end
 											break
 										end
-										if not IsMobAlive(v10) and Settings["Fully Trial Draco"] and not v9 then
-											DragonHunterCountDone()
-										end
 									end
 								elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 									local v10 = DetectMob("Venomous Assailant")
@@ -26569,11 +26504,8 @@ end)]])
 											end
 											break
 										end
-										if not IsMobAlive(v10) and Settings["Fully Trial Draco"] and not v9 then
-											DragonHunterCountDone()
-										end
 									end
-								elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
+								elseif string.find(getgenv().QuestHunterDragon, "trees") then
 									local currentCamera = workspace.CurrentCamera
 									local v10 = DetectTree()
 
@@ -26604,13 +26536,10 @@ end)]])
 												replicatedStorage6.Target = v10
 											end
 
-											if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Fully Trial Draco"] or v9 or tick() - now >= 15) then
+											if not (not v10 or not v10.Parent or not Settings["Fully Trial Draco"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
 												continue
 											end
 											break
-										end
-										if Settings["Fully Trial Draco"] and not v9 and DragonHunterTreeDestroyed(v10) then
-											DragonHunterCountDone()
 										end
 									end
 								end
@@ -31824,7 +31753,6 @@ Summon And Kill Rip Indra]],
 							getgenv().QuestHunterDragon = text
 						end
 						getgenv().__DHStartEmbers = GetItemCountByName("Blaze Ember")
-						DragonHunterCount = 0
 					end
 				else
 					-- quest finished but the notification never fired: go back to the Dragon Hunter
@@ -31900,9 +31828,6 @@ Summon And Kill Rip Indra]],
 								end
 								break
 							end
-							if not IsMobAlive(v10) and Settings["Auto Crafting Volcanic Magnet"] and not v9 then
-								DragonHunterCountDone()
-							end
 						end
 					elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 						local v10 = DetectMob("Venomous Assailant")
@@ -31945,11 +31870,8 @@ Summon And Kill Rip Indra]],
 								end
 								break
 							end
-							if not IsMobAlive(v10) and Settings["Auto Crafting Volcanic Magnet"] and not v9 then
-								DragonHunterCountDone()
-							end
 						end
-					elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
+					elseif string.find(getgenv().QuestHunterDragon, "trees") then
 						local v10 = DetectTree()
 						local currentCamera = workspace.CurrentCamera
 
@@ -31980,13 +31902,10 @@ Summon And Kill Rip Indra]],
 									replicatedStorage6.Target = v10
 								end
 
-								if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Auto Crafting Volcanic Magnet"] or v9 or tick() - now >= 15 or DragonQuestFinished()) then
+								if not (not v10 or not v10.Parent or not Settings["Auto Crafting Volcanic Magnet"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 									continue
 								end
 								break
-							end
-							if Settings["Auto Crafting Volcanic Magnet"] and not v9 and DragonHunterTreeDestroyed(v10) then
-								DragonHunterCountDone()
 							end
 						end
 					end
@@ -32495,7 +32414,6 @@ Summon And Kill Rip Indra]],
 								local text = response.Text
 								getgenv().QuestHunterDragon = text
 							end
-							DragonHunterCount = 0
 						end
 					else
 						local v9 = DetectEmberTemplate()
@@ -32556,9 +32474,6 @@ Summon And Kill Rip Indra]],
 									end
 									break
 								end
-								if not IsMobAlive(v10) and Settings["Fully Event Prehistoric Island"] and not v9 then
-									DragonHunterCountDone()
-								end
 							end
 						elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
 							local v10 = DetectMob("Venomous Assailant")
@@ -32595,11 +32510,8 @@ Summon And Kill Rip Indra]],
 									end
 									break
 								end
-								if not IsMobAlive(v10) and Settings["Fully Event Prehistoric Island"] and not v9 then
-									DragonHunterCountDone()
-								end
 							end
-						elseif string.find(string.lower(getgenv().QuestHunterDragon), "tree", 1, true) then
+						elseif string.find(getgenv().QuestHunterDragon, "trees") then
 							local currentCamera = workspace.CurrentCamera
 							local v10 = DetectTree()
 
@@ -32630,13 +32542,10 @@ Summon And Kill Rip Indra]],
 										replicatedStorage6.Target = v10
 									end
 
-									if not (not v10 or DragonHunterTreeDestroyed(v10) or not Settings["Fully Event Prehistoric Island"] or v9 or tick() - now >= 15) then
+									if not (not v10 or not v10.Parent or not Settings["Fully Event Prehistoric Island"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15) then
 										continue
 									end
 									break
-								end
-								if Settings["Fully Event Prehistoric Island"] and not v9 and DragonHunterTreeDestroyed(v10) then
-									DragonHunterCountDone()
 								end
 							end
 						end

@@ -19615,6 +19615,8 @@ end)]])
 						end)
 						if ok and DragonHunterIsDone(text) then
 							getgenv().QuestHunterDragon = nil
+							getgenv().__DHRequestNext = true
+							getgenv().__DHRequestNext = true
 						end
 					end)
 				end
@@ -19689,7 +19691,7 @@ end)]])
 		if not state or state.id ~= getgenv().__DHTaskAt then
 			state = {
 				id = getgenv().__DHTaskAt,
-				needed = tonumber(string.match(tostring(getgenv().QuestHunterDragon), "%d+")) or 3,
+				needed = math.huge,
 				broken = 0,
 				idle = 0,
 				startedAt = tick(),
@@ -19731,6 +19733,11 @@ end)]])
 		while Settings["Auto Dragon Hunter"] and getgenv().QuestHunterDragon and tree.Parent
 			and not tree:GetAttribute("AlreadyDestroyedClient") and tick() - startedAt < 15 do
 			task.wait()
+			-- "Task completed" notification or the server says it is finished: stop and go back to the NPC
+			if DragonHunterTaskDone() then
+				getgenv().__DHRequestNext = true
+				return
+			end
 			local pivot = tree.WorldPivot
 			local aim = pivot
 			if localPlayer:DistanceFromCharacter(pivot.Position) < 50 then
@@ -19808,7 +19815,8 @@ end)]])
 				end
 			end
 
-			if not string.find(getgenv().QuestHunterDragon, "trees") and DragonHunterTaskDone() then
+			if DragonHunterTaskDone() then
+				getgenv().__DHRequestNext = true
 				return
 			end
 

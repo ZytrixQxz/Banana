@@ -19580,6 +19580,50 @@ end)]])
 	end
 
 	-- Dragon Hunter: task logic of Auto Crafting Volcanic Magnet (NPC quest, Blaze Ember checks, Hydra Enforcers, Venomous Assailants, trees)
+	-- The game announces "Task completed! Head back to the Dojo to complete more tasks." (in the player's language):
+	-- the task is cleared right away and the hunter goes back to the NPC.
+	DragonHunterIsDone = function(text)
+		text = string.lower(tostring(text or ""))
+		if #text > 200 then
+			return false
+		end
+		for _, key in ipairs({ "more tasks", "head back", "task complete", "tarefa conclu", "mais tarefas", "volte ao dojo", "completar mais" }) do
+			if string.find(text, key, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	task.spawn(function()
+		pcall(function()
+			if getgenv().DragonHunterDoneConnection then
+				getgenv().DragonHunterDoneConnection:Disconnect()
+			end
+			local gui = localPlayer:WaitForChild("PlayerGui")
+			getgenv().DragonHunterDoneConnection = gui.DescendantAdded:Connect(function(obj)
+				if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then
+					return
+				end
+				for _, delay in ipairs({ 0.25, 1 }) do
+					task.delay(delay, function()
+						if not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon then
+							return
+						end
+						local ok, text = pcall(function()
+							return obj.Text
+						end)
+						if ok and DragonHunterIsDone(text) then
+							getgenv().QuestHunterDragon = nil
+							getgenv().__DHTreeCount = 0
+							getgenv().__DHNoTree = nil
+						end
+					end)
+				end
+			end)
+		end)
+	end)
+
 	AutoDragonHunter = function()
 		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
@@ -19649,7 +19693,7 @@ end)]])
 						while true do
 							wait()
 							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or v9) then
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9) then
 								continue
 							end
 							break
@@ -19673,7 +19717,7 @@ end)]])
 							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9) then
 							continue
 						end
 						break
@@ -19691,7 +19735,7 @@ end)]])
 						while true do
 							wait()
 							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or v9) then
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9) then
 								continue
 							end
 							break
@@ -19715,7 +19759,7 @@ end)]])
 							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9) then
 							continue
 						end
 						break
@@ -19753,7 +19797,7 @@ end)]])
 							replicatedStorage6.Target = v10
 						end
 
-						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
+						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or not getgenv().QuestHunterDragon or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 							continue
 						end
 						break

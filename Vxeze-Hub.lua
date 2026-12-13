@@ -8892,117 +8892,6 @@ __VxezeHubMain = function()
 
 	DetectMob = function(c)local n=Settings["Bring Mob"]and(HeldBringTarget(c));if n then return n;end;local n,L=1/0;for U,w in pairs(game.Workspace.Enemies:GetChildren())do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then U=(w.HumanoidRootPart.Position-game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position).magnitude;if U<n then n,L=U,w;end;end;end;return L;end
 	CheckNameBoss = function(c)local n,L,U=next,game.ReplicatedStorage:GetChildren();for w,w in n,L,U do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;n,U,L=next,game.Workspace.Enemies:GetChildren();for w,w in n,U,L do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;end
-	-- ===== Map scan: separate file (Vxeze Hub/MapScan.lua), runs once in its own thread =====
-	VxezeMapScanSource = [==[
-local scan = { Ready = false, Nil = {}, Scanned = false, Scanning = false }
-getgenv().VxezeMapScan = scan
-local HttpService = game:GetService("HttpService")
-local path = tostring(FolderName or "Vxeze Hub") .. "/MapScan_" .. tostring(game.PlaceId) .. ".json"
-
--- Spawns saved by an earlier run: rebuilt from the file, no scanning at all.
-local function LoadSaved()
-	local ok, saved = pcall(function()
-		return HttpService:JSONDecode(readfile(path))
-	end)
-	if not (ok and type(saved) == "table" and #saved > 0) then
-		return false
-	end
-	local holder = Instance.new("Folder")
-	holder.Name = "VxezeSpawnCache"
-	local out = {}
-	for i, entry in ipairs(saved) do
-		local part = Instance.new("Part")
-		part.Name = entry.n
-		part.Anchored = true
-		part.CFrame = CFrame.new(table.unpack(entry.c))
-		if entry.d then
-			part:SetAttribute("DisplayName", entry.d)
-		end
-		part.Parent = holder
-		out[#out + 1] = part
-		if i % 200 == 0 then
-			task.wait()
-		end
-	end
-	scan.Nil = out
-	return true
-end
-
--- The heavy scan (only spawn parts are kept). It only runs when a spawn was not found anywhere else.
-local function HeavyScan()
-	local okScan, list = pcall(function()
-		return getnilinstances()
-	end)
-	local out, data, slice = {}, {}, os.clock()
-	if okScan and type(list) == "table" then
-		for _, inst in ipairs(list) do
-			if typeof(inst) == "Instance" and inst:IsA("Part") then
-				local display = inst:GetAttribute("DisplayName")
-				if display or string.find(inst.Name, "Lv.", 1, true) then
-					out[#out + 1] = inst
-					data[#data + 1] = { n = inst.Name, d = display, c = { inst.CFrame:GetComponents() } }
-				end
-			end
-			if os.clock() - slice > 0.004 then
-				task.wait()
-				slice = os.clock()
-			end
-		end
-	end
-	scan.Nil = out
-	pcall(function()
-		if #data > 0 then
-			if not isfolder(FolderName) then
-				makefolder(FolderName)
-			end
-			writefile(path, HttpService:JSONEncode(data))
-		end
-	end)
-end
-
-scan.Request = function()
-	if scan.Scanned or scan.Scanning then
-		return
-	end
-	scan.Scanning = true
-	task.spawn(function()
-		HeavyScan()
-		scan.Scanned = true
-		scan.Scanning = false
-	end)
-end
-
-task.spawn(function()
-	if LoadSaved() then
-		scan.Scanned = true
-	end
-	scan.Ready = true
-end)
-]==]
-	getgenv().VxezeMapScan = nil
-	task.spawn(function()
-		local path = FolderName .. "/MapScan.lua"
-		local source = VxezeMapScanSource
-		pcall(function()
-			if not isfolder(FolderName) then
-				makefolder(FolderName)
-			end
-			writefile(path, VxezeMapScanSource)
-			source = readfile(path)
-		end)
-		local chunk = loadstring(source)
-		if chunk then
-			pcall(chunk)
-		end
-	end)
-	WaitMapScan = function()
-		local deadline = tick() + 30
-		while tick() < deadline and not (getgenv().VxezeMapScan and getgenv().VxezeMapScan.Ready) do
-			task.wait(0.2)
-		end
-		return getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}
-	end
-
 	getgenv().TableMobSpawn = {}
 
 	spawn(function()
@@ -9023,10 +8912,6 @@ end)
 				task.wait()
 				sliceStart = os.clock()
 			end
-		end
-
-		for _, v5 in pairs(WaitMapScan()) do
-			addSpawn(v5)
 		end
 
 		for _, child in pairs(game:GetService("Workspace")._WorldOrigin.EnemySpawns:GetChildren()) do
@@ -9998,42 +9883,6 @@ end)
 						end
 
 						return child
-					end
-				end
-			end
-
-			local flag = not NilSpawnCache
-
-			if not flag then
-				local v6 = NilSpawnCacheAt
-				flag = tick() - v6 > 30
-			end
-
-			if flag then
-				NilSpawnCache = {}
-				NilSpawnCacheAt = tick()
-
-				local scanModule = getgenv().VxezeMapScan
-				if scanModule and scanModule.Request then
-					scanModule.Request()
-				end
-				for _, v6 in pairs(scanModule and scanModule.Nil or {}) do
-					if v6:IsA("Part") then
-						table.insert(NilSpawnCache, v6)
-					end
-				end
-			end
-
-			for _, v6 in pairs(NilSpawnCache) do
-				if v6:IsA("Part") then
-					local name_ = string.find(v6.Name, "Lv.") and fn(v6.Name) or v6.Name
-
-					if (name_ == arg or name_ == v5) and (not arg2 or not v6:FindFirstChild("Ignored")) then
-						if not table.find(TableMobSpawn, v6) then
-							table.insert(TableMobSpawn, v6)
-						end
-
-						return v6
 					end
 				end
 			end

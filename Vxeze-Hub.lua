@@ -5737,7 +5737,7 @@ __VxezeHubMain = function()
 						for _, g in ipairs(root:GetChildren()) do
 							if g:IsA("ScreenGui") then
 								for _, d in ipairs(g:GetDescendants()) do
-									if d:IsA("TextLabel") and d.Text == "Copy Discord Invite" then
+									if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Copy Discord Invite", 1, true) then
 										return g, d
 									end
 								end
@@ -5755,6 +5755,10 @@ __VxezeHubMain = function()
 				local g, lbl = libGui()
 				if not g then
 					return
+				end
+				if not card.Parent and not getgenv().__VxezeCardWarned then
+					getgenv().__VxezeCardWarned = true
+					pcall(VxezeNotify, "Home", "Game card loaded", "info", { Key = "gamecard" })
 				end
 				local row = lbl
 				while row.Parent and row.Parent ~= g and not row.Parent:FindFirstChildWhichIsA("UIListLayout") do

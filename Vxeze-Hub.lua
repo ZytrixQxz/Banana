@@ -19589,135 +19589,9 @@ end)]])
 		end
 	end
 
-	IsDragonHunterTask = function(text)
-		text = string.lower(tostring(text))
-		return string.find(text, "hydra enforcer") or string.find(text, "venomous assailant") or string.find(text, "tree")
-	end
-
-	-- Only true when the NPC says there is nothing left to do (no text, or a "done / come back" message).
-	DragonHunterTaskDone = function(text)
-		if not text then
-			return true
-		end
-		text = string.lower(tostring(text))
-		if IsDragonHunterTask(text) then
-			return false
-		end
-		for _, word in ipairs({ "complete", "done", "finish", "return", "come back", "thank", "well done", "tomorrow" }) do
-			if string.find(text, word, 1, true) then
-				return true
-			end
-		end
-		return false
-	end
-
-	-- Counts finished targets of the task (number comes from the task text); at the end it goes back to the NPC.
-	DragonHunterCountDone = function()
-		local text = getgenv().QuestHunterDragon
-		if not text then
-			return
-		end
-		DragonHunterCount = (DragonHunterCount or 0) + 1
-		local needed = tonumber(string.match(text, "%d+"))
-		if needed and DragonHunterCount >= needed then
-			getgenv().QuestHunterDragon = nil
-		end
-	end
-
-	-- The game says "Head back to the Dojo to complete more tasks." when the task is done (same signal Banana uses).
-	task.spawn(function()
-		pcall(function()
-			if getgenv().DragonHunterNotifyConnection then
-				getgenv().DragonHunterNotifyConnection:Disconnect()
-			end
-			local notifications = localPlayer:WaitForChild("PlayerGui"):WaitForChild("Notifications")
-			getgenv().DragonHunterNotifyConnection = notifications.ChildAdded:Connect(function(child)
-				if child.Name ~= "NotificationTemplate" then
-					return
-				end
-				task.wait(0.2)
-				local label = child:FindFirstChild("TranslateMe")
-				local text = label and tostring(label.Text) or ""
-				local lowered = string.lower(text)
-				if string.find(lowered, "more tasks", 1, true) or string.find(lowered, "head back", 1, true) or string.find(lowered, "come back", 1, true) or string.find(lowered, "return to", 1, true) then
-					getgenv().QuestHunterDragon = nil
-					DragonHunterCount = 0
-				end
-			end)
-		end)
-	end)
-
-	-- Same idea as the Dojo Trainer: ask the server for the quest and compare Progress with Goal.
-	DragonHunterQuestComplete = function(response)
-		local quest = type(response.Quest) == "table" and response.Quest or response
-		local goal, progress = tonumber(quest.Goal), tonumber(quest.Progress)
-		if goal and progress and progress >= goal then
-			return true
-		end
-		return response.Completed == true or response.Complete == true or response.Done == true
-	end
-
-	DragonHunterDescribe = function(response)
-		local parts = {}
-		for key, value in pairs(response) do
-			if type(value) == "table" then
-				for key2, value2 in pairs(value) do
-					table.insert(parts, tostring(key) .. "." .. tostring(key2) .. "=" .. tostring(value2))
-				end
-			else
-				table.insert(parts, tostring(key) .. "=" .. tostring(value))
-			end
-		end
-		return table.concat(parts, " | ")
-	end
-
-	-- ===== Tasks do Dragon Hunter (logica trazida do Auto Crafting Volcanic Magnet) =====
-	getgenv().GetItemCountByName = function(name)
-		local ok, items = pcall(GetInventoryItems)
-		if ok and type(items) == "table" then
-			for _, item in pairs(items) do
-				if item.Name == name and item.Count then
-					return item.Count
-				end
-			end
-		end
-		return 0
-	end
-
-	-- true when the Dragon Hunter quest is finished (no active quest, or progress already full); clears the saved task
-	DragonQuestFinished = function()
-		if getgenv().__DHFarPollOff or tick() - (getgenv().__DHPollAt or 0) < 2 then
-			return false
-		end
-		getgenv().__DHPollAt = tick()
-		local okc, res = pcall(function()
-			return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DragonHunter"):InvokeServer({ Context = "Check" })
-		end)
-		if not okc then
-			return false
-		end
-		if type(res) == "table" and res.Text then
-			local a, b = tostring(res.Text):match("(%d+)%s*/%s*(%d+)")
-			if not (a and b and tonumber(a) >= tonumber(b)) then
-				getgenv().QuestHunterDragon = res.Text
-				return false
-			end
-		end
-		getgenv().__DHCleared = true
-		getgenv().QuestHunterDragon = nil
-		return true
-	end
-
+	-- Dragon Hunter tasks: same task logic as Auto Crafting Volcanic Magnet (quest, embers, Hydra Enforcers, Venomous Assailants, trees)
 	AutoDragonHunter = function()
-		if not GoToSea(3) then
-			return
-		end
-		local dragonHunter = DetectNpc("Dragon Hunter")
-		if not dragonHunter and not getgenv().QuestHunterDragon then
-			-- The NPC is not loaded while you are far away: fly to the Dragon Dojo until it appears.
-			ToTarget(CFrame.new(5661.5302734375, 1013.411315918, -334.9619140625))
-			return
-		end
+		local dragonHunter = workspace.NPCs:FindFirstChild("Dragon Hunter") or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Dragon Hunter") or NPCManager.getNPCsByName("Dragon Hunter")[1]._modelState._instance
 
 		if not getgenv().QuestHunterDragon then
 			if localPlayer:DistanceFromCharacter(dragonHunter.HumanoidRootPart.Position) > 8 then
@@ -19754,15 +19628,15 @@ end)]])
 				return
 			end
 
-			local ember = DetectEmberTemplate()
+			local v9 = DetectEmberTemplate()
 
-			if ember then
-				Instance.new("IntValue", ember).Name = "Ignored"
+			if v9 then
+				Instance.new("IntValue", v9).Name = "Ignored"
 
 				while true do
 					wait()
-					ToTarget(ember.Part.CFrame)
-					if not (not ember or not ember.Parent) then
+					ToTarget(v9.Part.CFrame)
+					if not (not v9 or not v9.Parent) then
 						continue
 					end
 					break
@@ -19772,18 +19646,18 @@ end)]])
 			end
 
 			if string.find(getgenv().QuestHunterDragon, "Hydra Enforcers") then
-				local mob = DetectMob("Hydra Enforcer")
+				local v10 = DetectMob("Hydra Enforcer")
 
-				if not mob then
-					local spawnPart = DetectPartSpawnMob("Hydra Enforcer", true)
+				if not v10 then
+					local v11 = DetectPartSpawnMob("Hydra Enforcer", true)
 
-					if spawnPart then
-						Instance.new("IntValue", spawnPart).Name = "Ignored"
+					if v11 then
+						Instance.new("IntValue", v11).Name = "Ignored"
 
 						while true do
 							wait()
-							ToTarget(spawnPart.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(spawnPart.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or ember) then
+							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Hydra Enforcer") or not Settings["Auto Dragon Hunter"] or v9) then
 								continue
 							end
 							break
@@ -19796,36 +19670,36 @@ end)]])
 				else
 					while true do
 						task.wait()
-						SizePart(mob)
-						BringMob(mob)
+						SizePart(v10)
+						BringMob(v10)
 						UsedualFlock()
-						ClickM1(mob)
+						ClickM1(v10)
 
 						if Settings["Select Weapon"] == "Blox Fruit" then
-							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
+							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
 						else
-							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(mob) or not Settings["Auto Dragon Hunter"] or ember) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
 							continue
 						end
 						break
 					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "Venomous Assailants") then
-				local mob = DetectMob("Venomous Assailant")
+				local v10 = DetectMob("Venomous Assailant")
 
-				if not mob then
-					local spawnPart = DetectPartSpawnMob("Venomous Assailant", true)
+				if not v10 then
+					local v11 = DetectPartSpawnMob("Venomous Assailant", true)
 
-					if spawnPart then
-						Instance.new("IntValue", spawnPart).Name = "Ignored"
+					if v11 then
+						Instance.new("IntValue", v11).Name = "Ignored"
 
 						while true do
 							wait()
-							ToTarget(spawnPart.CFrame * CFrame.new(0, 60, 0))
-							if not (localPlayer:DistanceFromCharacter(spawnPart.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or ember) then
+							ToTarget(v11.CFrame * CFrame.new(0, 60, 0))
+							if not (localPlayer:DistanceFromCharacter(v11.Position) <= 100 or DetectMob("Venomous Assailant") or not Settings["Auto Dragon Hunter"] or v9) then
 								continue
 							end
 							break
@@ -19838,55 +19712,55 @@ end)]])
 				else
 					while true do
 						task.wait()
-						SizePart(mob)
-						BringMob(mob)
+						SizePart(v10)
+						BringMob(v10)
 						UsedualFlock()
-						ClickM1(mob)
+						ClickM1(v10)
 
 						if Settings["Select Weapon"] == "Blox Fruit" then
-							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
+							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
 						else
-							ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+							ToTarget(v10.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
 						end
 
-						if not (not IsMobAlive(mob) or not Settings["Auto Dragon Hunter"] or ember) then
+						if not (not IsMobAlive(v10) or not Settings["Auto Dragon Hunter"] or v9) then
 							continue
 						end
 						break
 					end
 				end
 			elseif string.find(getgenv().QuestHunterDragon, "trees") then
-				local tree = DetectTree()
+				local v10 = DetectTree()
 				local currentCamera = workspace.CurrentCamera
 
-				if tree then
-					Instance.new("IntValue", tree).Name = "Ignored"
+				if v10 then
+					Instance.new("IntValue", v10).Name = "Ignored"
 					local now = tick()
 
 					while true do
 						wait()
-						local position = tree.WorldPivot.Position
+						local position = v10.WorldPivot.Position
 
 						if localPlayer:DistanceFromCharacter(position) < 50 then
 							AutoAllSkill()
 						end
 
-						if tree:FindFirstChild("Meshes/plant1_Icosphere", true) then
-							ToTarget(tree.WorldPivot)
-							local worldPivot = tree.WorldPivot
+						if v10:FindFirstChild("Meshes/plant1_Icosphere", true) then
+							ToTarget(v10.WorldPivot)
+							local worldPivot = v10.WorldPivot
 							getgenv().AimPos = worldPivot
 							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position)
-							replicatedStorage6.Target = tree
+							replicatedStorage6.Target = v10
 						else
-							local position2 = (tree.WorldPivot * CFrame.new(5, -20, 0)).Position
-							local position3 = (tree.WorldPivot * CFrame.new(0, -20, 0)).Position
+							local position2 = (v10.WorldPivot * CFrame.new(5, -20, 0)).Position
+							local position3 = (v10.WorldPivot * CFrame.new(0, -20, 0)).Position
 							ToTarget(CFrame.new(position2))
 							getgenv().AimPos = CFrame.new(position3)
 							replicatedStorage6.Hit = CFrame.new(currentCamera.CFrame.Position, position3)
-							replicatedStorage6.Target = tree
+							replicatedStorage6.Target = v10
 						end
 
-						if not (not tree or not tree.Parent or not Settings["Auto Dragon Hunter"] or ember or tree:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
+						if not (not v10 or not v10.Parent or not Settings["Auto Dragon Hunter"] or v9 or v10:GetAttribute("AlreadyDestroyedClient") or tick() - now >= 15 or DragonQuestFinished()) then
 							continue
 						end
 						break
@@ -19900,23 +19774,8 @@ end)]])
 		if arg then
 			spawn(function()
 				while Settings["Auto Dragon Hunter"] and task.wait(0.1) do
-					local startedAt = tick()
-					local ok, result = pcall(function()
-						AutoDragonHunter()
-					end)
-
-					-- Nothing to do for ~12s with a task active (all done / no targets): go back to the NPC.
-					if getgenv().QuestHunterDragon and tick() - startedAt < 0.5 then
-						DragonHunterQuick = (DragonHunterQuick or 0) + 1
-						if DragonHunterQuick >= 120 then
-							DragonHunterQuick = 0
-							getgenv().QuestHunterDragon = nil
-						end
-					else
-						DragonHunterQuick = 0
-					end
-
-					if result then
+					local ok, result = pcall(AutoDragonHunter)
+					if not ok and result then
 						PrintOnce(result)
 					end
 				end

@@ -50,6 +50,10 @@ local Library = {
 	_renders = {},
 	_icons = {},
 	_glass = {},
+	_soft = {},
+	_sheens = {},
+	_windows = {},
+	AutoScale = true,
 	_order = 0,
 }
 
@@ -194,8 +198,33 @@ function Library:SetTheme(name, silent)
 	return true
 end
 
+function Library:SetAutoScale(on)
+	self.AutoScale = on and true or false
+	for _, w in ipairs(self._windows) do
+		if w._fitToScreen then
+			w._fitToScreen()
+		end
+	end
+end
+
 function Library:SetLiquidGlass(on)
 	self.Glass = on and true or false
+	for i = #self._sheens, 1, -1 do
+		local g = self._sheens[i]
+		if g.Parent == nil then
+			table.remove(self._sheens, i)
+		else
+			g.Enabled = self.Glass
+		end
+	end
+	for i = #self._soft, 1, -1 do
+		local e = self._soft[i]
+		if e[1].Parent == nil then
+			table.remove(self._soft, i)
+		else
+			e[1].BackgroundTransparency = self.Glass and e[2] or e[3]
+		end
+	end
 	for i = #self._glass, 1, -1 do
 		local f = self._glass[i]
 		if f.Parent == nil then
@@ -665,6 +694,15 @@ function Container:AddButton(cfg)
 	el.Type = "Button"
 	local btn = overlayButton(root)
 	hover(root, btn)
+	local press = New("UIScale", { Scale = 1 }, root)
+	btn.MouseButton1Down:Connect(function()
+		tween(press, { Scale = 0.97 }, 0.08)
+	end)
+	for _, ev in ipairs({ btn.MouseButton1Up, btn.MouseLeave }) do
+		ev:Connect(function()
+			tween(press, { Scale = 1 }, 0.14, Enum.EasingStyle.Back)
+		end)
+	end
 	icon(root, cfg.Icon or "chevron-right", 16, "SubText", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
@@ -1445,7 +1483,7 @@ function Library:CreateWindow(cfg)
 	self.Gui = protectedGui("VxezeHubUI", 50)
 	self.TabWidth = tabW
 
-	local main = New("Frame", {
+	local main = New("CanvasGroup", {
 		Name = "Main",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -1460,6 +1498,60 @@ function Library:CreateWindow(cfg)
 	stroke(main, "Stroke", 1, 0.2)
 	local scale = New("UIScale", { Scale = 1 }, main)
 	self.Main = main
+
+	-- glass sheen (soft light from the top)
+	local sheen = New("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.14) }),
+		Enabled = Library.Glass,
+	}, main)
+	table.insert(Library._sheens, sheen)
+	table.insert(Library._windows, self)
+
+	-- auto fit: the window shrinks to the screen and never leaves it
+	self._fit, self._pop, self._maximized = 1, 1, false
+	local baseSize = cfg.Size or UDim2.fromOffset(640, 470)
+	function self:_applyScale()
+		scale.Scale = (self._maximized and 1 or self._fit) * self._pop
+	end
+	function self:_clamp(animated)
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local vp, size, pos = camera.ViewportSize, main.AbsoluteSize, main.AbsolutePosition
+		local dx = math.clamp(pos.X, 6, math.max(6, vp.X - size.X - 6)) - pos.X
+		local dy = math.clamp(pos.Y, 6, math.max(6, vp.Y - size.Y - 6)) - pos.Y
+		if math.abs(dx) > 0.5 or math.abs(dy) > 0.5 then
+			local goal = UDim2.new(main.Position.X.Scale, main.Position.X.Offset + dx, main.Position.Y.Scale, main.Position.Y.Offset + dy)
+			if animated then
+				tween(main, { Position = goal }, 0.2)
+			else
+				main.Position = goal
+			end
+		end
+	end
+	local function fitToScreen()
+		local camera = workspace.CurrentCamera
+		if not camera or not Library.AutoScale then
+			self._fit = 1
+		else
+			local vp = camera.ViewportSize
+			local w, h = math.max(baseSize.X.Offset, 1), math.max(baseSize.Y.Offset, 1)
+			self._fit = math.clamp(math.min((vp.X - 24) / w, (vp.Y - 24) / h), 0.45, 1)
+		end
+		self:_applyScale()
+		task.defer(function()
+			if main.Parent then
+				self:_clamp(true)
+			end
+		end)
+	end
+	self._fitToScreen = fitToScreen
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitToScreen)
+	end
+	fitToScreen()
 
 	-- top bar
 	local top = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), Active = true }, main)
@@ -1522,7 +1614,10 @@ function Library:CreateWindow(cfg)
 		ClipsDescendants = true,
 	}, main)
 	self.Body = body
-	local sidebar = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, tabW, 1, 0) }, body)
+	local sidebar = New("Frame", { BorderSizePixel = 0, Size = UDim2.new(0, tabW, 1, 0) }, body)
+	bind(sidebar, "BackgroundColor3", "Sidebar")
+	sidebar.BackgroundTransparency = Library.Glass and 0.45 or 0.1
+	table.insert(Library._soft, { sidebar, 0.45, 0.1 })
 	local tabList = New("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -1582,6 +1677,11 @@ function Library:CreateWindow(cfg)
 			return
 		end
 		maximized = not maximized
+		self._maximized = maximized
+		self:_applyScale()
+		if not maximized then
+			task.delay(0.2, fitToScreen)
+		end
 		if maximized then
 			prevSize, prevPos = main.Size, main.Position
 			tween(main, { Size = UDim2.new(1, -24, 1, -24), Position = UDim2.fromScale(0.5, 0.5) }, 0.18)
@@ -1609,7 +1709,10 @@ function Library:CreateWindow(cfg)
 		end)
 		UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				dragging = false
+				if dragging then
+					dragging = false
+					self:_clamp(true)
+				end
 			end
 		end)
 	end
@@ -1662,17 +1765,44 @@ function Library:CreateWindow(cfg)
 	return self
 end
 
+local function popTo(window, from, to, duration, style, done)
+	local value = Instance.new("NumberValue")
+	value.Value = from
+	value.Changed:Connect(function(v)
+		window._pop = v
+		window:_applyScale()
+	end)
+	local t = tween(value, { Value = to }, duration, style or Enum.EasingStyle.Quad)
+	t.Completed:Connect(function()
+		value:Destroy()
+		if done then
+			done()
+		end
+	end)
+end
+
 function Window:Open()
+	self._token = (self._token or 0) + 1
 	self.Main.Visible = true
 	self.IsOpen = true
-	self._scale.Scale = 0.94
-	tween(self._scale, { Scale = 1 }, 0.2, Enum.EasingStyle.Back)
+	self.Main.GroupTransparency = 1
+	tween(self.Main, { GroupTransparency = 0 }, 0.22)
+	popTo(self, 0.92, 1, 0.28, Enum.EasingStyle.Back)
 	self:_blur(true)
 end
 
 function Window:Close()
-	self.Main.Visible = false
+	self._token = (self._token or 0) + 1
+	local mine = self._token
 	self.IsOpen = false
+	tween(self.Main, { GroupTransparency = 1 }, 0.16)
+	popTo(self, 1, 0.94, 0.16, Enum.EasingStyle.Quad, function()
+		if self._token == mine then
+			self.Main.Visible = false
+			self._pop = 1
+			self:_applyScale()
+		end
+	end)
 	self:_blur(false)
 end
 
@@ -1703,6 +1833,14 @@ function Window:AddTab(cfg)
 	}, self.TabList)
 	corner(btn, 8)
 	local btnStroke = New("UIStroke", { Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+	local indicator = New("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 2, 0.5, 0),
+		Size = UDim2.fromOffset(3, 0),
+		BorderSizePixel = 0,
+	}, btn)
+	bind(indicator, "BackgroundColor3", "Accent")
+	corner(indicator, 2)
 	local ic = icon(btn, cfg.Icon, 18, false, { Position = UDim2.fromOffset(10, 9) })
 	local lbl = label(btn, cfg.Name, 13, false, Enum.Font.GothamMedium, {
 		Position = UDim2.fromOffset(36, 0),
@@ -1718,6 +1856,7 @@ function Window:AddTab(cfg)
 		tween(btn, { BackgroundColor3 = t.Card, BackgroundTransparency = sel and 0 or 1 }, 0.15)
 		btnStroke.Color = t.Stroke
 		tween(btnStroke, { Transparency = sel and 0.2 or 1 }, 0.15)
+		tween(indicator, { Size = UDim2.fromOffset(3, sel and 18 or 0) }, 0.2, Enum.EasingStyle.Back)
 		lbl.TextColor3 = sel and t.Text or t.SubText
 		ic.ImageColor3 = sel and t.Accent or t.SubText
 	end
@@ -1839,6 +1978,8 @@ function TabClass:AddSubTab(cfg)
 		end
 		tab.Active = self
 		tab.Window.CurrentSub = self
+		self.Page.Position = UDim2.fromOffset(0, 14)
+		tween(self.Page, { Position = UDim2.fromOffset(0, 0) }, 0.22, Enum.EasingStyle.Quad)
 		self:_filter(tab.Window.Query or "")
 		if fireSignal then
 			self.Button.MouseButton1Click.Fire()
@@ -1966,7 +2107,7 @@ local function notifyHolder()
 	NotifyHolder = New("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 16),
+		Position = UDim2.new(1, -16, 0, 16 + game:GetService("GuiService"):GetGuiInset().Y),
 		Size = UDim2.fromOffset(300, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	}, gui)
@@ -2046,6 +2187,8 @@ function Library:Confirm(cfg)
 		ZIndex = 100,
 		Active = true,
 	}, parent)
+	overlay.BackgroundTransparency = 1
+	tween(overlay, { BackgroundTransparency = 0.45 }, 0.18)
 	local dialog = New("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -2055,6 +2198,8 @@ function Library:Confirm(cfg)
 		ZIndex = 101,
 	}, overlay)
 	bind(dialog, "BackgroundColor3", "Card")
+	local dialogScale = New("UIScale", { Scale = 0.9 }, dialog)
+	tween(dialogScale, { Scale = 1 }, 0.22, Enum.EasingStyle.Back)
 	corner(dialog, 12)
 	stroke(dialog, "Stroke", 1, 0.2)
 	padding(dialog, 16, 16, 16, 16)

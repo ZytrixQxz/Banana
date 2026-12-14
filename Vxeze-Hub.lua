@@ -2683,6 +2683,18 @@ __VxezeHubMain = function()
 		if a.Root and a.Root.Parent then
 			return a.Root
 		end
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("TextLabel") and string.find(d.Text, "Vxeze Hub", 1, true) then
+				local up = d.Parent
+				while up and up ~= gui and up:IsA("GuiObject") and (up.AbsoluteSize.X < 420 or up.AbsoluteSize.Y < 300) do
+					up = up.Parent
+				end
+				if up and up ~= gui and up:IsA("Frame") then
+					a.Root = up
+					return up
+				end
+			end
+		end
 		local best, area = nil, 0
 		for _, d in ipairs(gui:GetDescendants()) do
 			if d:IsA("Frame") then
@@ -2794,6 +2806,7 @@ __VxezeHubMain = function()
 		if not gui then
 			return
 		end
+		table.clear(a.Pending)
 		for _, d in ipairs(gui:GetDescendants()) do
 			a.Pending[#a.Pending + 1] = d
 		end
@@ -3012,7 +3025,7 @@ __VxezeHubMain = function()
 		end
 	end
 
-	VxezeAppearanceApply = function()
+	VxezeAppearanceApplyNow = function()
 		local a = VxezeAppearance
 		local library = VxezeUI.Library
 		if not library then
@@ -3050,11 +3063,33 @@ __VxezeHubMain = function()
 			a.BG0 = root and root.BackgroundColor3 or nil
 		end
 
-		if VxezeAppearanceTryTheme(library, tgt) then
-			a.Mode = "theme"
-		else
-			a.Mode = "recolor"
+		-- fallback: the library theme has no Accent key, so use the most common saturated colour of the window
+		if not a.Accent0 then
+			local counts, bestHex, bestN = {}, nil, 0
+			for _, d in ipairs(gui:GetDescendants()) do
+				local c
+				if d:IsA("GuiObject") and d.BackgroundTransparency < 0.9 then
+					c = d.BackgroundColor3
+				elseif d:IsA("UIStroke") then
+					c = d.Color
+				elseif d:IsA("TextLabel") or d:IsA("TextButton") then
+					c = d.TextColor3
+				end
+				if c then
+					local _, sat = Color3.toHSV(c)
+					if sat > 0.35 and VxezeLuma(c) > 0.25 then
+						local hex = VxezeColorToHex(c)
+						counts[hex] = (counts[hex] or 0) + 1
+						if counts[hex] > bestN then
+							bestHex, bestN = hex, counts[hex]
+						end
+					end
+				end
+			end
+			a.Accent0 = bestHex and VxezeHexToColor(bestHex) or nil
 		end
+
+		a.Mode = "recolor"
 
 		if not a.Heartbeat then
 			a.Heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
@@ -3068,31 +3103,22 @@ __VxezeHubMain = function()
 				end
 				pcall(VxezeAppearanceStepEffects, dt)
 			end)
-			a.Added = gui.DescendantAdded:Connect(function(d)
-				a.Pending[#a.Pending + 1] = d
-			end)
-			pcall(function()
-				library.ThemeChanged.Connect(function()
-					-- the user picked another library theme: forget cached originals and repaint
-					if a.Mode == "recolor" and not a.InThemeChange then
-						a.InThemeChange = true
-						task.delay(0.4, function()
-							a.Accent0, a.BG0 = nil, nil
-							table.clear(a.Orig)
-							local theme = library.Theme
-							a.Accent0 = type(theme) == "table" and typeof(theme.Accent) == "Color3" and theme.Accent or nil
-							a.BG0 = a.Root and a.Root.BackgroundColor3 or nil
-							VxezeAppearanceEnqueueAll()
-							a.InThemeChange = false
-						end)
-					end
-				end)
-			end)
 		end
 
 		VxezeAppearanceEnqueueAll()
 		VxezeAppearanceEffectsRebuild()
 		VxezeLog("Appearance", "applied (" .. a.Mode .. ")")
+	end
+
+	VxezeAppearanceApply = function()
+		local a = VxezeAppearance
+		a.Token = (a.Token or 0) + 1
+		local token = a.Token
+		task.delay(0.25, function()
+			if a.Token == token then
+				pcall(VxezeAppearanceApplyNow)
+			end
+		end)
 	end
 
 	VxezeAppearanceCode = function()
@@ -3305,7 +3331,6 @@ __VxezeHubMain = function()
 			Description = "Repaints the whole interface with the values above",
 			Icon = "Lucide:check",
 			Callback = function()
-				VxezeAppearanceEnqueueAll()
 				VxezeAppearanceApply()
 			end,
 		})
@@ -3391,7 +3416,6 @@ __VxezeHubMain = function()
 		-- apply what was saved last time
 		task.delay(1.5, function()
 			ready = true
-			pcall(VxezeAppearanceApply)
 		end)
 	end
 
@@ -3671,9 +3695,10 @@ __VxezeHubMain = function()
 			VxezeCreateFloatingButton()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
-			task.spawn(VxezeBuildAllPages)
-			task.delay(5, function()
-				pcall(VxezeAppearanceApply)
+			task.spawn(function()
+				VxezeBuildAllPages()
+				task.wait(1)
+				pcall(VxezeAppearanceApplyNow) -- the only automatic sweep: once, when the whole hub is loaded
 			end)
 		end
 

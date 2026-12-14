@@ -818,7 +818,7 @@ __VxezeHubMain = function()
 			end
 		end
 
-		tbl.SourceUrl = "https://raw.githubusercontent.com/ZytrixQxz/Banana/refs/heads/main/Vxeze-UI.lua"
+		tbl.SourceUrl = "https://raw.githubusercontent.com/Dex-Bear/Vxezehub/refs/heads/main/VindRewrite.lua"
 
 		local function fn2(arg, arg2, arg3, arg4, arg5)
 			local tbl2 = {}
@@ -1398,7 +1398,7 @@ __VxezeHubMain = function()
 			end
 		end
 
-		tbl.SourceMirror = "https://cdn.jsdelivr.net/gh/ZytrixQxz/Banana@main/Vxeze-UI.lua"
+		tbl.SourceMirror = "https://cdn.jsdelivr.net/gh/Dex-Bear/Vxezehub@main/VindRewrite.lua"
 		tbl.ButtonImage = "rbxassetid://87167480222237"
 
 		tbl.Groups = {
@@ -1570,12 +1570,12 @@ __VxezeHubMain = function()
 			break
 		end
 
-		if type(v2) == "string" and #v2 > 20000 then
+		if type(v2) == "string" and #v2 > 100000 then
 			return v2
 		end
 	end
 
-	VxezeCachePath = "Vxeze Hub/VxezeUI2.luau"
+	VxezeCachePath = "Vxeze Hub/VindUI.luau"
 
 	VxezeReadCache = function()
 		if type(isfile) ~= "function" or type(readfile) ~= "function" then
@@ -1588,13 +1588,13 @@ __VxezeHubMain = function()
 			end
 		end)
 
-		if ok and type(result) == "string" and #result > 20000 then
+		if ok and type(result) == "string" and #result > 100000 then
 			return result
 		end
 	end
 
 	VxezeWriteCache = function(arg)
-		if type(writefile) ~= "function" or type(arg) ~= "string" or #arg < 20000 then
+		if type(writefile) ~= "function" or type(arg) ~= "string" or #arg < 100000 then
 			return
 		end
 
@@ -5563,6 +5563,7 @@ __VxezeHubMain = function()
 			icon = (getcustomasset or getsynasset)(path)
 		end)
 		getgenv().VxezeGameIcon = icon
+		SectionScriptCheck.CreateLabel({ Title = "Blox Fruits : Place Id: " .. game.PlaceId .. " | Paid", Icon = icon })
 	end)
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
@@ -5799,6 +5800,7 @@ __VxezeHubMain = function()
 			while true do
 				task.wait(1)
 				pcall(mount)
+				pcall(mountChip)
 				local nowc = os.clock()
 				local fps = math.floor(frames / math.max(nowc - last, 0.001) + 0.5)
 				frames, last = 0, nowc

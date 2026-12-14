@@ -2595,6 +2595,806 @@ __VxezeHubMain = function()
 		end
 	end
 
+	-- ===================== Appearance (theme customizer) =====================
+	VxezeAppearance = {
+		Orig = setmetatable({}, { __mode = "k" }),
+		Pending = {},
+		Particles = {},
+		Target = {},
+		Mode = "none",
+	}
+
+	VxezeAppearancePresets = {
+		AccentOrder = { "Default", "Pink", "Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red", "Rose" },
+		Accent = { Pink = "#e879f9", Purple = "#a78bfa", Blue = "#6cacf8", Teal = "#5eead4", Green = "#86efac", Yellow = "#fde047", Orange = "#fb923c", Red = "#f87171", Rose = "#f472b6" },
+		BackgroundOrder = { "Default", "Black", "Slate", "Purple", "Teal", "Brown", "Wine", "Green", "Grey", "White" },
+		Background = { Black = "#0b0e14", Slate = "#1c2230", Purple = "#1a1033", Teal = "#0f2a2a", Brown = "#2a1408", Wine = "#2a0a16", Green = "#0f2a1a", Grey = "#2a2a2e", White = "#f2f2f5" },
+		TextOrder = { "Auto", "White", "Light Grey", "Yellow", "Blue", "Pink", "Green", "Lavender", "Dark" },
+		Text = { White = "#ffffff", ["Light Grey"] = "#e4e4e7", Yellow = "#fde68a", Blue = "#bae6fd", Pink = "#fbcfe8", Green = "#d9f99d", Lavender = "#ddd6fe", Dark = "#18181b" },
+		Fonts = { "Default", "Gotham", "GothamMedium", "BuilderSans", "SourceSans", "Arial", "Ubuntu", "Code", "Highway", "Cartoon" },
+		Effects = { "Off", "Sakura", "Snow", "Stars" },
+	}
+
+	VxezeHexToColor = function(hex)
+		hex = string.gsub(tostring(hex or ""), "[#%s]", "")
+		if #hex == 3 then
+			hex = string.gsub(hex, ".", "%0%0")
+		end
+		if #hex ~= 6 or not string.match(hex, "^%x+$") then
+			return nil
+		end
+		return Color3.fromRGB(tonumber(string.sub(hex, 1, 2), 16), tonumber(string.sub(hex, 3, 4), 16), tonumber(string.sub(hex, 5, 6), 16))
+	end
+
+	VxezeColorToHex = function(c)
+		return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+	end
+
+	VxezeLuma = function(c)
+		return 0.299 * c.R + 0.587 * c.G + 0.114 * c.B
+	end
+
+	VxezeShiftColor = function(base, ref, newBg, sign)
+		local function ch(b, r, n)
+			return math.clamp(n + sign * (b - r), 0, 1)
+		end
+		return Color3.new(ch(base.R, ref.R, newBg.R), ch(base.G, ref.G, newBg.G), ch(base.B, ref.B, newBg.B))
+	end
+
+	-- finds the ScreenGui that holds the hub window (by its title) and its biggest frame
+	VxezeAppearanceFindGui = function()
+		local a = VxezeAppearance
+		if a.Gui and a.Gui.Parent then
+			return a.Gui
+		end
+		local roots = {}
+		pcall(function()
+			if gethui then
+				table.insert(roots, gethui())
+			end
+		end)
+		table.insert(roots, game:GetService("CoreGui"))
+		table.insert(roots, localPlayer:FindFirstChildOfClass("PlayerGui"))
+		local floating = VxezeUI.FloatingButton and VxezeUI.FloatingButton.Gui
+		for _, root in ipairs(roots) do
+			local found
+			pcall(function()
+				for _, gui in ipairs(root:GetChildren()) do
+					if gui:IsA("ScreenGui") and gui ~= floating and gui.Name ~= "RobloxGui" and gui.Name ~= "VxezeAppearanceFx" then
+						for _, d in ipairs(gui:GetDescendants()) do
+							if d:IsA("TextLabel") and string.find(d.Text, "Vxeze Hub", 1, true) then
+								found = gui
+								return
+							end
+						end
+					end
+				end
+			end)
+			if found then
+				a.Gui = found
+				return found
+			end
+		end
+		return nil
+	end
+
+	VxezeAppearanceFindRoot = function(gui)
+		local a = VxezeAppearance
+		if a.Root and a.Root.Parent then
+			return a.Root
+		end
+		local best, area = nil, 0
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("Frame") then
+				local size = d.AbsoluteSize
+				if size.X * size.Y > area then
+					best, area = d, size.X * size.Y
+				end
+			end
+		end
+		a.Root = best
+		return best
+	end
+
+	-- role of a colour property: "accent", "bg" or "text"
+	VxezeAppearanceRole = function(inst, prop, base)
+		local a = VxezeAppearance
+		if a.Accent0 and VxezeColorToHex(base) == VxezeColorToHex(a.Accent0) then
+			return "accent"
+		end
+		if prop == "TextColor3" or prop == "PlaceholderColor3" then
+			return "text"
+		end
+		if prop == "ImageColor3" then
+			return VxezeLuma(base) > 0.6 and "text" or nil
+		end
+		return "bg"
+	end
+
+	VxezeAppearanceMap = function(base, role)
+		local a = VxezeAppearance
+		local tgt = a.Target
+		local lightBg = tgt.Background and VxezeLuma(tgt.Background) > 0.55
+		if role == "accent" then
+			return tgt.Accent or base
+		elseif role == "text" then
+			if tgt.Text then
+				return tgt.Text
+			elseif lightBg then
+				return Color3.new(1 - base.R, 1 - base.G, 1 - base.B)
+			end
+			return base
+		end
+		if tgt.Background and a.BG0 then
+			return VxezeShiftColor(base, a.BG0, tgt.Background, lightBg and -1 or 1)
+		end
+		return base
+	end
+
+	VxezeAppearanceProcess = function(inst)
+		local a = VxezeAppearance
+		local orig = a.Orig[inst]
+		if not orig then
+			orig = {}
+			a.Orig[inst] = orig
+		end
+
+		if inst:IsA("UICorner") then
+			if orig.Corner == nil then
+				orig.Corner = inst.CornerRadius
+			end
+			local factor = (tonumber(Settings["Appearance Roundness"]) or 100) / 100
+			inst.CornerRadius = UDim.new(math.min(orig.Corner.Scale * factor, 0.5), math.floor(orig.Corner.Offset * factor + 0.5))
+			return
+		end
+
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+			if orig.FontFace == nil then
+				orig.FontFace = inst.FontFace
+			end
+			local fontName = Settings["Appearance Font"]
+			if fontName and fontName ~= "Default" and Enum.Font[fontName] then
+				inst.Font = Enum.Font[fontName]
+			else
+				inst.FontFace = orig.FontFace
+			end
+		end
+
+		if a.Mode ~= "recolor" then
+			return
+		end
+
+		local props = {}
+		if inst:IsA("GuiObject") then
+			table.insert(props, "BackgroundColor3")
+		end
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+			table.insert(props, "TextColor3")
+		end
+		if inst:IsA("ImageLabel") or inst:IsA("ImageButton") then
+			table.insert(props, "ImageColor3")
+		end
+		if inst:IsA("UIStroke") then
+			table.insert(props, "Color")
+		end
+		for _, prop in ipairs(props) do
+			if orig[prop] == nil then
+				orig[prop] = inst[prop]
+			end
+			local role = VxezeAppearanceRole(inst, prop, orig[prop])
+			if role then
+				inst[prop] = VxezeAppearanceMap(orig[prop], role)
+			end
+		end
+	end
+
+	VxezeAppearanceEnqueueAll = function()
+		local a = VxezeAppearance
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			return
+		end
+		for _, d in ipairs(gui:GetDescendants()) do
+			a.Pending[#a.Pending + 1] = d
+		end
+	end
+
+	-- preferred path: register a custom theme inside the UI library so it recolours itself
+	VxezeAppearanceTryTheme = function(library, tgt)
+		local a = VxezeAppearance
+		local registry
+		for _, key in ipairs({ "Themes", "ThemeList", "ThemeData", "ThemeMap", "_Themes" }) do
+			local ok, candidate = pcall(function()
+				return library[key]
+			end)
+			if ok and type(candidate) == "table" then
+				registry = candidate
+				break
+			end
+		end
+		if not registry then
+			return false
+		end
+		if not a.BaseThemeName and library.ThemeName ~= "Vxeze Custom" then
+			a.BaseThemeName = library.ThemeName
+		end
+		local base = a.BaseThemeName and registry[a.BaseThemeName]
+		if type(base) ~= "table" then
+			return false
+		end
+		if not tgt.Accent and not tgt.Background and not tgt.Text then
+			return pcall(function()
+				library:SetTheme(a.BaseThemeName)
+			end)
+		end
+
+		local clone = {}
+		for k, v in pairs(base) do
+			clone[k] = v
+		end
+
+		local bg0
+		for _, k in ipairs({ "Background", "Main", "Base", "Window" }) do
+			if typeof(base[k]) == "Color3" then
+				bg0 = base[k]
+				break
+			end
+		end
+		local function isText(lk)
+			return string.find(lk, "text", 1, true) or string.find(lk, "font", 1, true) or string.find(lk, "foreground", 1, true) or string.find(lk, "icon", 1, true) or string.find(lk, "label", 1, true)
+		end
+		if not bg0 then
+			for k, v in pairs(base) do
+				local lk = string.lower(tostring(k))
+				if typeof(v) == "Color3" and not string.find(lk, "accent", 1, true) and not isText(lk) then
+					if not bg0 or VxezeLuma(v) < VxezeLuma(bg0) then
+						bg0 = v
+					end
+				end
+			end
+		end
+
+		local lightBg = tgt.Background and VxezeLuma(tgt.Background) > 0.55
+		for k, v in pairs(base) do
+			if typeof(v) == "Color3" then
+				local lk = string.lower(tostring(k))
+				if string.find(lk, "accent", 1, true) then
+					clone[k] = tgt.Accent or v
+				elseif isText(lk) then
+					if tgt.Text then
+						clone[k] = tgt.Text
+					elseif lightBg then
+						clone[k] = Color3.new(1 - v.R, 1 - v.G, 1 - v.B)
+					end
+				elseif tgt.Background and bg0 then
+					clone[k] = VxezeShiftColor(v, bg0, tgt.Background, lightBg and -1 or 1)
+				end
+			end
+		end
+
+		registry["Vxeze Custom"] = clone
+		if not pcall(function()
+			library:SetTheme("Vxeze Custom")
+		end) then
+			return false
+		end
+
+		-- confirm the library really adopted the colours
+		local theme = library.Theme
+		if type(theme) ~= "table" then
+			return false
+		end
+		for k, v in pairs(clone) do
+			if typeof(v) == "Color3" and typeof(base[k]) == "Color3" and VxezeColorToHex(v) ~= VxezeColorToHex(base[k]) then
+				if typeof(theme[k]) == "Color3" and VxezeColorToHex(theme[k]) == VxezeColorToHex(v) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	VxezeAppearanceEffectsRebuild = function()
+		local a = VxezeAppearance
+		for _, p in ipairs(a.Particles) do
+			pcall(function()
+				p.Frame:Destroy()
+			end)
+		end
+		table.clear(a.Particles)
+
+		local mode = Settings["Appearance Effect"] or "Off"
+		if mode == "Off" then
+			if a.FxGui then
+				a.FxGui.Enabled = false
+			end
+			return
+		end
+
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			return
+		end
+		if not a.FxGui or not a.FxGui.Parent then
+			local fx = Instance.new("ScreenGui")
+			fx.Name = "VxezeAppearanceFx"
+			fx.ResetOnSpawn = false
+			fx.IgnoreGuiInset = gui.IgnoreGuiInset
+			fx.DisplayOrder = gui.DisplayOrder + 1
+			fx.Parent = gui.Parent
+			local clip = Instance.new("Frame")
+			clip.Name = "Clip"
+			clip.BackgroundTransparency = 1
+			clip.ClipsDescendants = true
+			clip.Active = false
+			pcall(function()
+				clip.Interactable = false
+			end)
+			clip.Parent = fx
+			a.FxGui, a.FxClip = fx, clip
+		end
+		a.FxGui.Enabled = true
+
+		local count = math.clamp(math.floor(tonumber(Settings["Appearance Amount"]) or 50), 0, 200)
+		local sakura = { Color3.fromRGB(255, 183, 197), Color3.fromRGB(255, 160, 185), Color3.fromRGB(255, 205, 215) }
+		for i = 1, count do
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.Active = false
+			pcall(function()
+				f.Interactable = false
+			end)
+			local corner = Instance.new("UICorner")
+			local p = { Frame = f, x = math.random(), y = math.random(), phase = math.random() * 6.28, rot = math.random(0, 360), mode = mode }
+			if mode == "Sakura" then
+				local s = math.random(5, 9)
+				f.Size = UDim2.fromOffset(s, math.max(3, s - 3))
+				f.BackgroundColor3 = sakura[math.random(1, #sakura)]
+				f.BackgroundTransparency = 0.25
+				corner.CornerRadius = UDim.new(0.5, 0)
+				p.vy, p.sway, p.vr = math.random(18, 40), math.random(15, 35), math.random(-90, 90)
+			elseif mode == "Snow" then
+				local s = math.random(3, 6)
+				f.Size = UDim2.fromOffset(s, s)
+				f.BackgroundColor3 = Color3.new(1, 1, 1)
+				f.BackgroundTransparency = 0.2
+				corner.CornerRadius = UDim.new(1, 0)
+				p.vy, p.sway, p.vr = math.random(12, 30), math.random(8, 20), 0
+			else
+				local s = math.random(2, 3)
+				f.Size = UDim2.fromOffset(s, s)
+				f.BackgroundColor3 = Color3.fromRGB(255, 244, 214)
+				corner.CornerRadius = UDim.new(1, 0)
+				p.vy, p.sway, p.vr = 0, 0, 0
+			end
+			corner.Parent = f
+			f.Parent = a.FxClip
+			a.Particles[#a.Particles + 1] = p
+		end
+	end
+
+	VxezeAppearanceStepEffects = function(dt)
+		local a = VxezeAppearance
+		if not a.FxGui or not a.FxGui.Enabled or #a.Particles == 0 then
+			return
+		end
+		local gui, root = a.Gui, a.Root
+		if not gui or not gui.Parent or not root or not root.Parent then
+			a.Root = nil
+			root = gui and gui.Parent and VxezeAppearanceFindRoot(gui)
+			if not root then
+				return
+			end
+		end
+		local clip = a.FxClip
+		clip.Visible = gui.Enabled and root.Visible
+		if not clip.Visible then
+			return
+		end
+		clip.Position = UDim2.fromOffset(root.AbsolutePosition.X, root.AbsolutePosition.Y)
+		clip.Size = UDim2.fromOffset(root.AbsoluteSize.X, root.AbsoluteSize.Y)
+		local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
+		local t = os.clock()
+		for _, p in ipairs(a.Particles) do
+			if p.mode == "Stars" then
+				p.Frame.Position = UDim2.fromOffset(p.x * w, p.y * h)
+				p.Frame.BackgroundTransparency = 0.25 + 0.6 * (0.5 + 0.5 * math.sin(t * 1.5 + p.phase))
+			else
+				p.y = p.y + p.vy * dt / math.max(h, 1)
+				p.x = p.x + math.sin(t * 0.9 + p.phase) * p.sway * dt / math.max(w, 1)
+				p.rot = p.rot + p.vr * dt
+				if p.y > 1.03 then
+					p.y, p.x = -0.03, math.random()
+				end
+				p.Frame.Position = UDim2.fromOffset(p.x * w, p.y * h)
+				p.Frame.Rotation = p.rot
+			end
+		end
+	end
+
+	VxezeAppearanceApply = function()
+		local a = VxezeAppearance
+		local library = VxezeUI.Library
+		if not library then
+			return
+		end
+		local accent = Settings["Appearance Accent"]
+		local bg = Settings["Appearance Background"]
+		local text = Settings["Appearance Text"]
+		local tgt = {
+			Accent = accent and accent ~= "default" and VxezeHexToColor(accent) or nil,
+			Background = bg and bg ~= "default" and VxezeHexToColor(bg) or nil,
+			Text = text and text ~= "auto" and VxezeHexToColor(text) or nil,
+		}
+		local custom = tgt.Accent or tgt.Background or tgt.Text
+			or (Settings["Appearance Font"] and Settings["Appearance Font"] ~= "Default")
+			or (tonumber(Settings["Appearance Roundness"]) or 100) ~= 100
+			or (Settings["Appearance Effect"] and Settings["Appearance Effect"] ~= "Off")
+		if not custom and not a.Touched then
+			return
+		end
+		a.Touched = true
+		a.Target = tgt
+
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			VxezeLog("Appearance", "hub window not found")
+			return
+		end
+		local root = VxezeAppearanceFindRoot(gui)
+
+		-- reference colours of the untouched interface
+		if not a.Accent0 then
+			local theme = library.Theme
+			a.Accent0 = type(theme) == "table" and typeof(theme.Accent) == "Color3" and theme.Accent or nil
+			a.BG0 = root and root.BackgroundColor3 or nil
+		end
+
+		if VxezeAppearanceTryTheme(library, tgt) then
+			a.Mode = "theme"
+		else
+			a.Mode = "recolor"
+		end
+
+		if not a.Heartbeat then
+			a.Heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
+				local n = 0
+				while n < 250 and #a.Pending > 0 do
+					local inst = table.remove(a.Pending)
+					if inst and inst.Parent then
+						pcall(VxezeAppearanceProcess, inst)
+					end
+					n = n + 1
+				end
+				pcall(VxezeAppearanceStepEffects, dt)
+			end)
+			a.Added = gui.DescendantAdded:Connect(function(d)
+				a.Pending[#a.Pending + 1] = d
+			end)
+			pcall(function()
+				library.ThemeChanged.Connect(function()
+					-- the user picked another library theme: forget cached originals and repaint
+					if a.Mode == "recolor" and not a.InThemeChange then
+						a.InThemeChange = true
+						task.delay(0.4, function()
+							a.Accent0, a.BG0 = nil, nil
+							table.clear(a.Orig)
+							local theme = library.Theme
+							a.Accent0 = type(theme) == "table" and typeof(theme.Accent) == "Color3" and theme.Accent or nil
+							a.BG0 = a.Root and a.Root.BackgroundColor3 or nil
+							VxezeAppearanceEnqueueAll()
+							a.InThemeChange = false
+						end)
+					end
+				end)
+			end)
+		end
+
+		VxezeAppearanceEnqueueAll()
+		VxezeAppearanceEffectsRebuild()
+		VxezeLog("Appearance", "applied (" .. a.Mode .. ")")
+	end
+
+	VxezeAppearanceCode = function()
+		local data = {
+			a = Settings["Appearance Accent"] or "default",
+			b = Settings["Appearance Background"] or "default",
+			t = Settings["Appearance Text"] or "auto",
+			f = Settings["Appearance Font"] or "Default",
+			r = tonumber(Settings["Appearance Roundness"]) or 100,
+			e = Settings["Appearance Effect"] or "Off",
+			n = tonumber(Settings["Appearance Amount"]) or 50,
+		}
+		return "VXEZE-STYLE:" .. game:GetService("HttpService"):JSONEncode(data)
+	end
+
+	VxezeAppearanceImport = function(code)
+		code = tostring(code or "")
+		local json = string.match(code, "^%s*VXEZE%-STYLE:(.+)$")
+		if not json then
+			return false
+		end
+		local ok, data = pcall(function()
+			return game:GetService("HttpService"):JSONDecode(json)
+		end)
+		if not ok or type(data) ~= "table" then
+			return false
+		end
+		local function hexOrDefault(v, default)
+			if v == default or VxezeHexToColor(v) then
+				return v
+			end
+			return default
+		end
+		SaveSettings("Appearance Accent", hexOrDefault(data.a, "default"))
+		SaveSettings("Appearance Background", hexOrDefault(data.b, "default"))
+		SaveSettings("Appearance Text", hexOrDefault(data.t, "auto"))
+		SaveSettings("Appearance Font", table.find(VxezeAppearancePresets.Fonts, data.f) and data.f or "Default")
+		SaveSettings("Appearance Roundness", math.clamp(tonumber(data.r) or 100, 0, 200))
+		SaveSettings("Appearance Effect", table.find(VxezeAppearancePresets.Effects, data.e) and data.e or "Off")
+		SaveSettings("Appearance Amount", math.clamp(tonumber(data.n) or 50, 0, 200))
+		return true
+	end
+
+	VxezeBuildAppearanceSection = function(tab, library)
+		local presets = VxezeAppearancePresets
+		local controls = {}
+		local importCode = ""
+		local ready = false -- ignores callbacks the library fires while the controls are being created
+
+		local function nameForHex(group, order, hex, default)
+			for _, name in ipairs(order) do
+				if presets[group][name] and hex and string.lower(presets[group][name]) == string.lower(hex) then
+					return name
+				end
+			end
+			return default
+		end
+
+		local function refreshControls()
+			pcall(function()
+				controls.Accent:Set(nameForHex("Accent", presets.AccentOrder, Settings["Appearance Accent"], "Default"))
+				controls.Background:Set(nameForHex("Background", presets.BackgroundOrder, Settings["Appearance Background"], "Default"))
+				controls.Text:Set(nameForHex("Text", presets.TextOrder, Settings["Appearance Text"], "Auto"))
+				controls.Font:Set(Settings["Appearance Font"] or "Default")
+				controls.Effect:Set(Settings["Appearance Effect"] or "Off")
+			end)
+			pcall(function()
+				controls.Roundness:Set(tonumber(Settings["Appearance Roundness"]) or 100)
+				controls.Amount:Set(tonumber(Settings["Appearance Amount"]) or 50)
+			end)
+		end
+
+		tab:AddDivider()
+		tab:AddSection("Appearance", "Lucide:paintbrush")
+
+		controls.Accent = tab:AddDropdown({
+			Flag = "AppearanceAccent",
+			Text = "Accent Colour",
+			Description = "Main colour of the interface",
+			Options = presets.AccentOrder,
+			Default = nameForHex("Accent", presets.AccentOrder, Settings["Appearance Accent"], "Default"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Accent", presets.Accent[arg] or "default")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceAccentHex",
+			Text = "Custom Accent (hex)",
+			Description = "Example: #6cacf8",
+			Placeholder = "#6cacf8",
+			Callback = function(arg)
+				local color = VxezeHexToColor(arg)
+				if ready and color then
+					SaveSettings("Appearance Accent", VxezeColorToHex(color))
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Background = tab:AddDropdown({
+			Flag = "AppearanceBackground",
+			Text = "Background Colour",
+			Description = "Window and panel colour",
+			Options = presets.BackgroundOrder,
+			Default = nameForHex("Background", presets.BackgroundOrder, Settings["Appearance Background"], "Default"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Background", presets.Background[arg] or "default")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceBackgroundHex",
+			Text = "Custom Background (hex)",
+			Description = "Example: #0b0e14",
+			Placeholder = "#0b0e14",
+			Callback = function(arg)
+				local color = VxezeHexToColor(arg)
+				if ready and color then
+					SaveSettings("Appearance Background", VxezeColorToHex(color))
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Text = tab:AddDropdown({
+			Flag = "AppearanceText",
+			Text = "Text Colour",
+			Description = "Auto keeps readable text for the background",
+			Options = presets.TextOrder,
+			Default = nameForHex("Text", presets.TextOrder, Settings["Appearance Text"], "Auto"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Text", presets.Text[arg] or "auto")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Font = tab:AddDropdown({
+			Flag = "AppearanceFont",
+			Text = "Font",
+			Description = "Font used across the interface",
+			Options = presets.Fonts,
+			Default = Settings["Appearance Font"] or "Default",
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Font", arg)
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Roundness = tab:AddSlider({
+			Flag = "AppearanceRoundness",
+			Text = "Corner Roundness",
+			Description = "100% is the original look",
+			Min = 0,
+			Max = 200,
+			Default = tonumber(Settings["Appearance Roundness"]) or 100,
+			Increment = 1,
+			Callback = function(arg)
+				if not ready then
+					return
+				end
+				SaveSettings("Appearance Roundness", arg)
+				VxezeAppearanceApply()
+			end,
+		})
+
+		controls.Effect = tab:AddDropdown({
+			Flag = "AppearanceEffect",
+			Text = "Moving Effect",
+			Description = "Particles floating over the window",
+			Options = presets.Effects,
+			Default = Settings["Appearance Effect"] or "Off",
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Effect", arg)
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Amount = tab:AddSlider({
+			Flag = "AppearanceAmount",
+			Text = "Effect Amount",
+			Description = "How many particles",
+			Min = 0,
+			Max = 200,
+			Default = tonumber(Settings["Appearance Amount"]) or 50,
+			Increment = 1,
+			Callback = function(arg)
+				if not ready then
+					return
+				end
+				SaveSettings("Appearance Amount", arg)
+				VxezeAppearanceEffectsRebuild()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Apply Style",
+			Description = "Repaints the whole interface with the values above",
+			Icon = "Lucide:check",
+			Callback = function()
+				VxezeAppearanceEnqueueAll()
+				VxezeAppearanceApply()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Random",
+			Description = "Picks a random accent and background",
+			Icon = "Lucide:sparkles",
+			Callback = function()
+				local accents, backgrounds = {}, {}
+				for _, v in pairs(presets.Accent) do
+					table.insert(accents, v)
+				end
+				for name, v in pairs(presets.Background) do
+					if name ~= "White" then
+						table.insert(backgrounds, v)
+					end
+				end
+				SaveSettings("Appearance Accent", accents[math.random(1, #accents)])
+				SaveSettings("Appearance Background", backgrounds[math.random(1, #backgrounds)])
+				VxezeAppearanceApply()
+				refreshControls()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Reset",
+			Description = "Back to the original look",
+			Icon = "Lucide:rotate-ccw",
+			Callback = function()
+				SaveSettings("Appearance Accent", "default")
+				SaveSettings("Appearance Background", "default")
+				SaveSettings("Appearance Text", "auto")
+				SaveSettings("Appearance Font", "Default")
+				SaveSettings("Appearance Roundness", 100)
+				SaveSettings("Appearance Effect", "Off")
+				SaveSettings("Appearance Amount", 50)
+				VxezeAppearanceApply()
+				refreshControls()
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceThemeCode",
+			Text = "Theme Code",
+			Description = "Paste a VXEZE-STYLE code, then press Import Theme",
+			Placeholder = "VXEZE-STYLE:{...}",
+			Callback = function(arg)
+				importCode = arg
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Export Theme",
+			Description = "Copies your theme code to the clipboard",
+			Icon = "Lucide:download",
+			Callback = function()
+				local code = VxezeAppearanceCode()
+				if setclipboard then
+					setclipboard(code)
+					VxezeLog("Appearance", "theme code copied")
+				else
+					VxezeLog("Appearance", code)
+				end
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Import Theme",
+			Description = "Applies the code pasted above",
+			Icon = "Lucide:upload",
+			Callback = function()
+				if VxezeAppearanceImport(importCode) then
+					VxezeAppearanceApply()
+					refreshControls()
+					VxezeLog("Appearance", "theme imported")
+				else
+					VxezeLog("Appearance", "invalid theme code")
+				end
+			end,
+		})
+
+		-- apply what was saved last time
+		task.delay(1.5, function()
+			ready = true
+			pcall(VxezeAppearanceApply)
+		end)
+	end
+
 	VxezeBuildInterfaceSection = function()
 		local library = VxezeUI.Library
 		local tab = VxezeUI.SettingPage.Tab
@@ -2652,6 +3452,8 @@ __VxezeHubMain = function()
 				end
 			end,
 		})
+
+		pcall(VxezeBuildAppearanceSection, tab, library)
 
 		tab:AddDivider()
 		tab:AddSection("Config Files", "Lucide:folder")
@@ -2870,6 +3672,9 @@ __VxezeHubMain = function()
 			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
 
 			task.spawn(VxezeBuildAllPages)
+			task.delay(5, function()
+				pcall(VxezeAppearanceApply)
+			end)
 		end
 
 		return interface

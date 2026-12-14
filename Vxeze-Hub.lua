@@ -5552,10 +5552,6 @@ __VxezeHubMain = function()
 	end)
 
 	SectionScriptCheck = PageStatusAndServer.CreateSection("Blox Fruit")
-	SectionScriptCheck.CreateLabel({
-		Title = "Blox Fruits : Place Id " .. game.PlaceId,
-		Icon = "rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150",
-	})
 	pcall(function()
 		local info = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
 		local icon = info and info.IconImageAssetId and info.IconImageAssetId ~= 0 and ("rbxassetid://" .. info.IconImageAssetId) or ("rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150")
@@ -5567,7 +5563,6 @@ __VxezeHubMain = function()
 			icon = (getcustomasset or getsynasset)(path)
 		end)
 		getgenv().VxezeGameIcon = icon
-		SectionScriptCheck.CreateLabel({ Title = "Blox Fruits : Place Id: " .. game.PlaceId .. " | Paid", Icon = icon })
 	end)
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
@@ -5804,7 +5799,6 @@ __VxezeHubMain = function()
 			while true do
 				task.wait(1)
 				pcall(mount)
-				pcall(mountChip)
 				local nowc = os.clock()
 				local fps = math.floor(frames / math.max(nowc - last, 0.001) + 0.5)
 				frames, last = 0, nowc

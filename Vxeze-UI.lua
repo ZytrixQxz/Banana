@@ -2104,14 +2104,26 @@ local function notifyHolder()
 		return NotifyHolder
 	end
 	local gui = protectedGui("VxezeHubNotify", 999)
+	local camera = workspace.CurrentCamera
+	local function holderWidth()
+		local vp = camera and camera.ViewportSize.X or 800
+		return math.clamp(vp - 32, 220, 320)
+	end
 	NotifyHolder = New("Frame", {
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 16 + game:GetService("GuiService"):GetGuiInset().Y),
-		Size = UDim2.fromOffset(300, 0),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -16),
+		Size = UDim2.fromOffset(holderWidth(), 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	}, gui)
-	list(NotifyHolder, 8, Enum.FillDirection.Vertical, Enum.HorizontalAlignment.Right)
+	list(NotifyHolder, 8, Enum.FillDirection.Vertical, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom)
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			if NotifyHolder and NotifyHolder.Parent then
+				NotifyHolder.Size = UDim2.fromOffset(holderWidth(), 0)
+			end
+		end)
+	end
 	return NotifyHolder
 end
 
@@ -2126,26 +2138,44 @@ function Library:Notify(cfg)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = nextOrder(),
 	}, notifyHolder())
-	local toast = New("Frame", {
-		Position = UDim2.fromOffset(320, 0),
+
+	-- the toast is a CanvasGroup so the whole card fades together
+	local toast = New("CanvasGroup", {
+		Position = UDim2.fromOffset(46, 0),
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BorderSizePixel = 0,
-		ClipsDescendants = true,
+		GroupTransparency = 1,
 	}, slot)
 	bind(toast, "BackgroundColor3", "Card")
-	corner(toast, 10)
-	stroke(toast, "Stroke", 1, 0.3)
-	local accent = New("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0) }, toast)
-	local toastIcon = icon(toast, cfg.Icon or NotifyIcons[kind], 18, false, { Position = UDim2.fromOffset(14, 12) })
+	toast.BackgroundTransparency = Library.Glass and 0.08 or 0
+	table.insert(Library._glass, toast)
+	corner(toast, 12)
+	stroke(toast, "Stroke", 1, 0.25)
+
+	-- icon in a tinted rounded square (like the reference)
+	local iconBox = New("Frame", {
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0.8,
+		BorderSizePixel = 0,
+	}, toast)
+	corner(iconBox, 9)
+	local iconStroke = New("UIStroke", { Color = color, Thickness = 1, Transparency = 0.55 }, iconBox)
+	local toastIcon = icon(iconBox, cfg.Icon or NotifyIcons[kind], 18, false, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+	})
 	toastIcon.ImageColor3 = color
+
 	local block = New("Frame", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(42, 0),
-		Size = UDim2.new(1, -54, 0, 0),
+		Position = UDim2.fromOffset(58, 0),
+		Size = UDim2.new(1, -92, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	}, toast)
-	padding(block, 0, 0, 10, 14)
+	padding(block, 0, 0, 12, 16)
 	list(block, 2)
 	label(block, cfg.Title or "", 13, "Text", Enum.Font.GothamBold, { LayoutOrder = 1 })
 	local contentText = cfg.Content or cfg.Text or cfg.Description
@@ -2155,22 +2185,55 @@ function Library:Notify(cfg)
 	if cfg.SubContent and cfg.SubContent ~= "" then
 		label(block, cfg.SubContent, 11, "SubText", Enum.Font.Gotham, { LayoutOrder = 3 })
 	end
+
+	local closeBtn = New("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 8),
+		Size = UDim2.fromOffset(22, 22),
+		ZIndex = 5,
+	}, toast)
+	icon(closeBtn, "x", 14, "SubText", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
+
 	local progress = New("Frame", {
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, 2),
+		ZIndex = 4,
 	}, toast)
-	tween(toast, { Position = UDim2.fromOffset(0, 0) }, 0.25, Enum.EasingStyle.Back)
-	tween(progress, { Size = UDim2.new(0, 0, 0, 2) }, duration, Enum.EasingStyle.Linear)
-	task.delay(duration, function()
-		if toast.Parent then
-			tween(toast, { Position = UDim2.fromOffset(320, 0) }, 0.22)
-			task.wait(0.25)
+
+	local closed = false
+	local function dismiss()
+		if closed or not slot.Parent then
+			return
+		end
+		closed = true
+		tween(toast, { GroupTransparency = 1, Position = UDim2.fromOffset(46, 0) }, 0.2)
+		task.wait(0.2)
+		if slot.Parent then
+			-- collapse the gap smoothly so the other toasts slide into place
+			slot.AutomaticSize = Enum.AutomaticSize.None
+			slot.Size = UDim2.new(1, 0, 0, toast.AbsoluteSize.Y)
+			tween(slot, { Size = UDim2.new(1, 0, 0, 0) }, 0.18)
+			task.wait(0.2)
 			slot:Destroy()
 		end
+	end
+	closeBtn.MouseButton1Click:Connect(function()
+		task.spawn(dismiss)
 	end)
+
+	tween(toast, { GroupTransparency = 0, Position = UDim2.fromOffset(0, 0) }, 0.28, Enum.EasingStyle.Back)
+	task.defer(function()
+		if progress.Parent then
+			tween(progress, { Size = UDim2.new(0, 0, 0, 2) }, duration, Enum.EasingStyle.Linear)
+		end
+	end)
+	task.delay(duration, dismiss)
 end
 
 function Library:Confirm(cfg)

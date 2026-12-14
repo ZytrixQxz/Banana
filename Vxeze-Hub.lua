@@ -2815,15 +2815,68 @@ __VxezeHubMain = function()
 	-- preferred path: register a custom theme inside the UI library so it recolours itself
 	VxezeAppearanceTryTheme = function(library, tgt)
 		local a = VxezeAppearance
-		local registry
-		for _, key in ipairs({ "Themes", "ThemeList", "ThemeData", "ThemeMap", "_Themes" }) do
-			local ok, candidate = pcall(function()
-				return library[key]
+		local registry = a.Registry
+		if not registry then
+			-- the library stores its themes in a table keyed by the names GetThemeNames() returns: find it
+			local names = {}
+			pcall(function()
+				names = library:GetThemeNames()
 			end)
-			if ok and type(candidate) == "table" then
-				registry = candidate
-				break
+			local function qualifies(t)
+				if type(t) ~= "table" or #names == 0 then
+					return false
+				end
+				local hit = 0
+				for _, n in ipairs(names) do
+					if type(rawget(t, n)) == "table" then
+						hit = hit + 1
+					end
+				end
+				return hit >= math.max(1, math.floor(#names / 2))
 			end
+			local pool = {}
+			pcall(function()
+				for _, v in pairs(library) do
+					pool[#pool + 1] = v
+				end
+			end)
+			pcall(function()
+				local mt = getmetatable(library)
+				if mt and type(mt.__index) == "table" then
+					pool[#pool + 1] = mt.__index
+					for _, v in pairs(mt.__index) do
+						pool[#pool + 1] = v
+					end
+				end
+			end)
+			for _, fname in ipairs({ "SetTheme", "GetThemeNames", "GetTheme", "RegisterTheme", "AddTheme" }) do
+				pcall(function()
+					local fn = library[fname]
+					if type(fn) == "function" then
+						for _, up in pairs((debug and debug.getupvalues or getupvalues)(fn)) do
+							pool[#pool + 1] = up
+						end
+					end
+				end)
+			end
+			for _, cand in ipairs(pool) do
+				if qualifies(cand) then
+					registry = cand
+					break
+				elseif type(cand) == "table" then
+					-- one level deeper (e.g. library.Data.Themes)
+					for _, v in pairs(cand) do
+						if qualifies(v) then
+							registry = v
+							break
+						end
+					end
+					if registry then
+						break
+					end
+				end
+			end
+			a.Registry = registry
 		end
 		if not registry then
 			return false
@@ -2885,6 +2938,9 @@ __VxezeHubMain = function()
 			end
 		end
 
+		if clone.Name ~= nil then
+			clone.Name = "Vxeze Custom"
+		end
 		registry["Vxeze Custom"] = clone
 		if not pcall(function()
 			library:SetTheme("Vxeze Custom")
@@ -3089,7 +3145,11 @@ __VxezeHubMain = function()
 			a.Accent0 = bestHex and VxezeHexToColor(bestHex) or nil
 		end
 
-		a.Mode = "recolor"
+		if VxezeAppearanceTryTheme(library, tgt) then
+			a.Mode = "theme"
+		else
+			a.Mode = "recolor"
+		end
 
 		if not a.Heartbeat then
 			a.Heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)

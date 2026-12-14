@@ -2777,7 +2777,7 @@ __VxezeHubMain = function()
 
 			local tbl = {
 				Title = "Vxeze Hub [ Paid ]",
-				Subtitle = "V2 - Blox Fruits",
+				Subtitle = "True v2 - Blox Fruits",
 				Size = UDim2.fromOffset(640, 470),
 			}
 
@@ -5749,7 +5749,7 @@ __VxezeHubMain = function()
 
 			-- mount the card inside the hub's Home "Blox Fruit" section, and the chip in the window corner
 			local function mount()
-				if card.Parent and chip.Parent then
+				if card.Parent then
 					return
 				end
 				local g, lbl = libGui()
@@ -5768,18 +5768,39 @@ __VxezeHubMain = function()
 				if list and list ~= g and list:FindFirstChildWhichIsA("UIListLayout") then
 					card.Parent = list
 				end
-				local win = row
-				while win.Parent and win.Parent ~= g do
-					win = win.Parent
+			end
+
+			-- chip goes in the window header, left of the search / minimize / maximize / close buttons
+			local function mountChip()
+				if chip.Parent and chip.Parent.Parent then
+					return
 				end
-				if win and win:IsA("GuiObject") then
-					chip.Parent = win
+				for _, root in ipairs({ parent, game:GetService("CoreGui"), localPlayer:FindFirstChild("PlayerGui") }) do
+					if root then
+						for _, d in ipairs(root:GetDescendants()) do
+							if d:IsA("TextLabel") and tostring(d.Text):find("True v2", 1, true) then
+								local win = d.Parent
+								while win and win:IsA("GuiObject") and (win.AbsoluteSize.X < 450 or win.AbsoluteSize.Y < 300) do
+									win = win.Parent
+								end
+								if win and win:IsA("GuiObject") then
+									local y = d.AbsolutePosition.Y - win.AbsolutePosition.Y - 8
+									chip.AnchorPoint = Vector2.new(1, 0)
+									chip.Position = UDim2.new(1, -170, 0, math.max(y, 4))
+									chip.ZIndex = 100
+									chip.Parent = win
+									return
+								end
+							end
+						end
+					end
 				end
 			end
 
 			while true do
 				task.wait(1)
 				pcall(mount)
+				pcall(mountChip)
 				local nowc = os.clock()
 				local fps = math.floor(frames / math.max(nowc - last, 0.001) + 0.5)
 				frames, last = 0, nowc

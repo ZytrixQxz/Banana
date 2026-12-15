@@ -5350,7 +5350,25 @@ __VxezeHubMain = function()
 			return
 		end
 		if not (VxezeUI.Window and VxezeUI.Window.AddPanelTab) then
-			VxezeNotify("Server Browser", "Not available in this interface. Use the Hop buttons.", "warning")
+			-- Banana nao tem AddPanelTab: lista os servidores como botoes na aba Server mesmo
+			local ok, servers = pcall(FetchServers, 30)
+			if not ok or type(servers) ~= "table" or #servers == 0 then
+				VxezeNotify("Server Browser", "No server to show right now", "warning")
+				return
+			end
+			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
+			SectionServer.CreateLabel({ Title = "Server Browser : " .. #servers .. " servers | Fewest players first | Press again to refresh" })
+			for i_ = 1, math.min(12, #servers) do
+				local srv = servers[i_]
+				local isMine = srv.Job == game.JobId
+				SectionServer.CreateButton({ Title = "Join " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)" .. (isMine and " | Your server" or ""), Desc = "Bounty " .. tostring(srv.Bounty) .. " | " .. tostring(srv.Job):sub(1, 8) }, function()
+					if isMine then
+						VxezeNotify("Server", "You are already in this server", "info")
+						return
+					end
+					JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
+				end)
+			end
 			return
 		end
 		local v3 = VxezeUI.Window:AddPanelTab({ Name = "Server Browser", Icon = "Lucide:globe", UseElements = true })
@@ -5447,6 +5465,10 @@ __VxezeHubMain = function()
 
 	SectionServer.CreateButton({ Title = "Open Server Browser", Desc = "Every public server, sorted and searchable" }, function()
 		OpenServerBrowser()
+	end)
+
+	SectionServer.CreateToggle({ Title = "Use Skull Guitar to Break Vases", Desc = "Same setting as Tyrant - Breaking Vases", Default = Settings["Use Skull Guitar to Break Vases"] ~= false }, function(arg)
+		SaveSettings("Use Skull Guitar to Break Vases", arg)
 	end)
 
 	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
@@ -5994,9 +6016,9 @@ __VxezeHubMain = function()
 			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
 				local boss = DetectEliteHunter()
 				if boss then
-					StatusEliteHunter.SetText("Elite Hunter : 🟢 Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
+					StatusEliteHunter.SetText("Elite Hunter : ✅ Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
 				else
-					StatusEliteHunter.SetText("Elite Hunter : 🔴 Not Spawned")
+					StatusEliteHunter.SetText("Elite Hunter : ❌ Not Spawned")
 				end
 			end
 		end)
@@ -6004,14 +6026,14 @@ __VxezeHubMain = function()
 		run("Tyrant", function()
 			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
 				local eyes = GetTyrantEyes()
-				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "🟢 Ready" or "🔴"))
+				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "✅ Ready" or "❌"))
 			end
 		end)
 
 		run("Cake Prince", function()
 			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
 				if CheckNameBoss("Cake Prince") then
-					StatusKatakuri.SetText("Cake Prince : 🟢 Spawned")
+					StatusKatakuri.SetText("Cake Prince : ✅ Spawned")
 				else
 					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
 				end
@@ -6021,7 +6043,7 @@ __VxezeHubMain = function()
 		run("Leviathan", function()
 			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
 				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
-					Statusspy.SetText("Leviathan : 🟢 Frozen Dimension Spawned")
+					Statusspy.SetText("Leviathan : ✅ Frozen Dimension Spawned")
 				else
 					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
 				end
@@ -6031,21 +6053,21 @@ __VxezeHubMain = function()
 		run("Mirage", function()
 			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
 				local spawned = workspace.Map:FindFirstChild("MysticIsland")
-				StatusMirage.SetText("Mirage Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+				StatusMirage.SetText("Mirage Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
 			end
 		end)
 
 		run("Prehistoric", function()
 			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
 				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
-				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
 			end
 		end)
 
 		run("Frozen Dimension", function()
 			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
 				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
-				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
+				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
 			end
 		end)
 
@@ -7043,39 +7065,13 @@ __VxezeHubMain = function()
 		CS = game:GetService("CollectionService")
 		cam = workspace.CurrentCamera
 
-		LoadIslandByFakePoint = function(arg)
-			local part = Instance.new("Part")
-			part.Transparency = 1
-			part.CanCollide = false
-			part.Anchored = true
-			part.Size = Vector3.zero
-			part.CFrame = CFrame.new(arg:GetPivot().Position)
-			CS:AddTag(part, "LoDPosition")
-			part.Parent = cam
-			return part
-		end
-
-		spawn(function()
-			pcall(function()
-				for _, child in ipairs(workspace:GetChildren()) do
-					if child:IsA("Model") and child:GetAttribute("LevelOfDetailDiameter") then
-						LoadIslandByFakePoint(child)
-					end
-				end
-
-				for _, child in ipairs(workspace.Map:GetChildren()) do
-					if child:IsA("Model") then
-						LoadIslandByFakePoint(child)
-					end
-				end
-
-				for _, child in ipairs(game:GetService("ReplicatedStorage").FakeIslands:GetChildren()) do
-					if child:IsA("Model") then
-						LoadIslandByFakePoint(child)
-					end
-				end
-			end)
-		end)
+		-- Varredura do mapa do Banana REMOVIDA por completo: ela criava uma parte fake
+		-- com tag LoDPosition para cada Model de workspace / workspace.Map / FakeIslands,
+		-- forcando o jogo a carregar o mapa inteiro de uma vez (peso + travamento).
+		-- No lugar fica SO a varredura do Vxeze (VxezeMapScan, mais abaixo): uma unica
+		-- varredura via getnilinstances, salva em arquivo e reutilizada nas proximas
+		-- execucoes, usada para montar TableMobSpawn / GetCenter. As ilhas passam a
+		-- carregar pelo sistema normal do jogo, quando o jogador chega perto.
 
 		getgenv().TweenGuidePart = nil
 		getgenv().TweenConnection = nil
@@ -8117,24 +8113,52 @@ __VxezeHubMain = function()
 			end
 		end
 
+		ShootM1Busy = false
+		ShootM1Pending = nil
 		ShootM1 = function(y, x)
+			-- Fila unica: 2 clicks ao mesmo tempo sobrescreviam o getTargetInfo um do outro
+			-- e o click ia pro alvo errado ou sumia. O ultimo click espera a vez, nao compete.
+			if ShootM1Busy then
+				ShootM1Pending = { y, x }
+				return
+			end
+			ShootM1Busy = true
 			task.spawn(function()
 				local character = localPlayer.Character
 				x = x or NameWeapon("Gun")
 				local tool = character and x and character:FindFirstChild(x)
 				local data = ResolveTarget(y)
 				if not tool then
+					-- Antes: equipava e retornava SEM clicar (click perdido).
+					-- Agora: equipa, espera a arma chegar na mao e continua o mesmo click.
 					if character and x and localPlayer.Backpack:FindFirstChild(x) then
 						EquipTool(x)
+						for _ = 1, 6 do
+							task.wait(0.05)
+							tool = character:FindFirstChild(x)
+							if tool then break end
+						end
 					end
-					return
-				elseif not data then
+				end
+				if not tool or not data then
+					ShootM1Busy = false
+					local pending = ShootM1Pending
+					ShootM1Pending = nil
+					if pending then ShootM1(pending[1], pending[2]) end
 					return
 				end
 
 				local ok = pcall(function()
+					-- Antes: se tava recarregando, retornava e o click sumia.
+					-- Agora: espera o cooldown e tenta de novo dentro do mesmo click.
+					-- Reload dura mais que 1 Cooldown (1-2.5s): espera ele terminar (ate 3s)
+					-- em vez de jogar o click fora. Era isso que fazia o click "parar e voltar".
 					if require(Modules.CombatUtil):IsGunReloading(tool) then
-						return
+						for _ = 1, 30 do
+							task.wait(0.1)
+							if not require(Modules.CombatUtil):IsGunReloading(tool) then break end
+						end
+						if require(Modules.CombatUtil):IsGunReloading(tool) then return end
 					end
 
 					local attackFn = GetAttackFn()
@@ -8192,13 +8216,22 @@ __VxezeHubMain = function()
 						pcall(attackFn, tool, input)
 					end
 
-					assist.getTargetInfo = original
+					-- So restaura se ainda for o nosso (outro click nao pode pisar em cima)
+					if assist.getTargetInfo ~= original then
+						-- outro click ja assumiu: deixa ele restaurar
+					else
+						assist.getTargetInfo = original
+					end
 				end)
 
 				-- Se o sistema novo nao conseguiu (upvalues mudaram etc.), usa o antigo
 				if not ok then
 					pcall(OldShootM1, y)
 				end
+				ShootM1Busy = false
+				local pending = ShootM1Pending
+				ShootM1Pending = nil
+				if pending then ShootM1(pending[1], pending[2]) end
 			end)
 		end
 
@@ -9687,12 +9720,18 @@ end)
 			end
 			HoldWeapon(v5, 1.5)
 			EquipTool(v5)
+			for _ = 1, 6 do
+				if localPlayer.Character:FindFirstChild(v5) then break end
+				task.wait(0.05)
+			end
 			if not localPlayer.Character:FindFirstChild(v5) then
 				return
 			end
 
 			if selectMethodFarmMastery == "Gun" then
-				ShootM1(arg)
+				-- Passa a arma certa: sem isso o ShootM1 pegava a 1a Gun da mochila
+				-- e ficava trocando de arma a cada tick (ping-pong + reload).
+				ShootM1(arg, v5)
 			end
 
 			if v5 == "Control-Control" then
@@ -9949,12 +9988,15 @@ end)
 					EquipTool(name)
 					return true
 				end
-				local shot = aim and SpamGunNamed(name, aim)
-				if not shot and aim then
-					shot = pcall(ShootM1, aim, name)
-				end
+				-- UM tiro so por tick: antes eram 3 (SpamGunNamed + ShootM1 + SpamGunSkullGuitar)
+				-- competindo pelo mesmo getTargetInfo e cancelando um ao outro.
 				if name == "Skull Guitar" then
 					pcall(getgenv().SpamGunSkullGuitar, n.WorldPivot)
+				elseif aim then
+					local shot = SpamGunNamed(name, aim)
+					if not shot then
+						pcall(ShootM1, aim, name)
+					end
 				end
 				return true
 			end
@@ -10017,7 +10059,7 @@ end)
 						elseif kind == "Blox Fruit" then
 							pcall(getgenv().UseFruitM1, n)
 						elseif kind == "Gun" and aim then
-							pcall(ShootM1, aim)
+							pcall(ShootM1, aim, name)
 						end
 					end
 					task.wait(0.1)
@@ -10368,9 +10410,9 @@ end)
 
 					if ok and result then
 						local v5 = BossHealthPercent(result)
-						arg.SetText("Status : 🟢 Spawned | " .. (v5 and string.format("%.0f%% HP", v5) or "Unknown HP"))
+						arg.SetText("Status : ✅ Spawned | " .. (v5 and string.format("%.0f%% HP", v5) or "Unknown HP"))
 					else
-						arg.SetText("Status : 🔴 Not Spawned")
+						arg.SetText("Status : ❌ Not Spawned")
 					end
 				end
 			end
@@ -10447,29 +10489,29 @@ end)
 				local ok, result = pcall(GetPathFruit)
 
 				if ok and result then
-					StatusSpawnFruit.SetText("Status Fruits : 🟢 Found | " .. result.Name .. " | " .. CachedLocation(result))
+					StatusSpawnFruit.SetText("Status Fruits : ✅ Found | " .. result.Name .. " | " .. CachedLocation(result))
 				else
-					StatusSpawnFruit.SetText("Status Fruits : 🔴 Not Spawned")
+					StatusSpawnFruit.SetText("Status Fruits : ❌ Not Spawned")
 				end
 
 				local chestsCollectedSinceHop = getgenv().ChestsCollectedSinceHop or 0
 				local valueCollectChestToHop = Settings["Value Collect Chest to Hop"] or 20
 				local str2 = GetCurrentSea() == 2 and "Fist of Darkness" or "God's Chalice"
-
-				if GetCurrentSea() == 1 then
-					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop)
-				elseif getgenv().GoCollectChest then
-					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | 🟢 " .. str2 .. " Spawned")
+				local chestTotal, chestAvailable = 0, 0
+				pcall(function()for _, chest in ipairs(game:GetService("CollectionService"):GetTagged("_ChestTagged"))do chestTotal = chestTotal + 1;if not chest:GetAttribute("IsDisabled") and not chest:FindFirstChild("Ignored") then chestAvailable = chestAvailable + 1;end;end;end)
+				if chestAvailable > 0 then getgenv().GoCollectChest = true end
+				if chestAvailable > 0 then
+					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | ✅ " .. chestAvailable .. "/" .. chestTotal .. " Chests" .. (GetCurrentSea() ~= 1 and " | " .. str2 .. " can drop" or ""))
 				else
-					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | 🔴 Not Spawned")
+					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | ❌ 0/" .. chestTotal .. " Chests")
 				end
 
 				local ok2, result2, result3 = pcall(DetectBerry)
 
 				if ok2 and result2 then
-					StatusSpawnBerries.SetText("Status Berries : 🟢 Found | " .. (result3 or result2.Name) .. " | " .. CachedLocation(result2))
+					StatusSpawnBerries.SetText("Status Berries : ✅ Found | " .. (result3 or result2.Name) .. " | " .. CachedLocation(result2))
 				else
-					StatusSpawnBerries.SetText("Status Berries : 🔴 Not Spawned")
+					StatusSpawnBerries.SetText("Status Berries : ❌ Not Spawned")
 				end
 			end
 		end)
@@ -10669,9 +10711,9 @@ end)
 							end
 						end
 
-						EliteHunterStatus.SetText("Status Elite Hunter : 🟢 Spawned | " .. result.Name .. " | " .. (name_ ~= "" and name_ or "Sea 3"))
+						EliteHunterStatus.SetText("Status Elite Hunter : ✅ Spawned | " .. result.Name .. " | " .. (name_ ~= "" and name_ or "Sea 3"))
 					else
-						EliteHunterStatus.SetText("Status Elite Hunter : 🔴 Not Spawned")
+						EliteHunterStatus.SetText("Status Elite Hunter : ❌ Not Spawned")
 					end
 				end
 			end
@@ -10847,7 +10889,7 @@ end)
 		local tbl19 = { Title = "Attack Darkbeard", Desc = nil, Default = Settings["Attack Darkbeard"] or false }
 
 		local function fn11(arg)
-			if arg and not EnforceGate(v16, "Attack Darkbeard", Place_Id.sea3(), "Only works in Sea 3") then
+			if arg and not EnforceGate(v16, "Attack Darkbeard", Place_Id.sea2(), "Only works in Sea 2 (Darkbeard)") then
 				return
 			end
 			SaveSettings("Attack Darkbeard", arg)
@@ -19788,6 +19830,9 @@ end)]])
 			end
 		end
 
+		if not chest.Parent then
+			getgenv().ChestsCollectedSinceHop = (getgenv().ChestsCollectedSinceHop or 0) + 1
+		end
 		if not Settings["Auto Collect Chests"] then
 			pcall(function()
 				StopTweenNow()
@@ -25800,7 +25845,11 @@ end)]])
 			return
 		end
 		if localPlayer:DistanceFromCharacter(rock.WorldPivot.Position) < 100 then
-			ClickModelFixLava(rock, 0.6)
+			-- Mesmo click dos farms normais: ShootM1 com Skull Guitar
+			local okClick = pcall(getgenv().SpamGunSkullGuitar, rock)
+			if not okClick then
+				ClickModelFixLava(rock, 0.6)
+			end
 		end
 	end
 
@@ -28738,9 +28787,9 @@ end)]])
 		end
 
 		if arg2 then
-			return arg .. " : 🟢 Spawned | " .. arg2.name .. (arg2.number and " | " .. arg2.number .. "s left" or "")
+			return arg .. " : ✅ Spawned | " .. arg2.name .. (arg2.number and " | " .. arg2.number .. "s left" or "")
 		end
-		return arg .. " : 🔴 Not Spawned | Waiting for the next spawn"
+		return arg .. " : ❌ Not Spawned | Waiting for the next spawn"
 	end
 
 	BoneCount = function()
@@ -28758,7 +28807,7 @@ end)]])
 			local ok, result = pcall(function()
 				if SeaOnlyNone(StatusBoneLabel, "Status Bone", { 3 }) then
 					local v9 = BoneCount()
-					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "🟢 Can Trade" or "🔴 Need " .. 50 - v9 .. " more Bones"))
+					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. 50 - v9 .. " more Bones"))
 				end
 
 				if SeaOnly(StatusLegendarySwordLabel, "Status Legendary Sword", { 2 }) then
@@ -31254,7 +31303,7 @@ Summon And Kill Rip Indra]],
 		local v11 = localPlayer.Backpack:FindFirstChild(v10) or localPlayer.Character:FindFirstChild(v10)
 
 		if not v11 then
-			SetUpgradeStatus(arg, "🔴 Not Done | " .. v10)
+			SetUpgradeStatus(arg, "❌ Not Done | " .. v10)
 			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", v10)
 			task.wait(1.2)
 			return
@@ -31268,12 +31317,12 @@ Summon And Kill Rip Indra]],
 
 		if UpgradeIsMaxed(result) then
 			v9.done[v10] = true
-			SetUpgradeStatus(arg, "🟢 Done | " .. v10)
+			SetUpgradeStatus(arg, "✅ Done | " .. v10)
 			task.wait(0.8)
 			return
 		end
 
-		SetUpgradeStatus(arg, "🔴 Not Done | " .. v10)
+		SetUpgradeStatus(arg, "❌ Not Done | " .. v10)
 
 		if result.Result.Could then
 			local Blacksmith = DetectNpc("Blacksmith")
@@ -33060,9 +33109,9 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	ClosestPartaimbot = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not n then return nil;end;local L,U=1/0;for w,y in ipairs(game.Workspace.Characters:GetChildren())do w=y:IsA("Model")and(y:FindFirstChild("HumanoidRootPart"));local S=w and(game.Players:FindFirstChild(y.Name));if w and S and y.Name~= localPlayer .Name then if  localPlayer .Team~=game.Teams.Marines or S.Team~=game.Teams.Marines then local c=(n.Position-w.Position).Magnitude;if c<L then L,U=c,y;end;end;end;end;return U;end
+	ClosestPartaimbot = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not n then return nil;end;local L,U=1/0;for _,y in ipairs(game.Workspace.Characters:GetChildren())do local w=y:IsA("Model")and(y:FindFirstChild("HumanoidRootPart"));local S=w and(game.Players:FindFirstChild(y.Name));local hum=y:FindFirstChildOfClass("Humanoid");if w and S and y.Name~= localPlayer .Name and hum and hum.Health>0 then if not (localPlayer.Team and S.Team and S.Team==localPlayer.Team) then local c=(n.Position-w.Position).Magnitude;if c<L then L,U=c,y;end;end;end;end;return U;end
 	AimbotTarget = function()if Settings["Select Method Aimbot"]=="Select Player"then return game.Workspace.Characters:FindFirstChild(Settings["Select Player PVP"]or"");end;return ClosestPartaimbot();end
-	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;replicatedStorage6.Hit=n.CFrame;replicatedStorage6.Target=c;getgenv().AimPos=CFrame.new(n.CFrame.p,n.Position+n.Velocity/0.5);end
+	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;local cam=workspace.CurrentCamera;local predicted=n.Position+n.Velocity*0.2;replicatedStorage6.Hit=CFrame.new(predicted);replicatedStorage6.Target=c;if cam then getgenv().AimPos=CFrame.new(cam.CFrame.Position,predicted);end;if cam and Settings["Aimbot Camera"] then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,predicted);end;end
 	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
@@ -33105,6 +33154,7 @@ Summon And Kill Rip Indra]],
 			end,
 		},
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
+		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
 	}
 
@@ -34685,6 +34735,7 @@ Summon And Kill Rip Indra]],
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
 		RenderTick = function()if Settings["Auto Aimbot"]then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
+		RunService.RenderStepped:Connect(function()if Settings["Auto Aimbot"]then pcall(RunAimbot);end;end)
 		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()

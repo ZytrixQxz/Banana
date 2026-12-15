@@ -10158,7 +10158,7 @@ end)
 		end
 
 		FarmMethod = function()
-			local selectMethodFarm = Mastery600Active and "Bone" or Settings["Select Method Farm"]
+			local selectMethodFarm = Settings["Select Method Farm"]
 			local n, str2, tbl12
 
 			if selectMethodFarm == "Cake" then
@@ -30801,11 +30801,8 @@ Summon And Kill Rip Indra]],
 			arg2:SetStage(false)
 		end
 
-		if enabled2 then
-			enabled2 = false
-			startFarm:SetStage(false)
-		end
-
+		-- Nao mexe no Start Farm: o Farm 600 desliga so ele mesmo
+		Mastery600Active = nil
 		VxezeNotify("Mastery Weapon", arg3, "success", { Key = "masteryfinish" .. arg })
 	end
 
@@ -30818,13 +30815,34 @@ Summon And Kill Rip Indra]],
 	MasteryToggleHandles = { Melee = "ToggleMasteryMelee", Sword = "ToggleMasterySword", Gun = "ToggleMasteryGun" }
 
 	-- Farm 600 sozinho: qual categoria ta farmando agora ("Melee"/"Sword"/"Gun") ou nil.
-	-- Enquanto tiver ligado, o farm usa a arma que ele mesmo ta farmando (nao o Select Weapon),
-	-- nao precisa do toggle Farm Mastery nem do Method, e farma no Haunted Castle (metodo Bone).
+	-- Ele tem o loop proprio: farma os mobs do Castelo Assombrado com a arma que ele mesmo
+	-- ta farmando. Nao liga Start Farm, nao liga Farm Mastery e nao mexe no Select Weapon.
 	Mastery600Active = nil
 	Mastery600Target = function()
 		if not Mastery600Active then return nil end
 		if Mastery600Active == "Melee" then local n = DetectMeleeTarget() return n end
 		return GetLockedMasteryTarget(Mastery600Active)
+	end
+	Mastery600Mobs = { "Reborn Skeleton", "Demonic Soul", "Living Zombie", "Posessed Mummy" }
+	Mastery600Castle = CFrame.new(-9509.34961, 142.130661, 5535.16309)
+	Mastery600Step = function(arg)
+		local target = Mastery600Target()
+		if not target then return false end
+		if arg ~= "Melee" and not localPlayer.Backpack:FindFirstChild(target) and not localPlayer.Character:FindFirstChild(target) then
+			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", target)
+			return true
+		end
+		local mob = DetectMob(Mastery600Mobs)
+		if not mob then
+			ToTarget(Mastery600Castle)
+			return true
+		end
+		SizePart(mob)
+		BringMob(mob)
+		FarmMastery(mob)
+		ClickM1(mob)
+		ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
+		return false
 	end
 
 	MasteryTurnOffOthers = function(arg)
@@ -30971,21 +30989,10 @@ Summon And Kill Rip Indra]],
 
 		if IsMeleeLoaded(v9) then
 			MeleeNotified = nil
-
-			if not enabled2 then
-				enabled2 = true
-				startFarm:SetStage(true)
-				callback2:SetValue("Melee")
-			end
-
 			return false
 		end
 
-		if enabled2 then
-			enabled2 = false
-			startFarm:SetStage(false)
-			VxezeHardStopTween()
-		end
+		VxezeHardStopTween()
 
 		if flag2 then
 			flag2 = os.clock() - (MeleeLoadAt or 0) > 6
@@ -31036,23 +31043,22 @@ Summon And Kill Rip Indra]],
 
 			task.spawn(function()
 				while Settings["Auto Farm Mastery 600 Melees"] do
-					local ok, result = pcall(MasteryMeleeStep)
+					local ok, result = pcall(function()
+						local traveling = MasteryMeleeStep()
+						if not traveling then Mastery600Step("Melee") end
+						return traveling
+					end)
 
 					if not ok then
 						PrintOnce(result)
 						result = false
 					end
 
-					task.wait(result and 0.25 or 1.5)
+					task.wait(result and 0.25 or 0.1)
 				end
 			end)
 		else
 			Mastery600Active = nil
-			if enabled2 then
-				enabled2 = false
-				startFarm:SetStage(false)
-			end
-
 			SetMasteryStatus("Melee", "None")
 		end
 	end)
@@ -31120,31 +31126,23 @@ Summon And Kill Rip Indra]],
 	end
 
 	RunMasteryInventory = function(arg, arg2, arg3)
-		while Settings[arg2] and task.wait(1.5) do
+		-- Loop proprio do Farm 600: nao liga Start Farm, nao liga Farm Mastery, nao mexe no Select Weapon
+		while Settings[arg2] do
 			local ok, result = pcall(function()
-				local v9, v10 = GetLockedMasteryTarget(arg), nil
-				for _, v11 in ipairs(GetInventoryItems()) do if v11.Name == v9 then v10 = v11.Mastery break end end
-
+				local v9 = GetLockedMasteryTarget(arg)
 				if not v9 then
 					SetMasteryStatus(arg, "None")
 					MasteryFinish(arg2, getgenv()[arg3], "All " .. arg:lower() .. "s in inventory reached 600 mastery")
-
-
 					return
 				end
-
-				SetMasteryStatus(arg, v10 .. "/600 | " .. v9)
-
-				if not localPlayer.Backpack:FindFirstChild(v9) and not localPlayer.Character:FindFirstChild(v9) then
-					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", v9)
-				end
+				local v10 = nil
+				for _, v11 in ipairs(GetInventoryItems()) do if v11.Name == v9 then v10 = v11.Mastery break end end
+				SetMasteryStatus(arg, (v10 or 0) .. "/600 | " .. v9)
+				Mastery600Step(arg)
 			end)
-
-			if not ok then
-				PrintOnce(result)
-			end
+			if not ok then PrintOnce(result) end
+			task.wait(0.1)
 		end
-
 		SetMasteryStatus(arg, "None")
 	end
 
@@ -31175,13 +31173,8 @@ Summon And Kill Rip Indra]],
 				if not EnforceGate(getgenv()[arg3], arg2, Place_Id.sea3(), "Only works in Sea 3") then return end
 				Mastery600Active = arg
 				MasteryTurnOffOthers(arg)
-				enabled2 = true
-				startFarm:SetStage(true)
-				callback2:SetValue(arg)
-			elseif enabled2 then
+			else
 				Mastery600Active = nil
-				startFarm:SetStage(false)
-				enabled2 = false
 			end
 
 			SaveSettings(arg2, arg4)

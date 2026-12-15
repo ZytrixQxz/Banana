@@ -5206,8 +5206,9 @@ __VxezeHubMain = function()
 		local tbl2 = {}
 		local n = 0
 
+		-- Espalhado em 4s em vez de 2s: 100 pedidos de uma vez so dava o pico que congelava a tela
 		for i_ = 1, 100 do
-			task.delay(i_ / 50, function()
+			task.delay(i_ / 25, function()
 				local ok, result = pcall(v3.InvokeServer, v3, i_)
 
 				if ok and type(result) == "table" then
@@ -5226,7 +5227,7 @@ __VxezeHubMain = function()
 
 		while true do
 			task.wait(0.1)
-			if not (n >= 100 or tick() - now > 8) then
+			if not (n >= 100 or tick() - now > 12) then
 				continue
 			end
 			break
@@ -5534,11 +5535,11 @@ __VxezeHubMain = function()
 			cf.CornerRadius = UDim.new(0, 15)
 			cf.Parent = btn
 			filterBtns[f] = btn
-			btn.MouseButton1Click:Connect(function() regionFilter = f paintFilters() buildList() end)
+			btn.MouseButton1Click:Connect(function() regionFilter = f paintFilters() task.spawn(buildList) end)
 		end
 		paintFilters()
-		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 buildList() end)
-		buildList()
+		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 task.spawn(buildList) end)
+		task.spawn(buildList)
 	end
 
 	LoadVisitedServers()
@@ -9753,9 +9754,6 @@ __VxezeHubMain = function()
 			local v7
 			if Mastery600Active == "Gun" then
 				-- Farm 600 Gun: aperta Z e X direto a cada 2s, sem depender da leitura do GUI
-				-- (se o GUI nao mostra a skill pronta, ela nunca disparava).
-				-- O proprio jogo bloqueia skill travada por maestria ou em cooldown,
-				-- entao apertar a mais nao faz nada. A Gun ja ta equipada aqui em cima.
 				if tick() - (getgenv().Farm600GunSkillAt or 0) > 2 then
 					getgenv().Farm600GunSkillAt = tick()
 					PressSkillKey("Z", 0.05)
@@ -9763,8 +9761,6 @@ __VxezeHubMain = function()
 					PressSkillKey("X", 0.05)
 				end
 			elseif Mastery600Active then
-				-- Farm 600 Melee/Sword: usa qualquer skill pronta, sem precisar escolher no Hold Skills.
-				-- Skill travada por maestria aparece como "???" e IsSkillOffCooldown ja retorna false.
 				for _, key in ipairs({ "Z", "X", "C", "V", "F" }) do
 					if IsSkillOffCooldown(v5, key) then v7 = key break end
 				end
@@ -28819,7 +28815,11 @@ end)]])
 	end
 
 	BoneCount = function()
-		for _, v9 in GetInventoryItems() do
+		-- A prova de erro: se a leitura do inventario falhar, volta 0 em vez de
+		-- travar os 3 status no "..." (antes um erro aqui abortava o bloco inteiro)
+		local ok, items = pcall(GetInventoryItems)
+		if not ok or type(items) ~= "table" then return 0 end
+		for _, v9 in ipairs(items) do
 			if v9.Name == "Bones" then
 				return v9.Count or 0
 			end
@@ -28830,24 +28830,29 @@ end)]])
 
 	task.spawn(function()
 		while task.wait(3) do
-			local ok, result = pcall(function()
+			-- Cada status no SEU pcall: se um falhar (ex: remote do inventario),
+			-- os outros dois continuam atualizando em vez de ficarem no "..." pra sempre
+			local ok1, err1 = pcall(function()
 				if SeaOnlyNone(StatusBoneLabel, "Status Bone", { 3 }) then
 					local v9 = BoneCount()
 					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. 50 - v9 .. " more Bones"))
 				end
+			end)
+			if not ok1 then VxezeReportError("Get Items status Bone", err1) end
 
+			local ok2, err2 = pcall(function()
 				if SeaOnly(StatusLegendarySwordLabel, "Status Legendary Sword", { 2 }) then
 					StatusLegendarySwordLabel.SetText(DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
 				end
+			end)
+			if not ok2 then VxezeReportError("Get Items status Legendary Sword", err2) end
 
+			local ok3, err3 = pcall(function()
 				if SeaOnly(StatusHakiColorLabel, "Status Haki Color", { 2, 3 }) then
 					StatusHakiColorLabel.SetText(DealerStatusText("Status Haki Color", PollStatus("HakiColor", 20, ReadHakiColor)))
 				end
 			end)
-
-			if not ok then
-				VxezeReportError("Get Items status", result)
-			end
+			if not ok3 then VxezeReportError("Get Items status Haki Color", err3) end
 		end
 	end)
 

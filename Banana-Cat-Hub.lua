@@ -1932,6 +1932,11 @@ __VxezeHubMain = function()
 		end
 		VxezeUI.Errors[str] = true
 		print("[Vxeze Hub] " .. str)
+		-- Sem popup de erro do auto click / stun / ataque: ele volta sozinho, nao precisa notificar
+		local low = str:lower()
+		if low:find("stun", 1, true) or low:find("click", 1, true) or low:find("attack", 1, true) or low:find("register", 1, true) then
+			return
+		end
 		pcall(function()
 			if VxezeNotify then
 				VxezeNotify("Error", str:sub(1, 160), "error", { Key = "err" .. str, Duration = 8 })
@@ -5355,77 +5360,129 @@ __VxezeHubMain = function()
 		if not pg then return end
 		local existing = pg:FindFirstChild("BananaServerBrowser")
 		if existing then existing.Enabled = true return end
+		local regionFilter = "All"
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "BananaServerBrowser"
 		gui.ResetOnSpawn = false
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.Parent = pg
 		local frame = Instance.new("Frame")
-		frame.Size = UDim2.new(0, 340, 0, 420)
-		frame.Position = UDim2.new(0.5, -170, 0.5, -210)
-		frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+		frame.Size = UDim2.new(0, 380, 0, 480)
+		frame.Position = UDim2.new(0.5, -190, 0.5, -240)
+		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		frame.BackgroundTransparency = 0.3
 		frame.BorderSizePixel = 0
 		frame.Active = true
 		frame.Draggable = true
 		frame.Parent = gui
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 12)
+		corner.CornerRadius = UDim.new(0, 18)
 		corner.Parent = frame
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 255, 255)
+		stroke.Transparency = 0.85
+		stroke.Thickness = 1
+		stroke.Parent = frame
+		local accent = Instance.new("Frame")
+		accent.Size = UDim2.new(1, 0, 0, 3)
+		accent.Position = UDim2.new(0, 0, 0, 0)
+		accent.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
+		accent.BorderSizePixel = 0
+		accent.Parent = frame
+		local aCorner = Instance.new("UICorner")
+		aCorner.CornerRadius = UDim.new(0, 18)
+		aCorner.Parent = accent
 		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, -40, 0, 40)
-		title.Position = UDim2.new(0, 12, 0, 0)
+		title.Size = UDim2.new(1, -50, 0, 30)
+		title.Position = UDim2.new(0, 18, 0, 10)
 		title.BackgroundTransparency = 1
 		title.Text = "Server Browser"
 		title.TextColor3 = Color3.fromRGB(255, 255, 255)
-		title.TextSize = 18
+		title.TextSize = 20
 		title.Font = Enum.Font.GothamBold
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Parent = frame
+		local subtitle = Instance.new("TextLabel")
+		subtitle.Size = UDim2.new(1, -50, 0, 18)
+		subtitle.Position = UDim2.new(0, 18, 0, 38)
+		subtitle.BackgroundTransparency = 1
+		subtitle.Text = "Pick a region to filter servers"
+		subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
+		subtitle.TextSize = 12
+		subtitle.Font = Enum.Font.Gotham
+		subtitle.TextXAlignment = Enum.TextXAlignment.Left
+		subtitle.Parent = frame
 		local closeBtn = Instance.new("TextButton")
 		closeBtn.Size = UDim2.new(0, 30, 0, 30)
-		closeBtn.Position = UDim2.new(1, -36, 0, 5)
-		closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		closeBtn.Position = UDim2.new(1, -42, 0, 12)
+		closeBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		closeBtn.BackgroundTransparency = 0.4
 		closeBtn.Text = "X"
 		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		closeBtn.TextSize = 16
+		closeBtn.TextSize = 15
 		closeBtn.Font = Enum.Font.GothamBold
 		closeBtn.Parent = frame
 		local c2 = Instance.new("UICorner")
-		c2.CornerRadius = UDim.new(0, 8)
+		c2.CornerRadius = UDim.new(1, 0)
 		c2.Parent = closeBtn
+		local c2s = Instance.new("UIStroke")
+		c2s.Color = Color3.fromRGB(255, 255, 255)
+		c2s.Transparency = 0.7
+		c2s.Thickness = 1
+		c2s.Parent = closeBtn
 		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+		local filterRow = Instance.new("Frame")
+		filterRow.Size = UDim2.new(1, -36, 0, 30)
+		filterRow.Position = UDim2.new(0, 18, 0, 62)
+		filterRow.BackgroundTransparency = 1
+		filterRow.Parent = frame
+		local filterLayout = Instance.new("UIListLayout")
+		filterLayout.FillDirection = Enum.FillDirection.Horizontal
+		filterLayout.Padding = UDim.new(0, 6)
+		filterLayout.Parent = filterRow
 		local status = Instance.new("TextLabel")
-		status.Size = UDim2.new(1, -24, 0, 20)
-		status.Position = UDim2.new(0, 12, 0, 40)
+		status.Size = UDim2.new(1, -36, 0, 20)
+		status.Position = UDim2.new(0, 18, 0, 98)
 		status.BackgroundTransparency = 1
 		status.Text = "Loading servers..."
-		status.TextColor3 = Color3.fromRGB(180, 180, 180)
+		status.TextColor3 = Color3.fromRGB(200, 200, 200)
 		status.TextSize = 13
 		status.Font = Enum.Font.Gotham
 		status.TextXAlignment = Enum.TextXAlignment.Left
 		status.Parent = frame
 		local refreshBtn = Instance.new("TextButton")
-		refreshBtn.Size = UDim2.new(1, -24, 0, 30)
-		refreshBtn.Position = UDim2.new(0, 12, 0, 64)
-		refreshBtn.BackgroundColor3 = Color3.fromRGB(60, 120, 220)
+		refreshBtn.Size = UDim2.new(1, -36, 0, 32)
+		refreshBtn.Position = UDim2.new(0, 18, 0, 122)
+		refreshBtn.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
+		refreshBtn.BackgroundTransparency = 0.15
 		refreshBtn.Text = "Refresh list"
-		refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		refreshBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
 		refreshBtn.TextSize = 14
 		refreshBtn.Font = Enum.Font.GothamBold
 		refreshBtn.Parent = frame
 		local c3 = Instance.new("UICorner")
-		c3.CornerRadius = UDim.new(0, 8)
+		c3.CornerRadius = UDim.new(0, 10)
 		c3.Parent = refreshBtn
 		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -24, 1, -110)
-		scroll.Position = UDim2.new(0, 12, 0, 100)
+		scroll.Size = UDim2.new(1, -36, 1, -172)
+		scroll.Position = UDim2.new(0, 18, 0, 162)
 		scroll.BackgroundTransparency = 1
 		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 6
+		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 0)
 		scroll.Parent = frame
 		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 6)
+		layout.Padding = UDim.new(0, 8)
 		layout.Parent = scroll
+		local filterBtns = {}
+		local function paintFilters()
+			for label, btn in pairs(filterBtns) do
+				local active = label == regionFilter
+				btn.BackgroundColor3 = active and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
+				btn.BackgroundTransparency = active and 0.1 or 0.85
+				btn.TextColor3 = active and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
+			end
+		end
 		local function buildList()
 			for _, child in ipairs(scroll:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
 			local ok, servers = pcall(FetchServers, 30)
@@ -5434,29 +5491,57 @@ __VxezeHubMain = function()
 				return
 			end
 			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
-			status.Text = #servers .. " servers | Fewest players first"
-			for i_ = 1, math.min(60, #servers) do
+			local shown = 0
+			for i_ = 1, #servers do
 				local srv = servers[i_]
-				local isMine = srv.Job == game.JobId
-				local btn = Instance.new("TextButton")
-				btn.Size = UDim2.new(1, -6, 0, 44)
-				btn.BackgroundColor3 = isMine and Color3.fromRGB(60, 140, 70) or Color3.fromRGB(45, 45, 60)
-				btn.Text = tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players) | Bounty " .. tostring(srv.Bounty) .. (isMine and " | Your server" or "")
-				btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-				btn.TextSize = 13
-				btn.Font = Enum.Font.Gotham
-				btn.Parent = scroll
-				local c4 = Instance.new("UICorner")
-				c4.CornerRadius = UDim.new(0, 8)
-				c4.Parent = btn
-				btn.MouseButton1Click:Connect(function()
-					if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
-					gui:Destroy()
-					JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
-				end)
+				if regionFilter ~= "All" and not string.find(string.lower(tostring(srv.Region)), string.lower(regionFilter), 1, true) then
+					-- skip: wrong region
+				else
+					shown = shown + 1
+					if shown <= 60 then
+						local isMine = srv.Job == game.JobId
+						local btn = Instance.new("TextButton")
+						btn.Size = UDim2.new(1, -6, 0, 52)
+						btn.BackgroundColor3 = isMine and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
+						btn.BackgroundTransparency = isMine and 0.15 or 0.85
+						btn.Text = tostring(srv.Region) .. "  (" .. tostring(srv.Count) .. " players)  |  Bounty " .. tostring(srv.Bounty) .. (isMine and "  |  Your server" or "")
+						btn.TextColor3 = isMine and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
+						btn.TextSize = 13
+						btn.Font = Enum.Font.Gotham
+						btn.Parent = scroll
+						local c4 = Instance.new("UICorner")
+						c4.CornerRadius = UDim.new(0, 12)
+						c4.Parent = btn
+						btn.MouseButton1Click:Connect(function()
+							if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
+							gui:Destroy()
+							JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
+						end)
+					end
+				end
 			end
+			status.Text = shown .. " servers" .. (regionFilter ~= "All" and " in " .. regionFilter or "") .. " | Fewest players first"
 			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
 		end
+		local filters = { "All", "Brazil", "United States", "Singapore", "Germany", "Japan" }
+		local shortNames = { All = "All", Brazil = "Brazil", ["United States"] = "USA", Singapore = "Singapore", Germany = "Germany", Japan = "Japan" }
+		for _, f in ipairs(filters) do
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(0, 52, 0, 30)
+			btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			btn.BackgroundTransparency = 0.85
+			btn.Text = shortNames[f]
+			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btn.TextSize = 12
+			btn.Font = Enum.Font.GothamBold
+			btn.Parent = filterRow
+			local cf = Instance.new("UICorner")
+			cf.CornerRadius = UDim.new(0, 15)
+			cf.Parent = btn
+			filterBtns[f] = btn
+			btn.MouseButton1Click:Connect(function() regionFilter = f paintFilters() buildList() end)
+		end
+		paintFilters()
 		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 buildList() end)
 		buildList()
 	end
@@ -5465,10 +5550,6 @@ __VxezeHubMain = function()
 
 	SectionServer.CreateButton({ Title = "Open Server Browser", Desc = "Every public server, sorted and searchable" }, function()
 		OpenServerBrowser()
-	end)
-
-	SectionServer.CreateButton({ Title = "Close Server Browser", Desc = "Closes the Server Browser window and clears its list" }, function()
-		CloseServerBrowser()
 	end)
 
 	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
@@ -9694,7 +9775,7 @@ end)
 			return tonumber(toolTip and Settings["Skill " .. arg .. " " .. toolTip]) or 0.5
 		end
 
-		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
+		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;local m600=Mastery600Target();if m600 then EquipTool(m600);return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
 
 		FarmMastery = function(arg)
 			if not arg or not arg:FindFirstChild("Humanoid") or not arg:FindFirstChild("HumanoidRootPart") then
@@ -9702,18 +9783,19 @@ end)
 			end
 			local cFrame = arg.HumanoidRootPart.CFrame
 			getgenv().AimPos = cFrame
-			if not Settings["Farm Mastery"] then
+			local gun600 = Mastery600Active == "Gun"
+			if not Settings["Farm Mastery"] and not Mastery600Active then
 				UsedualFlock()
 				return
 			end
 
-			if arg.Humanoid.Health / arg.Humanoid.MaxHealth > (Settings["Health %"] or 100) / 100 then
+			-- Farm 600 Gun: nao espera o mob ficar com pouca vida, usa a Gun + skills a luta toda
+			if not gun600 and arg.Humanoid.Health / arg.Humanoid.MaxHealth > (Settings["Health %"] or 100) / 100 then
 				UsedualFlock()
 				return
 			end
-			local selectMethodFarmMastery = Settings["Select Method Farm Mastery"]
-			local lockedKind = selectMethodFarmMastery == "Sword" or selectMethodFarmMastery == "Gun"
-			local v5 = lockedKind and GetLockedMasteryTarget(selectMethodFarmMastery) or NameWeapon(selectMethodFarmMastery)
+			local selectMethodFarmMastery = Mastery600Active or Settings["Select Method Farm Mastery"]
+			local v5 = Mastery600Active and Mastery600Target() or NameWeapon(selectMethodFarmMastery)
 			local v6 = v5 and (localPlayer.Character:FindFirstChild(v5) or localPlayer.Backpack:FindFirstChild(v5)) or nil
 			if not v5 or not v6 then
 				return
@@ -9762,7 +9844,17 @@ end)
 				end
 			end
 
-			local v7 = FindAvailableSkillKey(v6)
+			local v7
+			if Mastery600Active then
+				-- Farm 600: usa qualquer skill pronta, sem precisar escolher no Hold Skills.
+				-- Skill travada por maestria aparece como "???" e IsSkillOffCooldown ja retorna false,
+				-- entao so usa a skill quando a Gun ja tem a maestria necessaria pra ela.
+				for _, key in ipairs({ "Z", "X", "C", "V", "F" }) do
+					if IsSkillOffCooldown(v5, key) then v7 = key break end
+				end
+			else
+				v7 = FindAvailableSkillKey(v6)
+			end
 
 			if v7 then
 				local n
@@ -10066,7 +10158,7 @@ end)
 		end
 
 		FarmMethod = function()
-			local selectMethodFarm = Settings["Select Method Farm"]
+			local selectMethodFarm = Mastery600Active and "Bone" or Settings["Select Method Farm"]
 			local n, str2, tbl12
 
 			if selectMethodFarm == "Cake" then
@@ -30725,6 +30817,16 @@ Summon And Kill Rip Indra]],
 
 	MasteryToggleHandles = { Melee = "ToggleMasteryMelee", Sword = "ToggleMasterySword", Gun = "ToggleMasteryGun" }
 
+	-- Farm 600 sozinho: qual categoria ta farmando agora ("Melee"/"Sword"/"Gun") ou nil.
+	-- Enquanto tiver ligado, o farm usa a arma que ele mesmo ta farmando (nao o Select Weapon),
+	-- nao precisa do toggle Farm Mastery nem do Method, e farma no Haunted Castle (metodo Bone).
+	Mastery600Active = nil
+	Mastery600Target = function()
+		if not Mastery600Active then return nil end
+		if Mastery600Active == "Melee" then local n = DetectMeleeTarget() return n end
+		return GetLockedMasteryTarget(Mastery600Active)
+	end
+
 	MasteryTurnOffOthers = function(arg)
 		for k, v9 in pairs(MasteryToggleKeys) do
 			if k ~= arg and Settings[v9] then
@@ -30928,6 +31030,8 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Auto Farm Mastery 600 Melees", arg)
 
 		if arg then
+			if not EnforceGate(getgenv().ToggleMasteryMelee, "Auto Farm Mastery 600 Melees", Place_Id.sea3(), "Only works in Sea 3") then return end
+			Mastery600Active = "Melee"
 			MasteryTurnOffOthers("Melee")
 
 			task.spawn(function()
@@ -30943,6 +31047,7 @@ Summon And Kill Rip Indra]],
 				end
 			end)
 		else
+			Mastery600Active = nil
 			if enabled2 then
 				enabled2 = false
 				startFarm:SetStage(false)
@@ -30981,23 +31086,16 @@ Summon And Kill Rip Indra]],
 	end
 
 	DetectMasteryTarget = function(arg)
-		local name_ = nil
-		local v9 = nil
-		local mastery = nil
-
+		-- SEQUENCIAL: pega a PRIMEIRA arma do inventario abaixo de 600, na ordem.
+		-- Se a arma ja tem maestria (ex: 250), farma do mesmo jeito ate 600,
+		-- so troca pra proxima quando essa chegar em 600 (a trava faz isso).
 		for _, v10 in ipairs(GetInventoryItems()) do
 			if v10.Type == arg and v10.Mastery < 600 then
-				local v11 = GetWeaponRarity(v10.Name)
-
-				if not name_ or v10.Mastery < mastery or v10.Mastery == mastery and v11 > v9 then
-					name_ = v10.Name
-					mastery = v10.Mastery
-					v9 = v11
-				end
+				return v10.Name, v10.Mastery
 			end
 		end
 
-		return name_, mastery
+		return nil, nil
 	end
 
 	MasteryLocked = {}
@@ -31031,9 +31129,6 @@ Summon And Kill Rip Indra]],
 					SetMasteryStatus(arg, "None")
 					MasteryFinish(arg2, getgenv()[arg3], "All " .. arg:lower() .. "s in inventory reached 600 mastery")
 
-					if arg == "Gun" then
-						MasteryLinkFarming(false)
-					end
 
 					return
 				end
@@ -31077,21 +31172,16 @@ Summon And Kill Rip Indra]],
 	MasteryToggleCallback = function(arg, arg2, arg3)
 		return function(arg4)
 			if arg4 then
+				if not EnforceGate(getgenv()[arg3], arg2, Place_Id.sea3(), "Only works in Sea 3") then return end
+				Mastery600Active = arg
 				MasteryTurnOffOthers(arg)
 				enabled2 = true
 				startFarm:SetStage(true)
 				callback2:SetValue(arg)
-
-				if arg == "Gun" then
-					MasteryLinkFarming(true)
-				end
 			elseif enabled2 then
+				Mastery600Active = nil
 				startFarm:SetStage(false)
 				enabled2 = false
-
-				if arg == "Gun" then
-					MasteryLinkFarming(false)
-				end
 			end
 
 			SaveSettings(arg2, arg4)
@@ -33212,7 +33302,7 @@ Summon And Kill Rip Indra]],
 	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
 
 	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
-		if Settings["Auto Aimbot Gun"] then
+		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] then
 			local humanoidRootPart = AimbotTarget()
 			humanoidRootPart = humanoidRootPart and humanoidRootPart:FindFirstChild("HumanoidRootPart")
 			if humanoidRootPart then
@@ -34752,7 +34842,7 @@ Summon And Kill Rip Indra]],
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
 		RenderTick = function()if Settings["Auto Aimbot"]then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		pcall(function()RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()if Settings["Auto Aimbot"] and Settings["Aimbot Camera"] then local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));local cam=workspace.CurrentCamera;if n and cam then cam.CFrame=CFrame.lookAt(cam.CFrame.Position, n.Position + n.Velocity * 0.2);end;end;end)end)
+		pcall(function()RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()local cam=workspace.CurrentCamera;local hrp=localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart");if Settings["Auto Aimbot"] and Settings["Aimbot Camera"] then local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if n and cam and hrp then if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable;end;local offset=cam.CFrame.Position-hrp.Position;if offset.Magnitude<4 then offset=Vector3.new(0,6,10);end;cam.CFrame=CFrame.lookAt(hrp.Position+offset, n.Position+n.Velocity*0.2);end;elseif cam and cam.CameraType==Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Custom;end;end)end)
 		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()

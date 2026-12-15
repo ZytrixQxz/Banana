@@ -6473,8 +6473,8 @@ __VxezeHubMain = function()
 	-- O jogo so salva o spawn onde teu personagem TA PISANDO: nao existe remote que
 	-- salve numa ilha distante. Entao em vez de ir ate la andando (tween), o hub
 	-- PISCA: guarda onde tu tava, teleporta num instante ate a ilha, salva o spawn
-	-- e volta pro lugar exato onde tu tava, tudo em ~1s. Tu nao anda ate la, nao
-	-- fala com o NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
+	-- e volta pro lugar exato onde tu tava. Tu nao anda ate la, nao fala com o
+	-- NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
 	-- A ilha escolhida fica salva: quando ligar a toggle de novo, ja vai pra ilha salva.
 	SpawnIslandNames = {
 		{ "Start Island", "Marine Start", "Middle Town", "Jungle", "Pirate Village", "Desert", "Frozen Village", "Marine Fortress", "Colosseum", "Sky Island 1", "Sky Island 2", "Sky Island 3", "Prison", "Magma Village", "Underwater City", "Fountain City", "Cyborg House", "Shanks Room", "Mob Island" },
@@ -6487,6 +6487,26 @@ __VxezeHubMain = function()
 		for _, name in ipairs(SpawnIslandNames[sea] or SpawnIslandNames[1]) do table.insert(list, name) end
 		table.sort(list)
 		return list
+	end
+	-- Acha o NPC "Set Home" (a casinha) mais perto da ilha: o servidor so aceita
+	-- salvar o spawn perto dele, nao no meio da ilha. Se a ilha nao tiver casinha
+	-- (ex: Raid Lab), volta pro ponto da ilha mesmo.
+	FindSetHomeSpot = function(target)
+		local best, bestDist = nil, math.huge
+		local pool = workspace:FindFirstChild("NPCs")
+		if pool then
+			for _, npc in ipairs(pool:GetChildren()) do
+				if npc.Name:find("Set Home", 1, true) or npc.Name:find("Set Spawn", 1, true) then
+					local part = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
+					if part then
+						local d = (part.Position - target.Position).Magnitude
+						if d < bestDist then bestDist, best = d, part.CFrame end
+					end
+				end
+			end
+		end
+		if best and bestDist < 2000 then return best * CFrame.new(0, 0, 4) end
+		return target
 	end
 	DoSetSpawn = function()
 		local island = Settings["Select Spawn Island"]
@@ -6506,27 +6526,45 @@ __VxezeHubMain = function()
 			VxezeNotify("Set Spawn", "Character not found", "warning", { Key = "setspawn" })
 			return false
 		end
+		local function readSpawn()
+			return localPlayer.Data and localPlayer.Data.LastSpawnPoint and localPlayer.Data.LastSpawnPoint.Value or ""
+		end
+		local before = readSpawn()
+		-- CORRECAO 1: para o tween do farm por 3s. Sem isso o farm puxava tu de volta
+		-- pro mob antes do servidor te ver na ilha, e o spawn salvava onde tu ja tava.
+		pcall(StopAllTween, 3)
 		local backTo = hrp.CFrame
-		-- Pisca ate a ilha, salva o spawn com o mesmo remote do NPC "Set Home" e volta
-		pcall(function() char:PivotTo(target) end)
-		task.wait(0.5)
-		pcall(function() game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
-		task.wait(0.4)
+		local dest = FindSetHomeSpot(target)
+		-- CORRECAO 2: pisca em cima da casinha, espera 1s pro servidor enxergar tua
+		-- posicao nova, salva e confere se o LastSpawnPoint mudou de verdade. Tenta 3x.
+		local saved, after = false, before
+		for _ = 1, 3 do
+			pcall(function() char:PivotTo(dest) end)
+			task.wait(1)
+			pcall(function() game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
+			task.wait(0.6)
+			after = readSpawn()
+			if after ~= "" and (after == island or after ~= before) then saved = true break end
+		end
+		-- Volta pro lugar exato onde tu tava
 		pcall(function()
 			local c2 = localPlayer.Character
 			if c2 and c2:FindFirstChild("HumanoidRootPart") then c2:PivotTo(backTo) end
 		end)
 		task.wait(0.2)
-		local after = localPlayer.Data and localPlayer.Data.LastSpawnPoint and localPlayer.Data.LastSpawnPoint.Value or ""
-		VxezeNotify("Set Spawn", "Spawn saved at " .. (after ~= "" and after or island) .. " (you never left your spot)", "success", { Key = "setspawn" })
-		return true
+		if saved then
+			VxezeNotify("Set Spawn", "Spawn saved at " .. after .. " (you never left your spot)", "success", { Key = "setspawn" })
+		else
+			VxezeNotify("Set Spawn", "Could not save spawn at " .. island .. " - try again (this island may have no Set Home NPC)", "warning", { Key = "setspawn" })
+		end
+		return saved
 	end
 	SectionLocalPlayerMain.CreateDropdown({ Title = "Select Spawn Island", Desc = "Island where your spawn will be saved", List = SpawnIslandList(), Search = true, Selected = false, Default = Settings["Select Spawn Island"] or nil }, function(arg)
 		SaveSettings("Select Spawn Island", arg)
 		-- Se a toggle ja ta ligada, trocar a ilha salva na hora
 		if Settings["Set Spawn"] then task.spawn(DoSetSpawn) end
 	end)
-	SetSpawnToggle = SectionLocalPlayerMain.CreateToggle({ Title = "Set Spawn", Desc = "Saves your spawn at the selected island instantly, without going there. Blinks there and back in ~1s. Turns itself off when done", Default = false }, function(arg)
+	SetSpawnToggle = SectionLocalPlayerMain.CreateToggle({ Title = "Set Spawn", Desc = "Saves your spawn at the selected island instantly, without going there. Blinks to the Set Home NPC and back in ~2s. Turns itself off when done", Default = false }, function(arg)
 		SaveSettings("Set Spawn", arg)
 		if not arg then return end
 		task.spawn(function()

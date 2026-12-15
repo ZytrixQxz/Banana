@@ -6469,6 +6469,72 @@ __VxezeHubMain = function()
 		end)
 	end)
 
+	-- Set Spawn: lista com todas as ilhas do mar + toggle. Escolhe a ilha e liga a toggle.
+	-- O jogo so salva o spawn onde teu personagem TA PISANDO: nao existe remote que
+	-- salve numa ilha distante. Entao em vez de ir ate la andando (tween), o hub
+	-- PISCA: guarda onde tu tava, teleporta num instante ate a ilha, salva o spawn
+	-- e volta pro lugar exato onde tu tava, tudo em ~1s. Tu nao anda ate la, nao
+	-- fala com o NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
+	-- A ilha escolhida fica salva: quando ligar a toggle de novo, ja vai pra ilha salva.
+	SpawnIslandNames = {
+		{ "Start Island", "Marine Start", "Middle Town", "Jungle", "Pirate Village", "Desert", "Frozen Village", "Marine Fortress", "Colosseum", "Sky Island 1", "Sky Island 2", "Sky Island 3", "Prison", "Magma Village", "Underwater City", "Fountain City", "Cyborg House", "Shanks Room", "Mob Island" },
+		{ "First Spot", "Flamingo Mansion", "Flamingo Room", "Green Zone", "Cafe", "Factory", "Colosseum", "Graveyard Island", "Graveyard Shore", "Snow Mountain", "Hot and Cold", "Magma Side", "Cursed Ship", "Ice Castle", "Forgotten Island", "Usoapp Island", "Raid Lab", "Mini Sky" },
+		{ "Port Town", "Hydra Island", "Secret Temple", "Hydra House", "Great Tree", "Castle on the Sea", "Mansion", "Floating Turtle", "Haunted Castle", "Peanut Island", "Ice Cream Island", "Cake Island", "Tiki Outpost", "Submerged Island", "Sealed Cavern" },
+	}
+	SpawnIslandList = function()
+		local sea = (GetCurrentSea and GetCurrentSea()) or 1
+		local list = {}
+		for _, name in ipairs(SpawnIslandNames[sea] or SpawnIslandNames[1]) do table.insert(list, name) end
+		table.sort(list)
+		return list
+	end
+	DoSetSpawn = function()
+		local island = Settings["Select Spawn Island"]
+		if not island or island == "" then
+			VxezeNotify("Set Spawn", "Pick an island first", "warning", { Key = "setspawn" })
+			return false
+		end
+		local ok, spots = pcall(GetIslandSpots)
+		local target = ok and spots and spots[island] or nil
+		if not target then
+			VxezeNotify("Set Spawn", "Island not found: " .. tostring(island), "warning", { Key = "setspawn" })
+			return false
+		end
+		local char = localPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not hrp then
+			VxezeNotify("Set Spawn", "Character not found", "warning", { Key = "setspawn" })
+			return false
+		end
+		local backTo = hrp.CFrame
+		-- Pisca ate a ilha, salva o spawn com o mesmo remote do NPC "Set Home" e volta
+		pcall(function() char:PivotTo(target) end)
+		task.wait(0.5)
+		pcall(function() game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
+		task.wait(0.4)
+		pcall(function()
+			local c2 = localPlayer.Character
+			if c2 and c2:FindFirstChild("HumanoidRootPart") then c2:PivotTo(backTo) end
+		end)
+		task.wait(0.2)
+		local after = localPlayer.Data and localPlayer.Data.LastSpawnPoint and localPlayer.Data.LastSpawnPoint.Value or ""
+		VxezeNotify("Set Spawn", "Spawn saved at " .. (after ~= "" and after or island) .. " (you never left your spot)", "success", { Key = "setspawn" })
+		return true
+	end
+	SectionLocalPlayerMain.CreateDropdown({ Title = "Select Spawn Island", Desc = "Island where your spawn will be saved", List = SpawnIslandList(), Search = true, Selected = false, Default = Settings["Select Spawn Island"] or nil }, function(arg)
+		SaveSettings("Select Spawn Island", arg)
+		-- Se a toggle ja ta ligada, trocar a ilha salva na hora
+		if Settings["Set Spawn"] then task.spawn(DoSetSpawn) end
+	end)
+	SetSpawnToggle = SectionLocalPlayerMain.CreateToggle({ Title = "Set Spawn", Desc = "Saves your spawn at the selected island instantly, without going there. Blinks there and back in ~1s. Turns itself off when done", Default = false }, function(arg)
+		SaveSettings("Set Spawn", arg)
+		if not arg then return end
+		task.spawn(function()
+			DoSetSpawn()
+			if SetSpawnToggle and SetSpawnToggle.SetStage then SetSpawnToggle:SetStage(false) end
+		end)
+	end)
+
 	SectionLocalPlayerMain.CreateDropdown({
 		Title = "Select Team",
 		Desc = "Picked for you when the side screen shows up",

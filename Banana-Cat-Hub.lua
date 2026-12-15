@@ -1932,7 +1932,6 @@ __VxezeHubMain = function()
 		end
 		VxezeUI.Errors[str] = true
 		print("[Vxeze Hub] " .. str)
-		-- Sem popup de erro do auto click / stun / ataque: ele volta sozinho, nao precisa notificar
 		local low = str:lower()
 		if low:find("stun", 1, true) or low:find("click", 1, true) or low:find("attack", 1, true) or low:find("register", 1, true) then
 			return
@@ -5206,7 +5205,6 @@ __VxezeHubMain = function()
 		local tbl2 = {}
 		local n = 0
 
-		-- Espalhado em 4s em vez de 2s: 100 pedidos de uma vez so dava o pico que congelava a tela
 		for i_ = 1, 100 do
 			task.delay(i_ / 25, function()
 				local ok, result = pcall(v3.InvokeServer, v3, i_)
@@ -5343,8 +5341,6 @@ __VxezeHubMain = function()
 		if not pg then return end
 		local existing = pg:FindFirstChild("BananaServerBrowser")
 		if existing then existing.Enabled = true return end
-		-- Verificador de tamanho da tela: PC ou celular. A janela ocupa uma parte
-		-- agradavel da tela, nunca passa dela e nunca fica pequena demais.
 		local UIS = game:GetService("UserInputService")
 		local cam = workspace.CurrentCamera
 		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
@@ -5491,7 +5487,6 @@ __VxezeHubMain = function()
 			for i_ = 1, #servers do
 				local srv = servers[i_]
 				if regionFilter ~= "All" and not string.find(string.lower(tostring(srv.Region)), string.lower(regionFilter), 1, true) then
-					-- skip: wrong region
 				else
 					shown = shown + 1
 					if shown <= 60 then
@@ -6466,140 +6461,6 @@ __VxezeHubMain = function()
 			end
 
 			StatLoopRunning = false
-		end)
-	end)
-
-	-- Set Spawn: lista com todas as ilhas do mar + toggle. Escolhe a ilha e liga a toggle.
-	-- O jogo so salva o spawn onde teu personagem TA PISANDO: nao existe remote que
-	-- salve numa ilha distante. Entao em vez de ir ate la andando (tween), o hub
-	-- PISCA: guarda onde tu tava, teleporta num instante ate a casinha da ilha,
-	-- salva o spawn e volta pro lugar exato onde tu tava. Tu nao anda ate la,
-	-- nao fala com o NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
-	-- A ilha escolhida fica salva: quando ligar a toggle de novo, ja vai pra ilha salva.
-	SpawnIslandNames = {
-		{ "Start Island", "Marine Start", "Middle Town", "Jungle", "Pirate Village", "Desert", "Frozen Village", "Marine Fortress", "Colosseum", "Sky Island 1", "Sky Island 2", "Sky Island 3", "Prison", "Magma Village", "Underwater City", "Fountain City", "Cyborg House", "Shanks Room", "Mob Island" },
-		{ "First Spot", "Flamingo Mansion", "Flamingo Room", "Green Zone", "Cafe", "Factory", "Colosseum", "Graveyard Island", "Graveyard Shore", "Snow Mountain", "Hot and Cold", "Magma Side", "Cursed Ship", "Ice Castle", "Forgotten Island", "Usoapp Island", "Raid Lab", "Mini Sky" },
-		{ "Port Town", "Hydra Island", "Secret Temple", "Hydra House", "Great Tree", "Castle on the Sea", "Mansion", "Floating Turtle", "Haunted Castle", "Peanut Island", "Ice Cream Island", "Cake Island", "Tiki Outpost", "Submerged Island", "Sealed Cavern" },
-	}
-	SpawnIslandList = function()
-		local sea = (GetCurrentSea and GetCurrentSea()) or 1
-		local list = {}
-		for _, name in ipairs(SpawnIslandNames[sea] or SpawnIslandNames[1]) do table.insert(list, name) end
-		table.sort(list)
-		return list
-	end
-	-- Acha o NPC da casinha ("Set Home" / "Set Spawn") mais perto da ilha.
-	-- SEM limite de distancia: o Floating Turtle e gigante e o ponto da ilha na
-	-- tabela fica la no alto (Y=332), entao a casinha pode ficar a mais de 2000
-	-- studs dele. Com limite, ele desistia da casinha e piscava pro ceu, e o
-	-- servidor nao contava como "tou no spawn".
-	FindSetHomeSpot = function(target)
-		local best, bestDist = nil, math.huge
-		local pool = workspace:FindFirstChild("NPCs")
-		if pool then
-			for _, npc in ipairs(pool:GetChildren()) do
-				local low = npc.Name:lower()
-				if low:find("set home", 1, true) or low:find("set spawn", 1, true) or low:find("setspawn", 1, true) or low:find("spawn point", 1, true) then
-					local part = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
-					if part then
-						local d = (part.Position - target.Position).Magnitude
-						if d < bestDist then bestDist, best = d, part.CFrame end
-					end
-				end
-			end
-		end
-		if best then return best * CFrame.new(0, 0, 4) end
-		return target
-	end
-	-- Le o spawn atual: tenta os dois nomes que o jogo usa. Se nenhum der pra ler,
-	-- volta "" (nao da pra conferir, e o DoSetSpawn avisa isso em vez de mentir).
-	ReadCurrentSpawn = function()
-		local data = localPlayer and localPlayer:FindFirstChild("Data")
-		if not data then return "" end
-		for _, name_ in ipairs({ "LastSpawnPoint", "SpawnPoint" }) do
-			local v = data:FindFirstChild(name_)
-			if v and v.Value and v.Value ~= "" then return v.Value end
-		end
-		return ""
-	end
-	DoSetSpawn = function()
-		local island = Settings["Select Spawn Island"]
-		if not island or island == "" then
-			VxezeNotify("Set Spawn", "Pick an island first", "warning", { Key = "setspawn" })
-			return false
-		end
-		local ok, spots = pcall(GetIslandSpots)
-		local target = ok and spots and spots[island] or nil
-		if not target then
-			VxezeNotify("Set Spawn", "Island not found: " .. tostring(island), "warning", { Key = "setspawn" })
-			return false
-		end
-		local char = localPlayer.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if not hrp then
-			VxezeNotify("Set Spawn", "Character not found", "warning", { Key = "setspawn" })
-			return false
-		end
-		local before = ReadCurrentSpawn()
-		if before ~= "" and before == island then
-			VxezeNotify("Set Spawn", "Your spawn is already at " .. island, "success", { Key = "setspawn" })
-			return true
-		end
-		-- Trava o tween do farm: sem isso ele puxava tu de volta pro mob antes do
-		-- servidor te ver na ilha, e o spawn salvava onde tu ja tava.
-		pcall(StopAllTween, 3)
-		local backTo = hrp.CFrame
-		local dest = FindSetHomeSpot(target)
-		local saved, after, verifiable = false, before, before ~= ""
-		for _ = 1, 3 do
-			pcall(function() char:PivotTo(dest) end)
-			task.wait(0.3)
-			-- Confere se o blink pegou de verdade: se tu tava voando / com skill, o
-			-- PivotTo pode nao ter movido. Ai forca pelo CFrame direto.
-			local c3 = localPlayer.Character
-			local h3 = c3 and c3:FindFirstChild("HumanoidRootPart")
-			if h3 and (h3.Position - dest.Position).Magnitude > 60 then
-				pcall(function() h3.CFrame = dest end)
-				pcall(function() h3.AssemblyLinearVelocity = Vector3.zero end)
-			end
-			task.wait(1.2)
-			pcall(function() game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
-			task.wait(0.8)
-			after = ReadCurrentSpawn()
-			if after ~= "" then
-				verifiable = true
-				if after == island or after ~= before then saved = true break end
-			end
-		end
-		-- Volta pro lugar exato onde tu tava
-		pcall(function()
-			local c2 = localPlayer.Character
-			if c2 and c2:FindFirstChild("HumanoidRootPart") then c2:PivotTo(backTo) end
-		end)
-		task.wait(0.2)
-		if saved then
-			VxezeNotify("Set Spawn", "Spawn saved at " .. after .. " (you never left your spot)", "success", { Key = "setspawn" })
-		elseif not verifiable then
-			-- O jogo nao deixou ler o spawn atual (LastSpawnPoint/SpawnPoint vazios),
-			-- entao nao da pra confirmar nem negar: o pedido foi enviado, morre pra testar.
-			VxezeNotify("Set Spawn", "Spawn request sent to " .. island .. " - die once to confirm (could not read current spawn)", "success", { Key = "setspawn" })
-			saved = true
-		else
-			VxezeNotify("Set Spawn", "Could not save spawn at " .. island .. " - try again (this island may have no Set Home NPC)", "warning", { Key = "setspawn" })
-		end
-		return saved
-	end
-	SectionLocalPlayerMain.CreateDropdown({ Title = "Select Spawn Island", Desc = "Island where your spawn will be saved", List = SpawnIslandList(), Search = true, Selected = false, Default = Settings["Select Spawn Island"] or nil }, function(arg)
-		SaveSettings("Select Spawn Island", arg)
-		-- Se a toggle ja ta ligada, trocar a ilha salva na hora
-		if Settings["Set Spawn"] then task.spawn(DoSetSpawn) end
-	end)
-	SetSpawnToggle = SectionLocalPlayerMain.CreateToggle({ Title = "Set Spawn", Desc = "Saves your spawn at the selected island instantly, without going there. Blinks to the Set Home NPC and back in ~2s. Turns itself off when done", Default = false }, function(arg)
-		SaveSettings("Set Spawn", arg)
-		if not arg then return end
-		task.spawn(function()
-			DoSetSpawn()
-			if SetSpawnToggle and SetSpawnToggle.SetStage then SetSpawnToggle:SetStage(false) end
 		end)
 	end)
 
@@ -9225,8 +9086,6 @@ __VxezeHubMain = function()
 		},
 	})
 
-	-- Tyrant - Breaking Vases: Skull Guitar e Cannon sao exclusivos, so um fica ligado.
-	-- Quando tu liga um, o outro desliga automatico e aparece a notificacao dizendo qual ficou ativo.
 	BreakVaseExclusive = function(activeKey, activeName, otherKey, otherTitle)
 		local otherWasOn = Settings[otherKey] and true or false
 		if otherWasOn then
@@ -9257,7 +9116,6 @@ __VxezeHubMain = function()
 			OnChange = function(w) if w then BreakVaseExclusive("Use Cannon to Break Vases", "Cannon", "Use Skull Guitar to Break Vases", "Use Skull Guitar to Break Vases") end end,
 		},
 	})
-	-- Se o save antigo deixou as duas ligadas, fica so a Skull Guitar (padrao) e o Cannon desliga
 	if Settings["Use Skull Guitar to Break Vases"] ~= false and Settings["Use Cannon to Break Vases"] == true then
 		SaveSettings("Use Cannon to Break Vases", false)
 		local cannonEl = ElementCollection["Tyrant Farm"] and ElementCollection["Tyrant Farm"]["Use Cannon to Break Vases"]
@@ -9830,7 +9688,6 @@ __VxezeHubMain = function()
 				return
 			end
 
-			-- Farm 600 Gun: nao espera o mob ficar com pouca vida, usa a Gun + skills a luta toda
 			if not gun600 and arg.Humanoid.Health / arg.Humanoid.MaxHealth > (Settings["Health %"] or 100) / 100 then
 				UsedualFlock()
 				return
@@ -9887,12 +9744,19 @@ __VxezeHubMain = function()
 
 			local v7
 			if Mastery600Active == "Gun" then
-				-- Farm 600 Gun: aperta Z e X direto a cada 2s, sem depender da leitura do GUI
-				if tick() - (getgenv().Farm600GunSkillAt or 0) > 2 then
-					getgenv().Farm600GunSkillAt = tick()
-					PressSkillKey("Z", 0.05)
-					task.wait(0.08)
-					PressSkillKey("X", 0.05)
+				-- Farm 600 Gun: alterna Z e X, UM por chamada, so quando o cooldown
+				-- acabou de verdade (lendo o GUI), e segura o tempo normal da skill.
+				-- Antes apertava Z e X colados com toque de 0.05s: o jogo engolia o
+				-- Z e so o X aparecia. Nao depende do que ta marcado em Hold Skills.
+				local key = getgenv().Farm600GunNextKey or "Z"
+				local other = key == "Z" and "X" or "Z"
+				local useKey = nil
+				if IsSkillOffCooldown(v5, key) then useKey = key
+				elseif IsSkillOffCooldown(v5, other) then useKey = other end
+				if useKey then
+					local hold = tonumber(Settings["Skill " .. useKey .. " Gun"]) or 0.5
+					PressSkillKey(useKey, hold)
+					getgenv().Farm600GunNextKey = useKey == "Z" and "X" or "Z"
 				end
 			elseif Mastery600Active then
 				for _, key in ipairs({ "Z", "X", "C", "V", "F" }) do
@@ -28905,7 +28769,6 @@ end)]])
 		if arg == nil or arg == false or arg == 0 then
 			return false
 		end
-		-- Se o jogo devolver tabela (ex: { Sword = "Shisui", TimeLeft = 300 }), pega o texto de dentro
 		if type(arg) == "table" then
 			for _, v in pairs(arg) do
 				if type(v) == "string" and v ~= "" then arg = v break end
@@ -28914,7 +28777,6 @@ end)]])
 		end
 		local str2 = tostring(arg)
 		local low = str2:lower()
-		-- Mensagem de "nao esta aqui / volta depois" NAO e spawn, e ausencia do dealer
 		if low:find("not", 1, true) or low:find("come back", 1, true) or low:find("wait", 1, true) or low:find("closed", 1, true) or low:find("restock", 1, true) or low:find("no sword", 1, true) or low:find("no color", 1, true) or low:find("nobody", 1, true) then
 			return false
 		end
@@ -28922,7 +28784,6 @@ end)]])
 		if str3 == "" then
 			return false
 		end
-		-- Legendary Sword so e spawn se vier o nome de uma das 3 espadas de verdade
 		if kind == "LegendarySword" and not (str3:find("Shisui", 1, true) or str3:find("Saddi", 1, true) or str3:find("Wando", 1, true)) then
 			return false
 		end
@@ -28949,8 +28810,6 @@ end)]])
 	end
 
 	BoneCount = function()
-		-- A prova de erro: se a leitura do inventario falhar, volta 0 em vez de
-		-- travar os 3 status no "..." (antes um erro aqui abortava o bloco inteiro)
 		local ok, items = pcall(GetInventoryItems)
 		if not ok or type(items) ~= "table" then return 0 end
 		for _, v9 in ipairs(items) do
@@ -28964,8 +28823,6 @@ end)]])
 
 	task.spawn(function()
 		while task.wait(3) do
-			-- Cada status no SEU pcall: se um falhar (ex: remote do inventario),
-			-- os outros dois continuam atualizando em vez de ficarem no "..." pra sempre
 			local ok1, err1 = pcall(function()
 				if SeaOnlyNone(StatusBoneLabel, "Status Bone", { 3 }) then
 					local v9 = BoneCount()
@@ -30875,7 +30732,6 @@ Summon And Kill Rip Indra]],
 			arg2:SetStage(false)
 		end
 
-		-- Nao mexe no Start Farm: o Farm 600 desliga so ele mesmo
 		Mastery600Active = nil
 		VxezeNotify("Mastery Weapon", arg3, "success", { Key = "masteryfinish" .. arg })
 	end
@@ -30888,9 +30744,6 @@ Summon And Kill Rip Indra]],
 
 	MasteryToggleHandles = { Melee = "ToggleMasteryMelee", Sword = "ToggleMasterySword", Gun = "ToggleMasteryGun" }
 
-	-- Farm 600 sozinho: qual categoria ta farmando agora ("Melee"/"Sword"/"Gun") ou nil.
-	-- Ele tem o loop proprio: farma os mobs do Castelo Assombrado com a arma que ele mesmo
-	-- ta farmando. Nao liga Start Farm, nao liga Farm Mastery e nao mexe no Select Weapon.
 	Mastery600Active = nil
 	Mastery600Target = function()
 		if not Mastery600Active then return nil end
@@ -31166,9 +31019,6 @@ Summon And Kill Rip Indra]],
 	end
 
 	DetectMasteryTarget = function(arg)
-		-- SEQUENCIAL: pega a PRIMEIRA arma do inventario abaixo de 600, na ordem.
-		-- Se a arma ja tem maestria (ex: 250), farma do mesmo jeito ate 600,
-		-- so troca pra proxima quando essa chegar em 600 (a trava faz isso).
 		for _, v10 in ipairs(GetInventoryItems()) do
 			if v10.Type == arg and v10.Mastery < 600 then
 				return v10.Name, v10.Mastery
@@ -31200,7 +31050,6 @@ Summon And Kill Rip Indra]],
 	end
 
 	RunMasteryInventory = function(arg, arg2, arg3)
-		-- Loop proprio do Farm 600: nao liga Start Farm, nao liga Farm Mastery, nao mexe no Select Weapon
 		while Settings[arg2] do
 			local ok, result = pcall(function()
 				local v9 = GetLockedMasteryTarget(arg)

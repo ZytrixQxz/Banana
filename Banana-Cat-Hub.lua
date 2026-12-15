@@ -394,7 +394,7 @@ end
 pcall(function()
 	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
 end)
-Main = A.CreateMain({ Title = "Banana Cat Hub V2- Blox Fruit", Desc = "- V2 Blox Fruits" })
+Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "Cracked By [MRox]" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()
 	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
@@ -5467,10 +5467,6 @@ __VxezeHubMain = function()
 		OpenServerBrowser()
 	end)
 
-	SectionServer.CreateToggle({ Title = "Use Skull Guitar to Break Vases", Desc = "Same setting as Tyrant - Breaking Vases", Default = Settings["Use Skull Guitar to Break Vases"] ~= false }, function(arg)
-		SaveSettings("Use Skull Guitar to Break Vases", arg)
-	end)
-
 	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
 	StatusPlaceId = SectionServer.CreateLabel({ Title = "Place Id : " .. game.PlaceId })
 	local str = ""
@@ -8151,8 +8147,6 @@ __VxezeHubMain = function()
 				local ok = pcall(function()
 					-- Antes: se tava recarregando, retornava e o click sumia.
 					-- Agora: espera o cooldown e tenta de novo dentro do mesmo click.
-					-- Reload dura mais que 1 Cooldown (1-2.5s): espera ele terminar (ate 3s)
-					-- em vez de jogar o click fora. Era isso que fazia o click "parar e voltar".
 					if require(Modules.CombatUtil):IsGunReloading(tool) then
 						for _ = 1, 30 do
 							task.wait(0.1)
@@ -9713,8 +9707,9 @@ end)
 				return
 			end
 			local selectMethodFarmMastery = Settings["Select Method Farm Mastery"]
-			local v5 = NameWeapon(selectMethodFarmMastery)
-			local v6 = NameWeapon(selectMethodFarmMastery, true)
+			local lockedKind = selectMethodFarmMastery == "Sword" or selectMethodFarmMastery == "Gun"
+			local v5 = lockedKind and GetLockedMasteryTarget(selectMethodFarmMastery) or NameWeapon(selectMethodFarmMastery)
+			local v6 = v5 and (localPlayer.Character:FindFirstChild(v5) or localPlayer.Backpack:FindFirstChild(v5)) or nil
 			if not v5 or not v6 then
 				return
 			end
@@ -9729,8 +9724,6 @@ end)
 			end
 
 			if selectMethodFarmMastery == "Gun" then
-				-- Passa a arma certa: sem isso o ShootM1 pegava a 1a Gun da mochila
-				-- e ficava trocando de arma a cada tick (ping-pong + reload).
 				ShootM1(arg, v5)
 			end
 
@@ -19779,6 +19772,7 @@ end)]])
 		local chest = GetNearestChest()
 		if not chest then
 			if Settings["Hop Find Fruits / Berries / Chests"] then
+				getgenv().ChestsCollectedSinceHop = 0
 				HopServer()
 				wait(5)
 			end
@@ -30990,7 +30984,7 @@ Summon And Kill Rip Indra]],
 			if v10.Type == arg and v10.Mastery < 600 then
 				local v11 = GetWeaponRarity(v10.Name)
 
-				if not name_ or v11 > v9 or v11 == v9 and v10.Mastery > mastery then
+				if not name_ or v10.Mastery < mastery or v10.Mastery == mastery and v11 > v9 then
 					name_ = v10.Name
 					mastery = v10.Mastery
 					v9 = v11
@@ -31001,6 +30995,23 @@ Summon And Kill Rip Indra]],
 		return name_, mastery
 	end
 
+	MasteryLocked = {}
+	GetLockedMasteryTarget = function(arg)
+		local locked = MasteryLocked[arg]
+		if locked then
+			for _, v10 in ipairs(GetInventoryItems()) do
+				if v10.Name == locked and v10.Type == arg then
+					if v10.Mastery < 600 then return locked end
+					break
+				end
+			end
+			MasteryLocked[arg] = nil
+		end
+		local name_ = DetectMasteryTarget(arg)
+		if name_ then MasteryLocked[arg] = name_ end
+		return name_
+	end
+
 	DetectSwordUnlock = function()
 		return (DetectMasteryTarget("Sword"))
 	end
@@ -31008,7 +31019,8 @@ Summon And Kill Rip Indra]],
 	RunMasteryInventory = function(arg, arg2, arg3)
 		while Settings[arg2] and task.wait(1.5) do
 			local ok, result = pcall(function()
-				local v9, v10 = DetectMasteryTarget(arg)
+				local v9, v10 = GetLockedMasteryTarget(arg), nil
+				for _, v11 in ipairs(GetInventoryItems()) do if v11.Name == v9 then v10 = v11.Mastery break end end
 
 				if not v9 then
 					SetMasteryStatus(arg, "None")

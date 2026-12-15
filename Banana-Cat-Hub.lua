@@ -1853,10 +1853,12 @@ __VxezeHubMain = function()
 		tbl.PageGroups = {
 			["Status And Server"] = { "Main", "Status", "activity" },
 			LocalPlayer = { "Main", "Local Player", "user-round" },
-			-- Farming Main junta: Setting Farm + Hold/Select Skill + Farming
-			["Setting Farm"] = { "Farm", "Farming Main", "sliders-horizontal" },
-			["Hold and Select Skill"] = { "Farm", "Farming Main", "keyboard" },
-			Farming = { "Farm", "Farming Main", "swords" },
+			-- Settings Farm (aba acima de Farming): so Setting Farm
+			["Setting Farm"] = { "Farm", "Settings Farm", "sliders-horizontal" },
+			-- Hold Skills: aba propria, tambem acima de Farming
+			["Hold and Select Skill"] = { "Farm", "Hold Skills", "keyboard" },
+			-- Farming: SO Method Farm, Mastery Farm e Material Farm
+			Farming = { "Farm", "Farming", "swords" },
 			["Stack Farming"] = { "Farm", "Stack Farming", "layers" },
 			["Farming Other"] = { "Farm", "Farming Other", "sparkles" },
 			["Sea Event"] = { "Sea", "Sea Event", "waves" },
@@ -1893,7 +1895,7 @@ __VxezeHubMain = function()
 
 		tbl.SubTabOrder = {
 			Main = { "Status", "Server", "Local Player" },
-			Farm = { "Farming Main", "Stack Farming", "Farming Other" },
+			Farm = { "Settings Farm", "Hold Skills", "Farming", "Stack Farming", "Farming Other" },
 			Outros = { "Get Items" },
 			Sea = { "Sea Event" },
 			Volcano = { "Volcano Event", "Upgrade Race", "Webhook" },
@@ -1903,12 +1905,9 @@ __VxezeHubMain = function()
 			Setting = { "Setting" },
 		}
 
-		-- Dentro de Farming Main: tudo de Setting Farm + Hold/Select Skill
-		-- cai numa secao unica "Settings Farm", acima de Farming
-		tbl.SectionMerge = {
-			["Setting Farm"] = "Settings Farm",
-			["Hold and Select Skill"] = "Settings Farm",
-		}
+		-- Sem merge: cada pagina mantem suas secoes com nome proprio
+		-- dentro da aba Settings Farm
+		tbl.SectionMerge = {}
 
 		tbl.ConfirmButtons = {
 			["Reset Stats"] = "Reset all your stat points?",
@@ -9061,13 +9060,21 @@ end)
 		},
 	})
 
-	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant Farm")
+	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant - Breaking Vases")
 	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
 		{
 			Mode = "Toggle",
-			Title = "Use Cannon to Break Vases",
-			Key = "Use Cannon to Break Vases",
+			Title = "Use Skull Guitar to Break Vases",
+			Desc = "Breaks the Tyrant vases with Skull Guitar (on by default)",
+			Key = "Use Skull Guitar to Break Vases",
 			Fallback = true,
+		},
+		{
+			Mode = "Toggle",
+			Title = "Use Cannon to Break Vases",
+			Desc = "Breaks the Tyrant vases with Cannon (only if Skull Guitar is off)",
+			Key = "Use Cannon to Break Vases",
+			Fallback = false,
 		},
 	})
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
@@ -9147,7 +9154,7 @@ end)
 		CreateHoldSkillDelayDropdown(v5, SkillKeyOrder[v5])
 	end
 
-	FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming Main" })
+	FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 	MethodFarm = { "Level", "Bone", "Cake", "Tiki", "Nearest" }
 
 	FarmingPanel = {
@@ -9882,15 +9889,21 @@ end)
 			-- Use Cannon on (and owned): only the Cannon and its own skills are used.
 			local cannonOnly = false
 			local hasGuitar = false
+			local useGuitar = Settings["Use Skull Guitar to Break Vases"] ~= false
+			local useCannon = Settings["Use Cannon to Break Vases"] == true
 			do
 				local ownerG = localPlayer.Character
-				hasGuitar = (ownerG and ownerG:FindFirstChild("Skull Guitar") or localPlayer.Backpack:FindFirstChild("Skull Guitar") or CheckItemInventory("Skull Guitar")) and true or false
-				if not hasGuitar and tick() - (info.noGuitar or 0) > 30 then
+				hasGuitar = useGuitar and (ownerG and ownerG:FindFirstChild("Skull Guitar") or localPlayer.Backpack:FindFirstChild("Skull Guitar") or CheckItemInventory("Skull Guitar")) and true or false
+				if useGuitar and not hasGuitar and tick() - (info.noGuitar or 0) > 30 then
 					info.noGuitar = tick()
 					VxezeNotify("Farm Tiki", "No Skull Guitar found, using the other methods", "warning", { Key = "noguitar" })
 				end
 			end
-			if not hasGuitar and Settings["Use Cannon to Break Vases"] ~= false then
+			if not useGuitar and not useCannon and tick() - (info.noBreakMethod or 0) > 30 then
+				info.noBreakMethod = tick()
+				VxezeNotify("Farm Tiki", "Activate Use Skull Guitar or Use Cannon to break the vases", "warning", { Key = "nobreakmethod" })
+			end
+			if not hasGuitar and useCannon then
 				local owner = localPlayer.Character
 				cannonOnly = (owner and owner:FindFirstChild("Cannon") or localPlayer.Backpack:FindFirstChild("Cannon") or CheckItemInventory("Cannon")) and true or false
 				if not cannonOnly and tick() - (info.noCannon or 0) > 30 then

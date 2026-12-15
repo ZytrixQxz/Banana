@@ -6472,9 +6472,9 @@ __VxezeHubMain = function()
 	-- Set Spawn: lista com todas as ilhas do mar + toggle. Escolhe a ilha e liga a toggle.
 	-- O jogo so salva o spawn onde teu personagem TA PISANDO: nao existe remote que
 	-- salve numa ilha distante. Entao em vez de ir ate la andando (tween), o hub
-	-- PISCA: guarda onde tu tava, teleporta num instante ate a ilha, salva o spawn
-	-- e volta pro lugar exato onde tu tava. Tu nao anda ate la, nao fala com o
-	-- NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
+	-- PISCA: guarda onde tu tava, teleporta num instante ate a casinha da ilha,
+	-- salva o spawn e volta pro lugar exato onde tu tava. Tu nao anda ate la,
+	-- nao fala com o NPC "Set Home" (a casinha) e nao perde teu lugar do farm.
 	-- A ilha escolhida fica salva: quando ligar a toggle de novo, ja vai pra ilha salva.
 	SpawnIslandNames = {
 		{ "Start Island", "Marine Start", "Middle Town", "Jungle", "Pirate Village", "Desert", "Frozen Village", "Marine Fortress", "Colosseum", "Sky Island 1", "Sky Island 2", "Sky Island 3", "Prison", "Magma Village", "Underwater City", "Fountain City", "Cyborg House", "Shanks Room", "Mob Island" },
@@ -6488,15 +6488,18 @@ __VxezeHubMain = function()
 		table.sort(list)
 		return list
 	end
-	-- Acha o NPC "Set Home" (a casinha) mais perto da ilha: o servidor so aceita
-	-- salvar o spawn perto dele, nao no meio da ilha. Se a ilha nao tiver casinha
-	-- (ex: Raid Lab), volta pro ponto da ilha mesmo.
+	-- Acha o NPC da casinha ("Set Home" / "Set Spawn") mais perto da ilha.
+	-- SEM limite de distancia: o Floating Turtle e gigante e o ponto da ilha na
+	-- tabela fica la no alto (Y=332), entao a casinha pode ficar a mais de 2000
+	-- studs dele. Com limite, ele desistia da casinha e piscava pro ceu, e o
+	-- servidor nao contava como "tou no spawn".
 	FindSetHomeSpot = function(target)
 		local best, bestDist = nil, math.huge
 		local pool = workspace:FindFirstChild("NPCs")
 		if pool then
 			for _, npc in ipairs(pool:GetChildren()) do
-				if npc.Name:find("Set Home", 1, true) or npc.Name:find("Set Spawn", 1, true) then
+				local low = npc.Name:lower()
+				if low:find("set home", 1, true) or low:find("set spawn", 1, true) or low:find("setspawn", 1, true) or low:find("spawn point", 1, true) then
 					local part = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
 					if part then
 						local d = (part.Position - target.Position).Magnitude
@@ -6505,8 +6508,19 @@ __VxezeHubMain = function()
 				end
 			end
 		end
-		if best and bestDist < 2000 then return best * CFrame.new(0, 0, 4) end
+		if best then return best * CFrame.new(0, 0, 4) end
 		return target
+	end
+	-- Le o spawn atual: tenta os dois nomes que o jogo usa. Se nenhum der pra ler,
+	-- volta "" (nao da pra conferir, e o DoSetSpawn avisa isso em vez de mentir).
+	ReadCurrentSpawn = function()
+		local data = localPlayer and localPlayer:FindFirstChild("Data")
+		if not data then return "" end
+		for _, name_ in ipairs({ "LastSpawnPoint", "SpawnPoint" }) do
+			local v = data:FindFirstChild(name_)
+			if v and v.Value and v.Value ~= "" then return v.Value end
+		end
+		return ""
 	end
 	DoSetSpawn = function()
 		local island = Settings["Select Spawn Island"]
@@ -6526,25 +6540,36 @@ __VxezeHubMain = function()
 			VxezeNotify("Set Spawn", "Character not found", "warning", { Key = "setspawn" })
 			return false
 		end
-		local function readSpawn()
-			return localPlayer.Data and localPlayer.Data.LastSpawnPoint and localPlayer.Data.LastSpawnPoint.Value or ""
+		local before = ReadCurrentSpawn()
+		if before ~= "" and before == island then
+			VxezeNotify("Set Spawn", "Your spawn is already at " .. island, "success", { Key = "setspawn" })
+			return true
 		end
-		local before = readSpawn()
-		-- CORRECAO 1: para o tween do farm por 3s. Sem isso o farm puxava tu de volta
-		-- pro mob antes do servidor te ver na ilha, e o spawn salvava onde tu ja tava.
+		-- Trava o tween do farm: sem isso ele puxava tu de volta pro mob antes do
+		-- servidor te ver na ilha, e o spawn salvava onde tu ja tava.
 		pcall(StopAllTween, 3)
 		local backTo = hrp.CFrame
 		local dest = FindSetHomeSpot(target)
-		-- CORRECAO 2: pisca em cima da casinha, espera 1s pro servidor enxergar tua
-		-- posicao nova, salva e confere se o LastSpawnPoint mudou de verdade. Tenta 3x.
-		local saved, after = false, before
+		local saved, after, verifiable = false, before, before ~= ""
 		for _ = 1, 3 do
 			pcall(function() char:PivotTo(dest) end)
-			task.wait(1)
+			task.wait(0.3)
+			-- Confere se o blink pegou de verdade: se tu tava voando / com skill, o
+			-- PivotTo pode nao ter movido. Ai forca pelo CFrame direto.
+			local c3 = localPlayer.Character
+			local h3 = c3 and c3:FindFirstChild("HumanoidRootPart")
+			if h3 and (h3.Position - dest.Position).Magnitude > 60 then
+				pcall(function() h3.CFrame = dest end)
+				pcall(function() h3.AssemblyLinearVelocity = Vector3.zero end)
+			end
+			task.wait(1.2)
 			pcall(function() game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetSpawnPoint") end)
-			task.wait(0.6)
-			after = readSpawn()
-			if after ~= "" and (after == island or after ~= before) then saved = true break end
+			task.wait(0.8)
+			after = ReadCurrentSpawn()
+			if after ~= "" then
+				verifiable = true
+				if after == island or after ~= before then saved = true break end
+			end
 		end
 		-- Volta pro lugar exato onde tu tava
 		pcall(function()
@@ -6554,6 +6579,11 @@ __VxezeHubMain = function()
 		task.wait(0.2)
 		if saved then
 			VxezeNotify("Set Spawn", "Spawn saved at " .. after .. " (you never left your spot)", "success", { Key = "setspawn" })
+		elseif not verifiable then
+			-- O jogo nao deixou ler o spawn atual (LastSpawnPoint/SpawnPoint vazios),
+			-- entao nao da pra confirmar nem negar: o pedido foi enviado, morre pra testar.
+			VxezeNotify("Set Spawn", "Spawn request sent to " .. island .. " - die once to confirm (could not read current spawn)", "success", { Key = "setspawn" })
+			saved = true
 		else
 			VxezeNotify("Set Spawn", "Could not save spawn at " .. island .. " - try again (this island may have no Set Home NPC)", "warning", { Key = "setspawn" })
 		end

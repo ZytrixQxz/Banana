@@ -1853,56 +1853,61 @@ __VxezeHubMain = function()
 		tbl.PageGroups = {
 			["Status And Server"] = { "Main", "Status", "activity" },
 			LocalPlayer = { "Main", "Local Player", "user-round" },
-			["Setting Farm"] = { "Farm", "Setting", "sliders-horizontal" },
-			["Hold and Select Skill"] = { "Farm", "Skills", "keyboard" },
-			Farming = { "Farm", "Farming", "swords" },
-			["Stack Farming"] = { "Farm", "Stack", "layers" },
-			["Farming Other"] = { "Farm", "Other", "sparkles" },
-			["Sea Event"] = { "Sea", "Sea", "waves" },
-			["Fruit and Raid, Dungeon"] = { "Raid", "Raid", "shield" },
-			["Volcano Event"] = { "Volcano", "Volcano", "flame" },
-			["Upgrade Race"] = { "Outros", "Race", "dna" },
-			["Get and Upgrade Items"] = { "Outros", "Items", "package" },
+			-- Farming Main junta: Setting Farm + Hold/Select Skill + Farming
+			["Setting Farm"] = { "Farm", "Farming Main", "sliders-horizontal" },
+			["Hold and Select Skill"] = { "Farm", "Farming Main", "keyboard" },
+			Farming = { "Farm", "Farming Main", "swords" },
+			["Stack Farming"] = { "Farm", "Stack Farming", "layers" },
+			["Farming Other"] = { "Farm", "Farming Other", "sparkles" },
+			["Sea Event"] = { "Sea", "Sea Event", "waves" },
+			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid", "shield" },
+			["Volcano Event"] = { "Volcano", "Volcano Event", "flame" },
+			["Upgrade Race"] = { "Volcano", "Upgrade Race", "dna" },
+			["Get and Upgrade Items"] = { "Outros", "Get Items", "package" },
 			Shop = { "Shop", "Shop", "shopping-bag" },
 			ESP = { "Visual", "ESP", "eye" },
 			PVP = { "Visual", "PVP", "crosshair" },
-			Webhook = { "Webhook", "Webhook", "send" },
+			Webhook = { "Volcano", "Webhook", "send" },
 			Setting = { "Setting", "Setting", "wrench" },
 		}
 
 		tbl.SectionRoutes = {
 			["Status And Server/Server"] = { "Main", "Server", "server" },
-			["Farming Other/Secret Quest"] = { "Farm", "Stack", "star" },
-			["Farming Other/Mob Farm"] = { "Farm", "Farming", "swords" },
-			["Farming Other/Boss Farm"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Elite Hunter"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Rip Indra"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Soul Reaper"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Dough King"] = { "Farm", "Boss", "skull" },
-			["Stack Farming/Darkbeard"] = { "Farm", "Boss", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Outros", "Dungeon", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "Outros", "Dungeon", "door-open" },
-			["Farming Other/Raid Law"] = { "Raid", "Raid", "shield" },
-			["Sea Event/Boat Setting"] = { "Boat", "Boat", "sailboat" },
-			["Sea Event/Raise And Protect Boat"] = { "Boat", "Boat", "sailboat" },
-			["Sea Event/Kitsune Event"] = { "Kitsune", "Kitsune", "moon" },
-			["Sea Event/Leviathan Event"] = { "Leviathan", "Leviathan", "anchor" },
+			-- Cada secao fica dentro da aba nova dela, sem espalhar em abas soltas
+			["Farming Other/Secret Quest"] = { "Farm", "Farming Other", "star" },
+			["Farming Other/Mob Farm"] = { "Farm", "Farming Other", "swords" },
+			["Farming Other/Boss Farm"] = { "Farm", "Farming Other", "skull" },
+			["Stack Farming/Elite Hunter"] = { "Farm", "Stack Farming", "skull" },
+			["Stack Farming/Rip Indra"] = { "Farm", "Stack Farming", "skull" },
+			["Stack Farming/Soul Reaper"] = { "Farm", "Stack Farming", "skull" },
+			["Stack Farming/Dough King"] = { "Farm", "Stack Farming", "skull" },
+			["Stack Farming/Darkbeard"] = { "Farm", "Stack Farming", "skull" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
+			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid", "shield" },
+			["Sea Event/Boat Setting"] = { "Sea", "Sea Event", "sailboat" },
+			["Sea Event/Raise And Protect Boat"] = { "Sea", "Sea Event", "sailboat" },
+			["Sea Event/Kitsune Event"] = { "Sea", "Sea Event", "moon" },
+			["Sea Event/Leviathan Event"] = { "Sea", "Sea Event", "anchor" },
 		}
 
 		tbl.SubTabOrder = {
 			Main = { "Status", "Server", "Local Player" },
-			Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
-			Outros = { "Dungeon", "Race", "Items" },
-			Sea = { "Sea" },
-			Boat = { "Boat" },
-			Volcano = { "Volcano" },
-			Raid = { "Raid" },
-			Kitsune = { "Kitsune" },
-			Leviathan = { "Leviathan" },
+			Farm = { "Farming Main", "Stack Farming", "Farming Other" },
+			Outros = { "Get Items" },
+			Sea = { "Sea Event" },
+			Volcano = { "Volcano Event", "Upgrade Race", "Webhook" },
+			Raid = { "Fruit & Raid" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
-			Webhook = { "Webhook" },
 			Setting = { "Setting" },
+		}
+
+		-- Dentro de Farming Main: tudo de Setting Farm + Hold/Select Skill
+		-- cai numa secao unica "Settings Farm", acima de Farming
+		tbl.SectionMerge = {
+			["Setting Farm"] = "Settings Farm",
+			["Hold and Select Skill"] = "Settings Farm",
 		}
 
 		tbl.ConfirmButtons = {
@@ -2348,6 +2353,7 @@ __VxezeHubMain = function()
 	end
 
 	VxezeBananaPages = {}
+	VxezeBananaSections = {}
 
 	CreateVxezeInterface = function()
 		local bananaMain = Main
@@ -2378,10 +2384,18 @@ __VxezeHubMain = function()
 						end) or { CreateSection = function() end }
 						VxezeBananaPages[target] = bananaPage
 					end
+					local mergedName = VxezeUI.SectionMerge and VxezeUI.SectionMerge[pageName] or tostring(name)
+					local cacheKey = tostring(target) .. "/" .. tostring(mergedName)
+					local cached = VxezeBananaSections[cacheKey]
+					if cached then
+						return VxezeWrapSection(cached)
+					end
 					local args = table.pack(...)
-					return VxezeWrapSection(VxezeTry("section " .. tostring(name), function()
-						return bananaPage.CreateSection(name, table.unpack(args, 1, args.n))
-					end))
+					local created = VxezeTry("section " .. tostring(mergedName), function()
+						return bananaPage.CreateSection(mergedName, table.unpack(args, 1, args.n))
+					end)
+					if created then VxezeBananaSections[cacheKey] = created end
+					return VxezeWrapSection(created)
 				end
 				return page
 			end
@@ -5725,7 +5739,9 @@ __VxezeHubMain = function()
 		local huge = math.huge
 		local v3 = nil
 
-		for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
+		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+		for _, child in ipairs(locations and locations:GetChildren() or {}) do
 			local attribute = child:GetAttribute("TimeIn")
 
 			if attribute and attribute < huge then
@@ -6496,9 +6512,7 @@ __VxezeHubMain = function()
 			tbl3[k] = v5
 		end
 
-		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
-		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
-		for _, child in ipairs(locations and locations:GetChildren() or {}) do
+		for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
 			local name_ = child.Name
 
 			if not tbl3[name_] and name_ ~= "Sea" and not name_:find("Dimension") and not name_:find("Trial") and not name_:find("Arena") then
@@ -9133,7 +9147,7 @@ end)
 		CreateHoldSkillDelayDropdown(v5, SkillKeyOrder[v5])
 	end
 
-	FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
+	FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming Main" })
 	MethodFarm = { "Level", "Bone", "Cake", "Tiki", "Nearest" }
 
 	FarmingPanel = {

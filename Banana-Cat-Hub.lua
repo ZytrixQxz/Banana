@@ -4669,24 +4669,6 @@ __VxezeHubMain = function()
 		end)
 	end
 
-	SectionShopTeleport = PageShop.CreateSection("Teleport World")
-
-	SectionShopTeleport.CreateButton({ Title = "Teleport To Dungeon Sea [ Dungeon Hub ]" }, function()
-		game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DungeonNPCNetworkFunction"):InvokeServer("TeleportToDungeonHub")
-	end)
-
-	SectionShopTeleport.CreateButton({ Title = "Teleport To First Sea [ Sea 1 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelMain")
-	end)
-
-	SectionShopTeleport.CreateButton({ Title = "Teleport To Second Sea [ Sea 2 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa")
-	end)
-
-	SectionShopTeleport.CreateButton({ Title = "Teleport To Third Sea [ Sea 3 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou")
-	end)
-
 	SectionShopMisc = PageShop.CreateSection("Misc Shop")
 
 	SectionShopMisc.CreateButton({ Title = "Redeem Code" }, function()
@@ -5360,15 +5342,28 @@ __VxezeHubMain = function()
 		if not pg then return end
 		local existing = pg:FindFirstChild("BananaServerBrowser")
 		if existing then existing.Enabled = true return end
+		-- Verificador de tamanho da tela: PC ou celular. A janela ocupa uma parte
+		-- agradavel da tela, nunca passa dela e nunca fica pequena demais.
+		local UIS = game:GetService("UserInputService")
+		local cam = workspace.CurrentCamera
+		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+		local isMobile = UIS.TouchEnabled and not UIS.MouseEnabled
+		local wTarget = isMobile and vs.X * 0.92 or vs.X * 0.42
+		local hTarget = isMobile and vs.Y * 0.85 or vs.Y * 0.72
+		local winW = math.clamp(math.floor(wTarget), 300, 430)
+		local winH = math.clamp(math.floor(hTarget), 360, 540)
+		if winW > vs.X - 16 then winW = math.max(280, vs.X - 16) end
+		if winH > vs.Y - 16 then winH = math.max(300, vs.Y - 16) end
 		local regionFilter = "All"
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "BananaServerBrowser"
 		gui.ResetOnSpawn = false
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.IgnoreGuiInset = true
 		gui.Parent = pg
 		local frame = Instance.new("Frame")
-		frame.Size = UDim2.new(0, 380, 0, 480)
-		frame.Position = UDim2.new(0.5, -190, 0.5, -240)
+		frame.Size = UDim2.new(0, winW, 0, winH)
+		frame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
 		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 		frame.BackgroundTransparency = 0.3
 		frame.BorderSizePixel = 0
@@ -6201,6 +6196,25 @@ __VxezeHubMain = function()
 		StopAllTween(3)
 		VxezeNotify("Tween", "Movement stopped", "stop")
 	end)
+
+	SectionTeleportWorld = LocalPlayerMain.CreateSection("Teleport World")
+
+	SectionTeleportWorld.CreateButton({ Title = "Teleport To Dungeon Sea [ Dungeon Hub ]" }, function()
+		game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DungeonNPCNetworkFunction"):InvokeServer("TeleportToDungeonHub")
+	end)
+
+	SectionTeleportWorld.CreateButton({ Title = "Teleport To First Sea [ Sea 1 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelMain")
+	end)
+
+	SectionTeleportWorld.CreateButton({ Title = "Teleport To Second Sea [ Sea 2 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa")
+	end)
+
+	SectionTeleportWorld.CreateButton({ Title = "Teleport To Third Sea [ Sea 3 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou")
+	end)
+
 
 	ShowcaseGroups = {
 		Weapons = { Sword = 3, Gun = 3, Accessory = 3, Ring = 2 },
@@ -7149,9 +7163,8 @@ __VxezeHubMain = function()
 		-- Varredura do mapa do Banana REMOVIDA por completo: ela criava uma parte fake
 		-- com tag LoDPosition para cada Model de workspace / workspace.Map / FakeIslands,
 		-- forcando o jogo a carregar o mapa inteiro de uma vez (peso + travamento).
-		-- No lugar fica SO a varredura do Vxeze (VxezeMapScan, mais abaixo): uma unica
-		-- varredura via getnilinstances, salva em arquivo e reutilizada nas proximas
-		-- execucoes, usada para montar TableMobSpawn / GetCenter. As ilhas passam a
+		-- Sem nenhuma varredura de mapa: os spawns de mob sao lidos do mundo ao vivo
+		-- (Workspace._WorldOrigin.EnemySpawns). As ilhas passam a
 		-- carregar pelo sistema normal do jogo, quando o jogador chega perto.
 
 		getgenv().TweenGuidePart = nil
@@ -8549,97 +8562,6 @@ __VxezeHubMain = function()
 
 	DetectMob = function(c)local n=Settings["Bring Mob"]and(HeldBringTarget(c));if n then return n;end;local n,L=1/0;for U,w in pairs(game.Workspace.Enemies:GetChildren())do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then U=(w.HumanoidRootPart.Position-game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position).magnitude;if U<n then n,L=U,w;end;end;end;return L;end
 	CheckNameBoss = function(c)local n,L,U=next,game.ReplicatedStorage:GetChildren();for w,w in n,L,U do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;n,U,L=next,game.Workspace.Enemies:GetChildren();for w,w in n,U,L do if(typeof(c)=="table"and(table.find(c,w.Name))or w.Name==c)and(IsMobAlive(w))then return w;end;end;end
-	-- ===== Map scan: separate file (Vxeze Hub/MapScan.lua), runs once in its own thread =====
-	VxezeMapScanSource = [==[
-local scan = { Ready = false, Nil = {} }
-getgenv().VxezeMapScan = scan
-local HttpService = game:GetService("HttpService")
-local path = tostring(FolderName or "Vxeze Hub") .. "/MapScan_" .. tostring(game.PlaceId) .. ".json"
-
-task.spawn(function()
-	-- 1) Saved scan from an earlier run: no scanning at all, spawns are rebuilt from the file.
-	local ok, saved = pcall(function()
-		return HttpService:JSONDecode(readfile(path))
-	end)
-	if ok and type(saved) == "table" and #saved > 0 then
-		local holder = Instance.new("Folder")
-		holder.Name = "VxezeSpawnCache"
-		local out = {}
-		for i, entry in ipairs(saved) do
-			local part = Instance.new("Part")
-			part.Name = entry.n
-			part.Anchored = true
-			part.CFrame = CFrame.new(table.unpack(entry.c))
-			if entry.d then
-				part:SetAttribute("DisplayName", entry.d)
-			end
-			part.Parent = holder
-			out[#out + 1] = part
-			if i % 200 == 0 then
-				task.wait()
-			end
-		end
-		scan.Nil = out
-		scan.Ready = true
-		return
-	end
-
-	-- 2) First run on this map: one scan, then it is saved (delete the file to scan again).
-	local okScan, list = pcall(function()
-		return getnilinstances()
-	end)
-	local out, data, slice = {}, {}, os.clock()
-	if okScan and type(list) == "table" then
-		for _, inst in ipairs(list) do
-			if typeof(inst) == "Instance" and inst:IsA("Part") then
-				local display = inst:GetAttribute("DisplayName")
-				if display or string.find(inst.Name, "Lv.", 1, true) then
-					out[#out + 1] = inst
-					data[#data + 1] = { n = inst.Name, d = display, c = { inst.CFrame:GetComponents() } }
-				end
-			end
-			if os.clock() - slice > 0.004 then
-				task.wait()
-				slice = os.clock()
-			end
-		end
-	end
-	scan.Nil = out
-	scan.Ready = true
-	pcall(function()
-		if #data > 0 then
-			if not isfolder(FolderName) then
-				makefolder(FolderName)
-			end
-			writefile(path, HttpService:JSONEncode(data))
-		end
-	end)
-end)
-]==]
-	getgenv().VxezeMapScan = nil
-	task.spawn(function()
-		local path = FolderName .. "/MapScan.lua"
-		local source = VxezeMapScanSource
-		pcall(function()
-			if not isfolder(FolderName) then
-				makefolder(FolderName)
-			end
-			writefile(path, VxezeMapScanSource)
-			source = readfile(path)
-		end)
-		local chunk = loadstring(source)
-		if chunk then
-			pcall(chunk)
-		end
-	end)
-	WaitMapScan = function()
-		local deadline = tick() + 30
-		while tick() < deadline and not (getgenv().VxezeMapScan and getgenv().VxezeMapScan.Ready) do
-			task.wait(0.2)
-		end
-		return getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}
-	end
-
 	getgenv().TableMobSpawn = {}
 
 	spawn(function()
@@ -8660,10 +8582,6 @@ end)
 				task.wait()
 				sliceStart = os.clock()
 			end
-		end
-
-		for _, v5 in pairs(WaitMapScan()) do
-			addSpawn(v5)
 		end
 
 		for _, child in pairs(game:GetService("Workspace")._WorldOrigin.EnemySpawns:GetChildren()) do
@@ -9172,24 +9090,44 @@ end)
 		},
 	})
 
+	-- Tyrant - Breaking Vases: Skull Guitar e Cannon sao exclusivos, so um fica ligado.
+	-- Quando tu liga um, o outro desliga automatico e aparece a notificacao dizendo qual ficou ativo.
+	BreakVaseExclusive = function(activeKey, activeName, otherKey, otherTitle)
+		local otherWasOn = Settings[otherKey] and true or false
+		if otherWasOn then
+			SaveSettings(otherKey, false)
+			local otherEl = ElementCollection["Tyrant Farm"] and ElementCollection["Tyrant Farm"][otherTitle]
+			if otherEl and otherEl.SetStage then otherEl:SetStage(false) end
+		end
+		VxezeNotify("Tyrant - Breaking Vases", activeName .. " is now active" .. (otherWasOn and " | " .. otherTitle .. " turned off" or ""), "success", { Key = "breakvase" })
+	end
+
 	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant - Breaking Vases")
 	if Settings["Use Cannon to Break Vases"] == nil then SaveSettings("Use Cannon to Break Vases", false) end
 	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
 		{
 			Mode = "Toggle",
 			Title = "Use Skull Guitar to Break Vases",
-			Desc = "Breaks the Tyrant vases with Skull Guitar (on by default)",
+			Desc = "Breaks the Tyrant vases with Skull Guitar (turns Cannon off)",
 			Key = "Use Skull Guitar to Break Vases",
 			Fallback = true,
+			OnChange = function(w) if w then BreakVaseExclusive("Use Skull Guitar to Break Vases", "Skull Guitar", "Use Cannon to Break Vases", "Use Cannon to Break Vases") end end,
 		},
 		{
 			Mode = "Toggle",
 			Title = "Use Cannon to Break Vases",
-			Desc = "Breaks the Tyrant vases with Cannon (only if Skull Guitar is off) - off by default",
+			Desc = "Breaks the Tyrant vases with Cannon (turns Skull Guitar off) - off by default",
 			Key = "Use Cannon to Break Vases",
 			Fallback = false,
+			OnChange = function(w) if w then BreakVaseExclusive("Use Cannon to Break Vases", "Cannon", "Use Skull Guitar to Break Vases", "Use Skull Guitar to Break Vases") end end,
 		},
 	})
+	-- Se o save antigo deixou as duas ligadas, fica so a Skull Guitar (padrao) e o Cannon desliga
+	if Settings["Use Skull Guitar to Break Vases"] ~= false and Settings["Use Cannon to Break Vases"] == true then
+		SaveSettings("Use Cannon to Break Vases", false)
+		local cannonEl = ElementCollection["Tyrant Farm"] and ElementCollection["Tyrant Farm"]["Use Cannon to Break Vases"]
+		if cannonEl and cannonEl.SetStage then cannonEl:SetStage(false) end
+	end
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
 	callback3 = ElementCollection["Farm Setting"]["Auto Turn On V4"]
 	enabled2 = false
@@ -9661,38 +9599,6 @@ end)
 				end
 			end
 
-			local flag = not NilSpawnCache
-
-			if not flag then
-				local v6 = NilSpawnCacheAt
-				flag = tick() - v6 > 30
-			end
-
-			if flag then
-				NilSpawnCache = {}
-				NilSpawnCacheAt = tick()
-
-				for _, v6 in pairs(getgenv().VxezeMapScan and getgenv().VxezeMapScan.Nil or {}) do
-					if v6:IsA("Part") then
-						table.insert(NilSpawnCache, v6)
-					end
-				end
-			end
-
-			for _, v6 in pairs(NilSpawnCache) do
-				if v6:IsA("Part") then
-					local name_ = string.find(v6.Name, "Lv.") and fn(v6.Name) or v6.Name
-
-					if (name_ == arg or name_ == v5) and (not arg2 or not v6:FindFirstChild("Ignored")) then
-						if not table.find(TableMobSpawn, v6) then
-							table.insert(TableMobSpawn, v6)
-						end
-
-						return v6
-					end
-				end
-			end
-
 			return nil
 		end
 
@@ -9845,10 +9751,20 @@ end)
 			end
 
 			local v7
-			if Mastery600Active then
-				-- Farm 600: usa qualquer skill pronta, sem precisar escolher no Hold Skills.
-				-- Skill travada por maestria aparece como "???" e IsSkillOffCooldown ja retorna false,
-				-- entao so usa a skill quando a Gun ja tem a maestria necessaria pra ela.
+			if Mastery600Active == "Gun" then
+				-- Farm 600 Gun: aperta Z e X direto a cada 2s, sem depender da leitura do GUI
+				-- (se o GUI nao mostra a skill pronta, ela nunca disparava).
+				-- O proprio jogo bloqueia skill travada por maestria ou em cooldown,
+				-- entao apertar a mais nao faz nada. A Gun ja ta equipada aqui em cima.
+				if tick() - (getgenv().Farm600GunSkillAt or 0) > 2 then
+					getgenv().Farm600GunSkillAt = tick()
+					PressSkillKey("Z", 0.05)
+					task.wait(0.08)
+					PressSkillKey("X", 0.05)
+				end
+			elseif Mastery600Active then
+				-- Farm 600 Melee/Sword: usa qualquer skill pronta, sem precisar escolher no Hold Skills.
+				-- Skill travada por maestria aparece como "???" e IsSkillOffCooldown ja retorna false.
 				for _, key in ipairs({ "Z", "X", "C", "V", "F" }) do
 					if IsSkillOffCooldown(v5, key) then v7 = key break end
 				end
@@ -28855,21 +28771,40 @@ end)]])
 	StatusLegendarySwordLabel = GetItemsSection.CreateLabel({ Title = "Status Legendary Sword : ..." })
 	StatusHakiColorLabel = GetItemsSection.CreateLabel({ Title = "Status Haki Color : ..." })
 
-	DealerReply = function(arg)
+	DealerReply = function(arg, kind)
 		if arg == nil or arg == false or arg == 0 then
 			return false
 		end
+		-- Se o jogo devolver tabela (ex: { Sword = "Shisui", TimeLeft = 300 }), pega o texto de dentro
+		if type(arg) == "table" then
+			for _, v in pairs(arg) do
+				if type(v) == "string" and v ~= "" then arg = v break end
+			end
+			if type(arg) == "table" then return false end
+		end
 		local str2 = tostring(arg)
+		local low = str2:lower()
+		-- Mensagem de "nao esta aqui / volta depois" NAO e spawn, e ausencia do dealer
+		if low:find("not", 1, true) or low:find("come back", 1, true) or low:find("wait", 1, true) or low:find("closed", 1, true) or low:find("restock", 1, true) or low:find("no sword", 1, true) or low:find("no color", 1, true) or low:find("nobody", 1, true) then
+			return false
+		end
 		local str3 = str2:gsub("%d+", ""):gsub("^[%p%s]+", ""):gsub("[%p%s]+$", "")
-		return { name = str3 ~= "" and str3 or str2, number = str2:match("%d+") }
+		if str3 == "" then
+			return false
+		end
+		-- Legendary Sword so e spawn se vier o nome de uma das 3 espadas de verdade
+		if kind == "LegendarySword" and not (str3:find("Shisui", 1, true) or str3:find("Saddi", 1, true) or str3:find("Wando", 1, true)) then
+			return false
+		end
+		return { name = str3, number = str2:match("%d+") }
 	end
 
 	ReadLegendarySword = function()
-		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1"))
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1"), "LegendarySword")
 	end
 
 	ReadHakiColor = function()
-		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1"))
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1"), "HakiColor")
 	end
 
 	DealerStatusText = function(arg, arg2)

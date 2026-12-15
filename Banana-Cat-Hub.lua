@@ -5344,127 +5344,131 @@ __VxezeHubMain = function()
 		return HopLessAll()
 	end
 
+	CloseServerBrowser = function()
+		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
+		local gui = pg and pg:FindFirstChild("BananaServerBrowser")
+		if gui then gui:Destroy() end
+	end
+
 	OpenServerBrowser = function()
-		if ServerBrowser.panel then
-			ServerBrowser.panel.Open()
-			return
-		end
-		if not (VxezeUI.Window and VxezeUI.Window.AddPanelTab) then
-			-- Banana nao tem AddPanelTab: lista os servidores como botoes na aba Server mesmo
+		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
+		if not pg then return end
+		local existing = pg:FindFirstChild("BananaServerBrowser")
+		if existing then existing.Enabled = true return end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "BananaServerBrowser"
+		gui.ResetOnSpawn = false
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = pg
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.new(0, 340, 0, 420)
+		frame.Position = UDim2.new(0.5, -170, 0.5, -210)
+		frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+		frame.BorderSizePixel = 0
+		frame.Active = true
+		frame.Draggable = true
+		frame.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = frame
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, -40, 0, 40)
+		title.Position = UDim2.new(0, 12, 0, 0)
+		title.BackgroundTransparency = 1
+		title.Text = "Server Browser"
+		title.TextColor3 = Color3.fromRGB(255, 255, 255)
+		title.TextSize = 18
+		title.Font = Enum.Font.GothamBold
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.Parent = frame
+		local closeBtn = Instance.new("TextButton")
+		closeBtn.Size = UDim2.new(0, 30, 0, 30)
+		closeBtn.Position = UDim2.new(1, -36, 0, 5)
+		closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		closeBtn.Text = "X"
+		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		closeBtn.TextSize = 16
+		closeBtn.Font = Enum.Font.GothamBold
+		closeBtn.Parent = frame
+		local c2 = Instance.new("UICorner")
+		c2.CornerRadius = UDim.new(0, 8)
+		c2.Parent = closeBtn
+		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+		local status = Instance.new("TextLabel")
+		status.Size = UDim2.new(1, -24, 0, 20)
+		status.Position = UDim2.new(0, 12, 0, 40)
+		status.BackgroundTransparency = 1
+		status.Text = "Loading servers..."
+		status.TextColor3 = Color3.fromRGB(180, 180, 180)
+		status.TextSize = 13
+		status.Font = Enum.Font.Gotham
+		status.TextXAlignment = Enum.TextXAlignment.Left
+		status.Parent = frame
+		local refreshBtn = Instance.new("TextButton")
+		refreshBtn.Size = UDim2.new(1, -24, 0, 30)
+		refreshBtn.Position = UDim2.new(0, 12, 0, 64)
+		refreshBtn.BackgroundColor3 = Color3.fromRGB(60, 120, 220)
+		refreshBtn.Text = "Refresh list"
+		refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		refreshBtn.TextSize = 14
+		refreshBtn.Font = Enum.Font.GothamBold
+		refreshBtn.Parent = frame
+		local c3 = Instance.new("UICorner")
+		c3.CornerRadius = UDim.new(0, 8)
+		c3.Parent = refreshBtn
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, -24, 1, -110)
+		scroll.Position = UDim2.new(0, 12, 0, 100)
+		scroll.BackgroundTransparency = 1
+		scroll.BorderSizePixel = 0
+		scroll.ScrollBarThickness = 6
+		scroll.Parent = frame
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 6)
+		layout.Parent = scroll
+		local function buildList()
+			for _, child in ipairs(scroll:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
 			local ok, servers = pcall(FetchServers, 30)
 			if not ok or type(servers) ~= "table" or #servers == 0 then
-				VxezeNotify("Server Browser", "No server to show right now", "warning")
+				status.Text = "No server to show right now"
 				return
 			end
 			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
-			SectionServer.CreateLabel({ Title = "Server Browser : " .. #servers .. " servers | Fewest players first | Press again to refresh" })
-			for i_ = 1, math.min(12, #servers) do
+			status.Text = #servers .. " servers | Fewest players first"
+			for i_ = 1, math.min(60, #servers) do
 				local srv = servers[i_]
 				local isMine = srv.Job == game.JobId
-				SectionServer.CreateButton({ Title = "Join " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)" .. (isMine and " | Your server" or ""), Desc = "Bounty " .. tostring(srv.Bounty) .. " | " .. tostring(srv.Job):sub(1, 8) }, function()
-					if isMine then
-						VxezeNotify("Server", "You are already in this server", "info")
-						return
-					end
+				local btn = Instance.new("TextButton")
+				btn.Size = UDim2.new(1, -6, 0, 44)
+				btn.BackgroundColor3 = isMine and Color3.fromRGB(60, 140, 70) or Color3.fromRGB(45, 45, 60)
+				btn.Text = tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players) | Bounty " .. tostring(srv.Bounty) .. (isMine and " | Your server" or "")
+				btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+				btn.TextSize = 13
+				btn.Font = Enum.Font.Gotham
+				btn.Parent = scroll
+				local c4 = Instance.new("UICorner")
+				c4.CornerRadius = UDim.new(0, 8)
+				c4.Parent = btn
+				btn.MouseButton1Click:Connect(function()
+					if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
+					gui:Destroy()
 					JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
 				end)
 			end
-			return
+			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
 		end
-		local v3 = VxezeUI.Window:AddPanelTab({ Name = "Server Browser", Icon = "Lucide:globe", UseElements = true })
-		ServerBrowser.panel = v3
-		local tab = v3.Tab
-		tab:AddSection("Server Browser", "Lucide:globe")
-		local v4 = tab:AddParagraph({ Title = "Servers", Text = "Loading the server list..." })
-
-		local v5 = tab:AddCardGrid({
-			Title = "Servers",
-			Height = 330,
-			CardHeight = 84,
-			PageSize = 24,
-			SearchPlaceholder = "Search a region or job id...",
-			EmptyText = "No server matches that search.",
-			Sorts = { "Fewest players", "Most players", "Highest bounty", "Lowest bounty" },
-			Fetch = function(arg)
-				local v5 = FetchServers(30)
-				local v6 = string.lower(arg.Query or "")
-				local maxPlayers = game.Players.MaxPlayers
-				local tbl2 = {}
-
-				for _, v7 in ipairs(v5) do
-					if v6 == "" or string.find(string.lower(v7.Region), v6, 1, true) or string.find(string.lower(v7.Job), v6, 1, true) then
-						table.insert(tbl2, v7)
-					end
-				end
-
-				local sort = arg.Sort
-
-				table.sort(tbl2, function(arg2, arg3)
-					if sort == "Most players" then
-						return arg2.Count > arg3.Count
-					end
-
-					if sort == "Highest bounty" then
-						return arg2.Bounty > arg3.Bounty
-					end
-
-					if sort == "Lowest bounty" then
-						return arg2.Bounty < arg3.Bounty
-					end
-					return arg2.Count < arg3.Count
-				end)
-
-				v4:Set(#v5 .. " servers | Your region: " .. tostring(GetMyRegion() or "Unknown") .. " | Updated " .. os.date("%H:%M:%S"))
-				local tbl3 = {}
-
-				for i_ = 1, math.min(60, #tbl2) do
-					local v7 = tbl2[i_]
-					local flag = v7.Job == game.JobId
-
-					table.insert(tbl3, {
-						Title = v7.Region,
-						Description = "Players " .. v7.Count .. "/" .. maxPlayers .. (flag and " | Your server" or ""),
-						Byline = "Bounty " .. v7.Bounty .. " | " .. v7.Job:sub(1, 8),
-						Icon = flag and "Lucide:house" or "Lucide:server",
-						ActionIcon = "log-in",
-						Callback = function()
-							if flag then
-								VxezeNotify("Server", "You are already in this server", "info")
-								return
-							end
-							JoinServer(v7.Job, "Joining " .. v7.Region .. " (" .. v7.Count .. " players)")
-						end,
-					})
-				end
-
-				return tbl3
-			end,
-		})
-
-		tab:AddButton({
-			Text = "Refresh list",
-			Icon = "Lucide:refresh-cw",
-			Callback = function()
-				ServerBrowser.time = 0
-				v5:Refresh()
-			end,
-		})
-
-		tab:AddButton({
-			Text = "Close",
-			Icon = "Lucide:x",
-			Callback = function()
-				v3.Close()
-			end,
-		})
-
-		v3.Open()
+		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 buildList() end)
+		buildList()
 	end
 
 	LoadVisitedServers()
 
 	SectionServer.CreateButton({ Title = "Open Server Browser", Desc = "Every public server, sorted and searchable" }, function()
 		OpenServerBrowser()
+	end)
+
+	SectionServer.CreateButton({ Title = "Close Server Browser", Desc = "Closes the Server Browser window and clears its list" }, function()
+		CloseServerBrowser()
 	end)
 
 	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
@@ -9088,6 +9092,7 @@ end)
 	})
 
 	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant - Breaking Vases")
+	if Settings["Use Cannon to Break Vases"] == nil then SaveSettings("Use Cannon to Break Vases", false) end
 	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
 		{
 			Mode = "Toggle",
@@ -9099,7 +9104,7 @@ end)
 		{
 			Mode = "Toggle",
 			Title = "Use Cannon to Break Vases",
-			Desc = "Breaks the Tyrant vases with Cannon (only if Skull Guitar is off)",
+			Desc = "Breaks the Tyrant vases with Cannon (only if Skull Guitar is off) - off by default",
 			Key = "Use Cannon to Break Vases",
 			Fallback = false,
 		},
@@ -33123,7 +33128,7 @@ Summon And Kill Rip Indra]],
 
 	ClosestPartaimbot = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not n then return nil;end;local L,U=1/0;for _,y in ipairs(game.Workspace.Characters:GetChildren())do local w=y:IsA("Model")and(y:FindFirstChild("HumanoidRootPart"));local S=w and(game.Players:FindFirstChild(y.Name));local hum=y:FindFirstChildOfClass("Humanoid");if w and S and y.Name~= localPlayer .Name and hum and hum.Health>0 then if not (localPlayer.Team and S.Team and S.Team==localPlayer.Team) then local c=(n.Position-w.Position).Magnitude;if c<L then L,U=c,y;end;end;end;end;return U;end
 	AimbotTarget = function()if Settings["Select Method Aimbot"]=="Select Player"then return game.Workspace.Characters:FindFirstChild(Settings["Select Player PVP"]or"");end;return ClosestPartaimbot();end
-	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;local cam=workspace.CurrentCamera;local predicted=n.Position+n.Velocity*0.2;replicatedStorage6.Hit=CFrame.new(predicted);replicatedStorage6.Target=c;if cam then getgenv().AimPos=CFrame.new(cam.CFrame.Position,predicted);end;if cam and Settings["Aimbot Camera"] then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,predicted);end;end
+	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;local cam=workspace.CurrentCamera;local predicted=n.Position+n.Velocity*0.2;local from=cam and cam.CFrame.Position or n.Position;replicatedStorage6.Hit=CFrame.new(from,predicted);replicatedStorage6.Target=c;getgenv().AimPos=CFrame.new(predicted);pcall(function()local m=require(game:GetService("ReplicatedStorage").Mouse);m.Hit=CFrame.new(from,predicted);m.Target=c;end);if cam and Settings["Aimbot Camera"] then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,predicted);end;end
 	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
@@ -33166,8 +33171,8 @@ Summon And Kill Rip Indra]],
 			end,
 		},
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
-		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
+		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 	}
 
 	MiscPvpPanel = {
@@ -34747,7 +34752,7 @@ Summon And Kill Rip Indra]],
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
 		RenderTick = function()if Settings["Auto Aimbot"]then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		RunService.RenderStepped:Connect(function()if Settings["Auto Aimbot"]then pcall(RunAimbot);end;end)
+		pcall(function()RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()if Settings["Auto Aimbot"] and Settings["Aimbot Camera"] then local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));local cam=workspace.CurrentCamera;if n and cam then cam.CFrame=CFrame.lookAt(cam.CFrame.Position, n.Position + n.Velocity * 0.2);end;end;end)end)
 		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()

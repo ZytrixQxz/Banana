@@ -1,435 +1,3 @@
--- ===== Banana Cat Hub interface =====
--- ===== Banana Verifying: game check screen (runs BEFORE the Banana Loading UI Progress) =====
--- It does not check any key/ID: it only verifies the game parameters (Blox Fruits place, character, player data,
--- remotes, world and interface). If something is wrong it shows the error and stops the hub.
-do
-	local Players = game:GetService("Players")
-	local TweenService = game:GetService("TweenService")
-	if not game:IsLoaded() then game.Loaded:Wait() end
-	local lp = Players.LocalPlayer
-	while not lp do task.wait() lp = Players.LocalPlayer end
-
-	local AMBER, RED, GREEN = Color3.fromRGB(246, 180, 80), Color3.fromRGB(240, 128, 120), Color3.fromRGB(120, 230, 160)
-	local GRAY = Color3.fromRGB(130, 135, 150)
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BananaGameCheckUI"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 2147483647
-	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
-	if not okParent or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
-
-	local function new(class, props, parent)
-		local o = Instance.new(class)
-		for k, v in pairs(props) do o[k] = v end
-		o.Parent = parent
-		return o
-	end
-	local function round(o, r) return new("UICorner", { CornerRadius = r }, o) end
-	local function label(props, parent)
-		props.BackgroundTransparency = 1
-		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-		return new("TextLabel", props, parent)
-	end
-
-	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, gui)
-	local card = new("CanvasGroup", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400),
-		BackgroundColor3 = Color3.fromRGB(5, 6, 10), BorderSizePixel = 0,
-	}, shade)
-	round(card, UDim.new(0, 36))
-	new("UIStroke", { Color = Color3.fromRGB(80, 68, 44), Thickness = 1.5 }, card)
-	local scale = new("UIScale", {}, card)
-	pcall(function()
-		local vp = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(vp.X / 700, vp.Y / 440), 0.55, 1.1)
-	end)
-
-	-- header: icon, title, subtitle, status badge
-	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundColor3 = Color3.fromRGB(240, 135, 55), BorderSizePixel = 0 }, card)
-	round(icon, UDim.new(0, 15))
-	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
-	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Banana Verifying" }, card)
-	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK  /  V2" }, card)
-	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
-	round(badge, UDim.new(1, 0))
-	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
-	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "VERIFYING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
-	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(34, 36, 44), BorderSizePixel = 0 }, card)
-
-	-- status line + percent + gradient bar
-	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Checking game parameters..." }, card)
-	local pctLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 106), Size = UDim2.new(0, 80, 0, 28), Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = AMBER, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right }, card)
-	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(28, 29, 36), BorderSizePixel = 0 }, card)
-	round(track, UDim.new(1, 0))
-	local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, track)
-	round(fill, UDim.new(1, 0))
-	new("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 120, 50)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(246, 180, 80)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 112, 88)),
-	}) }, fill)
-
-	-- live activity box
-	local box = new("Frame", { Position = UDim2.new(0, 24, 0, 174), Size = UDim2.new(1, -48, 0, 172), BackgroundColor3 = Color3.fromRGB(6, 7, 12), BorderSizePixel = 0, ClipsDescendants = true }, card)
-	round(box, UDim.new(0, 18))
-	new("UIStroke", { Color = Color3.fromRGB(30, 32, 40), Thickness = 1.5 }, box)
-	label({ Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(0, 200, 0, 18), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = GRAY, Text = "LIVE ACTIVITY" }, box)
-	local list = new("Frame", { Position = UDim2.new(0, 18, 0, 36), Size = UDim2.new(1, -36, 1, -46), BackgroundTransparency = 1 }, box)
-	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6) }, list)
-
-	-- footer
-	local footDot = new("Frame", { Position = UDim2.new(0, 26, 0, 364), Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = AMBER, BorderSizePixel = 0 }, card)
-	round(footDot, UDim.new(1, 0))
-	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Verifying game parameters" }, card)
-
-	local rows, order = {}, 0
-	local function log(text, color)
-		order += 1
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order }, list)
-		local dot = new("Frame", { Position = UDim2.new(0, 0, 0.5, -5), Size = UDim2.new(0, 10, 0, 10), BackgroundColor3 = color, BorderSizePixel = 0 }, row)
-		round(dot, UDim.new(1, 0))
-		label({ Position = UDim2.new(0, 22, 0, 0), Size = UDim2.new(1, -22, 1, 0), Font = Enum.Font.Code, TextSize = 14, TextColor3 = color, Text = text }, row)
-		rows[#rows + 1] = row
-		while #rows > 5 do table.remove(rows, 1):Destroy() end
-	end
-	local function setPct(v)
-		pctLbl.Text = v .. "%"
-		pcall(function() TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play() end)
-	end
-	local function setState(color, status, badgeLabel, foot)
-		statusLbl.Text, statusLbl.TextColor3, pctLbl.TextColor3 = status, color, color
-		badgeText.Text, badgeText.TextColor3, badgeStroke.Color = badgeLabel, color, color
-		footDot.BackgroundColor3, footLbl.Text = color, foot
-	end
-
-	-- game parameters (no key / ID / whitelist check)
-	local PLACES = {
-		[2753915549] = "Sea 1", [85211729168715] = "Sea 1",
-		[4442272183] = "Sea 2", [79091703265657] = "Sea 2",
-		[7449423635] = "Sea 3", [100117331123089] = "Sea 3",
-	}
-	local function waitFor(fn, timeout)
-		local t0 = os.clock()
-		repeat
-			local ok, r = pcall(fn)
-			if ok and r then return r end
-			task.wait(0.2)
-		until os.clock() - t0 >= timeout
-		return nil
-	end
-	local checks = {
-		{ "Checking executor functions", function()
-			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor functions available" end
-			return false, "Executor not supported (getgenv / loadstring missing)"
-		end },
-		{ "Checking game", function()
-			local sea = PLACES[game.PlaceId]
-			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
-			return false, "Unsupported game. Banana Hub only works in Blox Fruits."
-		end },
-		{ "Checking character", function()
-			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
-			if ok then return true, "Character loaded" end
-			return false, "Character not found"
-		end },
-		{ "Checking player data", function()
-			local lvl = waitFor(function() return lp:FindFirstChild("Data") and lp.Data:FindFirstChild("Level") end, 30)
-			if lvl then return true, "Player data loaded (Level " .. tostring(lvl.Value) .. ")" end
-			return false, "Player data not found"
-		end },
-		{ "Checking game remotes", function()
-			local ok = waitFor(function()
-				local r = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
-				return r and r:FindFirstChild("CommF_")
-			end, 20)
-			if ok then return true, "Game remotes found" end
-			return false, "Game remotes not found"
-		end },
-		{ "Checking world", function()
-			local ok = waitFor(function() return workspace:FindFirstChild("_WorldOrigin") and workspace:FindFirstChild("Map") end, 20)
-			if ok then return true, "World loaded" end
-			return false, "World not loaded"
-		end },
-		{ "Checking game interface", function()
-			local ok = waitFor(function() return lp:FindFirstChild("PlayerGui") and lp.PlayerGui:FindFirstChild("Main") end, 30)
-			if ok then return true, "Game interface ready" end
-			return false, "Game interface not found"
-		end },
-	}
-
-	log("Game check v2 starting...", AMBER)
-	setPct(10)
-	task.wait(0.4)
-	local failed
-	for i, c in ipairs(checks) do
-		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
-		local ok, msg = c[2]()
-		if not ok then failed = msg break end
-		log(msg, GREEN)
-		setPct(10 + math.floor(90 * i / #checks))
-		task.wait(0.3)
-	end
-
-	if failed then
-		log(failed, RED)
-		setState(RED, failed, "FAILED", "Game check failed")
-		task.wait(5)
-		pcall(function() gui:Destroy() end)
-		warn("[Banana Hub] " .. failed)
-		return -- stops the hub (the game does not match)
-	end
-
-	setPct(100)
-	setState(GREEN, "Game verified. Starting Banana Hub...", "VERIFIED", "All game parameters verified")
-	log("Starting Banana Loading...", GREEN)
-	task.wait(0.9)
-	pcall(function()
-		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
-		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-	end)
-	task.wait(0.4)
-	pcall(function() gui:Destroy() end)
-end
-
-getgenv().LoadScript = true
-local t = game.Players.LocalPlayer
-getgenv().getupvalue = debug.getupvalue
-getgenv().getupvalues = debug.getupvalues
-wOrigin = game.workspace._WorldOrigin
-CommF = game.ReplicatedStorage.Remotes.CommF_
-vu = game:GetService("VirtualUser")
-game:GetService("Players").LocalPlayer.Idled:connect(function()
-	vu:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-	wait(1)
-	vu:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-end)
-
--- ===== Banana Loading UI Progress (loading bar) =====
-do
-	local Players = game:GetService("Players")
-	local TweenService = game:GetService("TweenService")
-	pcall(function() if getgenv().BananaLoader and getgenv().BananaLoader.Destroy then getgenv().BananaLoader.Destroy() end end)
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BananaLoadingUI"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 2147483647
-	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
-	if not okParent or not gui.Parent then
-		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	end
-	local box = Instance.new("Frame")
-	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, 0, 0, 22)
-	box.Size = UDim2.new(0, 440, 0, 78)
-	box.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	box.BackgroundTransparency = 0.05
-	box.BorderSizePixel = 0
-	box.Parent = gui
-	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 26)
-	local scale = Instance.new("UIScale", box)
-	pcall(function()
-		local cam = workspace.CurrentCamera
-		if cam and cam.ViewportSize.X < 900 then scale.Scale = 0.8 end
-	end)
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 28, 0, 12)
-	title.Size = UDim2.new(1, -150, 0, 28)
-	title.Font = Enum.Font.GothamMedium
-	title.TextSize = 18
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Text = "Banana Loading UI Progress"
-	title.Parent = box
-	local pct = Instance.new("TextLabel")
-	pct.BackgroundTransparency = 1
-	pct.AnchorPoint = Vector2.new(1, 0)
-	pct.Position = UDim2.new(1, -28, 0, 12)
-	pct.Size = UDim2.new(0, 110, 0, 28)
-	pct.Font = Enum.Font.GothamMedium
-	pct.TextSize = 18
-	pct.TextXAlignment = Enum.TextXAlignment.Right
-	pct.TextColor3 = Color3.fromRGB(190, 190, 190)
-	pct.Text = "0%"
-	pct.Parent = box
-	local track = Instance.new("Frame")
-	track.Position = UDim2.new(0, 28, 0, 50)
-	track.Size = UDim2.new(1, -56, 0, 8)
-	track.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
-	track.BorderSizePixel = 0
-	track.Parent = box
-	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.new(0, 0, 1, 0)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	fill.BorderSizePixel = 0
-	fill.Parent = track
-	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-
-	local L = { value = 0, done = false, steps = 0, expected = 27, lastChange = os.clock(), hidden = {}, conns = {} }
-	getgenv().BananaLoader = L
-
-	function L.Set(v)
-		if L.done then return end
-		v = math.clamp(math.floor(v), 0, 99)
-		if v <= L.value then return end
-		L.value = v
-		L.lastChange = os.clock()
-		pcall(function()
-			pct.Text = v .. "%"
-			TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play()
-		end)
-	end
-	function L.Step()
-		L.steps += 1
-		L.Set(10 + 85 * math.min(L.steps / L.expected, 1))
-	end
-	-- hide the ScreenGuis created by the library while it loads
-	function L.HideGuis(list)
-		for _, g in ipairs(list) do
-			if g and g.Parent and g ~= gui and g:IsA("ScreenGui") then
-				L.hidden[g] = g.Enabled
-				pcall(function() g.Enabled = false end)
-			end
-		end
-	end
-	function L.Destroy()
-		L.done = true
-		for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
-		L.conns = {}
-		pcall(function() gui:Destroy() end)
-		for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
-		L.hidden = {}
-	end
-	function L.Done()
-		if L.done then return end
-		L.done = true
-		L.value = 100
-		pcall(function()
-			pct.Text = "100%"
-			TweenService:Create(fill, TweenInfo.new(0.3), { Size = UDim2.new(1, 0, 1, 0) }):Play()
-		end)
-		task.delay(0.45, function()
-			-- full bar: shows "Ready" and only then releases the script interface
-			pcall(function()
-				pct.Text = "Ready"
-				pct.TextColor3 = Color3.fromRGB(120, 255, 140)
-			end)
-			task.wait(0.5)
-			for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
-			L.conns = {}
-			for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
-			L.hidden = {}
-			pcall(function()
-				TweenService:Create(box, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-				for _, o in ipairs(box:GetDescendants()) do
-					if o:IsA("TextLabel") then TweenService:Create(o, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
-					elseif o:IsA("Frame") then TweenService:Create(o, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play() end
-				end
-			end)
-			task.wait(0.4)
-			pcall(function() gui:Destroy() end)
-			L.closed = true
-		end)
-	end
-	-- safety lock: only releases the UI if loading stays stuck for too long (2 min)
-	task.spawn(function()
-		while not L.done do
-			task.wait(1)
-			if os.clock() - L.lastChange > 120 then L.Done() end
-		end
-	end)
-	L.Set(3)
-end
--- The loading screen runs on its own first (5s, up to 100%); only then does the Banana interface load
-do
-	local L = getgenv().BananaLoader
-	if L then
-		local steps = 20
-		for i = 1, steps do
-			task.wait(5 / steps)
-			L.Set(3 + 96 * i / steps)
-		end
-		L.Done()
-		local t0 = os.clock()
-		repeat task.wait(0.1) until L.closed or os.clock() - t0 > 6
-		getgenv().BananaLoader = nil
-	end
-end
-__bcBefore = {}
-pcall(function()
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
-	end
-end)
-local A =
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
--- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub : ...") =====
--- Notifications that used another title (Secret Quest, Hidden Event, Auto Trade Bone, Kitsune, strings sent to
--- Main.CreateNoti, the game's red top messages...) are converted: same title, same style, the old title goes
--- at the start of the text. The same message is not repeated within 8 seconds.
--- The library's automatic toggle toasts ("u haved ...") stay hidden; put  getgenv().BananaShowAllNoti = true
--- before executing the script to see them too.
--- The Hub's own notification: the game's native message "Banana Cat Hub : <text>" (red text, same one used by Hop Server)
-local __nativeNoti
-function BananaNativeNoti(text)
-	text = tostring(text):gsub("<[^>]+>", "")
-	local ok = pcall(function()
-		__nativeNoti = __nativeNoti or require(game:GetService("ReplicatedStorage"):WaitForChild("Notification", 5))
-		__nativeNoti.new("<Color=Red>Banana Cat Hub : " .. text .. "<Color=/>"):Display()
-	end)
-	return ok
-end
--- [FIX] wrapper removido: A.CreateNoti volta a usar as notificações originais do Hub (biblioteca)
--- Helper for messages that used the game's own red notification: now shown as the Hub's notification
-function BananaHubNoti(text, dur)
-	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Banana Cat Hub%s*:%s*", "")
-	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = text, ShowTime = dur or 4 }) end)
-end
--- Original Banana behavior: notification while the hub loads (shown when the script is executed)
-pcall(function()
-	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
-end)
-Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "Cracked By [MRox]" })
--- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
-pcall(function()
-	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
-		Main.__BananaNotiWrapped = true
-		Main.CreateNoti = function(cfg, dur) return A.CreateNoti(cfg, dur) end
-	end
-end)
-pcall(function()
-	local L = getgenv().BananaLoader
-	L.Set(10)
-	local fresh = {}
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		for _, c in ipairs(root:GetChildren()) do
-			if not __bcBefore[c] and c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" then table.insert(fresh, c) end
-		end
-	end
-	L.HideGuis(fresh)
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		table.insert(L.conns, root.ChildAdded:Connect(function(c)
-			if L.done then return end
-			if c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" and not __bcBefore[c] then
-				L.HideGuis({ c })
-			end
-		end))
-	end
-	local origCreatePage = Main.CreatePage
-	Main.CreatePage = function(...)
-		local page = origCreatePage(...)
-		pcall(L.Step)
-		return page
-	end
-end)
-
-getgenv().__BananaLib = A
-
 PrintLastAt = {}
 
 PrintOnce = function(arg)
@@ -1853,61 +1421,57 @@ __VxezeHubMain = function()
 		tbl.PageGroups = {
 			["Status And Server"] = { "Main", "Status", "activity" },
 			LocalPlayer = { "Main", "Local Player", "user-round" },
-			-- Settings Farm (aba acima de Farming): so Setting Farm
-			["Setting Farm"] = { "Farm", "Settings Farm", "sliders-horizontal" },
-			-- Hold Skills: aba propria, tambem acima de Farming
-			["Hold and Select Skill"] = { "Farm", "Hold Skills", "keyboard" },
-			-- Farming: SO Method Farm, Mastery Farm e Material Farm
+			["Setting Farm"] = { "Farm", "Setting", "sliders-horizontal" },
+			["Hold and Select Skill"] = { "Farm", "Skills", "keyboard" },
 			Farming = { "Farm", "Farming", "swords" },
-			["Stack Farming"] = { "Farm", "Stack Farming", "layers" },
-			["Farming Other"] = { "Farm", "Farming Other", "sparkles" },
-			["Sea Event"] = { "Sea", "Sea Event", "waves" },
-			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid", "shield" },
-			["Volcano Event"] = { "Volcano", "Volcano Event", "flame" },
-			["Upgrade Race"] = { "Volcano", "Upgrade Race", "dna" },
-			["Get and Upgrade Items"] = { "Outros", "Get Items", "package" },
+			["Stack Farming"] = { "Farm", "Stack", "layers" },
+			["Farming Other"] = { "Farm", "Other", "sparkles" },
+			["Sea Event"] = { "Sea", "Sea", "waves" },
+			["Fruit and Raid, Dungeon"] = { "Raid", "Raid", "shield" },
+			["Volcano Event"] = { "Volcano", "Volcano", "flame" },
+			["Upgrade Race"] = { "Outros", "Race", "dna" },
+			["Get and Upgrade Items"] = { "Outros", "Items", "package" },
 			Shop = { "Shop", "Shop", "shopping-bag" },
 			ESP = { "Visual", "ESP", "eye" },
 			PVP = { "Visual", "PVP", "crosshair" },
-			Webhook = { "Volcano", "Webhook", "send" },
+			Webhook = { "Webhook", "Webhook", "send" },
 			Setting = { "Setting", "Setting", "wrench" },
 		}
 
 		tbl.SectionRoutes = {
 			["Status And Server/Server"] = { "Main", "Server", "server" },
-			-- Cada secao fica dentro da aba nova dela, sem espalhar em abas soltas
-			["Farming Other/Secret Quest"] = { "Farm", "Farming Other", "star" },
-			["Farming Other/Mob Farm"] = { "Farm", "Farming Other", "swords" },
-			["Farming Other/Boss Farm"] = { "Farm", "Farming Other", "skull" },
-			["Stack Farming/Elite Hunter"] = { "Farm", "Stack Farming", "skull" },
-			["Stack Farming/Rip Indra"] = { "Farm", "Stack Farming", "skull" },
-			["Stack Farming/Soul Reaper"] = { "Farm", "Stack Farming", "skull" },
-			["Stack Farming/Dough King"] = { "Farm", "Stack Farming", "skull" },
-			["Stack Farming/Darkbeard"] = { "Farm", "Stack Farming", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
-			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid", "shield" },
-			["Sea Event/Boat Setting"] = { "Sea", "Sea Event", "sailboat" },
-			["Sea Event/Raise And Protect Boat"] = { "Sea", "Sea Event", "sailboat" },
-			["Sea Event/Kitsune Event"] = { "Sea", "Sea Event", "moon" },
-			["Sea Event/Leviathan Event"] = { "Sea", "Sea Event", "anchor" },
+			["Farming Other/Secret Quest"] = { "Farm", "Stack", "star" },
+			["Farming Other/Mob Farm"] = { "Farm", "Farming", "swords" },
+			["Farming Other/Boss Farm"] = { "Farm", "Boss", "skull" },
+			["Stack Farming/Elite Hunter"] = { "Farm", "Boss", "skull" },
+			["Stack Farming/Rip Indra"] = { "Farm", "Boss", "skull" },
+			["Stack Farming/Soul Reaper"] = { "Farm", "Boss", "skull" },
+			["Stack Farming/Dough King"] = { "Farm", "Boss", "skull" },
+			["Stack Farming/Darkbeard"] = { "Farm", "Boss", "skull" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Outros", "Dungeon", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Outros", "Dungeon", "door-open" },
+			["Farming Other/Raid Law"] = { "Raid", "Raid", "shield" },
+			["Sea Event/Boat Setting"] = { "Boat", "Boat", "sailboat" },
+			["Sea Event/Raise And Protect Boat"] = { "Boat", "Boat", "sailboat" },
+			["Sea Event/Kitsune Event"] = { "Kitsune", "Kitsune", "moon" },
+			["Sea Event/Leviathan Event"] = { "Leviathan", "Leviathan", "anchor" },
 		}
 
 		tbl.SubTabOrder = {
 			Main = { "Status", "Server", "Local Player" },
-			Farm = { "Settings Farm", "Hold Skills", "Farming", "Stack Farming", "Farming Other" },
-			Outros = { "Get Items" },
-			Sea = { "Sea Event" },
-			Volcano = { "Volcano Event", "Upgrade Race", "Webhook" },
-			Raid = { "Fruit & Raid" },
+			Farm = { "Setting", "Skills", "Farming", "Stack", "Boss", "Other" },
+			Outros = { "Dungeon", "Race", "Items" },
+			Sea = { "Sea" },
+			Boat = { "Boat" },
+			Volcano = { "Volcano" },
+			Raid = { "Raid" },
+			Kitsune = { "Kitsune" },
+			Leviathan = { "Leviathan" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
+			Webhook = { "Webhook" },
 			Setting = { "Setting" },
 		}
-
-		-- Sem merge: cada pagina mantem suas secoes com nome proprio
-		-- dentro da aba Settings Farm
-		tbl.SectionMerge = {}
 
 		tbl.ConfirmButtons = {
 			["Reset Stats"] = "Reset all your stat points?",
@@ -1932,10 +1496,6 @@ __VxezeHubMain = function()
 		end
 		VxezeUI.Errors[str] = true
 		print("[Vxeze Hub] " .. str)
-		local low = str:lower()
-		if low:find("stun", 1, true) or low:find("click", 1, true) or low:find("attack", 1, true) or low:find("register", 1, true) then
-			return
-		end
 		pcall(function()
 			if VxezeNotify then
 				VxezeNotify("Error", str:sub(1, 160), "error", { Key = "err" .. str, Duration = 8 })
@@ -2123,26 +1683,184 @@ __VxezeHubMain = function()
 		end
 	end
 
-	VxezeNotifyState = { Last = {} }
+	VxezeNotifyIcons = {
+		info = "info",
+		success = "circle-check",
+		warning = "clock",
+		error = "circle-x",
+		start = "play",
+		stop = "square",
+		found = "search",
+		reward = "gift",
+		travel = "map-pin",
+	}
+
+	VxezeNotifyState = { Last = {}, Gui = nil, Holder = nil }
+
+	VxezeNotifyColors = {
+		info = Color3.fromRGB(90, 160, 255),
+		success = Color3.fromRGB(80, 210, 120),
+		warning = Color3.fromRGB(255, 190, 70),
+		error = Color3.fromRGB(255, 90, 90),
+		start = Color3.fromRGB(80, 210, 120),
+		stop = Color3.fromRGB(255, 120, 120),
+		found = Color3.fromRGB(180, 130, 255),
+		reward = Color3.fromRGB(255, 215, 90),
+		travel = Color3.fromRGB(90, 200, 230),
+	}
+
+	VxezeNotifyHolder = function()
+		local state = VxezeNotifyState
+
+		if state.Gui and state.Gui.Parent and state.Holder then
+			return state.Holder
+		end
+
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "VxezeNotifications"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 999
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+		local parent
+		pcall(function()
+			if gethui then
+				parent = gethui()
+			end
+		end)
+		if not parent then
+			pcall(function()
+				parent = game:GetService("CoreGui")
+			end)
+		end
+		gui.Parent = parent or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+
+		local holder = Instance.new("Frame")
+		holder.Name = "Holder"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(1, 1)
+		holder.Position = UDim2.new(1, -14, 1, -14)
+		holder.Size = UDim2.new(0, 280, 1, -28)
+		holder.Parent = gui
+
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		layout.Padding = UDim.new(0, 6)
+		layout.Parent = holder
+
+		state.Gui = gui
+		state.Holder = holder
+		return holder
+	end
+
 	VxezeNotify = function(arg, arg2, arg3, arg4)
+		-- always keep the log line
 		pcall(VxezeLog, arg, arg2)
+
+		-- the toast itself must never break (or freeze) the feature that called it
 		task.spawn(function()
 			pcall(function()
 				local opts = type(arg4) == "table" and arg4 or {}
+				local kind = type(arg3) == "string" and arg3 or "info"
 				local key = tostring(opts.Key or (tostring(arg) .. tostring(arg2)))
-				local gap = tonumber(opts.Repeat) or 8
+				local gap = tonumber(opts.Repeat) or 4
 				local now = tick()
-				if now - (VxezeNotifyState.Last[key] or 0) < gap then
+				local last = VxezeNotifyState.Last[key]
+
+				if last and now - last < gap then
 					return
 				end
 				VxezeNotifyState.Last[key] = now
-				local text = tostring(arg2 or ""):gsub("<[^>]+>", "")
-				local title = tostring(arg or "Banana Cat Hub"):gsub("^%s*Banana Cat Hub%s*:%s*", "")
-				getgenv().__BananaLib.CreateNoti({
-					Title = "Banana Cat Hub",
-					Desc = text ~= "" and (title .. ": " .. text) or title,
-					ShowTime = tonumber(opts.Duration) or 4,
-				})
+
+				-- 1) the Hub's own notification
+				local lib = VxezeUI and VxezeUI.Library
+				if lib and type(lib.Notify) == "function" then
+					local shown = pcall(function()
+						lib:Notify({
+							Title = tostring(arg),
+							Content = tostring(arg2 or ""),
+							Text = tostring(arg2 or ""),
+							Description = tostring(arg2 or ""),
+							SubContent = opts.SubContent,
+							Duration = tonumber(opts.Duration) or 4,
+							Type = kind,
+							Icon = opts.Icon and ("Lucide:" .. opts.Icon) or nil,
+						})
+					end)
+					if shown then
+						return
+					end
+				end
+
+				-- 2) fallback: simple toast
+
+				local holder = VxezeNotifyHolder()
+				local color = VxezeNotifyColors[kind] or VxezeNotifyColors.info
+				local duration = tonumber(opts.Duration) or 4
+
+				local card = Instance.new("Frame")
+				card.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+				card.BackgroundTransparency = 0.08
+				card.BorderSizePixel = 0
+				card.Size = UDim2.new(1, 0, 0, 0)
+				card.AutomaticSize = Enum.AutomaticSize.Y
+				card.LayoutOrder = math.floor(now * 100) % 1000000
+				card.Parent = holder
+
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0, 8)
+				corner.Parent = card
+
+				local pad = Instance.new("UIPadding")
+				pad.PaddingTop = UDim.new(0, 8)
+				pad.PaddingBottom = UDim.new(0, 8)
+				pad.PaddingLeft = UDim.new(0, 14)
+				pad.PaddingRight = UDim.new(0, 10)
+				pad.Parent = card
+
+				local bar = Instance.new("Frame")
+				bar.BackgroundColor3 = color
+				bar.BorderSizePixel = 0
+				bar.Size = UDim2.new(0, 3, 1, 0)
+				bar.Position = UDim2.new(0, -14, 0, 0)
+				bar.Parent = card
+
+				local list = Instance.new("UIListLayout")
+				list.Padding = UDim.new(0, 2)
+				list.Parent = card
+
+				local title = Instance.new("TextLabel")
+				title.BackgroundTransparency = 1
+				title.Size = UDim2.new(1, 0, 0, 16)
+				title.Font = Enum.Font.GothamBold
+				title.TextSize = 13
+				title.TextXAlignment = Enum.TextXAlignment.Left
+				title.TextColor3 = color
+				title.Text = tostring(arg)
+				title.LayoutOrder = 1
+				title.Parent = card
+
+				local body = Instance.new("TextLabel")
+				body.BackgroundTransparency = 1
+				body.Size = UDim2.new(1, 0, 0, 0)
+				body.AutomaticSize = Enum.AutomaticSize.Y
+				body.Font = Enum.Font.Gotham
+				body.TextSize = 12
+				body.TextWrapped = true
+				body.TextXAlignment = Enum.TextXAlignment.Left
+				body.TextYAlignment = Enum.TextYAlignment.Top
+				body.TextColor3 = Color3.fromRGB(225, 225, 235)
+				body.Text = tostring(arg2 or "")
+				body.LayoutOrder = 2
+				body.Parent = card
+
+				task.delay(duration, function()
+					pcall(function()
+						card:Destroy()
+					end)
+				end)
 			end)
 		end)
 	end
@@ -2191,152 +1909,528 @@ __VxezeHubMain = function()
 		return str, ""
 	end
 
-	VxezeConfirmPending = {}
 	VxezeConfirm = function(arg, arg2, arg3)
-		if VxezeConfirmPending[arg] and tick() - VxezeConfirmPending[arg] < 6 then
-			VxezeConfirmPending[arg] = nil
-			if arg3 then
-				arg3()
-			end
-			return
-		end
-		VxezeConfirmPending[arg] = tick()
-		VxezeNotify(arg, tostring(arg2) .. " Press again within 6s to confirm.", "warning", { Key = "confirm" .. tostring(arg), Repeat = 0 })
+		VxezeUI.Library:Confirm({
+			Title = arg,
+			Text = arg2,
+			ConfirmText = "Confirm",
+			CancelText = "Cancel",
+			Window = VxezeUI.Window,
+			Callback = function(arg4)
+				if arg4 and arg3 then
+					arg3()
+				end
+			end,
+		})
 	end
 
 	ReleaseTweenPhysics = function()pcall(function()if ComputeNoclip and(ComputeNoclip())then return;end;if TweenRecentlyRequested and(TweenRecentlyRequested())then return;end;if SetNoClip then SetNoClip(false);end;local c=game.Players.LocalPlayer.Character;local n=c and(c:FindFirstChild("HumanoidRootPart"));if n then n.Anchored=false;c=n:FindFirstChild("FloatForce");if c then c:Destroy();end;end;end);end
 	VxezeHardStopTween = function()pcall(function()if TweenManager then TweenManager.PauseUntil=math.max(TweenManager.PauseUntil or 0,tick()+0.35);end;if StopTweenNow then StopTweenNow();end;if TweenManager and TweenManager.CancelCurrent then TweenManager.CancelCurrent();end;local c=game.Players.LocalPlayer.Character and(game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart"));if c then c.AssemblyLinearVelocity=Vector3.new(0.0,0.0,0.0);c.AssemblyAngularVelocity=Vector3.new(0.0,0.0,0.0);end;end);end
 
-	-- ===== Adapter: Vxeze features on top of the Banana Cat Hub interface =====
-	VxezeUI.Toggles = {}
-	VxezeUI.Pages = {}
+	VxezeQueue = function(arg, arg2)
+		if arg.Built and not arg.Building then
+			local ok, result = pcall(arg2)
 
-	-- Lets the feature code call SetStage / SetValue / GetNewList / SetText either with ":" or with ".".
-	VxezeProxy = function(obj, extra)
-		local proxy = {}
-		setmetatable(proxy, {
-			__index = function(_, key)
-				local own = extra and extra[key]
-				if own ~= nil then
-					return own
-				end
-				local base = type(obj) == "table" and obj[key] or nil
-				if type(base) == "function" then
-					return function(...)
-						local args = table.pack(...)
-						local start = (args[1] == proxy or args[1] == obj) and 2 or 1
-						local ok, result = pcall(base, table.unpack(args, start, args.n))
-						if ok then
-							return result
-						end
-						local ok2, result2 = pcall(base, obj, table.unpack(args, start, args.n))
-						if ok2 then
-							return result2
-						end
-						return nil
-					end
-				end
-				return base
-			end,
-		})
-		return proxy
-	end
-
-	-- A failing element must not stop the rest of the menu from loading.
-	VxezeDummy = function()
-		return setmetatable({ State = { value = false } }, {
-			__index = function()
-				return function() end
-			end,
-		})
-	end
-
-	VxezeTry = function(what, fn)
-		local ok, result = pcall(fn)
-		if ok then
-			return result
+			if not ok then
+				VxezeReportError(arg.Name, result)
+			end
+		else
+			table.insert(arg.Queue, arg2)
 		end
-		warn("[Banana Cat Hub] failed to create " .. tostring(what) .. ": " .. tostring(result))
-		return nil
 	end
 
-	VxezeWrapSection = function(section)
-		section = section or VxezeDummy()
-		local wrapped = setmetatable({}, {
-			__index = function(_, key)
-				return section[key]
-			end,
-		})
+	VxezeBuildPage = function(arg, arg2)
+		if arg.Built or arg.Building then
+			return
+		end
+		arg.Building = true
+		local n = 1
+		local n2 = 0
 
-		wrapped.CreateToggle = function(info, callback)
-			local safe = VxezeSafe(info.Title, callback)
-			local flag = info.Default and true or false
-			local entry = { State = { value = flag } }
+		while n <= #arg.Queue do
+			local v2 = arg.Queue[n]
+			n += 1
+			local ok, result = pcall(v2)
 
-			local function fn(value, ...)
-				local before = flag
-				local flag2 = before and not value and ComputeNoclip
-				local flag3 = false
-				if flag2 then
-					local ok, result = pcall(ComputeNoclip)
-					flag3 = ok and result == true
-				end
-				flag = value and true or false
-				entry.State.value = flag
-				if safe then
-					safe(value, ...)
-				end
-				if before and not value and flag3 then
-					local ok, result = pcall(ComputeNoclip)
-					if not (ok and result) then
-						VxezeHardStopTween()
-						task.delay(0.5, ReleaseTweenPhysics)
-					end
-				end
+			if not ok then
+				VxezeReportError(arg.Name, result)
 			end
 
-			local proxy = VxezeProxy(VxezeTry(info.Title, function()
-				return section.CreateToggle(info, fn)
-			end), { State = entry.State })
-			entry.SetStage = function(_, value)
-				proxy:SetStage(value)
+			n2 += 1
+
+			if arg2 and n2 % arg2 == 0 then
+				task.wait()
 			end
-			table.insert(VxezeUI.Toggles, entry)
-			return proxy
 		end
 
-		wrapped.CreateButton = function(info, callback)
-			local safe = VxezeSafe(info.Title, callback)
-			local confirm = VxezeUI.ConfirmButtons and VxezeUI.ConfirmButtons[info.Title]
-			return VxezeProxy(VxezeTry(info.Title, function()
-				return section.CreateButton(info, function(...)
-					if not safe then
+		arg.Built = true
+		arg.Building = false
+		table.clear(arg.Queue)
+	end
+
+	VxezeBuildAllPages = function()
+		for _, page in ipairs(VxezeUI.Pages) do
+			if not page.Built then
+				VxezeBuildPage(page, 24)
+				task.wait()
+			end
+		end
+	end
+
+	VxezePane = function(arg, arg2, lucide)
+		local str = arg .. "/" .. arg2
+		local v2 = VxezeUI.Panes[str]
+		if v2 then
+			return v2
+		end
+
+		local tbl = {
+			Name = str,
+			Queue = {},
+			Built = false,
+			Group = arg,
+			Tab = (VxezeUI.Tabs[arg] or VxezeUI.Tabs.Home):AddSubTab({ Name = arg2, Icon = "Lucide:" .. lucide }),
+		}
+
+		pcall(function()
+			tbl.Tab.Button.MouseButton1Click:Connect(function()
+				VxezeBuildPage(tbl)
+			end)
+		end)
+
+		VxezeUI.Panes[str] = tbl
+		table.insert(VxezeUI.Pages, tbl)
+		return tbl
+	end
+
+	VxezeSectionIcons = {
+		["Teleport World"] = "navigation",
+		["Misc Shop"] = "shopping-bag",
+		["Gun Shop"] = "circle-dot",
+		["Sword Shop"] = "slash",
+		["Fighting Shop"] = "sword",
+		["Abilities Shop"] = "sparkles",
+		["Script Check"] = "cpu",
+		Status = "activity",
+		Server = "server",
+		["Local Player"] = "user",
+		["Setting Farm"] = "sliders-horizontal",
+		["Select Skills"] = "mouse-pointer-click",
+		["Hold Skills"] = "hand",
+		["Method Farm"] = "route",
+		["Mastery Farm"] = "graduation-cap",
+		["Material Farm"] = "package",
+		["World Unlock"] = "lock-open",
+		["Collect Fruits / Chests / Berries"] = "apple",
+		["Event Time"] = "timer",
+		["Elite Hunter"] = "crosshair",
+		["Rip Indra"] = "crown",
+		["Soul Reaper"] = "ghost",
+		["Dough King"] = "cookie",
+		Darkbeard = "skull",
+		["Secret Quest"] = "scroll",
+		Fishing = "fish",
+		["Quest Dojo Trainer / Dragon Hunter"] = "flame",
+		["Raid Law"] = "scale",
+		["Quest Observation"] = "eye",
+		["Mob Farm"] = "bug",
+		["Boss Farm"] = "shield-alert",
+		["Devil Fruit"] = "cherry",
+		Raids = "door-open",
+		["Multi Raid"] = "layers",
+		["Join Dungeon"] = "log-in",
+		Dungeon = "castle",
+		Setting = "settings-2",
+		Farming = "sprout",
+		["Kitsune Event"] = "moon",
+		["Leviathan Event"] = "waves",
+		["Boat Setting"] = "sailboat",
+		["Race Draco"] = "feather",
+		["Race Normal"] = "users",
+		["Race V4"] = "zap",
+		["Kill Trial"] = "target",
+		["Get Items"] = "gift",
+		["Mastery Weapon"] = "medal",
+		["Upgrade Weapon"] = "hammer",
+		["Settings Volcano"] = "mountain",
+		["Farming Volcano"] = "mountain-snow",
+		["Fully Volcano"] = "flame-kindling",
+		ESP = "scan-eye",
+		PVP = "swords",
+		["MISC PVP"] = "shield",
+		Webhook = "link-2",
+		Settings = "cog",
+	}
+
+	VxezeBuildSection = function(arg, arg2)
+		local v2 = VxezeUI.SectionRoutes[arg.Name .. "/" .. arg2]
+		local pane = v2 and VxezePane(v2[1], v2[2], v2[3]) or arg.Pane
+		local tbl = {}
+
+		VxezeQueue(pane, function()
+			local lucide = VxezeSectionIcons[arg2]
+			pane.Tab:AddSection(arg2, lucide and "Lucide:" .. lucide or nil)
+			tbl.Section = pane.Tab
+		end)
+
+		local tbl2
+
+		tbl2 = {
+			CreateToggle = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local flag = arg3.Default and true or false
+
+				local function fn(arg5, ...)
+					local flag2 = flag and not arg5 and ComputeNoclip
+					local flag3 = false
+
+					if flag2 then
+						local result
+						flag3, result = pcall(ComputeNoclip)
+						flag3 = flag3 and result == true
+					end
+
+					if v3 then
+						v3(arg5, ...)
+					end
+
+					local flag4 = flag and not arg5
+					flag = arg5 and true or false
+
+					if flag4 and flag3 then
+						local ok, result = pcall(ComputeNoclip)
+
+						if not (ok and result) then
+							VxezeHardStopTween()
+							task.delay(0.5, ReleaseTweenPhysics)
+						end
+					end
+				end
+
+				local tbl3 = { value = arg3.Default and true or false }
+
+				local tbl4 = {
+					State = tbl3,
+					SetStage = function(arg5, arg6)
+						local value = arg6 and true or false
+
+						if tbl3.toggle then
+							tbl3.toggle:Set(value)
+						else
+							tbl3.value = value
+
+							if fn then
+								task.spawn(fn, value)
+							end
+						end
+					end,
+				}
+
+				table.insert(VxezeUI.Toggles, tbl4)
+
+				if fn then
+					task.spawn(fn, tbl3.value)
+				end
+
+				VxezeQueue(pane, function()
+					local flag2 = false
+
+					tbl3.toggle = tbl.Section:AddToggle({
+						Flag = VxezeNextId(arg3.Title),
+						Text = arg3.Title,
+						Description = arg3.Desc,
+						Default = tbl3.value,
+						Callback = function(value)
+							if flag2 then
+								tbl3.value = value
+
+								if fn then
+									fn(value)
+								end
+							end
+						end,
+					})
+
+					flag2 = true
+				end)
+
+				return tbl4
+			end,
+			CreateButton = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local v4 = VxezeUI.ConfirmButtons[arg3.Title]
+
+				VxezeQueue(pane, function()
+					tbl.Section:AddButton({
+						Text = arg3.Title,
+						Description = arg3.Desc,
+						Callback = function()
+							if not v3 then
+								return
+							end
+
+							if v4 then
+								VxezeConfirm(arg3.Title, v4, v3)
+							else
+								v3()
+							end
+						end,
+					})
+				end)
+			end,
+			CreateLabel = function(arg3)
+				local tbl3 = {}
+				tbl3.text = tostring(arg3.Title or "")
+
+				VxezeQueue(pane, function()
+					local v3, v4 = VxezeSplitStatus(tbl3.text)
+					local v5 = tbl3
+					tbl3.title = v3
+					v5.content = v4
+					tbl3.paragraph = tbl.Section:AddParagraph({ Title = v3, Text = v4, Image = arg3.Icon, Icon = arg3.Icon })
+				end)
+
+				return { SetText = function(arg4)
+					local text = tostring(arg4)
+					if text == tbl3.text then
 						return
 					end
-					if confirm then
-						VxezeConfirm(info.Title, confirm, safe)
-					else
-						safe(...)
+					tbl3.text = text
+					local paragraph = tbl3.paragraph
+					if not paragraph then
+						return
 					end
+					local v3, v4 = VxezeSplitStatus(text)
+
+					if v3 ~= tbl3.title then
+						tbl3.title = v3
+						paragraph:SetTitle(v3)
+					end
+
+					if v4 ~= tbl3.content then
+						tbl3.content = v4
+						paragraph:Set(v4)
+					end
+				end }
+			end,
+			CreateBox = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local tbl3 = {}
+				tbl3.value = arg3.Default ~= nil and tostring(arg3.Default) or ""
+
+				VxezeQueue(pane, function()
+					tbl.Section:AddTextbox({
+						Flag = VxezeNextId(arg3.Title),
+						Text = arg3.Title,
+						Description = arg3.Desc,
+						Default = tbl3.value,
+						Placeholder = arg3.Placeholder,
+						Numeric = arg3.Number == true,
+						Callback = function(value)
+							tbl3.value = value
+
+							if v3 then
+								v3(value)
+							end
+						end,
+					})
 				end)
-			end))
-		end
+			end,
+			CreateSlider = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+				local min = arg3.Min or 0
+				local max = arg3.Max or 100
+				local n = 10 ^ (arg3.Precise and max - min <= 10 and 1 or 0)
+				local tbl3 = {}
+				tbl3.value = math.floor(math.clamp(tonumber(arg3.Default) or min, min, max) * n + 0.5) / n
 
-		for _, name in ipairs({ "CreateSlider", "CreateDropdown", "CreateBox" }) do
-			wrapped[name] = function(info, callback)
-				return VxezeProxy(VxezeTry(info.Title, function()
-					return section[name](info, VxezeSafe(info.Title, callback))
-				end))
-			end
-		end
+				local tbl4 = {
+					State = tbl3,
+					SetValue = function(arg5, arg6)
+						local value = math.floor(math.clamp(tonumber(arg6) or min, min, max) * n + 0.5) / n
 
-		wrapped.CreateLabel = function(info)
-			return VxezeProxy(VxezeTry("label", function()
-				return section.CreateLabel(info)
-			end))
-		end
+						if tbl3.slider then
+							tbl3.slider:Set(value)
+						else
+							tbl3.value = value
 
-		return wrapped
+							if v3 then
+								task.spawn(v3, value)
+							end
+						end
+					end,
+					Get = function()
+						return tbl3.value
+					end,
+				}
+
+				if v3 then
+					task.spawn(v3, tbl3.value)
+				end
+
+				VxezeQueue(pane, function()
+					tbl3.slider = tbl.Section:AddSlider({
+						Flag = VxezeNextId(arg3.Title),
+						Text = arg3.Title,
+						Description = arg3.Desc,
+						Min = min,
+						Max = max,
+						Default = tbl3.value,
+						Increment = 1 / n,
+						Callback = function(value)
+							if value ~= tbl3.value then
+								tbl3.value = value
+
+								if v3 then
+									v3(value)
+								end
+							end
+						end,
+					})
+				end)
+
+				return tbl4
+			end,
+			CreateDropdown = function(arg3, arg4)
+				local v3 = VxezeSafe(arg3.Title, arg4)
+
+				if arg3.Slider then
+					local v4 = ipairs
+					local v5 = VxezeReadList(arg3.List)
+
+					for _, v6 in v4(v5) do
+						local v7 = arg3.List[v6]
+
+						tbl2.CreateSlider({
+							Title = arg3.Title .. " - " .. tostring(v7.Title),
+							Min = v7.Min,
+							Max = v7.Max,
+							Default = v7.Default,
+							Precise = v7.Precise,
+						}, function(default)
+							v7.Default = default
+
+							if v3 then
+								v3(nil, v7)
+							end
+						end)
+					end
+
+					return {}
+				end
+
+				local flag = arg3.Selected == true
+				local v4, v5 = VxezeReadList(arg3.List, flag)
+				local tbl3 = { values = v4, selected = {}, value = arg3.Default }
+
+				for _, v6 in ipairs(v5) do
+					tbl3.selected[v6] = true
+				end
+
+				VxezeQueue(pane, function()
+					local tbl4
+
+					if flag then
+						tbl4 = {}
+
+						for _, value in ipairs(tbl3.values) do
+							if tbl3.selected[value] then
+								table.insert(tbl4, value)
+							end
+						end
+					else
+						tbl4 = tbl3.value
+					end
+
+					tbl3.dropdown = tbl.Section:AddDropdown({
+						Flag = VxezeNextId(arg3.Title),
+						Text = arg3.Title,
+						Description = arg3.Desc,
+						Options = tbl3.values,
+						MultiSelect = flag,
+						Searchable = arg3.Search == true or #tbl3.values > 12,
+						Default = tbl4,
+						Callback = function(value)
+							if not flag then
+								tbl3.value = value
+
+								if v3 then
+									v3(value)
+								end
+
+								return
+							end
+
+							local tbl5 = {}
+
+							if type(value) == "table" then
+								for k, v6 in pairs(value) do
+									if v6 == true then
+										tbl5[k] = true
+									elseif type(v6) == "string" then
+										tbl5[v6] = true
+									end
+								end
+							end
+
+							for _, value2 in ipairs(tbl3.values) do
+								local flag2 = tbl5[value2] == true
+
+								if tbl3.selected[value2] == true ~= flag2 then
+									tbl3.selected[value2] = flag2 or nil
+
+									if v3 then
+										v3(value2, flag2)
+									end
+								end
+							end
+						end,
+					})
+				end)
+
+				return {
+					State = tbl3,
+					SetValue = function(arg5, value)
+						tbl3.value = value
+
+						if tbl3.dropdown then
+							tbl3.dropdown:Set(value)
+						elseif v3 then
+							task.spawn(v3, value)
+						end
+					end,
+					GetNewList = function(arg5, arg6)
+						local v6 = tbl3
+						local v7, v8 = VxezeReadList(arg6, flag)
+						v6.values = v7
+
+						for _, v9 in ipairs(v8) do
+							tbl3.selected[v9] = true
+						end
+
+						local dropdown = tbl3.dropdown
+						if not dropdown then
+							return
+						end
+						dropdown:SetOptions(tbl3.values)
+
+						if flag then
+							local tbl4 = {}
+
+							for _, value in ipairs(tbl3.values) do
+								if tbl3.selected[value] then
+									table.insert(tbl4, value)
+								end
+							end
+
+							dropdown:Set(tbl4, true)
+						end
+					end,
+				}
+			end,
+		}
+
+		return tbl2
 	end
 
 	VxezeResetConfig = function()
@@ -2345,65 +2439,1354 @@ __VxezeHubMain = function()
 				toggle:SetStage(false)
 			end
 		end
+
 		task.wait(0.5)
 		table.clear(Settings)
+
 		pcall(function()
 			if not isfolder(FolderName) then
 				makefolder(FolderName)
 			end
+
 			writefile(FolderName .. "/" .. SaveFileName, "{}")
 		end)
 	end
 
-	VxezeBananaPages = {}
-	VxezeBananaSections = {}
+	VxezeCreateFloatingButton = function()
+		local CoreGui = game:GetService("CoreGui")
+
+		pcall(function()
+			CoreGui = gethui() or CoreGui
+		end)
+
+		local vxezeHubButton = CoreGui:FindFirstChild("Vxeze Hub Button")
+
+		if vxezeHubButton then
+			vxezeHubButton:Destroy()
+		end
+
+		local accent = VxezeUI.Library.Theme.Accent
+		local TweenService = game:GetService("TweenService")
+		local screenGui = Instance.new("ScreenGui")
+		screenGui.Name = "Vxeze Hub Button"
+		screenGui.ResetOnSpawn = false
+		screenGui.IgnoreGuiInset = true
+		screenGui.DisplayOrder = 999
+		screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		local frame = Instance.new("Frame")
+		frame.Name = "Ring"
+		frame.Size = UDim2.fromOffset(46, 46)
+		frame.Position = UDim2.fromOffset(tonumber(Settings["Interface Button X"]) or 40, tonumber(Settings["Interface Button Y"]) or 160)
+		frame.BackgroundColor3 = accent
+		frame.BorderSizePixel = 0
+		frame.Parent = screenGui
+		local uiCorner = Instance.new("UICorner")
+		uiCorner.CornerRadius = UDim.new(1, 0)
+		uiCorner.Parent = frame
+		local imageButton = Instance.new("ImageButton")
+		imageButton.Name = "Button"
+		imageButton.Size = UDim2.new(1, -2, 1, -2)
+		imageButton.Position = UDim2.fromScale(0.5, 0.5)
+		imageButton.AnchorPoint = Vector2.new(0.5, 0.5)
+		imageButton.BackgroundColor3 = Color3.fromRGB(18, 18, 20)
+		imageButton.BackgroundTransparency = 0.1
+		imageButton.Image = VxezeUI.ButtonImage
+		imageButton.AutoButtonColor = false
+		imageButton.Parent = frame
+		local uiCorner2 = Instance.new("UICorner")
+		uiCorner2.CornerRadius = UDim.new(1, 0)
+		uiCorner2.Parent = imageButton
+		local uiStroke = Instance.new("UIStroke")
+		uiStroke.Thickness = 1
+		uiStroke.Color = accent
+		uiStroke.Transparency = 0.35
+		uiStroke.Parent = frame
+		screenGui.Parent = CoreGui
+		VxezeUI.FloatingButton = { Gui = screenGui, Frame = frame, Icon = imageButton, Stroke = uiStroke }
+
+		VxezeUI.Library.ThemeChanged.Connect(function(arg)
+			local tbl = { BackgroundColor3 = arg.Accent }
+			TweenService:Create(frame, TweenInfo.new(0.18), tbl):Play()
+			local tbl2 = { Color = arg.Accent }
+			TweenService:Create(uiStroke, TweenInfo.new(0.18), tbl2):Play()
+		end)
+
+		local UserInputService = game:GetService("UserInputService")
+		local v2 = nil
+		local position = nil
+		local position2 = nil
+		local flag = false
+
+		imageButton.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			v2 = input
+			position = input.Position
+			position2 = frame.Position
+			flag = false
+		end)
+
+		UserInputService.InputChanged:Connect(function(input)
+			if not v2 then
+				return
+			end
+			if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			-- touch: only follow the finger that started the drag
+			if v2.UserInputType == Enum.UserInputType.Touch and input ~= v2 then
+				return
+			end
+
+			local delta = input.Position - position
+			if not flag and delta.Magnitude < 6 then
+				return
+			end
+			flag = true
+
+			local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+			local x = math.clamp(position2.X.Offset + delta.X, 0, math.max(0, viewport.X - frame.AbsoluteSize.X))
+			local y = math.clamp(position2.Y.Offset + delta.Y, 0, math.max(0, viewport.Y - frame.AbsoluteSize.Y))
+			frame.Position = UDim2.fromOffset(x, y)
+		end)
+
+		UserInputService.InputEnded:Connect(function(input)
+			if not v2 or input.UserInputType ~= v2.UserInputType then
+				return
+			end
+			v2 = nil
+
+			if flag then
+				SaveSettings("Interface Button X", frame.Position.X.Offset)
+				SaveSettings("Interface Button Y", frame.Position.Y.Offset)
+				return
+			end
+
+			VxezeUI.Window:ToggleVisibility()
+		end)
+
+		imageButton.MouseEnter:Connect(function()
+			TweenService:Create(frame, TweenInfo.new(0.12), { Size = UDim2.fromOffset(50, 50) }):Play()
+			TweenService:Create(uiStroke, TweenInfo.new(0.12), { Transparency = 0.1 }):Play()
+		end)
+
+		imageButton.MouseLeave:Connect(function()
+			TweenService:Create(frame, TweenInfo.new(0.18), { Size = UDim2.fromOffset(46, 46) }):Play()
+			TweenService:Create(uiStroke, TweenInfo.new(0.18), { Transparency = 0.35 }):Play()
+		end)
+	end
+
+	VxezeBindToggleKey = function(toggleKey)
+		VxezeUI.ToggleKey = toggleKey or Enum.KeyCode.LeftControl
+		if VxezeUI.ToggleConnection then
+			return
+		end
+		local UserInputService = game:GetService("UserInputService")
+		VxezeUI.ToggleConnection = UserInputService.InputBegan:Connect(function(n)if n.UserInputType~=Enum.UserInputType.Keyboard then return;end;if n.KeyCode~=VxezeUI.ToggleKey or( UserInputService :GetFocusedTextBox())then return;end;if tick()-(VxezeUI.ToggleAt or 0)<0.35 then return;end;VxezeUI.ToggleAt=tick();if VxezeUI.Window then VxezeUI.Window:ToggleVisibility();end;end)
+	end
+
+	VxezeShowWindow = function()
+		local window = VxezeUI.Window
+
+		if window and not VxezeUI.Shown then
+			VxezeUI.Shown = true
+			window:Open()
+		end
+	end
+
+	-- ===================== Appearance (theme customizer) =====================
+	VxezeAppearance = {
+		Orig = setmetatable({}, { __mode = "k" }),
+		Pending = {},
+		Particles = {},
+		Target = {},
+		Mode = "none",
+	}
+
+	VxezeAppearancePresets = {
+		AccentOrder = { "Default", "Pink", "Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red", "Rose" },
+		Accent = { Pink = "#e879f9", Purple = "#a78bfa", Blue = "#6cacf8", Teal = "#5eead4", Green = "#86efac", Yellow = "#fde047", Orange = "#fb923c", Red = "#f87171", Rose = "#f472b6" },
+		BackgroundOrder = { "Default", "Black", "Slate", "Purple", "Teal", "Brown", "Wine", "Green", "Grey", "White" },
+		Background = { Black = "#0b0e14", Slate = "#1c2230", Purple = "#1a1033", Teal = "#0f2a2a", Brown = "#2a1408", Wine = "#2a0a16", Green = "#0f2a1a", Grey = "#2a2a2e", White = "#f2f2f5" },
+		TextOrder = { "Auto", "White", "Light Grey", "Yellow", "Blue", "Pink", "Green", "Lavender", "Dark" },
+		Text = { White = "#ffffff", ["Light Grey"] = "#e4e4e7", Yellow = "#fde68a", Blue = "#bae6fd", Pink = "#fbcfe8", Green = "#d9f99d", Lavender = "#ddd6fe", Dark = "#18181b" },
+		Fonts = { "Default", "Gotham", "GothamMedium", "BuilderSans", "SourceSans", "Arial", "Ubuntu", "Code", "Highway", "Cartoon" },
+		Effects = { "Off", "Sakura", "Snow", "Stars" },
+	}
+
+	VxezeHexToColor = function(hex)
+		hex = string.gsub(tostring(hex or ""), "[#%s]", "")
+		if #hex == 3 then
+			hex = string.gsub(hex, ".", "%0%0")
+		end
+		if #hex ~= 6 or not string.match(hex, "^%x+$") then
+			return nil
+		end
+		return Color3.fromRGB(tonumber(string.sub(hex, 1, 2), 16), tonumber(string.sub(hex, 3, 4), 16), tonumber(string.sub(hex, 5, 6), 16))
+	end
+
+	VxezeColorToHex = function(c)
+		return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+	end
+
+	VxezeLuma = function(c)
+		return 0.299 * c.R + 0.587 * c.G + 0.114 * c.B
+	end
+
+	VxezeShiftColor = function(base, ref, newBg, sign)
+		local function ch(b, r, n)
+			return math.clamp(n + sign * (b - r), 0, 1)
+		end
+		return Color3.new(ch(base.R, ref.R, newBg.R), ch(base.G, ref.G, newBg.G), ch(base.B, ref.B, newBg.B))
+	end
+
+	-- finds the ScreenGui that holds the hub window (by its title) and its biggest frame
+	VxezeAppearanceFindGui = function()
+		local a = VxezeAppearance
+		if a.Gui and a.Gui.Parent then
+			return a.Gui
+		end
+		local roots = {}
+		pcall(function()
+			if gethui then
+				table.insert(roots, gethui())
+			end
+		end)
+		table.insert(roots, game:GetService("CoreGui"))
+		table.insert(roots, localPlayer:FindFirstChildOfClass("PlayerGui"))
+		local floating = VxezeUI.FloatingButton and VxezeUI.FloatingButton.Gui
+		for _, root in ipairs(roots) do
+			local found
+			pcall(function()
+				for _, gui in ipairs(root:GetChildren()) do
+					if gui:IsA("ScreenGui") and gui ~= floating and gui.Name ~= "RobloxGui" and gui.Name ~= "VxezeAppearanceFx" then
+						for _, d in ipairs(gui:GetDescendants()) do
+							if d:IsA("TextLabel") and string.find(d.Text, "Vxeze", 1, true) then
+								found = gui
+								return
+							end
+						end
+					end
+				end
+			end)
+			if found then
+				a.Gui = found
+				return found
+			end
+		end
+		return nil
+	end
+
+	VxezeAppearanceFindRoot = function(gui)
+		local a = VxezeAppearance
+		if a.Root and a.Root.Parent then
+			return a.Root
+		end
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("TextLabel") and string.find(d.Text, "Vxeze Hub", 1, true) then
+				local up = d.Parent
+				while up and up ~= gui and up:IsA("GuiObject") and (up.AbsoluteSize.X < 420 or up.AbsoluteSize.Y < 300) do
+					up = up.Parent
+				end
+				if up and up ~= gui and up:IsA("Frame") then
+					a.Root = up
+					return up
+				end
+			end
+		end
+		local best, area = nil, 0
+		for _, d in ipairs(gui:GetDescendants()) do
+			if d:IsA("Frame") then
+				local size = d.AbsoluteSize
+				if size.X * size.Y > area then
+					best, area = d, size.X * size.Y
+				end
+			end
+		end
+		a.Root = best
+		return best
+	end
+
+	-- role of a colour property: "accent", "bg" or "text"
+	VxezeAppearanceRole = function(inst, prop, base)
+		local a = VxezeAppearance
+		if a.Accent0 and VxezeColorToHex(base) == VxezeColorToHex(a.Accent0) then
+			return "accent"
+		end
+		if prop == "TextColor3" or prop == "PlaceholderColor3" then
+			return "text"
+		end
+		if prop == "ImageColor3" then
+			return VxezeLuma(base) > 0.6 and "text" or nil
+		end
+		return "bg"
+	end
+
+	VxezeAppearanceMap = function(base, role)
+		local a = VxezeAppearance
+		local tgt = a.Target
+		local lightBg = tgt.Background and VxezeLuma(tgt.Background) > 0.55
+		if role == "accent" then
+			return tgt.Accent or base
+		elseif role == "text" then
+			if tgt.Text then
+				return tgt.Text
+			elseif lightBg then
+				return Color3.new(1 - base.R, 1 - base.G, 1 - base.B)
+			end
+			return base
+		end
+		if tgt.Background and a.BG0 then
+			return VxezeShiftColor(base, a.BG0, tgt.Background, lightBg and -1 or 1)
+		end
+		return base
+	end
+
+	VxezeAppearanceProcess = function(inst)
+		local a = VxezeAppearance
+		local orig = a.Orig[inst]
+		if not orig then
+			orig = {}
+			a.Orig[inst] = orig
+		end
+
+		if inst:IsA("UICorner") then
+			if orig.Corner == nil then
+				orig.Corner = inst.CornerRadius
+			end
+			local factor = (tonumber(Settings["Appearance Roundness"]) or 100) / 100
+			inst.CornerRadius = UDim.new(math.min(orig.Corner.Scale * factor, 0.5), math.floor(orig.Corner.Offset * factor + 0.5))
+			return
+		end
+
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+			if orig.FontFace == nil then
+				orig.FontFace = inst.FontFace
+			end
+			local fontName = Settings["Appearance Font"]
+			if fontName and fontName ~= "Default" and Enum.Font[fontName] then
+				inst.Font = Enum.Font[fontName]
+			else
+				inst.FontFace = orig.FontFace
+			end
+		end
+
+		if a.Mode ~= "recolor" then
+			return
+		end
+
+		local props = {}
+		if inst:IsA("GuiObject") then
+			table.insert(props, "BackgroundColor3")
+		end
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+			table.insert(props, "TextColor3")
+		end
+		if inst:IsA("ImageLabel") or inst:IsA("ImageButton") then
+			table.insert(props, "ImageColor3")
+		end
+		if inst:IsA("UIStroke") then
+			table.insert(props, "Color")
+		end
+		for _, prop in ipairs(props) do
+			if orig[prop] == nil then
+				orig[prop] = inst[prop]
+			end
+			local role = VxezeAppearanceRole(inst, prop, orig[prop])
+			if role then
+				inst[prop] = VxezeAppearanceMap(orig[prop], role)
+			end
+		end
+	end
+
+	VxezeAppearanceEnqueueAll = function()
+		local a = VxezeAppearance
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			return
+		end
+		table.clear(a.Pending)
+		for _, d in ipairs(gui:GetDescendants()) do
+			a.Pending[#a.Pending + 1] = d
+		end
+	end
+
+	-- preferred path: register a custom theme inside the UI library so it recolours itself
+	VxezeAppearanceTryTheme = function(library, tgt)
+		local a = VxezeAppearance
+		local registry = a.Registry
+		if not registry then
+			-- the library stores its themes in a table keyed by the names GetThemeNames() returns: find it
+			local names = {}
+			pcall(function()
+				names = library:GetThemeNames()
+			end)
+			local function qualifies(t)
+				if type(t) ~= "table" or #names == 0 then
+					return false
+				end
+				local hit = 0
+				for _, n in ipairs(names) do
+					if type(rawget(t, n)) == "table" then
+						hit = hit + 1
+					end
+				end
+				return hit >= math.max(1, math.floor(#names / 2))
+			end
+			local pool = {}
+			pcall(function()
+				for _, v in pairs(library) do
+					pool[#pool + 1] = v
+				end
+			end)
+			pcall(function()
+				local mt = getmetatable(library)
+				if mt and type(mt.__index) == "table" then
+					pool[#pool + 1] = mt.__index
+					for _, v in pairs(mt.__index) do
+						pool[#pool + 1] = v
+					end
+				end
+			end)
+			for _, fname in ipairs({ "SetTheme", "GetThemeNames", "GetTheme", "RegisterTheme", "AddTheme" }) do
+				pcall(function()
+					local fn = library[fname]
+					if type(fn) == "function" then
+						for _, up in pairs((debug and debug.getupvalues or getupvalues)(fn)) do
+							pool[#pool + 1] = up
+						end
+					end
+				end)
+			end
+			for _, cand in ipairs(pool) do
+				if qualifies(cand) then
+					registry = cand
+					break
+				elseif type(cand) == "table" then
+					-- one level deeper (e.g. library.Data.Themes)
+					for _, v in pairs(cand) do
+						if qualifies(v) then
+							registry = v
+							break
+						end
+					end
+					if registry then
+						break
+					end
+				end
+			end
+			a.Registry = registry
+		end
+		if not registry then
+			return false
+		end
+		if not a.BaseThemeName and library.ThemeName ~= "Vxeze Custom" then
+			a.BaseThemeName = library.ThemeName
+		end
+		local base = a.BaseThemeName and registry[a.BaseThemeName]
+		if type(base) ~= "table" then
+			return false
+		end
+		if not tgt.Accent and not tgt.Background and not tgt.Text then
+			return pcall(function()
+				library:SetTheme(a.BaseThemeName)
+			end)
+		end
+
+		local clone = {}
+		for k, v in pairs(base) do
+			clone[k] = v
+		end
+
+		local bg0
+		for _, k in ipairs({ "Background", "Main", "Base", "Window" }) do
+			if typeof(base[k]) == "Color3" then
+				bg0 = base[k]
+				break
+			end
+		end
+		local function isText(lk)
+			return string.find(lk, "text", 1, true) or string.find(lk, "font", 1, true) or string.find(lk, "foreground", 1, true) or string.find(lk, "icon", 1, true) or string.find(lk, "label", 1, true)
+		end
+		if not bg0 then
+			for k, v in pairs(base) do
+				local lk = string.lower(tostring(k))
+				if typeof(v) == "Color3" and not string.find(lk, "accent", 1, true) and not isText(lk) then
+					if not bg0 or VxezeLuma(v) < VxezeLuma(bg0) then
+						bg0 = v
+					end
+				end
+			end
+		end
+
+		local lightBg = tgt.Background and VxezeLuma(tgt.Background) > 0.55
+		for k, v in pairs(base) do
+			if typeof(v) == "Color3" then
+				local lk = string.lower(tostring(k))
+				if string.find(lk, "accent", 1, true) then
+					clone[k] = tgt.Accent or v
+				elseif isText(lk) then
+					if tgt.Text then
+						clone[k] = tgt.Text
+					elseif lightBg then
+						clone[k] = Color3.new(1 - v.R, 1 - v.G, 1 - v.B)
+					end
+				elseif tgt.Background and bg0 then
+					clone[k] = VxezeShiftColor(v, bg0, tgt.Background, lightBg and -1 or 1)
+				end
+			end
+		end
+
+		if clone.Name ~= nil then
+			clone.Name = "Vxeze Custom"
+		end
+		registry["Vxeze Custom"] = clone
+		if not pcall(function()
+			library:SetTheme("Vxeze Custom")
+		end) then
+			return false
+		end
+
+		-- confirm the library really adopted the colours
+		local theme = library.Theme
+		if type(theme) ~= "table" then
+			return false
+		end
+		for k, v in pairs(clone) do
+			if typeof(v) == "Color3" and typeof(base[k]) == "Color3" and VxezeColorToHex(v) ~= VxezeColorToHex(base[k]) then
+				if typeof(theme[k]) == "Color3" and VxezeColorToHex(theme[k]) == VxezeColorToHex(v) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	VxezeAppearanceEffectsRebuild = function()
+		local a = VxezeAppearance
+		for _, p in ipairs(a.Particles) do
+			pcall(function()
+				p.Frame:Destroy()
+			end)
+		end
+		table.clear(a.Particles)
+
+		local mode = Settings["Appearance Effect"] or "Off"
+		if mode == "Off" then
+			if a.FxGui then
+				a.FxGui.Enabled = false
+			end
+			return
+		end
+
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			return
+		end
+		if not a.FxGui or not a.FxGui.Parent then
+			local fx = Instance.new("ScreenGui")
+			fx.Name = "VxezeAppearanceFx"
+			fx.ResetOnSpawn = false
+			fx.IgnoreGuiInset = gui.IgnoreGuiInset
+			fx.DisplayOrder = gui.DisplayOrder + 1
+			fx.Parent = gui.Parent
+			local clip = Instance.new("Frame")
+			clip.Name = "Clip"
+			clip.BackgroundTransparency = 1
+			clip.ClipsDescendants = true
+			clip.Active = false
+			pcall(function()
+				clip.Interactable = false
+			end)
+			clip.Parent = fx
+			a.FxGui, a.FxClip = fx, clip
+		end
+		a.FxGui.Enabled = true
+
+		local count = math.clamp(math.floor(tonumber(Settings["Appearance Amount"]) or 50), 0, 200)
+		local sakura = { Color3.fromRGB(255, 183, 197), Color3.fromRGB(255, 160, 185), Color3.fromRGB(255, 205, 215) }
+		for i = 1, count do
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.Active = false
+			pcall(function()
+				f.Interactable = false
+			end)
+			local corner = Instance.new("UICorner")
+			local p = { Frame = f, x = math.random(), y = math.random(), phase = math.random() * 6.28, rot = math.random(0, 360), mode = mode }
+			if mode == "Sakura" then
+				local s = math.random(5, 9)
+				f.Size = UDim2.fromOffset(s, math.max(3, s - 3))
+				f.BackgroundColor3 = sakura[math.random(1, #sakura)]
+				f.BackgroundTransparency = 0.25
+				corner.CornerRadius = UDim.new(0.5, 0)
+				p.vy, p.sway, p.vr = math.random(18, 40), math.random(15, 35), math.random(-90, 90)
+			elseif mode == "Snow" then
+				local s = math.random(3, 6)
+				f.Size = UDim2.fromOffset(s, s)
+				f.BackgroundColor3 = Color3.new(1, 1, 1)
+				f.BackgroundTransparency = 0.2
+				corner.CornerRadius = UDim.new(1, 0)
+				p.vy, p.sway, p.vr = math.random(12, 30), math.random(8, 20), 0
+			else
+				local s = math.random(2, 3)
+				f.Size = UDim2.fromOffset(s, s)
+				f.BackgroundColor3 = Color3.fromRGB(255, 244, 214)
+				corner.CornerRadius = UDim.new(1, 0)
+				p.vy, p.sway, p.vr = 0, 0, 0
+			end
+			corner.Parent = f
+			f.Parent = a.FxClip
+			a.Particles[#a.Particles + 1] = p
+		end
+	end
+
+	VxezeAppearanceStepEffects = function(dt)
+		local a = VxezeAppearance
+		if not a.FxGui or not a.FxGui.Enabled or #a.Particles == 0 then
+			return
+		end
+		local gui, root = a.Gui, a.Root
+		if not gui or not gui.Parent or not root or not root.Parent then
+			a.Root = nil
+			root = gui and gui.Parent and VxezeAppearanceFindRoot(gui)
+			if not root then
+				return
+			end
+		end
+		local clip = a.FxClip
+		clip.Visible = gui.Enabled and root.Visible
+		if not clip.Visible then
+			return
+		end
+		clip.Position = UDim2.fromOffset(root.AbsolutePosition.X, root.AbsolutePosition.Y)
+		clip.Size = UDim2.fromOffset(root.AbsoluteSize.X, root.AbsoluteSize.Y)
+		local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
+		local t = os.clock()
+		for _, p in ipairs(a.Particles) do
+			if p.mode == "Stars" then
+				p.Frame.Position = UDim2.fromOffset(p.x * w, p.y * h)
+				p.Frame.BackgroundTransparency = 0.25 + 0.6 * (0.5 + 0.5 * math.sin(t * 1.5 + p.phase))
+			else
+				p.y = p.y + p.vy * dt / math.max(h, 1)
+				p.x = p.x + math.sin(t * 0.9 + p.phase) * p.sway * dt / math.max(w, 1)
+				p.rot = p.rot + p.vr * dt
+				if p.y > 1.03 then
+					p.y, p.x = -0.03, math.random()
+				end
+				p.Frame.Position = UDim2.fromOffset(p.x * w, p.y * h)
+				p.Frame.Rotation = p.rot
+			end
+		end
+	end
+
+	VxezeAppearanceApplyNow = function()
+		local a = VxezeAppearance
+		local library = VxezeUI.Library
+		if not library then
+			return
+		end
+		local accent = Settings["Appearance Accent"]
+		local bg = Settings["Appearance Background"]
+		local text = Settings["Appearance Text"]
+		local tgt = {
+			Accent = accent and accent ~= "default" and VxezeHexToColor(accent) or nil,
+			Background = bg and bg ~= "default" and VxezeHexToColor(bg) or nil,
+			Text = text and text ~= "auto" and VxezeHexToColor(text) or nil,
+		}
+		local custom = tgt.Accent or tgt.Background or tgt.Text
+			or (Settings["Appearance Font"] and Settings["Appearance Font"] ~= "Default")
+			or (tonumber(Settings["Appearance Roundness"]) or 100) ~= 100
+			or (Settings["Appearance Effect"] and Settings["Appearance Effect"] ~= "Off")
+		if not custom and not a.Touched then
+			return
+		end
+		a.Touched = true
+		a.Target = tgt
+
+		local gui = VxezeAppearanceFindGui()
+		if not gui then
+			VxezeLog("Appearance", "hub window not found")
+			pcall(VxezeNotify, "Appearance", "Hub window not found", "error", { Key = "appearance" })
+			return
+		end
+		local root = VxezeAppearanceFindRoot(gui)
+
+		-- reference colours of the untouched interface
+		if not a.Accent0 then
+			local theme = library.Theme
+			a.Accent0 = type(theme) == "table" and typeof(theme.Accent) == "Color3" and theme.Accent or nil
+			a.BG0 = root and root.BackgroundColor3 or nil
+		end
+
+		-- fallback: the library theme has no Accent key, so use the most common saturated colour of the window
+		if not a.Accent0 then
+			local counts, bestHex, bestN = {}, nil, 0
+			for _, d in ipairs(gui:GetDescendants()) do
+				local c
+				if d:IsA("GuiObject") and d.BackgroundTransparency < 0.9 then
+					c = d.BackgroundColor3
+				elseif d:IsA("UIStroke") then
+					c = d.Color
+				elseif d:IsA("TextLabel") or d:IsA("TextButton") then
+					c = d.TextColor3
+				end
+				if c then
+					local _, sat = Color3.toHSV(c)
+					if sat > 0.35 and VxezeLuma(c) > 0.25 then
+						local hex = VxezeColorToHex(c)
+						counts[hex] = (counts[hex] or 0) + 1
+						if counts[hex] > bestN then
+							bestHex, bestN = hex, counts[hex]
+						end
+					end
+				end
+			end
+			a.Accent0 = bestHex and VxezeHexToColor(bestHex) or nil
+		end
+
+		a.Mode = VxezeAppearanceTryTheme(library, tgt) and "theme" or "recolor"
+		local hasColor = tgt.Accent or tgt.Background
+		if a.Mode == "theme" and hasColor then
+			-- did the window really change colour? if not, undo the theme and repaint the instances directly
+			task.wait(0.4)
+			local stale = false
+			if tgt.Background and root and a.BG0 and VxezeColorToHex(root.BackgroundColor3) == VxezeColorToHex(a.BG0) then
+				stale = true
+			end
+			if tgt.Accent and a.Accent0 and not stale then
+				local old = VxezeColorToHex(a.Accent0)
+				local left = 0
+				for _, d in ipairs(gui:GetDescendants()) do
+					if d:IsA("GuiObject") and d.BackgroundTransparency < 0.95 and VxezeColorToHex(d.BackgroundColor3) == old then
+						left = left + 1
+					end
+				end
+				stale = left > 0
+			end
+			if stale then
+				pcall(function()
+					library:SetTheme(a.BaseThemeName)
+				end)
+				task.wait(0.3)
+				a.Mode = "recolor"
+				table.clear(a.Orig)
+			end
+		end
+
+		if not a.Heartbeat then
+			a.Heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
+				local n = 0
+				while n < 250 and #a.Pending > 0 do
+					local inst = table.remove(a.Pending)
+					if inst and inst.Parent then
+						pcall(VxezeAppearanceProcess, inst)
+					end
+					n = n + 1
+				end
+				pcall(VxezeAppearanceStepEffects, dt)
+			end)
+		end
+
+		VxezeAppearanceEnqueueAll()
+		VxezeAppearanceEffectsRebuild()
+		VxezeLog("Appearance", "applied (" .. a.Mode .. ")")
+		pcall(VxezeNotify, "Appearance", "Applied (" .. a.Mode .. ", " .. #a.Pending .. " items)", "info", { Key = "appearance" })
+	end
+
+	VxezeAppearanceApply = function()
+		local a = VxezeAppearance
+		a.Token = (a.Token or 0) + 1
+		local token = a.Token
+		task.delay(0.25, function()
+			if a.Token == token then
+				pcall(VxezeAppearanceApplyNow)
+			end
+		end)
+	end
+
+	VxezeAppearanceCode = function()
+		local data = {
+			a = Settings["Appearance Accent"] or "default",
+			b = Settings["Appearance Background"] or "default",
+			t = Settings["Appearance Text"] or "auto",
+			f = Settings["Appearance Font"] or "Default",
+			r = tonumber(Settings["Appearance Roundness"]) or 100,
+			e = Settings["Appearance Effect"] or "Off",
+			n = tonumber(Settings["Appearance Amount"]) or 50,
+		}
+		return "VXEZE-STYLE:" .. game:GetService("HttpService"):JSONEncode(data)
+	end
+
+	VxezeAppearanceImport = function(code)
+		code = tostring(code or "")
+		local json = string.match(code, "^%s*VXEZE%-STYLE:(.+)$")
+		if not json then
+			return false
+		end
+		local ok, data = pcall(function()
+			return game:GetService("HttpService"):JSONDecode(json)
+		end)
+		if not ok or type(data) ~= "table" then
+			return false
+		end
+		local function hexOrDefault(v, default)
+			if v == default or VxezeHexToColor(v) then
+				return v
+			end
+			return default
+		end
+		SaveSettings("Appearance Accent", hexOrDefault(data.a, "default"))
+		SaveSettings("Appearance Background", hexOrDefault(data.b, "default"))
+		SaveSettings("Appearance Text", hexOrDefault(data.t, "auto"))
+		SaveSettings("Appearance Font", table.find(VxezeAppearancePresets.Fonts, data.f) and data.f or "Default")
+		SaveSettings("Appearance Roundness", math.clamp(tonumber(data.r) or 100, 0, 200))
+		SaveSettings("Appearance Effect", table.find(VxezeAppearancePresets.Effects, data.e) and data.e or "Off")
+		SaveSettings("Appearance Amount", math.clamp(tonumber(data.n) or 50, 0, 200))
+		return true
+	end
+
+	VxezeBuildAppearanceSection = function(tab, library)
+		local presets = VxezeAppearancePresets
+		local controls = {}
+		local importCode = ""
+		local ready = false -- ignores callbacks the library fires while the controls are being created
+
+		local function nameForHex(group, order, hex, default)
+			for _, name in ipairs(order) do
+				if presets[group][name] and hex and string.lower(presets[group][name]) == string.lower(hex) then
+					return name
+				end
+			end
+			return default
+		end
+
+		local function refreshControls()
+			pcall(function()
+				controls.Accent:Set(nameForHex("Accent", presets.AccentOrder, Settings["Appearance Accent"], "Default"))
+				controls.Background:Set(nameForHex("Background", presets.BackgroundOrder, Settings["Appearance Background"], "Default"))
+				controls.Text:Set(nameForHex("Text", presets.TextOrder, Settings["Appearance Text"], "Auto"))
+				controls.Font:Set(Settings["Appearance Font"] or "Default")
+				controls.Effect:Set(Settings["Appearance Effect"] or "Off")
+			end)
+			pcall(function()
+				controls.Roundness:Set(tonumber(Settings["Appearance Roundness"]) or 100)
+				controls.Amount:Set(tonumber(Settings["Appearance Amount"]) or 50)
+			end)
+		end
+
+		tab:AddDivider()
+		tab:AddSection("Appearance", "Lucide:paintbrush")
+
+		controls.Accent = tab:AddDropdown({
+			Flag = "AppearanceAccent",
+			Text = "Accent Colour",
+			Description = "Main colour of the interface",
+			Options = presets.AccentOrder,
+			Default = nameForHex("Accent", presets.AccentOrder, Settings["Appearance Accent"], "Default"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Accent", presets.Accent[arg] or "default")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceAccentHex",
+			Text = "Custom Accent (hex)",
+			Description = "Example: #6cacf8",
+			Placeholder = "#6cacf8",
+			Callback = function(arg)
+				local color = VxezeHexToColor(arg)
+				if ready and color then
+					SaveSettings("Appearance Accent", VxezeColorToHex(color))
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Background = tab:AddDropdown({
+			Flag = "AppearanceBackground",
+			Text = "Background Colour",
+			Description = "Window and panel colour",
+			Options = presets.BackgroundOrder,
+			Default = nameForHex("Background", presets.BackgroundOrder, Settings["Appearance Background"], "Default"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Background", presets.Background[arg] or "default")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceBackgroundHex",
+			Text = "Custom Background (hex)",
+			Description = "Example: #0b0e14",
+			Placeholder = "#0b0e14",
+			Callback = function(arg)
+				local color = VxezeHexToColor(arg)
+				if ready and color then
+					SaveSettings("Appearance Background", VxezeColorToHex(color))
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Text = tab:AddDropdown({
+			Flag = "AppearanceText",
+			Text = "Text Colour",
+			Description = "Auto keeps readable text for the background",
+			Options = presets.TextOrder,
+			Default = nameForHex("Text", presets.TextOrder, Settings["Appearance Text"], "Auto"),
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Text", presets.Text[arg] or "auto")
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Font = tab:AddDropdown({
+			Flag = "AppearanceFont",
+			Text = "Font",
+			Description = "Font used across the interface",
+			Options = presets.Fonts,
+			Default = Settings["Appearance Font"] or "Default",
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Font", arg)
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Roundness = tab:AddSlider({
+			Flag = "AppearanceRoundness",
+			Text = "Corner Roundness",
+			Description = "100% is the original look",
+			Min = 0,
+			Max = 200,
+			Default = tonumber(Settings["Appearance Roundness"]) or 100,
+			Increment = 1,
+			Callback = function(arg)
+				if not ready then
+					return
+				end
+				SaveSettings("Appearance Roundness", arg)
+				VxezeAppearanceApply()
+			end,
+		})
+
+		controls.Effect = tab:AddDropdown({
+			Flag = "AppearanceEffect",
+			Text = "Moving Effect",
+			Description = "Particles floating over the window",
+			Options = presets.Effects,
+			Default = Settings["Appearance Effect"] or "Off",
+			Callback = function(arg)
+				if ready and arg then
+					SaveSettings("Appearance Effect", arg)
+					VxezeAppearanceApply()
+				end
+			end,
+		})
+
+		controls.Amount = tab:AddSlider({
+			Flag = "AppearanceAmount",
+			Text = "Effect Amount",
+			Description = "How many particles",
+			Min = 0,
+			Max = 200,
+			Default = tonumber(Settings["Appearance Amount"]) or 50,
+			Increment = 1,
+			Callback = function(arg)
+				if not ready then
+					return
+				end
+				SaveSettings("Appearance Amount", arg)
+				VxezeAppearanceEffectsRebuild()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Apply Style",
+			Description = "Repaints the whole interface with the values above",
+			Icon = "Lucide:check",
+			Callback = function()
+				VxezeAppearanceApply()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Random",
+			Description = "Picks a random accent and background",
+			Icon = "Lucide:sparkles",
+			Callback = function()
+				local accents, backgrounds = {}, {}
+				for _, v in pairs(presets.Accent) do
+					table.insert(accents, v)
+				end
+				for name, v in pairs(presets.Background) do
+					if name ~= "White" then
+						table.insert(backgrounds, v)
+					end
+				end
+				SaveSettings("Appearance Accent", accents[math.random(1, #accents)])
+				SaveSettings("Appearance Background", backgrounds[math.random(1, #backgrounds)])
+				VxezeAppearanceApply()
+				refreshControls()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Reset",
+			Description = "Back to the original look",
+			Icon = "Lucide:rotate-ccw",
+			Callback = function()
+				SaveSettings("Appearance Accent", "default")
+				SaveSettings("Appearance Background", "default")
+				SaveSettings("Appearance Text", "auto")
+				SaveSettings("Appearance Font", "Default")
+				SaveSettings("Appearance Roundness", 100)
+				SaveSettings("Appearance Effect", "Off")
+				SaveSettings("Appearance Amount", 50)
+				VxezeAppearanceApply()
+				refreshControls()
+			end,
+		})
+
+		tab:AddTextbox({
+			Flag = "AppearanceThemeCode",
+			Text = "Theme Code",
+			Description = "Paste a VXEZE-STYLE code, then press Import Theme",
+			Placeholder = "VXEZE-STYLE:{...}",
+			Callback = function(arg)
+				importCode = arg
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Export Theme",
+			Description = "Copies your theme code to the clipboard",
+			Icon = "Lucide:download",
+			Callback = function()
+				local code = VxezeAppearanceCode()
+				if setclipboard then
+					setclipboard(code)
+					VxezeLog("Appearance", "theme code copied")
+				else
+					VxezeLog("Appearance", code)
+				end
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Import Theme",
+			Description = "Applies the code pasted above",
+			Icon = "Lucide:upload",
+			Callback = function()
+				if VxezeAppearanceImport(importCode) then
+					VxezeAppearanceApply()
+					refreshControls()
+					VxezeLog("Appearance", "theme imported")
+				else
+					VxezeLog("Appearance", "invalid theme code")
+				end
+			end,
+		})
+
+		-- apply what was saved last time
+		task.delay(1.5, function()
+			ready = true
+		end)
+	end
+
+	VxezeBuildInterfaceSection = function()
+		local library = VxezeUI.Library
+		local tab = VxezeUI.SettingPage.Tab
+		tab:AddSection("Interface", "Lucide:palette")
+
+		tab:AddDropdown({
+			Flag = "InterfaceTheme",
+			Text = "Theme",
+			Description = "Change the interface theme",
+			Options = library:GetThemeNames(),
+			Default = Settings["Interface Theme"] or library.ThemeName,
+			Callback = function(arg)
+				if arg then
+					library:SetTheme(arg)
+					SaveSettings("Interface Theme", arg)
+				end
+			end,
+		})
+
+		tab:AddToggle({
+			Flag = "InterfaceTransparency",
+			Text = "Liquid Glass",
+			Description = "Frosted surfaces instead of flat ones",
+			Default = Settings["Interface Transparency"] ~= false,
+			Callback = function(arg)
+				library:SetLiquidGlass(arg)
+				SaveSettings("Interface Transparency", arg)
+			end,
+		})
+
+		tab:AddToggle({
+			Flag = "InterfaceFloatingButton",
+			Text = "Floating Button",
+			Description = "Show the round button to open / close the menu",
+			Default = Settings["Interface Floating Button"] ~= false,
+			Callback = function(enabled)
+				SaveSettings("Interface Floating Button", enabled)
+				local floatingButton = VxezeUI.FloatingButton
+
+				if floatingButton and floatingButton.Gui.Parent then
+					floatingButton.Gui.Enabled = enabled
+				end
+			end,
+		})
+
+		tab:AddKeybind({
+			Flag = "InterfaceMinimize",
+			Text = "Minimize Bind",
+			Description = "Key to open / close the menu",
+			Default = Enum.KeyCode[Settings["Interface Minimize Key"] or "LeftControl"] or Enum.KeyCode.LeftControl,
+			Callback = function(arg, arg2)
+				if arg and arg2 ~= "press" then
+					VxezeBindToggleKey(arg)
+					SaveSettings("Interface Minimize Key", arg.Name)
+				end
+			end,
+		})
+
+		pcall(VxezeBuildAppearanceSection, tab, library)
+
+		tab:AddDivider()
+		tab:AddSection("Config Files", "Lucide:folder")
+		local str = ""
+		local v2 = nil
+
+		local function fn()
+			local v3 = library:ListConfigs()
+
+			if v2 then
+				v2:SetOptions(v3)
+			end
+
+			return v3
+		end
+
+		tab:AddTextbox({
+			Flag = "ConfigName",
+			Text = "Config name",
+			Description = "Name used when saving",
+			Placeholder = "my-setup",
+			Callback = function(arg)
+				str = arg
+			end,
+		})
+
+		v2 = tab:AddDropdown({
+			Flag = "ConfigPick",
+			Text = "Saved configs",
+			Description = "Pick one to load or delete",
+			Options = library:ListConfigs(),
+		})
+
+		tab:AddButton({
+			Text = "Save config",
+			Description = "Writes every control's value under that name",
+			Icon = "Lucide:save",
+			Callback = function()
+				local str2 = str ~= "" and str or "config-" .. os.date("%d%m-%H%M")
+				local v3, v4 = library:SaveConfig(str2)
+				VxezeLog("Config", v3 and "saved " .. str2 or "save failed: " .. tostring(v4))
+				fn()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Load config",
+			Description = "Applies the selected file",
+			Icon = "Lucide:folder-open",
+			Callback = function()
+				local v3 = v2:Get()
+				if not v3 or v3 == "" then
+					return
+				end
+				local v4, v5 = library:LoadConfig(v3)
+				VxezeLog("Config", v4 and "loaded " .. v3 or "load failed: " .. tostring(v5))
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Delete config",
+			Description = "Removes the selected file",
+			Icon = "Lucide:trash-2",
+			Callback = function()
+				local v3 = v2:Get()
+				if not v3 or v3 == "" then
+					return
+				end
+				library:DeleteConfig(v3)
+				VxezeLog("Config", "deleted " .. v3)
+				fn()
+			end,
+		})
+
+		tab:AddDivider()
+		tab:AddSection("Activity Log", "Lucide:terminal")
+		VxezeUI.Console = tab:AddConsole({ Height = 190, MaxLogs = 200, AutoCapture = false, Title = "Hub Log" })
+
+		for _, v3 in ipairs(VxezeLogLines) do
+			pcall(function()
+				local console = VxezeUI.Console
+				local log = console.Log
+				local v4 = console
+				local str2 = v3:gsub("^%[%d+:%d+:%d+%] ", "")
+				log(v4, str2)
+			end)
+		end
+
+		tab:AddButton({
+			Text = "Clear log",
+			Icon = "Lucide:eraser",
+			Callback = function()
+				table.clear(VxezeLogLines)
+				VxezeUI.Console:Clear()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Copy log",
+			Description = "Puts the whole log on the clipboard",
+			Icon = "Lucide:clipboard",
+			Callback = function()
+				if setclipboard then
+					setclipboard(table.concat(VxezeLogLines, "\n"))
+					VxezeLog("Config", "log copied")
+				end
+			end,
+		})
+	end
 
 	CreateVxezeInterface = function()
-		local bananaMain = Main
-		local interface = { Options = getgenv().__BananaLib.Options }
-		interface.CreateNoti = function(...)
-			return getgenv().__BananaLib.CreateNoti(...)
+		local v2 = VxezeLoadUI()
+		VxezeUI.Library = v2
+		VxezeUI.Pages = {}
+		VxezeUI.Toggles = {}
+		v2:PreloadIcons({ "Lucide" })
+
+		if Settings["Interface Theme"] then
+			pcall(function()
+				v2:SetTheme(Settings["Interface Theme"], true)
+			end)
 		end
-		interface.Finish = function() end
+
+		local interface = { Library = v2, Options = v2.Flags }
+		VxezeUI.Interface = interface
+
+		interface.CreateNoti = function() end
+
 		interface.CreateMain = function()
-			local adapted = setmetatable({}, {
-				__index = function(_, key)
-					return bananaMain[key]
-				end,
-			})
-			adapted.CreatePage = function(info)
-				local pageName = type(info) == "table" and info.Page_Name or tostring(info)
-				local group = VxezeUI.PageGroups and VxezeUI.PageGroups[pageName]
-				local defaultTarget = group and group[2] or pageName
-				local page = {}
-				page.CreateSection = function(name, ...)
-					local route = VxezeUI.SectionRoutes and VxezeUI.SectionRoutes[pageName .. "/" .. tostring(name)]
-					local target = route and route[2] or defaultTarget
-					local bananaPage = VxezeBananaPages[target]
-					if not bananaPage then
-						local title = target == pageName and type(info) == "table" and info.Page_Title or target
-						bananaPage = VxezeTry("page " .. tostring(target), function()
-							return bananaMain.CreatePage({ Page_Name = target, Page_Title = title })
-						end) or { CreateSection = function() end }
-						VxezeBananaPages[target] = bananaPage
-					end
-					local mergedName = VxezeUI.SectionMerge and VxezeUI.SectionMerge[pageName] or tostring(name)
-					local cacheKey = tostring(target) .. "/" .. tostring(mergedName)
-					local cached = VxezeBananaSections[cacheKey]
-					if cached then
-						return VxezeWrapSection(cached)
-					end
-					local args = table.pack(...)
-					local created = VxezeTry("section " .. tostring(mergedName), function()
-						return bananaPage.CreateSection(mergedName, table.unpack(args, 1, args.n))
-					end)
-					if created then VxezeBananaSections[cacheKey] = created end
-					return VxezeWrapSection(created)
+			local v3 = VxezeUI
+			local v4 = v2
+			local createWindow = v4.CreateWindow
+
+			local tbl = {
+				Title = "Vxeze Hub [ Paid ]",
+				Subtitle = "True v2 - Blox Fruits",
+				Size = UDim2.fromOffset(640, 470),
+			}
+
+			tbl.MinSize = Vector2.new(480, 360)
+			tbl.TabWidth = 118
+			tbl.Resizable = true
+			tbl.Draggable = true
+			tbl.UseBlur = Settings["Interface Acrylic"] == true
+			tbl.ToggleKeybind = false
+			v3.Window = createWindow(v4, tbl)
+			VxezeBindToggleKey(Enum.KeyCode[Settings["Interface Minimize Key"] or "LeftControl"])
+			VxezeUI.Window:Close()
+			task.delay(20, VxezeShowWindow)
+			VxezeUI.Tabs = {}
+			VxezeUI.Panes = {}
+
+			for _, group in ipairs(VxezeUI.Groups) do
+				if group.Line then
+					VxezeUI.Window:AddTabLine()
+				else
+					VxezeUI.Tabs[group.Name] = VxezeUI.Window:AddTab({ Name = group.Name, Icon = "Lucide:" .. group.Icon })
 				end
-				return page
 			end
-			return adapted
+
+			VxezeUI.SubTabIcons = {}
+
+			for _, pageGroup in pairs(VxezeUI.PageGroups) do
+				VxezeUI.SubTabIcons[pageGroup[1] .. "/" .. pageGroup[2]] = pageGroup[3]
+			end
+
+			for _, sectionRoute in pairs(VxezeUI.SectionRoutes) do
+				VxezeUI.SubTabIcons[sectionRoute[1] .. "/" .. sectionRoute[2]] = sectionRoute[3]
+			end
+
+			for k, v5 in pairs(VxezeUI.SubTabOrder) do
+				for _, v6 in ipairs(v5) do
+					VxezePane(k, v6, VxezeUI.SubTabIcons[k .. "/" .. v6] or "circle")
+				end
+			end
+
+			return { CreatePage = function(arg)
+				local pageName = arg.Page_Name
+				local tbl2 = VxezeUI.PageGroups[pageName] or { "Home", pageName, "circle" }
+				local v5 = VxezePane(tbl2[1], tbl2[2], tbl2[3])
+
+				if pageName == "Setting" then
+					VxezeUI.SettingPage = v5
+				end
+
+				return { CreateSection = function(arg2)
+					return VxezeBuildSection({ Name = pageName, Pane = v5 }, arg2)
+				end }
+			end }
 		end
+
+		interface.Finish = function()
+			if VxezeUI.SettingPage and not VxezeUI.SettingSectionQueued then
+				VxezeUI.SettingSectionQueued = true
+				VxezeQueue(VxezeUI.SettingPage, VxezeBuildInterfaceSection)
+			end
+
+			if VxezeUI.Finished then
+				return
+			end
+			VxezeUI.Finished = true
+			local v3 = VxezeUI.Pages[1]
+
+			if v3 then
+				VxezeBuildPage(v3)
+			end
+
+			VxezeUI.Window:AddDefaultCreditsPanel({
+				Title = "Credits",
+				Credits = { { Name = "_ngtinhcuae", Text = "Fouder Vxeze Hub", Image = "rbxassetid://134389506275073" } },
+			})
+
+			VxezeUI.Window:SelectTab(1)
+			VxezeShowWindow()
+			VxezeCreateFloatingButton()
+			VxezeUI.FloatingButton.Gui.Enabled = Settings["Interface Floating Button"] ~= false
+
+			task.spawn(function()
+				VxezeBuildAllPages()
+				task.wait(1)
+				pcall(VxezeAppearanceApplyNow) -- the only automatic sweep: once, when the whole hub is loaded
+			end)
+		end
+
 		return interface
 	end
 
@@ -2443,7 +3826,7 @@ __VxezeHubMain = function()
 		end
 	end
 
-	BuildElement = function(c,n,L)local U=if L.Mode=="Toggle"then(c.CreateToggle({Title=L.Title,Desc=L.Desc,Default=SpecDefault(L)},function(w)if w and L.Require then local y,S=L.Require();if not y then if L.Key then SaveSettings(L.Key,false);end;local y=ElementCollection[n]and ElementCollection[n][L.Title];if y and y.SetStage then y:SetStage(false);end;VxezeNotify(L.Title,S or"Cannot turn this on right now","warning",{Key="require"..L.Title});return;end;end;if w and L.SoftRequire then local y,S=L.SoftRequire();if not y then VxezeNotify(L.Title,S or"This might not work right now","warning",{Key="softrequire"..L.Title});end;end;ApplySpec(L,w);end))else if L.Mode=="Slider"then(c.CreateSlider({Title=L.Title,Desc=L.Desc,Min=L.Min,Max=L.Max,Default=SpecDefault(L),Precise=L.Precise~=false},function(w)ApplySpec(L,w);end))else if L.Mode=="Dropdown"then(c.CreateDropdown({Title=L.Title,Desc=L.Desc,List=if type(L.List)=="function"then(L.List())else L.List,Search=L.Search or false,Selected=L.Multi or false,Default=SpecDefault(L)},function(w,y)ApplySpec(L,w,y);end))else if L.Mode=="Button"then(c.CreateButton({Title=L.Title,Desc=L.Desc},function()if L.OnChange then L.OnChange();end;end))else if L.Mode=="Label"then(c.CreateLabel({Title=L.Title}))else nil;ElementCollection[n]=ElementCollection[n]or{};ElementCollection[n][L.Title]=U;return U;end
+	BuildElement = function(c,n,L)local U=if L.Mode=="Toggle"then(c.CreateToggle({Title=L.Title,Desc=L.Desc,Default=SpecDefault(L)},function(w)if w and L.Require then local y,S=L.Require();if not y then if L.Key then SaveSettings(L.Key,false);end;local y=ElementCollection[n]and ElementCollection[n][L.Title];if y and y.SetStage then y:SetStage(false);end;VxezeNotify(L.Title,S or"Cannot turn this on right now","warning",{Key="require"..L.Title});return;end;end;if w and L.SoftRequire then local y,S=L.SoftRequire();if not y then VxezeNotify(L.Title,S or"This might not work right now","warning",{Key="softrequire"..L.Title});end;end;ApplySpec(L,w);end))else if L.Mode=="Slider"then(c.CreateSlider({Title=L.Title,Desc=L.Desc,Min=L.Min,Max=L.Max,Default=SpecDefault(L),Precise=L.Precise~=false},function(w)ApplySpec(L,w);end))else if L.Mode=="Dropdown"then(c.CreateDropdown({Title=L.Title,Desc=L.Desc,List=if type(L.List)=="function"then(L.List())else L.List,Search=L.Search or false,Selected=L.Multi or false,Default=SpecDefault(L)},function(w,y)ApplySpec(L,w,y);end))else if L.Mode=="Button"then(c.CreateButton({Title=L.Title,Desc=L.Desc},function()if L.OnChange then L.OnChange();end;end))else if L.Mode=="Label"then(c.CreateLabel({Title=L.Title}))else nil;ElementCollection[n]=ElementCollection[n]or{};ElementCollection[n][L.Title]=U;ElementByKey=ElementByKey or{};if L.Key then ElementByKey[L.Key]={obj=U,spec=L,page=n};end;return U;end
 	BuildPanel = function(c,n,L)getgenv().PanelFailures=getgenv().PanelFailures or{};for U,U in ipairs(L)do local L,w=pcall(BuildElement,c,n,U);if not L then table.insert(getgenv().PanelFailures,tostring(U.Title).." -> "..tostring(w));VxezeReportError(U.Title or n,w);end;end;return ElementCollection[n];end
 
 	Remote = function(arg, arg2, arg3)
@@ -4668,6 +6051,24 @@ __VxezeHubMain = function()
 		end)
 	end
 
+	SectionShopTeleport = PageShop.CreateSection("Teleport World")
+
+	SectionShopTeleport.CreateButton({ Title = "Teleport To Dungeon Sea [ Dungeon Hub ]" }, function()
+		game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DungeonNPCNetworkFunction"):InvokeServer("TeleportToDungeonHub")
+	end)
+
+	SectionShopTeleport.CreateButton({ Title = "Teleport To First Sea [ Sea 1 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelMain")
+	end)
+
+	SectionShopTeleport.CreateButton({ Title = "Teleport To Second Sea [ Sea 2 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa")
+	end)
+
+	SectionShopTeleport.CreateButton({ Title = "Teleport To Third Sea [ Sea 3 ]" }, function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou")
+	end)
+
 	SectionShopMisc = PageShop.CreateSection("Misc Shop")
 
 	SectionShopMisc.CreateButton({ Title = "Redeem Code" }, function()
@@ -5075,10 +6476,23 @@ __VxezeHubMain = function()
 		ExecutorName = tostring(v3) .. (v4 and v4 ~= "" and " " .. tostring(v4) or "")
 	end)
 
-	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
+	SectionScriptCheck = PageStatusAndServer.CreateSection("Blox Fruit")
+	pcall(function()
+		local info = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+		local icon = info and info.IconImageAssetId and info.IconImageAssetId ~= 0 and ("rbxassetid://" .. info.IconImageAssetId) or ("rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150")
+		pcall(function()
+			local url = "https://i.postimg.cc/4NcXqsxq/file-00000000a138820eb6d9644ad6f8a87c.png"
+			local path = "Vxeze Hub/GameIcon.png"
+			if isfolder and not isfolder("Vxeze Hub") then makefolder("Vxeze Hub") end
+			if not (isfile and isfile(path)) then writefile(path, game:HttpGet(url)) end
+			icon = (getcustomasset or getsynasset)(path)
+		end)
+		getgenv().VxezeGameIcon = icon
+		SectionScriptCheck.CreateLabel({ Title = "Blox Fruits : Place Id: " .. game.PlaceId .. " | Paid", Icon = icon })
+	end)
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
-	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
+	SectionScriptCheck.CreateButton({ Title = "Copy Discord Invite" }, function()
 		local str = "https://discord.gg/9gUdqUfSxE"
 		local set = setclipboard or toclipboard or Clipboard and Clipboard.set
 
@@ -5126,6 +6540,205 @@ __VxezeHubMain = function()
 			StatusScriptLabel.SetText("Status Script : Fps " .. n2 .. " | Ping " .. value .. " ms | " .. ExecutorName)
 			now = now2
 		end
+	end)
+
+	-- Game card + header chip (overlay), like the reference image
+	task.spawn(function()
+		pcall(function()
+			local Players = game:GetService("Players")
+			local RunService = game:GetService("RunService")
+			local Stats = game:GetService("Stats")
+			local UIS = game:GetService("UserInputService")
+			local parent = game:GetService("CoreGui")
+			pcall(function() parent = gethui() or parent end)
+			local startTime = os.time()
+			local icon = getgenv().VxezeGameIcon or ("rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150")
+
+			local gui = Instance.new("Folder")
+
+			local function corner(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o end
+			local function stroke(o, col) local st = Instance.new("UIStroke") st.Color = col or Color3.fromRGB(60, 60, 70) st.Thickness = 1 st.Parent = o end
+			local function text(par, str, size, col, font, pos, sz, align)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Text = str
+				l.TextSize = size
+				l.TextColor3 = col
+				l.Font = font or Enum.Font.GothamMedium
+				l.Position = pos
+				l.Size = sz
+				l.TextXAlignment = align or Enum.TextXAlignment.Left
+				l.Parent = par
+				return l
+			end
+			local white, grey = Color3.fromRGB(240, 240, 245), Color3.fromRGB(150, 150, 165)
+
+			-- header chip (top right)
+			local chip = Instance.new("TextButton")
+			chip.Text = ""
+			chip.AutoButtonColor = false
+			chip.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+			chip.AnchorPoint = Vector2.new(1, 0)
+			chip.Position = UDim2.new(1, -70, 0, 8)
+			chip.ZIndex = 50
+			chip.Name = "VxezeGameChip"
+			chip.Size = UDim2.fromOffset(140, 34)
+			chip.Parent = nil
+			corner(chip, 17) stroke(chip)
+			local ci = Instance.new("ImageLabel")
+			ci.BackgroundTransparency = 1
+			ci.Image = icon
+			ci.Position = UDim2.fromOffset(5, 5)
+			ci.Size = UDim2.fromOffset(24, 24)
+			ci.Parent = chip
+			corner(ci, 12)
+			text(chip, "Blox Fruits", 13, white, Enum.Font.GothamBold, UDim2.fromOffset(36, 0), UDim2.new(1, -42, 1, 0))
+
+			-- card
+			local card = Instance.new("Frame")
+			card.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+			card.Size = UDim2.new(1, 0, 0, 236)
+			card.LayoutOrder = -1000
+			card.Name = "VxezeGameCard"
+			card.Parent = nil
+			corner(card, 12) stroke(card)
+
+			local gi = Instance.new("ImageLabel")
+			gi.BackgroundTransparency = 1
+			gi.Image = icon
+			gi.Position = UDim2.fromOffset(12, 12)
+			gi.Size = UDim2.fromOffset(52, 52)
+			gi.Parent = card
+			corner(gi, 10)
+			text(card, "Blox Fruits", 16, white, Enum.Font.GothamBold, UDim2.fromOffset(74, 14), UDim2.new(1, -150, 0, 20))
+			text(card, "Place Id: " .. game.PlaceId, 11, grey, Enum.Font.Gotham, UDim2.fromOffset(74, 36), UDim2.new(1, -86, 0, 16))
+			local badge = Instance.new("Frame")
+			badge.BackgroundColor3 = Color3.fromRGB(230, 170, 40)
+			badge.Position = UDim2.new(1, -62, 0, 14)
+			badge.Size = UDim2.fromOffset(48, 20)
+			badge.Parent = card
+			corner(badge, 10)
+			text(badge, "Paid", 11, Color3.fromRGB(30, 22, 5), Enum.Font.GothamBold, UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center)
+
+			local discord = Instance.new("TextButton")
+			discord.Text = "Copy Discord Invite"
+			discord.Font = Enum.Font.GothamMedium
+			discord.TextSize = 12
+			discord.TextColor3 = white
+			discord.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+			discord.Position = UDim2.fromOffset(12, 76)
+			discord.Size = UDim2.new(1, -24, 0, 30)
+			discord.Parent = card
+			corner(discord, 8)
+			discord.MouseButton1Click:Connect(function()
+				local str = "https://discord.gg/9gUdqUfSxE"
+				local set = setclipboard or toclipboard
+				if set then pcall(set, str) end
+				discord.Text = set and "Copied!" or str
+				task.delay(1.5, function() discord.Text = "Copy Discord Invite" end)
+			end)
+
+			text(card, "Status  >  Session Telemetry", 11, grey, Enum.Font.GothamBold, UDim2.fromOffset(12, 114), UDim2.new(1, -24, 0, 16))
+			local rows = {}
+			for i, name in ipairs({ "Script", "Sea", "Executor Time", "Server Time" }) do
+				local y = 134 + (i - 1) * 24
+				text(card, name, 12, grey, Enum.Font.Gotham, UDim2.fromOffset(12, y), UDim2.fromOffset(100, 20))
+				rows[name] = text(card, "...", 12, white, Enum.Font.GothamMedium, UDim2.fromOffset(110, y), UDim2.new(1, -122, 0, 20), Enum.TextXAlignment.Right)
+			end
+
+			local function fmt(t)
+				t = math.max(0, math.floor(t))
+				return string.format("%02d:%02d:%02d", t // 3600, t % 3600 // 60, t % 60)
+			end
+
+			chip.MouseButton1Click:Connect(function() card.Visible = not card.Visible end)
+
+			local frames = 0
+			RunService.RenderStepped:Connect(function() frames += 1 end)
+			local last = os.clock()
+			local function libGui()
+				for _, root in ipairs({ parent, game:GetService("CoreGui"), localPlayer:FindFirstChild("PlayerGui") }) do
+					if root then
+						for _, g in ipairs(root:GetChildren()) do
+							if g:IsA("ScreenGui") then
+								for _, d in ipairs(g:GetDescendants()) do
+									if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Copy Discord Invite", 1, true) then
+										return g, d
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+
+			-- mount the card inside the hub's Home "Blox Fruit" section, and the chip in the window corner
+			local function mount()
+				if card.Parent then
+					return
+				end
+				local g, lbl = libGui()
+				if not g then
+					return
+				end
+				if not card.Parent and not getgenv().__VxezeCardWarned then
+					getgenv().__VxezeCardWarned = true
+					pcall(VxezeNotify, "Home", "Game card loaded", "info", { Key = "gamecard" })
+				end
+				local row = lbl
+				while row.Parent and row.Parent ~= g and not row.Parent:FindFirstChildWhichIsA("UIListLayout") do
+					row = row.Parent
+				end
+				local list = row.Parent
+				if list and list ~= g and list:FindFirstChildWhichIsA("UIListLayout") then
+					card.Parent = list
+				end
+			end
+
+			-- chip goes in the window header, left of the search / minimize / maximize / close buttons
+			local function mountChip()
+				if chip.Parent and chip.Parent.Parent then
+					return
+				end
+				for _, root in ipairs({ parent, game:GetService("CoreGui"), localPlayer:FindFirstChild("PlayerGui") }) do
+					if root then
+						for _, d in ipairs(root:GetDescendants()) do
+							if d:IsA("TextLabel") and tostring(d.Text):find("True v2", 1, true) then
+								local win = d.Parent
+								while win and win:IsA("GuiObject") and (win.AbsoluteSize.X < 450 or win.AbsoluteSize.Y < 300) do
+									win = win.Parent
+								end
+								if win and win:IsA("GuiObject") then
+									local y = d.AbsolutePosition.Y - win.AbsolutePosition.Y - 8
+									chip.AnchorPoint = Vector2.new(1, 0)
+									chip.Position = UDim2.new(1, -170, 0, math.max(y, 4))
+									chip.ZIndex = 100
+									chip.Parent = win
+									return
+								end
+							end
+						end
+					end
+				end
+			end
+
+			while true do
+				task.wait(1)
+				pcall(mount)
+				pcall(mountChip)
+				local nowc = os.clock()
+				local fps = math.floor(frames / math.max(nowc - last, 0.001) + 0.5)
+				frames, last = 0, nowc
+				local ping = 0
+				pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5) end)
+				local sea = "?"
+				pcall(function() sea = tostring(GetCurrentSea()) end)
+				rows["Script"].Text = fps .. " FPS | " .. ping .. " ms"
+				rows["Sea"].Text = "Sea " .. sea .. " | " .. #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+				rows["Executor Time"].Text = fmt(os.time() - startTime)
+				rows["Server Time"].Text = fmt(workspace.DistributedGameTime)
+			end
+		end)
 	end)
 
 	SectionStatus = PageStatusAndServer.CreateSection("Status")
@@ -5333,28 +6946,6 @@ __VxezeHubMain = function()
 	OpenServerBrowser = function()
 		if ServerBrowser.panel then
 			ServerBrowser.panel.Open()
-			return
-		end
-		if not (VxezeUI.Window and VxezeUI.Window.AddPanelTab) then
-			-- Banana nao tem AddPanelTab: lista os servidores como botoes na aba Server mesmo
-			local ok, servers = pcall(FetchServers, 30)
-			if not ok or type(servers) ~= "table" or #servers == 0 then
-				VxezeNotify("Server Browser", "No server to show right now", "warning")
-				return
-			end
-			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
-			SectionServer.CreateLabel({ Title = "Server Browser : " .. #servers .. " servers | Fewest players first | Press again to refresh" })
-			for i_ = 1, math.min(12, #servers) do
-				local srv = servers[i_]
-				local isMine = srv.Job == game.JobId
-				SectionServer.CreateButton({ Title = "Join " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)" .. (isMine and " | Your server" or ""), Desc = "Bounty " .. tostring(srv.Bounty) .. " | " .. tostring(srv.Job):sub(1, 8) }, function()
-					if isMine then
-						VxezeNotify("Server", "You are already in this server", "info")
-						return
-					end
-					JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
-				end)
-			end
 			return
 		end
 		local v3 = VxezeUI.Window:AddPanelTab({ Name = "Server Browser", Icon = "Lucide:globe", UseElements = true })
@@ -5742,9 +7333,7 @@ __VxezeHubMain = function()
 		local huge = math.huge
 		local v3 = nil
 
-		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
-		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
-		for _, child in ipairs(locations and locations:GetChildren() or {}) do
+		for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
 			local attribute = child:GetAttribute("TimeIn")
 
 			if attribute and attribute < huge then
@@ -5998,9 +7587,9 @@ __VxezeHubMain = function()
 			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
 				local boss = DetectEliteHunter()
 				if boss then
-					StatusEliteHunter.SetText("Elite Hunter : ✅ Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
+					StatusEliteHunter.SetText("Elite Hunter : 🟢 Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
 				else
-					StatusEliteHunter.SetText("Elite Hunter : ❌ Not Spawned")
+					StatusEliteHunter.SetText("Elite Hunter : 🔴 Not Spawned")
 				end
 			end
 		end)
@@ -6008,14 +7597,14 @@ __VxezeHubMain = function()
 		run("Tyrant", function()
 			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
 				local eyes = GetTyrantEyes()
-				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "✅ Ready" or "❌"))
+				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "🟢 Ready" or "🔴"))
 			end
 		end)
 
 		run("Cake Prince", function()
 			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
 				if CheckNameBoss("Cake Prince") then
-					StatusKatakuri.SetText("Cake Prince : ✅ Spawned")
+					StatusKatakuri.SetText("Cake Prince : 🟢 Spawned")
 				else
 					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
 				end
@@ -6025,7 +7614,7 @@ __VxezeHubMain = function()
 		run("Leviathan", function()
 			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
 				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
-					Statusspy.SetText("Leviathan : ✅ Frozen Dimension Spawned")
+					Statusspy.SetText("Leviathan : 🟢 Frozen Dimension Spawned")
 				else
 					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
 				end
@@ -6035,21 +7624,21 @@ __VxezeHubMain = function()
 		run("Mirage", function()
 			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
 				local spawned = workspace.Map:FindFirstChild("MysticIsland")
-				StatusMirage.SetText("Mirage Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+				StatusMirage.SetText("Mirage Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
 			end
 		end)
 
 		run("Prehistoric", function()
 			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
 				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
-				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
 			end
 		end)
 
 		run("Frozen Dimension", function()
 			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
 				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
-				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "🟢 Spawned" or "🔴 Not Spawned"))
 			end
 		end)
 
@@ -6102,25 +7691,6 @@ __VxezeHubMain = function()
 		StopAllTween(3)
 		VxezeNotify("Tween", "Movement stopped", "stop")
 	end)
-
-	SectionTeleportWorld = LocalPlayerMain.CreateSection("Teleport World")
-
-	SectionTeleportWorld.CreateButton({ Title = "Teleport To Dungeon Sea [ Dungeon Hub ]" }, function()
-		game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/DungeonNPCNetworkFunction"):InvokeServer("TeleportToDungeonHub")
-	end)
-
-	SectionTeleportWorld.CreateButton({ Title = "Teleport To First Sea [ Sea 1 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelMain")
-	end)
-
-	SectionTeleportWorld.CreateButton({ Title = "Teleport To Second Sea [ Sea 2 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelDressrosa")
-	end)
-
-	SectionTeleportWorld.CreateButton({ Title = "Teleport To Third Sea [ Sea 3 ]" }, function()
-		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("TravelZou")
-	end)
-
 
 	ShowcaseGroups = {
 		Weapons = { Sword = 3, Gun = 3, Accessory = 3, Ring = 2 },
@@ -6630,20 +8200,9 @@ __VxezeHubMain = function()
 	end
 
 	local v3
-	-- Local Player: GetIslandSpots/GetNpcNames rodam na criacao da aba. Se o mapa ainda
-	-- nao replicou (_WorldOrigin/Locations), o erro aqui matava o script inteiro e as
-	-- abas seguintes (Setting Farm em diante) nunca carregavam. Agora cai para lista vazia.
-	do
-		local ok, _, names = pcall(GetIslandSpots)
-		v3 = (ok and names) or {}
-	end
+	v3, v3 = GetIslandSpots()
 
-	local npcNames = (function()
-		local ok, names = pcall(GetNpcNames)
-		return (ok and names) or {}
-	end)()
-
-	SectionLocalPlayerMain.CreateDropdown({ Title = "Select Npc", List = npcNames, Search = true, Selected = false, Default = nil }, function(arg)
+	SectionLocalPlayerMain.CreateDropdown({ Title = "Select Npc", List = GetNpcNames(), Search = true, Selected = false, Default = nil }, function(arg)
 		notsave["Select Npc"] = arg
 	end)
 
@@ -7066,12 +8625,39 @@ __VxezeHubMain = function()
 		CS = game:GetService("CollectionService")
 		cam = workspace.CurrentCamera
 
-		-- Varredura do mapa do Banana REMOVIDA por completo: ela criava uma parte fake
-		-- com tag LoDPosition para cada Model de workspace / workspace.Map / FakeIslands,
-		-- forcando o jogo a carregar o mapa inteiro de uma vez (peso + travamento).
-		-- Sem nenhuma varredura de mapa: os spawns de mob sao lidos do mundo ao vivo
-		-- (Workspace._WorldOrigin.EnemySpawns). As ilhas passam a
-		-- carregar pelo sistema normal do jogo, quando o jogador chega perto.
+		LoadIslandByFakePoint = function(arg)
+			local part = Instance.new("Part")
+			part.Transparency = 1
+			part.CanCollide = false
+			part.Anchored = true
+			part.Size = Vector3.zero
+			part.CFrame = CFrame.new(arg:GetPivot().Position)
+			CS:AddTag(part, "LoDPosition")
+			part.Parent = cam
+			return part
+		end
+
+		spawn(function()
+			pcall(function()
+				for _, child in ipairs(workspace:GetChildren()) do
+					if child:IsA("Model") and child:GetAttribute("LevelOfDetailDiameter") then
+						LoadIslandByFakePoint(child)
+					end
+				end
+
+				for _, child in ipairs(workspace.Map:GetChildren()) do
+					if child:IsA("Model") then
+						LoadIslandByFakePoint(child)
+					end
+				end
+
+				for _, child in ipairs(game:GetService("ReplicatedStorage").FakeIslands:GetChildren()) do
+					if child:IsA("Model") then
+						LoadIslandByFakePoint(child)
+					end
+				end
+			end)
+		end)
 
 		getgenv().TweenGuidePart = nil
 		getgenv().TweenConnection = nil
@@ -8113,50 +9699,24 @@ __VxezeHubMain = function()
 			end
 		end
 
-		ShootM1Busy = false
-		ShootM1Pending = nil
 		ShootM1 = function(y, x)
-			-- Fila unica: 2 clicks ao mesmo tempo sobrescreviam o getTargetInfo um do outro
-			-- e o click ia pro alvo errado ou sumia. O ultimo click espera a vez, nao compete.
-			if ShootM1Busy then
-				ShootM1Pending = { y, x }
-				return
-			end
-			ShootM1Busy = true
 			task.spawn(function()
 				local character = localPlayer.Character
 				x = x or NameWeapon("Gun")
 				local tool = character and x and character:FindFirstChild(x)
 				local data = ResolveTarget(y)
 				if not tool then
-					-- Antes: equipava e retornava SEM clicar (click perdido).
-					-- Agora: equipa, espera a arma chegar na mao e continua o mesmo click.
 					if character and x and localPlayer.Backpack:FindFirstChild(x) then
 						EquipTool(x)
-						for _ = 1, 6 do
-							task.wait(0.05)
-							tool = character:FindFirstChild(x)
-							if tool then break end
-						end
 					end
-				end
-				if not tool or not data then
-					ShootM1Busy = false
-					local pending = ShootM1Pending
-					ShootM1Pending = nil
-					if pending then ShootM1(pending[1], pending[2]) end
+					return
+				elseif not data then
 					return
 				end
 
 				local ok = pcall(function()
-					-- Antes: se tava recarregando, retornava e o click sumia.
-					-- Agora: espera o cooldown e tenta de novo dentro do mesmo click.
 					if require(Modules.CombatUtil):IsGunReloading(tool) then
-						for _ = 1, 30 do
-							task.wait(0.1)
-							if not require(Modules.CombatUtil):IsGunReloading(tool) then break end
-						end
-						if require(Modules.CombatUtil):IsGunReloading(tool) then return end
+						return
 					end
 
 					local attackFn = GetAttackFn()
@@ -8214,22 +9774,13 @@ __VxezeHubMain = function()
 						pcall(attackFn, tool, input)
 					end
 
-					-- So restaura se ainda for o nosso (outro click nao pode pisar em cima)
-					if assist.getTargetInfo ~= original then
-						-- outro click ja assumiu: deixa ele restaurar
-					else
-						assist.getTargetInfo = original
-					end
+					assist.getTargetInfo = original
 				end)
 
 				-- Se o sistema novo nao conseguiu (upvalues mudaram etc.), usa o antigo
 				if not ok then
 					pcall(OldShootM1, y)
 				end
-				ShootM1Busy = false
-				local pending = ShootM1Pending
-				ShootM1Pending = nil
-				if pending then ShootM1(pending[1], pending[2]) end
 			end)
 		end
 
@@ -8996,41 +10547,15 @@ __VxezeHubMain = function()
 		},
 	})
 
-	BreakVaseExclusive = function(activeKey, activeName, otherKey, otherTitle)
-		local otherWasOn = Settings[otherKey] and true or false
-		if otherWasOn then
-			SaveSettings(otherKey, false)
-			local otherEl = ElementCollection["Tyrant Farm"] and ElementCollection["Tyrant Farm"][otherTitle]
-			if otherEl and otherEl.SetStage then otherEl:SetStage(false) end
-		end
-		VxezeNotify("Tyrant - Breaking Vases", activeName .. " is now active" .. (otherWasOn and " | " .. otherTitle .. " turned off" or ""), "success", { Key = "breakvase" })
-	end
-
-	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant - Breaking Vases")
-	if Settings["Use Cannon to Break Vases"] == nil then SaveSettings("Use Cannon to Break Vases", false) end
+	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant Farm")
 	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
 		{
 			Mode = "Toggle",
-			Title = "Use Skull Guitar to Break Vases",
-			Desc = "Breaks the Tyrant vases with Skull Guitar (turns Cannon off)",
-			Key = "Use Skull Guitar to Break Vases",
-			Fallback = true,
-			OnChange = function(w) if w then BreakVaseExclusive("Use Skull Guitar to Break Vases", "Skull Guitar", "Use Cannon to Break Vases", "Use Cannon to Break Vases") end end,
-		},
-		{
-			Mode = "Toggle",
 			Title = "Use Cannon to Break Vases",
-			Desc = "Breaks the Tyrant vases with Cannon (turns Skull Guitar off) - off by default",
 			Key = "Use Cannon to Break Vases",
-			Fallback = false,
-			OnChange = function(w) if w then BreakVaseExclusive("Use Cannon to Break Vases", "Cannon", "Use Skull Guitar to Break Vases", "Use Skull Guitar to Break Vases") end end,
+			Fallback = true,
 		},
 	})
-	if Settings["Use Skull Guitar to Break Vases"] ~= false and Settings["Use Cannon to Break Vases"] == true then
-		SaveSettings("Use Cannon to Break Vases", false)
-		local cannonEl = ElementCollection["Tyrant Farm"] and ElementCollection["Tyrant Farm"]["Use Cannon to Break Vases"]
-		if cannonEl and cannonEl.SetStage then cannonEl:SetStage(false) end
-	end
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
 	callback3 = ElementCollection["Farm Setting"]["Auto Turn On V4"]
 	enabled2 = false
@@ -9152,13 +10677,6 @@ __VxezeHubMain = function()
 				end
 				return true
 			end,
-		},
-		{
-			Mode = "Toggle",
-			Title = "Accept Quest",
-			Desc = "Accepts the quest for your level automatically, from anywhere (Vxeze style)",
-			Key = "Accept Quest",
-			Fallback = true,
 		},
 		{
 			Mode = "Toggle",
@@ -9440,24 +10958,9 @@ __VxezeHubMain = function()
 		-- Same idea as the Elite Hunter: ask for the quest right away, then confirm it showed up.
 		RemoteQuestSentAt = {}
 		TryRemoteQuest = function(questName, questId)
-			-- Accept Quest do Vxeze: aceita a quest a distancia, sem andar ate o NPC.
-			-- Se o servidor recusar, retorna false e quem chamou vai ate o NPC.
-			if HasQuest() then
-				return true
-			end
-			local ok = pcall(function()
-				CommF:InvokeServer("StartQuest", tostring(questName), questId)
-			end)
-			if not ok then
-				return false
-			end
-			task.wait(0.3)
-			if HasQuest() then
-				AcceptedQuest = { Name = tostring(questName), Id = questId, At = tick() }
-				QuestFinished = false
-				return true
-			end
-			return false
+			-- Aceitar a quest a distancia foi removido: so retorna se ja tem quest.
+			-- Quando false, quem chamou vai ate o NPC e aceita de perto.
+			return HasQuest()
 		end
 
 		TakeQuestLevel = function()
@@ -9606,7 +11109,7 @@ __VxezeHubMain = function()
 			return tonumber(toolTip and Settings["Skill " .. arg .. " " .. toolTip]) or 0.5
 		end
 
-		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;local m600=Mastery600Target();if m600 then EquipTool(m600);return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
+		UsedualFlock = function()local c=WeaponLocked();if c then EquipTool(c);return;end;EquipTool(NameWeapon(Settings["Select Weapon"]or"Melee"));end
 
 		FarmMastery = function(arg)
 			if not arg or not arg:FindFirstChild("Humanoid") or not arg:FindFirstChild("HumanoidRootPart") then
@@ -9614,34 +11117,29 @@ __VxezeHubMain = function()
 			end
 			local cFrame = arg.HumanoidRootPart.CFrame
 			getgenv().AimPos = cFrame
-			local gun600 = Mastery600Active == "Gun"
-			if not Settings["Farm Mastery"] and not Mastery600Active then
+			if not Settings["Farm Mastery"] then
 				UsedualFlock()
 				return
 			end
 
-			if not gun600 and arg.Humanoid.Health / arg.Humanoid.MaxHealth > (Settings["Health %"] or 100) / 100 then
+			if arg.Humanoid.Health / arg.Humanoid.MaxHealth > (Settings["Health %"] or 100) / 100 then
 				UsedualFlock()
 				return
 			end
-			local selectMethodFarmMastery = Mastery600Active or Settings["Select Method Farm Mastery"]
-			local v5 = Mastery600Active and Mastery600Target() or NameWeapon(selectMethodFarmMastery)
-			local v6 = v5 and (localPlayer.Character:FindFirstChild(v5) or localPlayer.Backpack:FindFirstChild(v5)) or nil
+			local selectMethodFarmMastery = Settings["Select Method Farm Mastery"]
+			local v5 = NameWeapon(selectMethodFarmMastery)
+			local v6 = NameWeapon(selectMethodFarmMastery, true)
 			if not v5 or not v6 then
 				return
 			end
 			HoldWeapon(v5, 1.5)
 			EquipTool(v5)
-			for _ = 1, 6 do
-				if localPlayer.Character:FindFirstChild(v5) then break end
-				task.wait(0.05)
-			end
 			if not localPlayer.Character:FindFirstChild(v5) then
 				return
 			end
 
 			if selectMethodFarmMastery == "Gun" then
-				ShootM1(arg, v5)
+				ShootM1(arg)
 			end
 
 			if v5 == "Control-Control" then
@@ -9674,25 +11172,7 @@ __VxezeHubMain = function()
 				end
 			end
 
-			local v7
-			if Mastery600Active == "Gun" then
-				local key = getgenv().Farm600GunNextKey or "Z"
-				local other = key == "Z" and "X" or "Z"
-				local useKey = nil
-				if IsSkillOffCooldown(v5, key) then useKey = key
-				elseif IsSkillOffCooldown(v5, other) then useKey = other end
-				if useKey then
-					local hold = tonumber(Settings["Skill " .. useKey .. " Gun"]) or 0.5
-					PressSkillKey(useKey, hold)
-					getgenv().Farm600GunNextKey = useKey == "Z" and "X" or "Z"
-				end
-			elseif Mastery600Active then
-				for _, key in ipairs({ "Z", "X", "C", "V", "F" }) do
-					if IsSkillOffCooldown(v5, key) then v7 = key break end
-				end
-			else
-				v7 = FindAvailableSkillKey(v6)
-			end
+			local v7 = FindAvailableSkillKey(v6)
 
 			if v7 then
 				local n
@@ -9856,21 +11336,15 @@ __VxezeHubMain = function()
 			-- Use Cannon on (and owned): only the Cannon and its own skills are used.
 			local cannonOnly = false
 			local hasGuitar = false
-			local useGuitar = Settings["Use Skull Guitar to Break Vases"] ~= false
-			local useCannon = Settings["Use Cannon to Break Vases"] == true
 			do
 				local ownerG = localPlayer.Character
-				hasGuitar = useGuitar and (ownerG and ownerG:FindFirstChild("Skull Guitar") or localPlayer.Backpack:FindFirstChild("Skull Guitar") or CheckItemInventory("Skull Guitar")) and true or false
-				if useGuitar and not hasGuitar and tick() - (info.noGuitar or 0) > 30 then
+				hasGuitar = (ownerG and ownerG:FindFirstChild("Skull Guitar") or localPlayer.Backpack:FindFirstChild("Skull Guitar") or CheckItemInventory("Skull Guitar")) and true or false
+				if not hasGuitar and tick() - (info.noGuitar or 0) > 30 then
 					info.noGuitar = tick()
 					VxezeNotify("Farm Tiki", "No Skull Guitar found, using the other methods", "warning", { Key = "noguitar" })
 				end
 			end
-			if not useGuitar and not useCannon and tick() - (info.noBreakMethod or 0) > 30 then
-				info.noBreakMethod = tick()
-				VxezeNotify("Farm Tiki", "Activate Use Skull Guitar or Use Cannon to break the vases", "warning", { Key = "nobreakmethod" })
-			end
-			if not hasGuitar and useCannon then
+			if not hasGuitar and Settings["Use Cannon to Break Vases"] ~= false then
 				local owner = localPlayer.Character
 				cannonOnly = (owner and owner:FindFirstChild("Cannon") or localPlayer.Backpack:FindFirstChild("Cannon") or CheckItemInventory("Cannon")) and true or false
 				if not cannonOnly and tick() - (info.noCannon or 0) > 30 then
@@ -9916,15 +11390,12 @@ __VxezeHubMain = function()
 					EquipTool(name)
 					return true
 				end
-				-- UM tiro so por tick: antes eram 3 (SpamGunNamed + ShootM1 + SpamGunSkullGuitar)
-				-- competindo pelo mesmo getTargetInfo e cancelando um ao outro.
+				local shot = aim and SpamGunNamed(name, aim)
+				if not shot and aim then
+					shot = pcall(ShootM1, aim, name)
+				end
 				if name == "Skull Guitar" then
 					pcall(getgenv().SpamGunSkullGuitar, n.WorldPivot)
-				elseif aim then
-					local shot = SpamGunNamed(name, aim)
-					if not shot then
-						pcall(ShootM1, aim, name)
-					end
 				end
 				return true
 			end
@@ -9987,7 +11458,7 @@ __VxezeHubMain = function()
 						elseif kind == "Blox Fruit" then
 							pcall(getgenv().UseFruitM1, n)
 						elseif kind == "Gun" and aim then
-							pcall(ShootM1, aim, name)
+							pcall(ShootM1, aim)
 						end
 					end
 					task.wait(0.1)
@@ -10046,7 +11517,7 @@ __VxezeHubMain = function()
 
 			str3 = str3 or GetQuestMob() or ""
 
-			if Settings["Accept Quest"] ~= false and not HasQuest() and typeof(str3) == "string" then
+			if not HasQuest() and typeof(str3) == "string" then
 				TakeQuestLevel()
 			else
 				if Settings["Accept Quest [ Cake / Bone / Tiki ]"] and localPlayer.Data.Level.Value >= n then
@@ -10338,9 +11809,9 @@ __VxezeHubMain = function()
 
 					if ok and result then
 						local v5 = BossHealthPercent(result)
-						arg.SetText("Status : ✅ Spawned | " .. (v5 and string.format("%.0f%% HP", v5) or "Unknown HP"))
+						arg.SetText("Status : 🟢 Spawned | " .. (v5 and string.format("%.0f%% HP", v5) or "Unknown HP"))
 					else
-						arg.SetText("Status : ❌ Not Spawned")
+						arg.SetText("Status : 🔴 Not Spawned")
 					end
 				end
 			end
@@ -10417,29 +11888,29 @@ __VxezeHubMain = function()
 				local ok, result = pcall(GetPathFruit)
 
 				if ok and result then
-					StatusSpawnFruit.SetText("Status Fruits : ✅ Found | " .. result.Name .. " | " .. CachedLocation(result))
+					StatusSpawnFruit.SetText("Status Fruits : 🟢 Found | " .. result.Name .. " | " .. CachedLocation(result))
 				else
-					StatusSpawnFruit.SetText("Status Fruits : ❌ Not Spawned")
+					StatusSpawnFruit.SetText("Status Fruits : 🔴 Not Spawned")
 				end
 
 				local chestsCollectedSinceHop = getgenv().ChestsCollectedSinceHop or 0
 				local valueCollectChestToHop = Settings["Value Collect Chest to Hop"] or 20
 				local str2 = GetCurrentSea() == 2 and "Fist of Darkness" or "God's Chalice"
-				local chestTotal, chestAvailable = 0, 0
-				pcall(function()for _, chest in ipairs(game:GetService("CollectionService"):GetTagged("_ChestTagged"))do chestTotal = chestTotal + 1;if not chest:GetAttribute("IsDisabled") and not chest:FindFirstChild("Ignored") then chestAvailable = chestAvailable + 1;end;end;end)
-				if chestAvailable > 0 then getgenv().GoCollectChest = true end
-				if chestAvailable > 0 then
-					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | ✅ " .. chestAvailable .. "/" .. chestTotal .. " Chests" .. (GetCurrentSea() ~= 1 and " | " .. str2 .. " can drop" or ""))
+
+				if GetCurrentSea() == 1 then
+					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop)
+				elseif getgenv().GoCollectChest then
+					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | 🟢 " .. str2 .. " Spawned")
 				else
-					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | ❌ 0/" .. chestTotal .. " Chests")
+					StatusSpawnChest.SetText("Status Chests : " .. chestsCollectedSinceHop .. "/" .. valueCollectChestToHop .. " | 🔴 Not Spawned")
 				end
 
 				local ok2, result2, result3 = pcall(DetectBerry)
 
 				if ok2 and result2 then
-					StatusSpawnBerries.SetText("Status Berries : ✅ Found | " .. (result3 or result2.Name) .. " | " .. CachedLocation(result2))
+					StatusSpawnBerries.SetText("Status Berries : 🟢 Found | " .. (result3 or result2.Name) .. " | " .. CachedLocation(result2))
 				else
-					StatusSpawnBerries.SetText("Status Berries : ❌ Not Spawned")
+					StatusSpawnBerries.SetText("Status Berries : 🔴 Not Spawned")
 				end
 			end
 		end)
@@ -10639,9 +12110,9 @@ __VxezeHubMain = function()
 							end
 						end
 
-						EliteHunterStatus.SetText("Status Elite Hunter : ✅ Spawned | " .. result.Name .. " | " .. (name_ ~= "" and name_ or "Sea 3"))
+						EliteHunterStatus.SetText("Status Elite Hunter : 🟢 Spawned | " .. result.Name .. " | " .. (name_ ~= "" and name_ or "Sea 3"))
 					else
-						EliteHunterStatus.SetText("Status Elite Hunter : ❌ Not Spawned")
+						EliteHunterStatus.SetText("Status Elite Hunter : 🔴 Not Spawned")
 					end
 				end
 			end
@@ -10817,7 +12288,7 @@ __VxezeHubMain = function()
 		local tbl19 = { Title = "Attack Darkbeard", Desc = nil, Default = Settings["Attack Darkbeard"] or false }
 
 		local function fn11(arg)
-			if arg and not EnforceGate(v16, "Attack Darkbeard", Place_Id.sea2(), "Only works in Sea 2 (Darkbeard)") then
+			if arg and not EnforceGate(v16, "Attack Darkbeard", Place_Id.sea3(), "Only works in Sea 3") then
 				return
 			end
 			SaveSettings("Attack Darkbeard", arg)
@@ -11879,19 +13350,7 @@ __VxezeHubMain = function()
 							end
 							local found = scan(game:GetService("ReplicatedStorage")) or scan(workspace:FindFirstChild("Enemies"))
 							if found then return found end
-							-- Instances outside the tree: heavy, so at most once every 30s.
-							if tick() - (EliteNilScanAt or 0) > 30 then
-								EliteNilScanAt = tick()
-								pcall(function()
-									for _, inst in ipairs(getnilinstances and getnilinstances() or {}) do
-										if inst:IsA("Model") and table.find(wanted, inst.Name) and IsMobAlive(inst) then
-											EliteNilFound = inst
-											break
-										end
-									end
-								end)
-							end
-							return EliteNilFound and EliteNilFound.Parent == nil and IsMobAlive(EliteNilFound) and EliteNilFound or nil
+							return nil
 						end
 		
 		
@@ -19707,7 +21166,6 @@ end)]])
 		local chest = GetNearestChest()
 		if not chest then
 			if Settings["Hop Find Fruits / Berries / Chests"] then
-				getgenv().ChestsCollectedSinceHop = 0
 				HopServer()
 				wait(5)
 			end
@@ -19759,9 +21217,6 @@ end)]])
 			end
 		end
 
-		if not chest.Parent then
-			getgenv().ChestsCollectedSinceHop = (getgenv().ChestsCollectedSinceHop or 0) + 1
-		end
 		if not Settings["Auto Collect Chests"] then
 			pcall(function()
 				StopTweenNow()
@@ -24504,7 +25959,7 @@ end)]])
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(arg) or 300, 0, 300))
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = "Drives your boat to Tiki Island automatically", Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
+	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
 
 		if autoDrive then
@@ -24520,7 +25975,7 @@ end)]])
 		SaveSettings("Drive Boat To Tiki", autoDrive)
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = "Drives your boat to Hydra Island automatically", Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
+	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
 
 		if autoDrive then
@@ -25806,11 +27261,7 @@ end)]])
 			return
 		end
 		if localPlayer:DistanceFromCharacter(rock.WorldPivot.Position) < 100 then
-			-- Mesmo click dos farms normais: ShootM1 com Skull Guitar
-			local okClick = pcall(getgenv().SpamGunSkullGuitar, rock)
-			if not okClick then
-				ClickModelFixLava(rock, 0.6)
-			end
+			ClickModelFixLava(rock, 0.6)
 		end
 	end
 
@@ -28725,37 +30176,21 @@ end)]])
 	StatusLegendarySwordLabel = GetItemsSection.CreateLabel({ Title = "Status Legendary Sword : ..." })
 	StatusHakiColorLabel = GetItemsSection.CreateLabel({ Title = "Status Haki Color : ..." })
 
-	DealerReply = function(arg, kind)
+	DealerReply = function(arg)
 		if arg == nil or arg == false or arg == 0 then
 			return false
 		end
-		if type(arg) == "table" then
-			for _, v in pairs(arg) do
-				if type(v) == "string" and v ~= "" then arg = v break end
-			end
-			if type(arg) == "table" then return false end
-		end
 		local str2 = tostring(arg)
-		local low = str2:lower()
-		if low:find("not", 1, true) or low:find("come back", 1, true) or low:find("wait", 1, true) or low:find("closed", 1, true) or low:find("restock", 1, true) or low:find("no sword", 1, true) or low:find("no color", 1, true) or low:find("nobody", 1, true) then
-			return false
-		end
 		local str3 = str2:gsub("%d+", ""):gsub("^[%p%s]+", ""):gsub("[%p%s]+$", "")
-		if str3 == "" then
-			return false
-		end
-		if kind == "LegendarySword" and not (str3:find("Shisui", 1, true) or str3:find("Saddi", 1, true) or str3:find("Wando", 1, true)) then
-			return false
-		end
-		return { name = str3, number = str2:match("%d+") }
+		return { name = str3 ~= "" and str3 or str2, number = str2:match("%d+") }
 	end
 
 	ReadLegendarySword = function()
-		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1"), "LegendarySword")
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1"))
 	end
 
 	ReadHakiColor = function()
-		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1"), "HakiColor")
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1"))
 	end
 
 	DealerStatusText = function(arg, arg2)
@@ -28764,15 +30199,13 @@ end)]])
 		end
 
 		if arg2 then
-			return arg .. " : ✅ Spawned | " .. arg2.name .. (arg2.number and " | " .. arg2.number .. "s left" or "")
+			return arg .. " : 🟢 Spawned | " .. arg2.name .. (arg2.number and " | " .. arg2.number .. "s left" or "")
 		end
-		return arg .. " : ❌ Not Spawned | Waiting for the next spawn"
+		return arg .. " : 🔴 Not Spawned | Waiting for the next spawn"
 	end
 
 	BoneCount = function()
-		local ok, items = pcall(GetInventoryItems)
-		if not ok or type(items) ~= "table" then return 0 end
-		for _, v9 in ipairs(items) do
+		for _, v9 in GetInventoryItems() do
 			if v9.Name == "Bones" then
 				return v9.Count or 0
 			end
@@ -28783,27 +30216,24 @@ end)]])
 
 	task.spawn(function()
 		while task.wait(3) do
-			local ok1, err1 = pcall(function()
+			local ok, result = pcall(function()
 				if SeaOnlyNone(StatusBoneLabel, "Status Bone", { 3 }) then
 					local v9 = BoneCount()
-					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. 50 - v9 .. " more Bones"))
+					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "🟢 Can Trade" or "🔴 Need " .. 50 - v9 .. " more Bones"))
 				end
-			end)
-			if not ok1 then VxezeReportError("Get Items status Bone", err1) end
 
-			local ok2, err2 = pcall(function()
 				if SeaOnly(StatusLegendarySwordLabel, "Status Legendary Sword", { 2 }) then
 					StatusLegendarySwordLabel.SetText(DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
 				end
-			end)
-			if not ok2 then VxezeReportError("Get Items status Legendary Sword", err2) end
 
-			local ok3, err3 = pcall(function()
 				if SeaOnly(StatusHakiColorLabel, "Status Haki Color", { 2, 3 }) then
 					StatusHakiColorLabel.SetText(DealerStatusText("Status Haki Color", PollStatus("HakiColor", 20, ReadHakiColor)))
 				end
 			end)
-			if not ok3 then VxezeReportError("Get Items status Haki Color", err3) end
+
+			if not ok then
+				VxezeReportError("Get Items status", result)
+			end
 		end
 	end)
 
@@ -30692,7 +32122,11 @@ Summon And Kill Rip Indra]],
 			arg2:SetStage(false)
 		end
 
-		Mastery600Active = nil
+		if enabled2 then
+			enabled2 = false
+			startFarm:SetStage(false)
+		end
+
 		VxezeNotify("Mastery Weapon", arg3, "success", { Key = "masteryfinish" .. arg })
 	end
 
@@ -30703,34 +32137,6 @@ Summon And Kill Rip Indra]],
 	}
 
 	MasteryToggleHandles = { Melee = "ToggleMasteryMelee", Sword = "ToggleMasterySword", Gun = "ToggleMasteryGun" }
-
-	Mastery600Active = nil
-	Mastery600Target = function()
-		if not Mastery600Active then return nil end
-		if Mastery600Active == "Melee" then local n = DetectMeleeTarget() return n end
-		return GetLockedMasteryTarget(Mastery600Active)
-	end
-	Mastery600Mobs = { "Reborn Skeleton", "Demonic Soul", "Living Zombie", "Posessed Mummy" }
-	Mastery600Castle = CFrame.new(-9509.34961, 142.130661, 5535.16309)
-	Mastery600Step = function(arg)
-		local target = Mastery600Target()
-		if not target then return false end
-		if arg ~= "Melee" and not localPlayer.Backpack:FindFirstChild(target) and not localPlayer.Character:FindFirstChild(target) then
-			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", target)
-			return true
-		end
-		local mob = DetectMob(Mastery600Mobs)
-		if not mob then
-			ToTarget(Mastery600Castle)
-			return true
-		end
-		SizePart(mob)
-		BringMob(mob)
-		FarmMastery(mob)
-		ClickM1(mob)
-		ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
-		return false
-	end
 
 	MasteryTurnOffOthers = function(arg)
 		for k, v9 in pairs(MasteryToggleKeys) do
@@ -30876,10 +32282,21 @@ Summon And Kill Rip Indra]],
 
 		if IsMeleeLoaded(v9) then
 			MeleeNotified = nil
+
+			if not enabled2 then
+				enabled2 = true
+				startFarm:SetStage(true)
+				callback2:SetValue("Melee")
+			end
+
 			return false
 		end
 
-		VxezeHardStopTween()
+		if enabled2 then
+			enabled2 = false
+			startFarm:SetStage(false)
+			VxezeHardStopTween()
+		end
 
 		if flag2 then
 			flag2 = os.clock() - (MeleeLoadAt or 0) > 6
@@ -30924,28 +32341,26 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Auto Farm Mastery 600 Melees", arg)
 
 		if arg then
-			if not EnforceGate(getgenv().ToggleMasteryMelee, "Auto Farm Mastery 600 Melees", Place_Id.sea3(), "Only works in Sea 3") then return end
-			Mastery600Active = "Melee"
 			MasteryTurnOffOthers("Melee")
 
 			task.spawn(function()
 				while Settings["Auto Farm Mastery 600 Melees"] do
-					local ok, result = pcall(function()
-						local traveling = MasteryMeleeStep()
-						if not traveling then Mastery600Step("Melee") end
-						return traveling
-					end)
+					local ok, result = pcall(MasteryMeleeStep)
 
 					if not ok then
 						PrintOnce(result)
 						result = false
 					end
 
-					task.wait(result and 0.25 or 0.1)
+					task.wait(result and 0.25 or 1.5)
 				end
 			end)
 		else
-			Mastery600Active = nil
+			if enabled2 then
+				enabled2 = false
+				startFarm:SetStage(false)
+			end
+
 			SetMasteryStatus("Melee", "None")
 		end
 	end)
@@ -30979,30 +32394,23 @@ Summon And Kill Rip Indra]],
 	end
 
 	DetectMasteryTarget = function(arg)
+		local name_ = nil
+		local v9 = nil
+		local mastery = nil
+
 		for _, v10 in ipairs(GetInventoryItems()) do
 			if v10.Type == arg and v10.Mastery < 600 then
-				return v10.Name, v10.Mastery
-			end
-		end
+				local v11 = GetWeaponRarity(v10.Name)
 
-		return nil, nil
-	end
-
-	MasteryLocked = {}
-	GetLockedMasteryTarget = function(arg)
-		local locked = MasteryLocked[arg]
-		if locked then
-			for _, v10 in ipairs(GetInventoryItems()) do
-				if v10.Name == locked and v10.Type == arg then
-					if v10.Mastery < 600 then return locked end
-					break
+				if not name_ or v11 > v9 or v11 == v9 and v10.Mastery > mastery then
+					name_ = v10.Name
+					mastery = v10.Mastery
+					v9 = v11
 				end
 			end
-			MasteryLocked[arg] = nil
 		end
-		local name_ = DetectMasteryTarget(arg)
-		if name_ then MasteryLocked[arg] = name_ end
-		return name_
+
+		return name_, mastery
 	end
 
 	DetectSwordUnlock = function()
@@ -31010,22 +32418,33 @@ Summon And Kill Rip Indra]],
 	end
 
 	RunMasteryInventory = function(arg, arg2, arg3)
-		while Settings[arg2] do
+		while Settings[arg2] and task.wait(1.5) do
 			local ok, result = pcall(function()
-				local v9 = GetLockedMasteryTarget(arg)
+				local v9, v10 = DetectMasteryTarget(arg)
+
 				if not v9 then
 					SetMasteryStatus(arg, "None")
 					MasteryFinish(arg2, getgenv()[arg3], "All " .. arg:lower() .. "s in inventory reached 600 mastery")
+
+					if arg == "Gun" then
+						MasteryLinkFarming(false)
+					end
+
 					return
 				end
-				local v10 = nil
-				for _, v11 in ipairs(GetInventoryItems()) do if v11.Name == v9 then v10 = v11.Mastery break end end
-				SetMasteryStatus(arg, (v10 or 0) .. "/600 | " .. v9)
-				Mastery600Step(arg)
+
+				SetMasteryStatus(arg, v10 .. "/600 | " .. v9)
+
+				if not localPlayer.Backpack:FindFirstChild(v9) and not localPlayer.Character:FindFirstChild(v9) then
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", v9)
+				end
 			end)
-			if not ok then PrintOnce(result) end
-			task.wait(0.1)
+
+			if not ok then
+				PrintOnce(result)
+			end
 		end
+
 		SetMasteryStatus(arg, "None")
 	end
 
@@ -31053,11 +32472,21 @@ Summon And Kill Rip Indra]],
 	MasteryToggleCallback = function(arg, arg2, arg3)
 		return function(arg4)
 			if arg4 then
-				if not EnforceGate(getgenv()[arg3], arg2, Place_Id.sea3(), "Only works in Sea 3") then return end
-				Mastery600Active = arg
 				MasteryTurnOffOthers(arg)
-			else
-				Mastery600Active = nil
+				enabled2 = true
+				startFarm:SetStage(true)
+				callback2:SetValue(arg)
+
+				if arg == "Gun" then
+					MasteryLinkFarming(true)
+				end
+			elseif enabled2 then
+				startFarm:SetStage(false)
+				enabled2 = false
+
+				if arg == "Gun" then
+					MasteryLinkFarming(false)
+				end
 			end
 
 			SaveSettings(arg2, arg4)
@@ -31286,7 +32715,7 @@ Summon And Kill Rip Indra]],
 		local v11 = localPlayer.Backpack:FindFirstChild(v10) or localPlayer.Character:FindFirstChild(v10)
 
 		if not v11 then
-			SetUpgradeStatus(arg, "❌ Not Done | " .. v10)
+			SetUpgradeStatus(arg, "🔴 Not Done | " .. v10)
 			game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("LoadItem", v10)
 			task.wait(1.2)
 			return
@@ -31300,12 +32729,12 @@ Summon And Kill Rip Indra]],
 
 		if UpgradeIsMaxed(result) then
 			v9.done[v10] = true
-			SetUpgradeStatus(arg, "✅ Done | " .. v10)
+			SetUpgradeStatus(arg, "🟢 Done | " .. v10)
 			task.wait(0.8)
 			return
 		end
 
-		SetUpgradeStatus(arg, "❌ Not Done | " .. v10)
+		SetUpgradeStatus(arg, "🔴 Not Done | " .. v10)
 
 		if result.Result.Could then
 			local Blacksmith = DetectNpc("Blacksmith")
@@ -33092,9 +34521,9 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	ClosestPartaimbot = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not n then return nil;end;local L,U=1/0;for _,y in ipairs(game.Workspace.Characters:GetChildren())do local w=y:IsA("Model")and(y:FindFirstChild("HumanoidRootPart"));local S=w and(game.Players:FindFirstChild(y.Name));local hum=y:FindFirstChildOfClass("Humanoid");if w and S and y.Name~= localPlayer .Name and hum and hum.Health>0 then if not (localPlayer.Team and S.Team and S.Team==localPlayer.Team) then local c=(n.Position-w.Position).Magnitude;if c<L then L,U=c,y;end;end;end;end;return U;end
+	ClosestPartaimbot = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if not n then return nil;end;local L,U=1/0;for w,y in ipairs(game.Workspace.Characters:GetChildren())do w=y:IsA("Model")and(y:FindFirstChild("HumanoidRootPart"));local S=w and(game.Players:FindFirstChild(y.Name));if w and S and y.Name~= localPlayer .Name then if  localPlayer .Team~=game.Teams.Marines or S.Team~=game.Teams.Marines then local c=(n.Position-w.Position).Magnitude;if c<L then L,U=c,y;end;end;end;end;return U;end
 	AimbotTarget = function()if Settings["Select Method Aimbot"]=="Select Player"then return game.Workspace.Characters:FindFirstChild(Settings["Select Player PVP"]or"");end;return ClosestPartaimbot();end
-	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;local cam=workspace.CurrentCamera;local predicted=n.Position+n.Velocity*0.2;local from=cam and cam.CFrame.Position or n.Position;replicatedStorage6.Hit=CFrame.new(from,predicted);replicatedStorage6.Target=c;getgenv().AimPos=CFrame.new(predicted);pcall(function()local m=require(game:GetService("ReplicatedStorage").Mouse);m.Hit=CFrame.new(from,predicted);m.Target=c;end);if cam and Settings["Aimbot Camera"] then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,predicted);end;end
+	RunAimbot = function()local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if not n then return;end;replicatedStorage6.Hit=n.CFrame;replicatedStorage6.Target=c;getgenv().AimPos=CFrame.new(n.CFrame.p,n.Position+n.Velocity/0.5);end
 	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
@@ -33138,7 +34567,6 @@ Summon And Kill Rip Indra]],
 		},
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
-		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 	}
 
 	MiscPvpPanel = {
@@ -33178,7 +34606,7 @@ Summon And Kill Rip Indra]],
 	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
 
 	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
-		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] then
+		if Settings["Auto Aimbot Gun"] then
 			local humanoidRootPart = AimbotTarget()
 			humanoidRootPart = humanoidRootPart and humanoidRootPart:FindFirstChild("HumanoidRootPart")
 			if humanoidRootPart then
@@ -34338,157 +35766,6 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Webhook Find Mirage", arg)
 	end)
 
-
-	-- Changelog: janela com tudo que foi corrigido, adicionado e removido nesta
-	-- versao. Abre pelo botao "Changelog" na aba Setting. O Server Browser NAO foi
-	-- mexido: continua o original do Vxeze.
-	ChangelogLines = {
-		{ "h", "✅ Corrigido" },
-		{ "i", "Tela congelando / travando (varredura do mapa)" },
-		{ "i", "Status Bone / Legendary Sword / Haki Color travados no '...'" },
-		{ "i", "Legendary Sword / Haki dizendo que spawnou sem o dealer estar la" },
-		{ "i", "Farm 600 ligando Start Farm, Farm Mastery e mexendo no Select Weapon" },
-		{ "i", "Farm 600 pulando de arma (agora e sequencial ate 600)" },
-		{ "i", "Farm 600 Gun usando so o X (agora alterna Z e X)" },
-		{ "i", "Aimbot mexendo a camera sem pedir" },
-		{ "i", "Aimbot mirando em mob, chao e jogador do mesmo time" },
-		{ "i", "Skills do Farm Mastery nao mirando no alvo" },
-		{ "i", "Baus: contador nao subia, Hop automatico em 20, status sem total" },
-		{ "i", "Darkbeard pedindo Sea 3 (ele nasce no Sea 2)" },
-		{ "i", "Popups de erro do auto click / stun" },
-		{ "i", "Tyrant com Skull Guitar e Cannon ligados ao mesmo tempo" },
-		{ "i", "Clicks falhando (equipar arma / esperar a Gun recarregar)" },
-		{ "i", "Teleport World na aba Shop (agora fica no Local Player)" },
-		{ "i", "Erro de load do Local Player quando o mapa nao replicou" },
-		{ "i", "Accept Quest: voltado a aceitar a quest a distancia (estava removido, obrigava andar ate o NPC)" },
-		{ "i", "Drives do Tiki e Hydra indo de lado (agora dirigem com Steer/Throttle igual dirigir na mao, sem teleportar o barco)" },
-		{ "h", "➕ Adicionado" },
-		{ "i", "Esta janela de Changelog na aba Setting" },
-		{ "i", "Toggle Aimbot Camera (camera so segue com ela ligada)" },
-		{ "i", "Farm 600: trava de Sea 3 com aviso 'Only works in Sea 3'" },
-		{ "i", "Tyrant: aviso dizendo qual ferramenta ficou ativa" },
-		{ "i", "Status dos baus: coletados e disponiveis/total (ex: 34/87)" },
-		{ "i", "Nome: Banana Cat Hub / Cracked By [MRox]" },
-		{ "i", "Server Browser: mantido o original do Vxeze, sem alteracao" },
-		{ "i", "Accept Quest do Vxeze: toggle na aba Farming que aceita a quest do seu level de qualquer lugar, sem andar ate o NPC" },
-		{ "i", "Drive Boat: aviso quando chega na ilha (Tiki / Hydra)" },
-		{ "h", "❌ Removido" },
-		{ "i", "Varredura do mapa (causava o congelamento)" },
-		{ "i", "Set Spawn (Select Spawn Island + toggle)" },
-		{ "i", "Toggle duplicada 'Use Skull Guitar to Break Vases' na aba Server" },
-		{ "i", "Hop automatico dos baus ao coletar 20" },
-		{ "i", "Popups de erro do auto click / stun" },
-	}
-	OpenChangelog = function()
-		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
-		if not pg then return end
-		local existing = pg:FindFirstChild("BananaChangelog")
-		if existing then existing:Destroy() end
-		local UIS = game:GetService("UserInputService")
-		local cam = workspace.CurrentCamera
-		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
-		local isMobile = UIS.TouchEnabled and not UIS.MouseEnabled
-		local winW = math.clamp(math.floor(isMobile and vs.X * 0.92 or vs.X * 0.42), 300, 430)
-		local winH = math.clamp(math.floor(isMobile and vs.Y * 0.85 or vs.Y * 0.72), 360, 540)
-		if winW > vs.X - 16 then winW = math.max(280, vs.X - 16) end
-		if winH > vs.Y - 16 then winH = math.max(300, vs.Y - 16) end
-		local gui = Instance.new("ScreenGui")
-		gui.Name = "BananaChangelog"
-		gui.ResetOnSpawn = false
-		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		gui.IgnoreGuiInset = true
-		gui.Parent = pg
-		local frame = Instance.new("Frame")
-		frame.Size = UDim2.new(0, winW, 0, winH)
-		frame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
-		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		frame.BackgroundTransparency = 0.3
-		frame.BorderSizePixel = 0
-		frame.Active = true
-		frame.Draggable = true
-		frame.Parent = gui
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 18)
-		corner.Parent = frame
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(255, 255, 255)
-		stroke.Transparency = 0.85
-		stroke.Thickness = 1
-		stroke.Parent = frame
-		local accent = Instance.new("Frame")
-		accent.Size = UDim2.new(1, 0, 0, 3)
-		accent.Position = UDim2.new(0, 0, 0, 0)
-		accent.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
-		accent.BorderSizePixel = 0
-		accent.Parent = frame
-		local aCorner = Instance.new("UICorner")
-		aCorner.CornerRadius = UDim.new(0, 18)
-		aCorner.Parent = accent
-		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, -50, 0, 30)
-		title.Position = UDim2.new(0, 18, 0, 10)
-		title.BackgroundTransparency = 1
-		title.Text = "Changelog"
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
-		title.TextSize = 20
-		title.Font = Enum.Font.GothamBold
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Parent = frame
-		local subtitle = Instance.new("TextLabel")
-		subtitle.Size = UDim2.new(1, -50, 0, 18)
-		subtitle.Position = UDim2.new(0, 18, 0, 38)
-		subtitle.BackgroundTransparency = 1
-		subtitle.Text = "Banana Cat Hub  |  Cracked By [MRox]"
-		subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-		subtitle.TextSize = 12
-		subtitle.Font = Enum.Font.Gotham
-		subtitle.TextXAlignment = Enum.TextXAlignment.Left
-		subtitle.Parent = frame
-		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.new(0, 30, 0, 30)
-		closeBtn.Position = UDim2.new(1, -42, 0, 12)
-		closeBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		closeBtn.BackgroundTransparency = 0.4
-		closeBtn.Text = "X"
-		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		closeBtn.TextSize = 15
-		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.Parent = frame
-		local c2 = Instance.new("UICorner")
-		c2.CornerRadius = UDim.new(1, 0)
-		c2.Parent = closeBtn
-		local c2s = Instance.new("UIStroke")
-		c2s.Color = Color3.fromRGB(255, 255, 255)
-		c2s.Transparency = 0.7
-		c2s.Thickness = 1
-		c2s.Parent = closeBtn
-		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -36, 1, -78)
-		scroll.Position = UDim2.new(0, 18, 0, 66)
-		scroll.BackgroundTransparency = 1
-		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 5
-		scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 0)
-		scroll.Parent = frame
-		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 4)
-		layout.Parent = scroll
-		for _, entry in ipairs(ChangelogLines) do
-			local isHeader = entry[1] == "h"
-			local lbl = Instance.new("TextLabel")
-			lbl.Size = UDim2.new(1, -6, 0, isHeader and 26 or 18)
-			lbl.BackgroundTransparency = 1
-			lbl.Text = isHeader and entry[2] or "•  " .. entry[2]
-			lbl.TextColor3 = isHeader and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(230, 230, 230)
-			lbl.TextSize = isHeader and 15 or 13
-			lbl.Font = isHeader and Enum.Font.GothamBold or Enum.Font.Gotham
-			lbl.TextXAlignment = Enum.TextXAlignment.Left
-			lbl.TextWrapped = true
-			lbl.Parent = scroll
-		end
-		scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
-	end
 	SettingPage = Main.CreatePage({ Page_Name = "Setting", Page_Title = "Setting Tab" })
 	iterator = SettingPage.CreateSection("Settings")
 
@@ -34514,9 +35791,6 @@ Summon And Kill Rip Indra]],
 
 			game:GetService("RunService"):Set3dRenderingEnabled(not (arg or Settings["White Screen"]))
 		end)
-	iterator.CreateButton({ Title = "Changelog", Desc = "See what was fixed, added and removed in this version" }, function()
-		OpenChangelog()
-	end)
 	end)
 
 	SerializeConfigFields = function(arg, arg2)
@@ -34872,7 +36146,6 @@ Summon And Kill Rip Indra]],
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
 		RenderTick = function()if Settings["Auto Aimbot"]then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		pcall(function()RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()local cam=workspace.CurrentCamera;local hrp=localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart");if Settings["Auto Aimbot"] and Settings["Aimbot Camera"] then local c=AimbotTarget();local n=c and(c:FindFirstChild("HumanoidRootPart"));if n and cam and hrp then if cam.CameraType~=Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Scriptable;end;local offset=cam.CFrame.Position-hrp.Position;if offset.Magnitude<4 then offset=Vector3.new(0,6,10);end;cam.CFrame=CFrame.lookAt(hrp.Position+offset, n.Position+n.Velocity*0.2);end;elseif cam and cam.CameraType==Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Custom;end;end)end)
 		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()
@@ -34955,5 +36228,3 @@ Summon And Kill Rip Indra]],
 end
 
 __VxezeHubMain()
-
-pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)

@@ -22779,9 +22779,7 @@ end)]])
 	end)
 
 	do
-		local n = 0
-		local n3 = 0
-		local flag = false
+		getgenv().LevDmg = { n = 0, n3 = 0, flag = false }
 
 		spawn(function()
 			while true do
@@ -22794,12 +22792,12 @@ end)]])
 
 			game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text:GetPropertyChangedSignal("Text"):Connect(function()
 				if tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) == 0 then
-					n = 0
-					n3 = 0
-					flag = false
+					getgenv().LevDmg.n = 0
+					getgenv().LevDmg.n3 = 0
+					getgenv().LevDmg.flag = false
 				else
-					flag = true
-					n = tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) - n3
+					getgenv().LevDmg.flag = true
+					getgenv().LevDmg.n = (tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) or 0) - getgenv().LevDmg.n3
 				end
 			end)
 		end)
@@ -24066,10 +24064,10 @@ end)]])
 						end
 
 						if v11:FindFirstChild("Tinhdamage") and v11.Tinhdamage.Value < valueDamageMultiSegments then
-							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and flag then
-								v11.Tinhdamage.Value = v11.Tinhdamage.Value + n
-								n3 = n
-								flag = false
+							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and getgenv().LevDmg and getgenv().LevDmg.flag then
+								v11.Tinhdamage.Value = v11.Tinhdamage.Value + getgenv().LevDmg.n
+								getgenv().LevDmg.n3 = getgenv().LevDmg.n
+								getgenv().LevDmg.flag = false
 								task.wait(0.1)
 							end
 						end
@@ -24245,68 +24243,55 @@ end)]])
 
 		playerModule = require(game.Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
 
-		DriveBoatToTiki = function()
-			for _, v8 in ipairs(tbl13) do
-				while _G.autoDrive and task.wait() do
-					local v9 = CheckBoatFind()
-					if not v9 then
-						return
-					end
-					local v10 = GetSteeringAngleTo(v9, v8)
-
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-						break
-					end
-
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
-						NoclipBoat(v9)
-					end)
-
-					if math.abs(v10) > 5 then
-						FaceModelTowards(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
+		-- Drive: waits until you are seated on your boat (before it just returned and did nothing),
+		-- throttles the VehicleSeat itself, and only one drive route runs at a time.
+		DriveBoatRoute = function(route, flagKey)
+			getgenv().DriveToken = (getgenv().DriveToken or 0) + 1
+			local token = getgenv().DriveToken
+			local function alive()
+				return getgenv().DriveToken == token and Settings[flagKey]
+			end
+			local index = 1
+			while alive() and index <= #route do
+				task.wait(0.1)
+				local boat = CheckBoatFind()
+				if boat and boat.PrimaryPart then
+					local target = route[index]
+					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
+					if (boat.PrimaryPart.Position - target).Magnitude < 40 then
+						index = index + 1
 					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
+						pcall(function()
+							seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
+							NoclipBoat(boat)
+						end)
+						local angle = GetSteeringAngleTo(boat, target)
+						if angle ~= angle or math.abs(angle) > 5 then
+							pcall(FaceModelTowards, boat, target)
+						end
+						pcall(function()
+							seat.ThrottleFloat = 1
+							seat.Throttle = 1
+						end)
 					end
 				end
+			end
+			local boat = CheckBoatFind()
+			if boat then
+				pcall(function()
+					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
+					seat.ThrottleFloat = 0
+					seat.Throttle = 0
+				end)
 			end
 		end
 
+		DriveBoatToTiki = function()
+			DriveBoatRoute(tbl13, "Drive Boat To Tiki")
+		end
+
 		DriveBoatToHydra = function()
-			for _, v8 in ipairs(tbl14) do
-				while _G.autoDrive and task.wait(0.1) do
-					local v9 = CheckBoatFind()
-					if not v9 then
-						return
-					end
-					local v10 = GetSteeringAngleTo(v9, v8)
-
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-						break
-					end
-
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
-						NoclipBoat(v9)
-					end)
-
-					if math.abs(v10) > 5 then
-						FaceModelTowards(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
-					end
-				end
-			end
+			DriveBoatRoute(tbl14, "Drive Boat To Hydra")
 		end
 	end
 
@@ -24546,6 +24531,10 @@ end)]])
 
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
+		SaveSettings("Drive Boat To Tiki", autoDrive)
+		if autoDrive and Settings["Drive Boat To Hydra"] then
+			SaveSettings("Drive Boat To Hydra", false)
+		end
 
 		if autoDrive then
 			spawn(function()
@@ -24562,6 +24551,10 @@ end)]])
 
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
+		SaveSettings("Drive Boat To Hydra", autoDrive)
+		if autoDrive and Settings["Drive Boat To Tiki"] then
+			SaveSettings("Drive Boat To Tiki", false)
+		end
 
 		if autoDrive then
 			spawn(function()

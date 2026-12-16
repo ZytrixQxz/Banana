@@ -23476,13 +23476,23 @@ end)]])
 				return ok2 and pivot and pivot.Position or nil
 			end
 
+			-- which events / islands Find Leviathan flies over (user list; everything is on by default)
+			local TIKI_CENTER = Vector3.new(-16204.08, 0, 479.22)
+			local function dodges(key)
+				local list = Settings["Find Leviathan Dodge List"]
+				if type(list) ~= "table" or list[key] == nil then
+					return true
+				end
+				return list[key] and true or false
+			end
+
 			-- unwanted sea event (everything except the Leviathan) within 3500 studs -> fly higher
 			local function eventNear(hrp)
 				local enemies = workspace:FindFirstChild("Enemies")
 				if enemies then
 					for _, mob in ipairs(enemies:GetChildren()) do
 						local n = mob.Name
-						if n:find("Piranha") or n:find("Shark") or n:find("Fish Crew Member") or n:find("Brigade") or n:find("FishBoat") then
+						if (n:find("Piranha") and dodges("Piranha")) or (n:find("Shark") and dodges("Shark / Terrorshark")) or (n:find("Fish Crew Member") and dodges("Fish Crew Member")) or (n:find("Brigade") and dodges("Pirate Brigade")) or (n:find("FishBoat") and dodges("Fish Boat")) then
 							local p = livePos(mob)
 							if p and (p - hrp.Position).Magnitude <= 3500 then
 								return true
@@ -23493,7 +23503,7 @@ end)]])
 				local beasts = workspace:FindFirstChild("SeaBeasts")
 				if beasts then
 					for _, mob in ipairs(beasts:GetChildren()) do
-						if mob.Name:find("SeaBeast") then
+						if mob.Name:find("SeaBeast") and dodges("Sea Beast") then
 							local p = livePos(mob)
 							if p and (p - hrp.Position).Magnitude <= 4000 then
 								return true
@@ -23512,7 +23522,7 @@ end)]])
 				end
 				for _, name in ipairs({ "PrehistoricIsland", "MysticIsland" }) do
 					local island = map:FindFirstChild(name)
-					if island then
+					if island and dodges(name == "PrehistoricIsland" and "Prehistoric Island" or "Mystic Island") then
 						local ok, pivot = pcall(function()
 							return island:GetPivot()
 						end)
@@ -23522,6 +23532,11 @@ end)]])
 					end
 				end
 				return false
+			end
+
+			-- Tiki Outpost island within 1500 studs (horizontal) -> fly 500 studs up until you are past it
+			local function tikiNear(hrp)
+				return dodges("Tiki Outpost") and (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 1500
 			end
 
 			local function frozenDimension()
@@ -23609,6 +23624,9 @@ end)]])
 				end
 				if islandNear(hrp) then
 					bay = 400
+				end
+				if tikiNear(hrp) then
+					bay = 500
 				end
 
 				if KT.state == 1 then
@@ -23921,6 +23939,23 @@ end)]])
 				end)
 			end
 		end)
+
+		do
+			local dodgeNames = { "Tiki Outpost", "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark / Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
+			local base = {}
+			for _, n in ipairs(dodgeNames) do
+				base[n] = false
+			end
+			LeviathanEventSection.CreateDropdown({
+				Title = "Find Leviathan: Sea Events / Islands To Dodge",
+				List = PrepareMultiSelectList(base, Settings["Find Leviathan Dodge List"], true),
+				Search = false,
+				Selected = true,
+				Default = Settings["Find Leviathan Dodge List"] or nil,
+			}, function(arg, arg2)
+				SaveSettings("Find Leviathan Dodge List", arg, arg2)
+			end)
+		end
 
 		LeviathanEventSection.CreateToggle({
 			Title = "Auto Start Leviathan",

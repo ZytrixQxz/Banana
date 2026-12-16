@@ -24245,152 +24245,79 @@ end)]])
 
 		playerModule = require(game.Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
 
-		DriveBoatTarget = nil
-		DriveBoatRunning = false
-		-- Ao ativar o drive, senta o jogador no VehicleSeat do barco dele.
-		EnsureSeatedInBoat = function()
-			local char = localPlayer.Character
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			if hum and hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
-				return true
-			end
-			if not hum then
-				return false
-			end
-			local boat = nil
-			pcall(function()
-				for _, b in ipairs(game:GetService("Workspace").Boats:GetChildren()) do
-					if b:IsA("Model") and b:FindFirstChild("Owner") and tostring(b.Owner.Value) == localPlayer.Name and b:FindFirstChild("Humanoid") and b.Humanoid.Value > 0 then
-						boat = b
-						break
-					end
-				end
-			end)
-			if not boat then
-				return false
-			end
-			local seat = boat:FindFirstChild("VehicleSeat")
-			if not seat then
-				return false
-			end
-			pcall(function() seat:Sit(hum) end)
-			for _ = 1, 20 do
-				task.wait(0.1)
-				if hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
-					return true
-				end
-			end
-			pcall(function()
-				local hrp = char:FindFirstChild("HumanoidRootPart")
-				if hrp then hrp.CFrame = seat.CFrame + Vector3.new(0, 3, 0) end
-			end)
-			for _ = 1, 10 do
-				task.wait(0.1)
-				if hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
-					return true
-				end
-			end
-			return false
-		end
-		-- Angulo de virada medido pela frente do VehicleSeat (a direcao real que
-		-- o barco anda), nao pelo PrimaryPart.
-		GetBoatSteeringAngleTo = function(boat, target)
-			local seat = boat:FindFirstChild("VehicleSeat")
-			local cf = seat and seat.CFrame or boat.PrimaryPart.CFrame
-			local unit = (cf.LookVector * Vector3.new(1, 0, 1)).Unit
-			local unit2 = ((target - cf.Position) * Vector3.new(1, 0, 1)).Unit
-			local angle = math.acos(math.clamp(unit:Dot(unit2), -1, 1))
-			local cross = unit:Cross(unit2)
+		-- Drives do Mystic (transplantados): helpers com a matematica do Mystic.
+		MysticDriveAngle = function(boat, target)
+			local cf = boat.PrimaryPart.CFrame
+			local pos, fwd = cf.Position, (cf.LookVector * Vector3.new(1, 0, 1)).Unit
+			local dir = ((target - pos) * Vector3.new(1, 0, 1)).Unit
+			local dot = fwd:Dot(dir)
+			local angle, cross = math.acos(math.clamp(dot, -1, 1)), fwd:Cross(dir)
 			local deg = math.deg(angle)
 			if cross.Y < 0 then
 				return -deg
 			end
 			return deg
 		end
-		StopBoatDrive = function(boat)
-			if not boat then
-				return
-			end
-			pcall(function()
-				local seat = boat:FindFirstChild("VehicleSeat")
-				if seat then
-					seat.Throttle = 0
-					seat.ThrottleFloat = 0
-					seat.Steer = 0
-					seat.SteerFloat = 0
-				end
-				local pp = boat.PrimaryPart
-				if pp then
-					pp.AssemblyLinearVelocity = Vector3.zero
-					pp.AssemblyAngularVelocity = Vector3.zero
-				end
-			end)
-		end
-		DriveBoatLoop = function()
-			if DriveBoatRunning then
-				return
-			end
-			DriveBoatRunning = true
-			local idx = 1
-			local lastTarget = DriveBoatTarget
-			while _G.autoDrive and DriveBoatTarget do
-				if DriveBoatTarget ~= lastTarget then
-					idx = 1
-					lastTarget = DriveBoatTarget
-				end
-				local waypoints = DriveBoatTarget == "Hydra" and tbl14 or tbl13
-				local boat = CheckBoatFind()
-				local seat = boat and boat:FindFirstChild("VehicleSeat")
-				if not boat or not seat or not boat.PrimaryPart or idx > #waypoints then
-					break
-				end
-				local target = waypoints[idx]
-				local pos = boat.PrimaryPart.Position
-				local toTarget = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
-				local dist = toTarget.Magnitude
-				if dist < 30 then
-					idx = idx + 1
-				else
-					local angle = GetBoatSteeringAngleTo(boat, target)
-					local steer = math.clamp(angle / 40, -1, 1)
-					local throttle = 1
-					if math.abs(angle) > 120 then
-						throttle = 0.25
-					elseif math.abs(angle) > 60 then
-						throttle = 0.6
-					end
-					seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
-					seat.Steer = steer
-					seat.SteerFloat = steer
-					seat.Throttle = throttle
-					seat.ThrottleFloat = throttle
-					pcall(NoclipBoat, boat)
-				end
-				task.wait(0.05)
-			end
-			local waypoints = DriveBoatTarget == "Hydra" and tbl14 or tbl13
-			local arrived = _G.autoDrive and DriveBoatTarget and idx > #waypoints
-			DriveBoatRunning = false
-			StopBoatDrive(CheckBoatFind())
-			if arrived then
-				VxezeNotify("Drive Boat", "Arrived at " .. tostring(DriveBoatTarget) .. " Island", "success", { Key = "driveboatarrived" })
-			end
+		MysticDriveFace = function(boat, target)
+			local pos = boat.PrimaryPart.Position
+			local look = Vector3.new(target.X, pos.Y, target.Z)
+			boat:SetPrimaryPartCFrame(CFrame.lookAt(pos, look))
 		end
 		DriveBoatToTiki = function()
-			if not EnsureSeatedInBoat() then
-				VxezeNotify("Drive Boat", "Sit in your boat first", "warning", { Key = "driveboatnoseat" })
-				return
+			for _, v8 in ipairs(tbl13) do
+				while _G.autoDrive and task.wait() do
+					local v9 = CheckBoatFind()
+					if not v9 then
+						return
+					end
+					local v10 = MysticDriveAngle(v9, v8)
+					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
+						v9.PrimaryPart.ThrottleFloat = 0
+						v9.PrimaryPart.Throttle = 0
+						break
+					end
+					spawn(function()
+						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+						NoclipBoat(v9)
+					end)
+					if math.abs(v10) > 5 then
+						MysticDriveFace(v9, v8)
+						v9.PrimaryPart.ThrottleFloat = 0
+						v9.PrimaryPart.Throttle = 0
+					else
+						v9.PrimaryPart.ThrottleFloat = 1
+						v9.PrimaryPart.Throttle = 1
+					end
+				end
 			end
-			DriveBoatTarget = "Tiki"
-			DriveBoatLoop()
 		end
 		DriveBoatToHydra = function()
-			if not EnsureSeatedInBoat() then
-				VxezeNotify("Drive Boat", "Sit in your boat first", "warning", { Key = "driveboatnoseat" })
-				return
+			for _, v8 in ipairs(tbl14) do
+				while _G.autoDrive and task.wait(0.1) do
+					local v9 = CheckBoatFind()
+					if not v9 then
+						return
+					end
+					local v10 = MysticDriveAngle(v9, v8)
+					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
+						v9.PrimaryPart.ThrottleFloat = 0
+						v9.PrimaryPart.Throttle = 0
+						break
+					end
+					spawn(function()
+						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+						NoclipBoat(v9)
+					end)
+					if math.abs(v10) > 5 then
+						MysticDriveFace(v9, v8)
+						v9.PrimaryPart.ThrottleFloat = 0
+						v9.PrimaryPart.Throttle = 0
+					else
+						v9.PrimaryPart.ThrottleFloat = 1
+						v9.PrimaryPart.Throttle = 1
+					end
+				end
 			end
-			DriveBoatTarget = "Hydra"
-			DriveBoatLoop()
 		end
 
 	end
@@ -24629,36 +24556,77 @@ end)]])
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(arg) or 300, 0, 300))
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
-		_G.autoDrive = autoDrive
-
-		if autoDrive then
-			spawn(function()
-				local ok, result = pcall(DriveBoatToTiki)
-
-				if not ok then
-					warn("Lỗi khi chạy DriveBoatToTiki:", result)
-				end
-			end)
+	-- Ao ativar o drive, senta o jogador no VehicleSeat do barco dele.
+	EnsureSeatedInBoat = function()
+		local char = localPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
+			return true
 		end
-
-		SaveSettings("Drive Boat To Tiki", autoDrive)
+		if not hum then
+			return false
+		end
+		local boat = nil
+		pcall(function()
+			for _, b in ipairs(game:GetService("Workspace").Boats:GetChildren()) do
+				if b:IsA("Model") and b:FindFirstChild("Owner") and tostring(b.Owner.Value) == localPlayer.Name and b:FindFirstChild("Humanoid") and b.Humanoid.Value > 0 then
+					boat = b
+					break
+				end
+			end
+		end)
+		if not boat then
+			return false
+		end
+		local seat = boat:FindFirstChild("VehicleSeat")
+		if not seat then
+			return false
+		end
+		pcall(function() seat:Sit(hum) end)
+		for _ = 1, 20 do
+			task.wait(0.1)
+			if hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
+				return true
+			end
+		end
+		pcall(function()
+			local hrp = char:FindFirstChild("HumanoidRootPart")
+			if hrp then hrp.CFrame = seat.CFrame + Vector3.new(0, 3, 0) end
+		end)
+		for _ = 1, 10 do
+			task.wait(0.1)
+			if hum.SeatPart and hum.SeatPart.Name == "VehicleSeat" then
+				return true
+			end
+		end
+		return false
+	end
+	LeviathanEventSection.CreateDropdown({
+		Title = "Select To Drive",
+		List = { "Tiki", "Hydra" },
+		Search = false,
+		Selected = false,
+		Default = Settings["Select To Drive"] or "Tiki",
+	}, function(v)
+		SaveSettings("Select To Drive", v)
 	end)
-
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
+	LeviathanEventSection.CreateToggle({ Title = "Auto Drive Boat", Desc = nil, Default = Settings["Auto Drive Boat"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
-
 		if autoDrive then
+			if not EnsureSeatedInBoat() then
+				VxezeNotify("Drive Boat", "Sit in your boat first", "warning", { Key = "driveboatnoseat" })
+				_G.autoDrive = false
+				return
+			end
 			spawn(function()
-				local ok, result = pcall(DriveBoatToHydra)
-
+				local fn = (Settings["Select To Drive"] == "Hydra") and DriveBoatToHydra or DriveBoatToTiki
+				local ok, result = pcall(fn)
 				if not ok then
-					warn("Lỗi khi chạy DriveBoatToHydra:", result)
+					warn("Lỗi khi chạy DriveBoat:", result)
 				end
 			end)
 		end
-
-		SaveSettings("Drive Boat To Hydra", autoDrive)
+		SaveSettings("Auto Drive Boat", autoDrive)
 	end)
 
 	BoatProtectSection = SeaEventTab.CreateSection("Raise And Protect Boat")

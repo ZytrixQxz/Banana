@@ -5206,7 +5206,7 @@ __VxezeHubMain = function()
 		local n = 0
 
 		for i_ = 1, 100 do
-			task.delay(i_ / 25, function()
+			task.delay(i_ / 50, function()
 				local ok, result = pcall(v3.InvokeServer, v3, i_)
 
 				if ok and type(result) == "table" then
@@ -5225,7 +5225,7 @@ __VxezeHubMain = function()
 
 		while true do
 			task.wait(0.1)
-			if not (n >= 100 or tick() - now > 12) then
+			if not (n >= 100 or tick() - now > 8) then
 				continue
 			end
 			break
@@ -5330,211 +5330,121 @@ __VxezeHubMain = function()
 		return HopLessAll()
 	end
 
-	CloseServerBrowser = function()
-		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
-		local gui = pg and pg:FindFirstChild("BananaServerBrowser")
-		if gui then gui:Destroy() end
-	end
-
 	OpenServerBrowser = function()
-		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
-		if not pg then return end
-		local existing = pg:FindFirstChild("BananaServerBrowser")
-		if existing then existing.Enabled = true return end
-		local UIS = game:GetService("UserInputService")
-		local cam = workspace.CurrentCamera
-		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
-		local isMobile = UIS.TouchEnabled and not UIS.MouseEnabled
-		local wTarget = isMobile and vs.X * 0.92 or vs.X * 0.42
-		local hTarget = isMobile and vs.Y * 0.85 or vs.Y * 0.72
-		local winW = math.clamp(math.floor(wTarget), 300, 430)
-		local winH = math.clamp(math.floor(hTarget), 360, 540)
-		if winW > vs.X - 16 then winW = math.max(280, vs.X - 16) end
-		if winH > vs.Y - 16 then winH = math.max(300, vs.Y - 16) end
-		local regionFilter = "All"
-		local gui = Instance.new("ScreenGui")
-		gui.Name = "BananaServerBrowser"
-		gui.ResetOnSpawn = false
-		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		gui.IgnoreGuiInset = true
-		gui.Parent = pg
-		local frame = Instance.new("Frame")
-		frame.Size = UDim2.new(0, winW, 0, winH)
-		frame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
-		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		frame.BackgroundTransparency = 0.3
-		frame.BorderSizePixel = 0
-		frame.Active = true
-		frame.Draggable = true
-		frame.Parent = gui
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 18)
-		corner.Parent = frame
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(255, 255, 255)
-		stroke.Transparency = 0.85
-		stroke.Thickness = 1
-		stroke.Parent = frame
-		local accent = Instance.new("Frame")
-		accent.Size = UDim2.new(1, 0, 0, 3)
-		accent.Position = UDim2.new(0, 0, 0, 0)
-		accent.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
-		accent.BorderSizePixel = 0
-		accent.Parent = frame
-		local aCorner = Instance.new("UICorner")
-		aCorner.CornerRadius = UDim.new(0, 18)
-		aCorner.Parent = accent
-		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, -50, 0, 30)
-		title.Position = UDim2.new(0, 18, 0, 10)
-		title.BackgroundTransparency = 1
-		title.Text = "Server Browser"
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
-		title.TextSize = 20
-		title.Font = Enum.Font.GothamBold
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Parent = frame
-		local subtitle = Instance.new("TextLabel")
-		subtitle.Size = UDim2.new(1, -50, 0, 18)
-		subtitle.Position = UDim2.new(0, 18, 0, 38)
-		subtitle.BackgroundTransparency = 1
-		subtitle.Text = "Pick a region to filter servers"
-		subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-		subtitle.TextSize = 12
-		subtitle.Font = Enum.Font.Gotham
-		subtitle.TextXAlignment = Enum.TextXAlignment.Left
-		subtitle.Parent = frame
-		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.new(0, 30, 0, 30)
-		closeBtn.Position = UDim2.new(1, -42, 0, 12)
-		closeBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		closeBtn.BackgroundTransparency = 0.4
-		closeBtn.Text = "X"
-		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		closeBtn.TextSize = 15
-		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.Parent = frame
-		local c2 = Instance.new("UICorner")
-		c2.CornerRadius = UDim.new(1, 0)
-		c2.Parent = closeBtn
-		local c2s = Instance.new("UIStroke")
-		c2s.Color = Color3.fromRGB(255, 255, 255)
-		c2s.Transparency = 0.7
-		c2s.Thickness = 1
-		c2s.Parent = closeBtn
-		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-		local filterRow = Instance.new("Frame")
-		filterRow.Size = UDim2.new(1, -36, 0, 30)
-		filterRow.Position = UDim2.new(0, 18, 0, 62)
-		filterRow.BackgroundTransparency = 1
-		filterRow.Parent = frame
-		local filterLayout = Instance.new("UIListLayout")
-		filterLayout.FillDirection = Enum.FillDirection.Horizontal
-		filterLayout.Padding = UDim.new(0, 6)
-		filterLayout.Parent = filterRow
-		local status = Instance.new("TextLabel")
-		status.Size = UDim2.new(1, -36, 0, 20)
-		status.Position = UDim2.new(0, 18, 0, 98)
-		status.BackgroundTransparency = 1
-		status.Text = "Loading servers..."
-		status.TextColor3 = Color3.fromRGB(200, 200, 200)
-		status.TextSize = 13
-		status.Font = Enum.Font.Gotham
-		status.TextXAlignment = Enum.TextXAlignment.Left
-		status.Parent = frame
-		local refreshBtn = Instance.new("TextButton")
-		refreshBtn.Size = UDim2.new(1, -36, 0, 32)
-		refreshBtn.Position = UDim2.new(0, 18, 0, 122)
-		refreshBtn.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
-		refreshBtn.BackgroundTransparency = 0.15
-		refreshBtn.Text = "Refresh list"
-		refreshBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-		refreshBtn.TextSize = 14
-		refreshBtn.Font = Enum.Font.GothamBold
-		refreshBtn.Parent = frame
-		local c3 = Instance.new("UICorner")
-		c3.CornerRadius = UDim.new(0, 10)
-		c3.Parent = refreshBtn
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -36, 1, -172)
-		scroll.Position = UDim2.new(0, 18, 0, 162)
-		scroll.BackgroundTransparency = 1
-		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 5
-		scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 0)
-		scroll.Parent = frame
-		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 8)
-		layout.Parent = scroll
-		local filterBtns = {}
-		local function paintFilters()
-			for label, btn in pairs(filterBtns) do
-				local active = label == regionFilter
-				btn.BackgroundColor3 = active and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
-				btn.BackgroundTransparency = active and 0.1 or 0.85
-				btn.TextColor3 = active and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
-			end
+		if ServerBrowser.panel then
+			ServerBrowser.panel.Open()
+			return
 		end
-		local function buildList()
-			for _, child in ipairs(scroll:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
+		if not (VxezeUI.Window and VxezeUI.Window.AddPanelTab) then
+			-- Banana nao tem AddPanelTab: lista os servidores como botoes na aba Server mesmo
 			local ok, servers = pcall(FetchServers, 30)
 			if not ok or type(servers) ~= "table" or #servers == 0 then
-				status.Text = "No server to show right now"
+				VxezeNotify("Server Browser", "No server to show right now", "warning")
 				return
 			end
 			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
-			local shown = 0
-			for i_ = 1, #servers do
+			SectionServer.CreateLabel({ Title = "Server Browser : " .. #servers .. " servers | Fewest players first | Press again to refresh" })
+			for i_ = 1, math.min(12, #servers) do
 				local srv = servers[i_]
-				if regionFilter ~= "All" and not string.find(string.lower(tostring(srv.Region)), string.lower(regionFilter), 1, true) then
-				else
-					shown = shown + 1
-					if shown <= 60 then
-						local isMine = srv.Job == game.JobId
-						local btn = Instance.new("TextButton")
-						btn.Size = UDim2.new(1, -6, 0, 52)
-						btn.BackgroundColor3 = isMine and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
-						btn.BackgroundTransparency = isMine and 0.15 or 0.85
-						btn.Text = tostring(srv.Region) .. "  (" .. tostring(srv.Count) .. " players)  |  Bounty " .. tostring(srv.Bounty) .. (isMine and "  |  Your server" or "")
-						btn.TextColor3 = isMine and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
-						btn.TextSize = 13
-						btn.Font = Enum.Font.Gotham
-						btn.Parent = scroll
-						local c4 = Instance.new("UICorner")
-						c4.CornerRadius = UDim.new(0, 12)
-						c4.Parent = btn
-						btn.MouseButton1Click:Connect(function()
-							if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
-							gui:Destroy()
-							JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
-						end)
+				local isMine = srv.Job == game.JobId
+				SectionServer.CreateButton({ Title = "Join " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)" .. (isMine and " | Your server" or ""), Desc = "Bounty " .. tostring(srv.Bounty) .. " | " .. tostring(srv.Job):sub(1, 8) }, function()
+					if isMine then
+						VxezeNotify("Server", "You are already in this server", "info")
+						return
+					end
+					JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
+				end)
+			end
+			return
+		end
+		local v3 = VxezeUI.Window:AddPanelTab({ Name = "Server Browser", Icon = "Lucide:globe", UseElements = true })
+		ServerBrowser.panel = v3
+		local tab = v3.Tab
+		tab:AddSection("Server Browser", "Lucide:globe")
+		local v4 = tab:AddParagraph({ Title = "Servers", Text = "Loading the server list..." })
+
+		local v5 = tab:AddCardGrid({
+			Title = "Servers",
+			Height = 330,
+			CardHeight = 84,
+			PageSize = 24,
+			SearchPlaceholder = "Search a region or job id...",
+			EmptyText = "No server matches that search.",
+			Sorts = { "Fewest players", "Most players", "Highest bounty", "Lowest bounty" },
+			Fetch = function(arg)
+				local v5 = FetchServers(30)
+				local v6 = string.lower(arg.Query or "")
+				local maxPlayers = game.Players.MaxPlayers
+				local tbl2 = {}
+
+				for _, v7 in ipairs(v5) do
+					if v6 == "" or string.find(string.lower(v7.Region), v6, 1, true) or string.find(string.lower(v7.Job), v6, 1, true) then
+						table.insert(tbl2, v7)
 					end
 				end
-			end
-			status.Text = shown .. " servers" .. (regionFilter ~= "All" and " in " .. regionFilter or "") .. " | Fewest players first"
-			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
-		end
-		local filters = { "All", "Brazil", "United States", "Singapore", "Germany", "Japan" }
-		local shortNames = { All = "All", Brazil = "Brazil", ["United States"] = "USA", Singapore = "Singapore", Germany = "Germany", Japan = "Japan" }
-		for _, f in ipairs(filters) do
-			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(0, 52, 0, 30)
-			btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			btn.BackgroundTransparency = 0.85
-			btn.Text = shortNames[f]
-			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-			btn.TextSize = 12
-			btn.Font = Enum.Font.GothamBold
-			btn.Parent = filterRow
-			local cf = Instance.new("UICorner")
-			cf.CornerRadius = UDim.new(0, 15)
-			cf.Parent = btn
-			filterBtns[f] = btn
-			btn.MouseButton1Click:Connect(function() regionFilter = f paintFilters() task.spawn(buildList) end)
-		end
-		paintFilters()
-		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 task.spawn(buildList) end)
-		task.spawn(buildList)
+
+				local sort = arg.Sort
+
+				table.sort(tbl2, function(arg2, arg3)
+					if sort == "Most players" then
+						return arg2.Count > arg3.Count
+					end
+
+					if sort == "Highest bounty" then
+						return arg2.Bounty > arg3.Bounty
+					end
+
+					if sort == "Lowest bounty" then
+						return arg2.Bounty < arg3.Bounty
+					end
+					return arg2.Count < arg3.Count
+				end)
+
+				v4:Set(#v5 .. " servers | Your region: " .. tostring(GetMyRegion() or "Unknown") .. " | Updated " .. os.date("%H:%M:%S"))
+				local tbl3 = {}
+
+				for i_ = 1, math.min(60, #tbl2) do
+					local v7 = tbl2[i_]
+					local flag = v7.Job == game.JobId
+
+					table.insert(tbl3, {
+						Title = v7.Region,
+						Description = "Players " .. v7.Count .. "/" .. maxPlayers .. (flag and " | Your server" or ""),
+						Byline = "Bounty " .. v7.Bounty .. " | " .. v7.Job:sub(1, 8),
+						Icon = flag and "Lucide:house" or "Lucide:server",
+						ActionIcon = "log-in",
+						Callback = function()
+							if flag then
+								VxezeNotify("Server", "You are already in this server", "info")
+								return
+							end
+							JoinServer(v7.Job, "Joining " .. v7.Region .. " (" .. v7.Count .. " players)")
+						end,
+					})
+				end
+
+				return tbl3
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Refresh list",
+			Icon = "Lucide:refresh-cw",
+			Callback = function()
+				ServerBrowser.time = 0
+				v5:Refresh()
+			end,
+		})
+
+		tab:AddButton({
+			Text = "Close",
+			Icon = "Lucide:x",
+			Callback = function()
+				v3.Close()
+			end,
+		})
+
+		v3.Open()
 	end
 
 	LoadVisitedServers()
@@ -9245,6 +9155,13 @@ __VxezeHubMain = function()
 		},
 		{
 			Mode = "Toggle",
+			Title = "Accept Quest",
+			Desc = "Accepts the quest for your level automatically, from anywhere (Vxeze style)",
+			Key = "Accept Quest",
+			Fallback = true,
+		},
+		{
+			Mode = "Toggle",
 			Title = "Accept Quest [ Cake / Bone / Tiki ]",
 			Desc = "Takes the quest that matches the farm method when you meet the level",
 			Key = "Accept Quest [ Cake / Bone / Tiki ]",
@@ -9523,9 +9440,24 @@ __VxezeHubMain = function()
 		-- Same idea as the Elite Hunter: ask for the quest right away, then confirm it showed up.
 		RemoteQuestSentAt = {}
 		TryRemoteQuest = function(questName, questId)
-			-- Aceitar a quest a distancia foi removido: so retorna se ja tem quest.
-			-- Quando false, quem chamou vai ate o NPC e aceita de perto.
-			return HasQuest()
+			-- Accept Quest do Vxeze: aceita a quest a distancia, sem andar ate o NPC.
+			-- Se o servidor recusar, retorna false e quem chamou vai ate o NPC.
+			if HasQuest() then
+				return true
+			end
+			local ok = pcall(function()
+				CommF:InvokeServer("StartQuest", tostring(questName), questId)
+			end)
+			if not ok then
+				return false
+			end
+			task.wait(0.3)
+			if HasQuest() then
+				AcceptedQuest = { Name = tostring(questName), Id = questId, At = tick() }
+				QuestFinished = false
+				return true
+			end
+			return false
 		end
 
 		TakeQuestLevel = function()
@@ -9744,10 +9676,6 @@ __VxezeHubMain = function()
 
 			local v7
 			if Mastery600Active == "Gun" then
-				-- Farm 600 Gun: alterna Z e X, UM por chamada, so quando o cooldown
-				-- acabou de verdade (lendo o GUI), e segura o tempo normal da skill.
-				-- Antes apertava Z e X colados com toque de 0.05s: o jogo engolia o
-				-- Z e so o X aparecia. Nao depende do que ta marcado em Hold Skills.
 				local key = getgenv().Farm600GunNextKey or "Z"
 				local other = key == "Z" and "X" or "Z"
 				local useKey = nil
@@ -10118,7 +10046,7 @@ __VxezeHubMain = function()
 
 			str3 = str3 or GetQuestMob() or ""
 
-			if not HasQuest() and typeof(str3) == "string" then
+			if Settings["Accept Quest"] ~= false and not HasQuest() and typeof(str3) == "string" then
 				TakeQuestLevel()
 			else
 				if Settings["Accept Quest [ Cake / Bone / Tiki ]"] and localPlayer.Data.Level.Value >= n then
@@ -22779,7 +22707,9 @@ end)]])
 	end)
 
 	do
-		getgenv().LevDmg = { n = 0, n3 = 0, flag = false }
+		local n = 0
+		local n3 = 0
+		local flag = false
 
 		spawn(function()
 			while true do
@@ -22792,12 +22722,12 @@ end)]])
 
 			game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text:GetPropertyChangedSignal("Text"):Connect(function()
 				if tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) == 0 then
-					getgenv().LevDmg.n = 0
-					getgenv().LevDmg.n3 = 0
-					getgenv().LevDmg.flag = false
+					n = 0
+					n3 = 0
+					flag = false
 				else
-					getgenv().LevDmg.flag = true
-					getgenv().LevDmg.n = (tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) or 0) - getgenv().LevDmg.n3
+					flag = true
+					n = tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) - n3
 				end
 			end)
 		end)
@@ -24064,10 +23994,10 @@ end)]])
 						end
 
 						if v11:FindFirstChild("Tinhdamage") and v11.Tinhdamage.Value < valueDamageMultiSegments then
-							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and getgenv().LevDmg and getgenv().LevDmg.flag then
-								v11.Tinhdamage.Value = v11.Tinhdamage.Value + getgenv().LevDmg.n
-								getgenv().LevDmg.n3 = getgenv().LevDmg.n
-								getgenv().LevDmg.flag = false
+							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and flag then
+								v11.Tinhdamage.Value = v11.Tinhdamage.Value + n
+								n3 = n
+								flag = false
 								task.wait(0.1)
 							end
 						end
@@ -24243,56 +24173,101 @@ end)]])
 
 		playerModule = require(game.Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
 
-		-- Drive: waits until you are seated on your boat (before it just returned and did nothing),
-		-- throttles the VehicleSeat itself, and only one drive route runs at a time.
-		DriveBoatRoute = function(route, flagKey)
-			getgenv().DriveToken = (getgenv().DriveToken or 0) + 1
-			local token = getgenv().DriveToken
-			local function alive()
-				return getgenv().DriveToken == token and Settings[flagKey]
+		DriveBoatTarget = nil
+		DriveBoatRunning = false
+		-- Angulo de virada medido pela frente do VehicleSeat (a direcao real que
+		-- o barco anda), nao pelo PrimaryPart.
+		GetBoatSteeringAngleTo = function(boat, target)
+			local seat = boat:FindFirstChild("VehicleSeat")
+			local cf = seat and seat.CFrame or boat.PrimaryPart.CFrame
+			local unit = (cf.LookVector * Vector3.new(1, 0, 1)).Unit
+			local unit2 = ((target - cf.Position) * Vector3.new(1, 0, 1)).Unit
+			local angle = math.acos(math.clamp(unit:Dot(unit2), -1, 1))
+			local cross = unit:Cross(unit2)
+			local deg = math.deg(angle)
+			if cross.Y < 0 then
+				return -deg
 			end
-			local index = 1
-			while alive() and index <= #route do
-				task.wait(0.1)
-				local boat = CheckBoatFind()
-				if boat and boat.PrimaryPart then
-					local target = route[index]
-					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
-					if (boat.PrimaryPart.Position - target).Magnitude < 40 then
-						index = index + 1
-					else
-						pcall(function()
-							seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
-							NoclipBoat(boat)
-						end)
-						local angle = GetSteeringAngleTo(boat, target)
-						if angle ~= angle or math.abs(angle) > 5 then
-							pcall(FaceModelTowards, boat, target)
-						end
-						pcall(function()
-							seat.ThrottleFloat = 1
-							seat.Throttle = 1
-						end)
-					end
-				end
+			return deg
+		end
+		StopBoatDrive = function(boat)
+			if not boat then
+				return
 			end
-			local boat = CheckBoatFind()
-			if boat then
-				pcall(function()
-					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
-					seat.ThrottleFloat = 0
+			pcall(function()
+				local seat = boat:FindFirstChild("VehicleSeat")
+				if seat then
 					seat.Throttle = 0
-				end)
+					seat.ThrottleFloat = 0
+					seat.Steer = 0
+					seat.SteerFloat = 0
+				end
+				local pp = boat.PrimaryPart
+				if pp then
+					pp.AssemblyLinearVelocity = Vector3.zero
+					pp.AssemblyAngularVelocity = Vector3.zero
+				end
+			end)
+		end
+		DriveBoatLoop = function()
+			if DriveBoatRunning then
+				return
+			end
+			DriveBoatRunning = true
+			local idx = 1
+			local lastTarget = DriveBoatTarget
+			while _G.autoDrive and DriveBoatTarget do
+				if DriveBoatTarget ~= lastTarget then
+					idx = 1
+					lastTarget = DriveBoatTarget
+				end
+				local waypoints = DriveBoatTarget == "Hydra" and tbl14 or tbl13
+				local boat = CheckBoatFind()
+				local seat = boat and boat:FindFirstChild("VehicleSeat")
+				if not boat or not seat or not boat.PrimaryPart or idx > #waypoints then
+					break
+				end
+				local target = waypoints[idx]
+				local pos = boat.PrimaryPart.Position
+				local toTarget = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
+				local dist = toTarget.Magnitude
+				if dist < 30 then
+					idx = idx + 1
+				else
+					local angle = GetBoatSteeringAngleTo(boat, target)
+					local steer = math.clamp(angle / 40, -1, 1)
+					local throttle = 1
+					if math.abs(angle) > 120 then
+						throttle = 0.25
+					elseif math.abs(angle) > 60 then
+						throttle = 0.6
+					end
+					seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
+					seat.Steer = steer
+					seat.SteerFloat = steer
+					seat.Throttle = throttle
+					seat.ThrottleFloat = throttle
+					pcall(NoclipBoat, boat)
+				end
+				task.wait(0.05)
+			end
+			local waypoints = DriveBoatTarget == "Hydra" and tbl14 or tbl13
+			local arrived = _G.autoDrive and DriveBoatTarget and idx > #waypoints
+			DriveBoatRunning = false
+			StopBoatDrive(CheckBoatFind())
+			if arrived then
+				VxezeNotify("Drive Boat", "Arrived at " .. tostring(DriveBoatTarget) .. " Island", "success", { Key = "driveboatarrived" })
 			end
 		end
-
 		DriveBoatToTiki = function()
-			DriveBoatRoute(tbl13, "Drive Boat To Tiki")
+			DriveBoatTarget = "Tiki"
+			DriveBoatLoop()
+		end
+		DriveBoatToHydra = function()
+			DriveBoatTarget = "Hydra"
+			DriveBoatLoop()
 		end
 
-		DriveBoatToHydra = function()
-			DriveBoatRoute(tbl14, "Drive Boat To Hydra")
-		end
 	end
 
 	LeviathanEventSection.CreateToggle({
@@ -24529,12 +24504,8 @@ end)]])
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(arg) or 300, 0, 300))
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
+	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = "Drives your boat to Tiki Island automatically", Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
-		SaveSettings("Drive Boat To Tiki", autoDrive)
-		if autoDrive and Settings["Drive Boat To Hydra"] then
-			SaveSettings("Drive Boat To Hydra", false)
-		end
 
 		if autoDrive then
 			spawn(function()
@@ -24549,12 +24520,8 @@ end)]])
 		SaveSettings("Drive Boat To Tiki", autoDrive)
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
+	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = "Drives your boat to Hydra Island automatically", Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
-		SaveSettings("Drive Boat To Hydra", autoDrive)
-		if autoDrive and Settings["Drive Boat To Tiki"] then
-			SaveSettings("Drive Boat To Tiki", false)
-		end
 
 		if autoDrive then
 			spawn(function()
@@ -34371,6 +34338,157 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Webhook Find Mirage", arg)
 	end)
 
+
+	-- Changelog: janela com tudo que foi corrigido, adicionado e removido nesta
+	-- versao. Abre pelo botao "Changelog" na aba Setting. O Server Browser NAO foi
+	-- mexido: continua o original do Vxeze.
+	ChangelogLines = {
+		{ "h", "✅ Corrigido" },
+		{ "i", "Tela congelando / travando (varredura do mapa)" },
+		{ "i", "Status Bone / Legendary Sword / Haki Color travados no '...'" },
+		{ "i", "Legendary Sword / Haki dizendo que spawnou sem o dealer estar la" },
+		{ "i", "Farm 600 ligando Start Farm, Farm Mastery e mexendo no Select Weapon" },
+		{ "i", "Farm 600 pulando de arma (agora e sequencial ate 600)" },
+		{ "i", "Farm 600 Gun usando so o X (agora alterna Z e X)" },
+		{ "i", "Aimbot mexendo a camera sem pedir" },
+		{ "i", "Aimbot mirando em mob, chao e jogador do mesmo time" },
+		{ "i", "Skills do Farm Mastery nao mirando no alvo" },
+		{ "i", "Baus: contador nao subia, Hop automatico em 20, status sem total" },
+		{ "i", "Darkbeard pedindo Sea 3 (ele nasce no Sea 2)" },
+		{ "i", "Popups de erro do auto click / stun" },
+		{ "i", "Tyrant com Skull Guitar e Cannon ligados ao mesmo tempo" },
+		{ "i", "Clicks falhando (equipar arma / esperar a Gun recarregar)" },
+		{ "i", "Teleport World na aba Shop (agora fica no Local Player)" },
+		{ "i", "Erro de load do Local Player quando o mapa nao replicou" },
+		{ "i", "Accept Quest: voltado a aceitar a quest a distancia (estava removido, obrigava andar ate o NPC)" },
+		{ "i", "Drives do Tiki e Hydra indo de lado (agora dirigem com Steer/Throttle igual dirigir na mao, sem teleportar o barco)" },
+		{ "h", "➕ Adicionado" },
+		{ "i", "Esta janela de Changelog na aba Setting" },
+		{ "i", "Toggle Aimbot Camera (camera so segue com ela ligada)" },
+		{ "i", "Farm 600: trava de Sea 3 com aviso 'Only works in Sea 3'" },
+		{ "i", "Tyrant: aviso dizendo qual ferramenta ficou ativa" },
+		{ "i", "Status dos baus: coletados e disponiveis/total (ex: 34/87)" },
+		{ "i", "Nome: Banana Cat Hub / Cracked By [MRox]" },
+		{ "i", "Server Browser: mantido o original do Vxeze, sem alteracao" },
+		{ "i", "Accept Quest do Vxeze: toggle na aba Farming que aceita a quest do seu level de qualquer lugar, sem andar ate o NPC" },
+		{ "i", "Drive Boat: aviso quando chega na ilha (Tiki / Hydra)" },
+		{ "h", "❌ Removido" },
+		{ "i", "Varredura do mapa (causava o congelamento)" },
+		{ "i", "Set Spawn (Select Spawn Island + toggle)" },
+		{ "i", "Toggle duplicada 'Use Skull Guitar to Break Vases' na aba Server" },
+		{ "i", "Hop automatico dos baus ao coletar 20" },
+		{ "i", "Popups de erro do auto click / stun" },
+	}
+	OpenChangelog = function()
+		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
+		if not pg then return end
+		local existing = pg:FindFirstChild("BananaChangelog")
+		if existing then existing:Destroy() end
+		local UIS = game:GetService("UserInputService")
+		local cam = workspace.CurrentCamera
+		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+		local isMobile = UIS.TouchEnabled and not UIS.MouseEnabled
+		local winW = math.clamp(math.floor(isMobile and vs.X * 0.92 or vs.X * 0.42), 300, 430)
+		local winH = math.clamp(math.floor(isMobile and vs.Y * 0.85 or vs.Y * 0.72), 360, 540)
+		if winW > vs.X - 16 then winW = math.max(280, vs.X - 16) end
+		if winH > vs.Y - 16 then winH = math.max(300, vs.Y - 16) end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "BananaChangelog"
+		gui.ResetOnSpawn = false
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.IgnoreGuiInset = true
+		gui.Parent = pg
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.new(0, winW, 0, winH)
+		frame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
+		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		frame.BackgroundTransparency = 0.3
+		frame.BorderSizePixel = 0
+		frame.Active = true
+		frame.Draggable = true
+		frame.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 18)
+		corner.Parent = frame
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 255, 255)
+		stroke.Transparency = 0.85
+		stroke.Thickness = 1
+		stroke.Parent = frame
+		local accent = Instance.new("Frame")
+		accent.Size = UDim2.new(1, 0, 0, 3)
+		accent.Position = UDim2.new(0, 0, 0, 0)
+		accent.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
+		accent.BorderSizePixel = 0
+		accent.Parent = frame
+		local aCorner = Instance.new("UICorner")
+		aCorner.CornerRadius = UDim.new(0, 18)
+		aCorner.Parent = accent
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, -50, 0, 30)
+		title.Position = UDim2.new(0, 18, 0, 10)
+		title.BackgroundTransparency = 1
+		title.Text = "Changelog"
+		title.TextColor3 = Color3.fromRGB(255, 255, 255)
+		title.TextSize = 20
+		title.Font = Enum.Font.GothamBold
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.Parent = frame
+		local subtitle = Instance.new("TextLabel")
+		subtitle.Size = UDim2.new(1, -50, 0, 18)
+		subtitle.Position = UDim2.new(0, 18, 0, 38)
+		subtitle.BackgroundTransparency = 1
+		subtitle.Text = "Banana Cat Hub  |  Cracked By [MRox]"
+		subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
+		subtitle.TextSize = 12
+		subtitle.Font = Enum.Font.Gotham
+		subtitle.TextXAlignment = Enum.TextXAlignment.Left
+		subtitle.Parent = frame
+		local closeBtn = Instance.new("TextButton")
+		closeBtn.Size = UDim2.new(0, 30, 0, 30)
+		closeBtn.Position = UDim2.new(1, -42, 0, 12)
+		closeBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		closeBtn.BackgroundTransparency = 0.4
+		closeBtn.Text = "X"
+		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		closeBtn.TextSize = 15
+		closeBtn.Font = Enum.Font.GothamBold
+		closeBtn.Parent = frame
+		local c2 = Instance.new("UICorner")
+		c2.CornerRadius = UDim.new(1, 0)
+		c2.Parent = closeBtn
+		local c2s = Instance.new("UIStroke")
+		c2s.Color = Color3.fromRGB(255, 255, 255)
+		c2s.Transparency = 0.7
+		c2s.Thickness = 1
+		c2s.Parent = closeBtn
+		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, -36, 1, -78)
+		scroll.Position = UDim2.new(0, 18, 0, 66)
+		scroll.BackgroundTransparency = 1
+		scroll.BorderSizePixel = 0
+		scroll.ScrollBarThickness = 5
+		scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 0)
+		scroll.Parent = frame
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 4)
+		layout.Parent = scroll
+		for _, entry in ipairs(ChangelogLines) do
+			local isHeader = entry[1] == "h"
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.new(1, -6, 0, isHeader and 26 or 18)
+			lbl.BackgroundTransparency = 1
+			lbl.Text = isHeader and entry[2] or "•  " .. entry[2]
+			lbl.TextColor3 = isHeader and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(230, 230, 230)
+			lbl.TextSize = isHeader and 15 or 13
+			lbl.Font = isHeader and Enum.Font.GothamBold or Enum.Font.Gotham
+			lbl.TextXAlignment = Enum.TextXAlignment.Left
+			lbl.TextWrapped = true
+			lbl.Parent = scroll
+		end
+		scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
+	end
 	SettingPage = Main.CreatePage({ Page_Name = "Setting", Page_Title = "Setting Tab" })
 	iterator = SettingPage.CreateSection("Settings")
 
@@ -34396,6 +34514,9 @@ Summon And Kill Rip Indra]],
 
 			game:GetService("RunService"):Set3dRenderingEnabled(not (arg or Settings["White Screen"]))
 		end)
+	iterator.CreateButton({ Title = "Changelog", Desc = "See what was fixed, added and removed in this version" }, function()
+		OpenChangelog()
+	end)
 	end)
 
 	SerializeConfigFields = function(arg, arg2)

@@ -24245,10 +24245,15 @@ end)]])
 
 		playerModule = require(game.Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
 
-		-- Drives do Mystic (transplantados): helpers com a matematica do Mystic.
+		-- Drive do Mystic corrigido: o barco anda pelo VehicleSeat, entao o angulo
+		-- e medido pela frente do ASSENTO (nao do PrimaryPart) e a curva e feita
+		-- com o Steer do assento. Sem SetPrimaryPartCFrame, que teleportava a
+		-- rotacao e fazia o barco ir de lado.
 		MysticDriveAngle = function(boat, target)
-			local cf = boat.PrimaryPart.CFrame
-			local pos, fwd = cf.Position, (cf.LookVector * Vector3.new(1, 0, 1)).Unit
+			local seat = boat:FindFirstChild("VehicleSeat")
+			local cf = seat and seat.CFrame or boat.PrimaryPart.CFrame
+			local pos = cf.Position
+			local fwd = (cf.LookVector * Vector3.new(1, 0, 1)).Unit
 			local dir = ((target - pos) * Vector3.new(1, 0, 1)).Unit
 			local dot = fwd:Dot(dir)
 			local angle, cross = math.acos(math.clamp(dot, -1, 1)), fwd:Cross(dir)
@@ -24258,66 +24263,85 @@ end)]])
 			end
 			return deg
 		end
-		MysticDriveFace = function(boat, target)
-			local pos = boat.PrimaryPart.Position
-			local look = Vector3.new(target.X, pos.Y, target.Z)
-			boat:SetPrimaryPartCFrame(CFrame.lookAt(pos, look))
+		StopBoatDrive = function(boat)
+			if not boat then
+				return
+			end
+			pcall(function()
+				local seat = boat:FindFirstChild("VehicleSeat")
+				if seat then
+					seat.Throttle = 0
+					seat.ThrottleFloat = 0
+					seat.Steer = 0
+					seat.SteerFloat = 0
+				end
+			end)
 		end
 		DriveBoatToTiki = function()
 			for _, v8 in ipairs(tbl13) do
-				while _G.autoDrive and task.wait() do
+				while _G.autoDrive and task.wait(0.05) do
 					local v9 = CheckBoatFind()
-					if not v9 then
+					local seat = v9 and v9:FindFirstChild("VehicleSeat")
+					if not v9 or not seat then
 						return
 					end
-					local v10 = MysticDriveAngle(v9, v8)
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
+					local dist = (Vector3.new(v8.X, 0, v8.Z) - Vector3.new(v9.PrimaryPart.Position.X, 0, v9.PrimaryPart.Position.Z)).Magnitude
+					if dist < 30 then
 						break
 					end
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
-						NoclipBoat(v9)
-					end)
-					if math.abs(v10) > 5 then
-						MysticDriveFace(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
+					local v10 = MysticDriveAngle(v9, v8)
+					local steer = math.clamp(v10 / 40, -1, 1)
+					local throttle = 1
+					if math.abs(v10) > 120 then
+						throttle = 0.25
+					elseif math.abs(v10) > 60 then
+						throttle = 0.6
 					end
+					seat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+					seat.Steer = steer
+					seat.SteerFloat = steer
+					seat.Throttle = throttle
+					seat.ThrottleFloat = throttle
+					pcall(NoclipBoat, v9)
+				end
+				if not _G.autoDrive then
+					break
 				end
 			end
+			StopBoatDrive(CheckBoatFind())
 		end
 		DriveBoatToHydra = function()
 			for _, v8 in ipairs(tbl14) do
-				while _G.autoDrive and task.wait(0.1) do
+				while _G.autoDrive and task.wait(0.05) do
 					local v9 = CheckBoatFind()
-					if not v9 then
+					local seat = v9 and v9:FindFirstChild("VehicleSeat")
+					if not v9 or not seat then
 						return
 					end
-					local v10 = MysticDriveAngle(v9, v8)
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
+					local dist = (Vector3.new(v8.X, 0, v8.Z) - Vector3.new(v9.PrimaryPart.Position.X, 0, v9.PrimaryPart.Position.Z)).Magnitude
+					if dist < 30 then
 						break
 					end
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
-						NoclipBoat(v9)
-					end)
-					if math.abs(v10) > 5 then
-						MysticDriveFace(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
+					local v10 = MysticDriveAngle(v9, v8)
+					local steer = math.clamp(v10 / 40, -1, 1)
+					local throttle = 1
+					if math.abs(v10) > 120 then
+						throttle = 0.25
+					elseif math.abs(v10) > 60 then
+						throttle = 0.6
 					end
+					seat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
+					seat.Steer = steer
+					seat.SteerFloat = steer
+					seat.Throttle = throttle
+					seat.ThrottleFloat = throttle
+					pcall(NoclipBoat, v9)
+				end
+				if not _G.autoDrive then
+					break
 				end
 			end
+			StopBoatDrive(CheckBoatFind())
 		end
 
 	end

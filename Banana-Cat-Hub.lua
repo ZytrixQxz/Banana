@@ -24580,19 +24580,48 @@ end)]])
 	BoatProtectSection = SeaEventTab.CreateSection("Raise And Protect Boat")
 
 	do
-		-- Reset leve ao desligar o Raise: o barco volta ao normal e não fica preso no ar
+		-- Raise Manual Drive (plataforma): sem trava de CFrame no barco.
+		-- Uma peça invisível do tamanho do barco fica sempre embaixo dele e segura
+		-- o barco pela física. O barco continua livre pra andar / virar normalmente.
+		local function DestroyRaisePlatform()
+			pcall(function()
+				local p = getgenv().__RaisePlatform
+				getgenv().__RaisePlatform = nil
+				getgenv().__RaisePlatformBoat = nil
+				if p and p.Parent then p:Destroy() end
+			end)
+		end
+		getgenv().__DestroyRaisePlatform = DestroyRaisePlatform
+		local function GetRaisePlatform(boat)
+			local p = getgenv().__RaisePlatform
+			if p and p.Parent and getgenv().__RaisePlatformBoat == boat then return p end
+			DestroyRaisePlatform()
+			-- Tamanho do barco: usa o bounding box do modelo + folga, pra cobrir o barco todo
+			local size = boat:GetExtentsSize()
+			p = Instance.new("Part")
+			p.Name = "BananaRaisePlatform"
+			p.Anchored = true
+			p.CanCollide = true
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Transparency = 1
+			p.Material = Enum.Material.SmoothPlastic
+			p.CastShadow = false
+			p.Size = Vector3.new(math.max(size.X + 4, 10), 4, math.max(size.Z + 4, 10))
+			p.Parent = workspace
+			getgenv().__RaisePlatform = p
+			getgenv().__RaisePlatformBoat = boat
+			return p
+		end
+		-- Reset leve ao desligar o Raise: destrói a plataforma e o barco desce sozinho pela física
 		local function ResetRaisedBoat()
 			pcall(function()
+				DestroyRaisePlatform()
 				local boat = getgenv().__RaisedBoat
 				getgenv().__RaisedBoat = nil
 				boat = boat or CheckBoat()
 				if boat and boat.Parent then
 					pcall(TurnOffNoclipBoat, boat)
-					local seat = boat:FindFirstChild("VehicleSeat")
-					if seat then
-						seat.AssemblyLinearVelocity = Vector3.zero
-						seat.AssemblyAngularVelocity = Vector3.zero
-					end
 				end
 			end)
 		end
@@ -24827,8 +24856,11 @@ end)]])
 		end
 	end)
 
-	-- Raise Boat Manual Drive: sobe o barco (só o eixo Y) enquanto você está sentado nele. X/Z e a direção ficam livres,
-	-- então a direção continua manual. Ao desligar o toggle o barco volta sozinho.
+	-- Raise Boat Manual Drive: plataforma invisível embaixo do barco.
+	-- SEM CFrame no barco, SEM zerar velocidade: o barco fica apoiado na peça
+	-- e você dirige normal (WASD / joystick). A peça acompanha o barco em X/Z
+	-- e fica na altura do slider (base + Boat Height). Ao desligar, a peça some
+	-- e o barco desce sozinho pra água.
 	do
 		getgenv().__BoatRaiseGen = (getgenv().__BoatRaiseGen or 0) + 1
 		local gen = getgenv().__BoatRaiseGen
@@ -24841,11 +24873,9 @@ end)]])
 			if getgenv().__BoatRaiseGen ~= gen then
 				return
 			end
-			-- desligado: não reseta todo frame (isso travava o jogador); o reset já é feito uma vez no toggle
 			if not Settings["Raise Boat Manual Drive"] then
 				return
 			end
-			-- independente: só trava o Y; o Leviathan e os desvios controlam a altura sozinhos
 			if Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
 				return
 			end
@@ -24864,7 +24894,7 @@ end)]])
 						getgenv().__RaisedBoat = boat
 					end
 				else
-					-- saiu do barco: continua segurando o mesmo barco na altura e você anda normal nele
+					-- saiu do barco: continua segurando o mesmo barco na altura
 					boat = getgenv().__RaisedBoat
 					if boat and not boat:IsDescendantOf(workspace) then
 						getgenv().__RaisedBoat = nil
@@ -24885,16 +24915,29 @@ end)]])
 				end
 				local height = math.clamp(tonumber(Settings["Boat Height"]) or 175, 5, 175)
 				local targetY = base + height
+				-- Plataforma: tamanho do barco, sempre embaixo dele
+				local platform = GetRaisePlatform(boat)
+				if not platform or not platform.Parent then return end
+				-- Recalcula o tamanho se o barco mudou de tamanho (troca de barco)
+				local size = boat:GetExtentsSize()
+				local wantSize = Vector3.new(math.max(size.X + 4, 10), 4, math.max(size.Z + 4, 10))
+				if (platform.Size - wantSize).Magnitude > 0.5 then
+					platform.Size = wantSize
+				end
 				local pivot = boat:GetPivot()
-				if math.abs(pivot.Position.Y - targetY) > 0.05 then
-					local pos = pivot.Position
-					local rot = pivot - pos
-					boat:PivotTo(CFrame.new(pos.X, targetY, pos.Z) * rot)
-				end
-				local v = vs.AssemblyLinearVelocity
-				if math.abs(v.Y) > 0.01 then
-					vs.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
-				end
+				local pos = pivot.Position
+				-- Altura da peça: o topo dela fica encostado na parte de baixo do barco.
+				-- Metade da altura do barco + metade da espessura da peça.
+				local halfBoatY = size.Y / 2
+				local platformY = targetY - halfBoatY - 2
+				-- Só o yaw do barco (peça sempre reta, sem tombar junto). A peça
+				-- acompanha o barco em X/Z: o barco anda, a peça vai junto embaixo.
+				local _, yaw, _ = pivot:ToOrientation()
+				local targetCF = CFrame.new(pos.X, platformY, pos.Z) * CFrame.Angles(0, yaw, 0)
+				-- Move suave pra não dar tranco / empurrar o barco
+				platform.CFrame = platform.CFrame:Lerp(targetCF, 0.5)
+				-- Se o barco caiu muito abaixo da peça (ex: respawn), deixa a física subir ele de volta:
+				-- não teleporta o barco, a peça que espera ele. Só garante que a peça não fique longe.
 			end)
 		end)
 	end

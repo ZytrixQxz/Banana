@@ -23549,7 +23549,7 @@ end)]])
 
 			-- Tiki Outpost island within 1500 studs (horizontal) -> fly 500 studs up until you are past it
 			local function tikiNear(hrp)
-				return (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 1500
+				return (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 2500
 			end
 
 			local function frozenDimension()

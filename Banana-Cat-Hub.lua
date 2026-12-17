@@ -22779,9 +22779,7 @@ end)]])
 	end)
 
 	do
-		local n = 0
-		local n3 = 0
-		local flag = false
+		getgenv().LevDmg = { n = 0, n3 = 0, flag = false }
 
 		spawn(function()
 			while true do
@@ -22794,12 +22792,12 @@ end)]])
 
 			game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text:GetPropertyChangedSignal("Text"):Connect(function()
 				if tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) == 0 then
-					n = 0
-					n3 = 0
-					flag = false
+					getgenv().LevDmg.n = 0
+					getgenv().LevDmg.n3 = 0
+					getgenv().LevDmg.flag = false
 				else
-					flag = true
-					n = tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) - n3
+					getgenv().LevDmg.flag = true
+					getgenv().LevDmg.n = (tonumber(game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Text.Text) or 0) - getgenv().LevDmg.n3
 				end
 			end)
 		end)
@@ -23536,7 +23534,7 @@ end)]])
 
 			-- Tiki Outpost island within 1500 studs (horizontal) -> fly 500 studs up until you are past it
 			local function tikiNear(hrp)
-				return dodges("Tiki Outpost") and (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 1500
+				return (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 1500
 			end
 
 			local function frozenDimension()
@@ -23628,6 +23626,23 @@ end)]])
 				if tikiNear(hrp) then
 					bay = 500
 				end
+
+				-- Tiki island: first go straight up to 500 studs WITHOUT moving sideways, then the patrol goes on
+				if tikiNear(hrp) and pos.Y < 485 then
+					-- hold the spot where the climb began: no throttle, no sideways speed, only up
+					KT.climbAnchor = KT.climbAnchor or Vector3.new(pos.X, 0, pos.Z)
+					local anchor = KT.climbAnchor
+					pcall(function()
+						local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
+						seat.ThrottleFloat = 0
+						seat.Throttle = 0
+						local v = seat.AssemblyLinearVelocity
+						seat.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+					end)
+					moveTo(CFrame.new(anchor.X, 500, anchor.Z))
+					return
+				end
+				KT.climbAnchor = nil
 
 				if KT.state == 1 then
 					moveTo(CFrame.new(SEA1.X, bay, SEA1.Z))
@@ -23941,7 +23956,7 @@ end)]])
 		end)
 
 		do
-			local dodgeNames = { "Tiki Outpost", "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark / Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
+			local dodgeNames = { "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark / Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
 			local base = {}
 			for _, n in ipairs(dodgeNames) do
 				base[n] = false
@@ -24101,10 +24116,10 @@ end)]])
 						end
 
 						if v11:FindFirstChild("Tinhdamage") and v11.Tinhdamage.Value < valueDamageMultiSegments then
-							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and flag then
-								v11.Tinhdamage.Value = v11.Tinhdamage.Value + n
-								n3 = n
-								flag = false
+							if game:GetService("Players").LocalPlayer.PlayerGui.Main.DmgCounter.Visible and getgenv().LevDmg and getgenv().LevDmg.flag then
+								v11.Tinhdamage.Value = v11.Tinhdamage.Value + getgenv().LevDmg.n
+								getgenv().LevDmg.n3 = getgenv().LevDmg.n
+								getgenv().LevDmg.flag = false
 								task.wait(0.1)
 							end
 						end
@@ -24281,68 +24296,99 @@ end)]])
 		playerModule = require(game.Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
 
 		-- ===== Drive Boat - VERSAO LV transplantada (rotas com precisao LV, speed sem clamp) =====
-		DriveBoatToTiki = function()
-			for _, v8 in ipairs(tbl13) do
-				while _G.autoDrive and task.wait() do
-					local v9 = CheckBoatFind()
-					if not v9 then
-						return
+		-- Kaitun drive (no Frozen Heart needed): starts from the route point nearest to the boat,
+		-- advances every time it is within 50 studs of a point and stops at the last one.
+		local TikiPoints = {
+			Vector3.new(4574.8701, 22.5545, -4429.2261),
+			Vector3.new(-3904.3430, 22.5565, -287.6272),
+			Vector3.new(-10974.2920, 22.5565, 245.2649),
+			Vector3.new(-15071.9961, 22.5554, 373.7648),
+			Vector3.new(-16204.4648, 22.5554, 438.3202),
+		}
+		local HydraPoints = {
+			Vector3.new(13560.2676, 27.5490, -5763.9375),
+			Vector3.new(12969.5615, 27.5565, -2921.5220),
+			Vector3.new(12027.5146, 27.5565, 412.7256),
+			Vector3.new(8967.5996, 27.5565, 3901.3904),
+			Vector3.new(6061.9238, 27.5565, 5328.6504),
+			Vector3.new(4839.1465, 27.5561, 5212.8022),
+			Vector3.new(4698.8105, 27.5565, 4252.9385),
+			Vector3.new(5005.5952, 27.5557, 3725.4436),
+			Vector3.new(5176.7275, 27.5540, 3269.4182),
+			Vector3.new(5141.3120, 27.5525, 2943.8655),
+			Vector3.new(5190.1035, 27.5564, 2052.7825),
+			Vector3.new(5201.9844, 27.7811, 1589.3344),
+		}
+
+		DriveBoatRoute = function(route, flagKey)
+			getgenv().DriveToken = (getgenv().DriveToken or 0) + 1
+			local token = getgenv().DriveToken
+			local function alive()
+				return getgenv().DriveToken == token and Settings[flagKey]
+			end
+			local index
+			local arrived = false
+			while alive() and not arrived do
+				task.wait(0.1)
+				local boat = CheckBoatFind()
+				if boat and boat.PrimaryPart then
+					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
+					local pos = boat.PrimaryPart.Position
+					if not index then
+						local best = math.huge
+						for i, point in ipairs(route) do
+							local d = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(point.X, 0, point.Z)).Magnitude
+							if d < best then
+								best, index = d, i
+							end
+						end
 					end
-					local v10 = GetSteeringAngleTo(v9, v8)
-
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-						break
-					end
-
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
-						NoclipBoat(v9)
-					end)
-
-					if math.abs(v10) > 5 then
-						FaceModelTowards(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
+					local target = route[index]
+					local flatDist = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(target.X, 0, target.Z)).Magnitude
+					if flatDist <= 50 then
+						if index < #route then
+							index = index + 1
+						else
+							arrived = true
+						end
 					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
+						pcall(function()
+							seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
+							NoclipBoat(boat)
+						end)
+						local aim = Vector3.new(target.X, pos.Y, target.Z)
+						local angle = GetSteeringAngleTo(boat, aim)
+						if angle ~= angle or math.abs(angle) > 5 then
+							pcall(FaceModelTowards, boat, aim)
+							pcall(function()
+								seat.ThrottleFloat = 0
+								seat.Throttle = 0
+							end)
+						else
+							pcall(function()
+								seat.ThrottleFloat = 1
+								seat.Throttle = 1
+							end)
+						end
 					end
 				end
+			end
+			local boat = CheckBoatFind()
+			if boat then
+				pcall(function()
+					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
+					seat.ThrottleFloat = 0
+					seat.Throttle = 0
+				end)
 			end
 		end
 
+		DriveBoatToTiki = function()
+			DriveBoatRoute(TikiPoints, "Drive Boat To Tiki")
+		end
+
 		DriveBoatToHydra = function()
-			for _, v8 in ipairs(tbl14) do
-				while _G.autoDrive and task.wait(0.1) do
-					local v9 = CheckBoatFind()
-					if not v9 then
-						return
-					end
-					local v10 = GetSteeringAngleTo(v9, v8)
-
-					if (v9.PrimaryPart.Position - v8).Magnitude < 10 then
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-						break
-					end
-
-					spawn(function()
-						v9.VehicleSeat.MaxSpeed = Settings["Speed Boat Auto Drive"] or 300
-						NoclipBoat(v9)
-					end)
-
-					if math.abs(v10) > 5 then
-						FaceModelTowards(v9, v8)
-						v9.PrimaryPart.ThrottleFloat = 0
-						v9.PrimaryPart.Throttle = 0
-					else
-						v9.PrimaryPart.ThrottleFloat = 1
-						v9.PrimaryPart.Throttle = 1
-					end
-				end
-			end
+			DriveBoatRoute(HydraPoints, "Drive Boat To Hydra")
 		end
 	end
 
@@ -24582,6 +24628,10 @@ end)]])
 
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
+		SaveSettings("Drive Boat To Tiki", autoDrive)
+		if autoDrive and Settings["Drive Boat To Hydra"] then
+			SaveSettings("Drive Boat To Hydra", false)
+		end
 
 		if autoDrive then
 			spawn(function()
@@ -24598,6 +24648,10 @@ end)]])
 
 	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
+		SaveSettings("Drive Boat To Hydra", autoDrive)
+		if autoDrive and Settings["Drive Boat To Tiki"] then
+			SaveSettings("Drive Boat To Tiki", false)
+		end
 
 		if autoDrive then
 			spawn(function()

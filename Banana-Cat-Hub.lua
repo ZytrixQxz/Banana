@@ -23408,8 +23408,10 @@ end)]])
 					goal = Vector3.new(goal.X, hrp.Position.Y, goal.Z)
 				end
 				if math.abs(goal.Y - hrp.Position.Y) > 25 then
+					-- while climbing keep the X/Z where the climb started (it used to follow the drift = boat slid forward)
+					local base = KT.aligningY and KT.attTarget.WorldPosition or hrp.Position
 					KT.aligningY = true
-					KT.attTarget.WorldPosition = Vector3.new(hrp.Position.X, goal.Y, hrp.Position.Z)
+					KT.attTarget.WorldPosition = Vector3.new(base.X, goal.Y, base.Z)
 				else
 					KT.aligningY = false
 					KT.attTarget.WorldPosition = goal
@@ -23430,6 +23432,19 @@ end)]])
 							return
 						end
 						h.AssemblyAngularVelocity = Vector3.zero
+						if KT.aligningY then
+							-- climbing: no throttle and no sideways speed on the boat
+							local hum2 = c:FindFirstChildOfClass("Humanoid")
+							local seat2 = hum2 and hum2.SeatPart
+							if seat2 then
+								pcall(function()
+									seat2.ThrottleFloat = 0
+									seat2.Throttle = 0
+									local v = seat2.AssemblyLinearVelocity
+									seat2.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+								end)
+							end
+						end
 						local pos = h.Position
 						local final = target.Position
 						if final.Y < waterLevel() then
@@ -23627,23 +23642,8 @@ end)]])
 					bay = 500
 				end
 
-				-- Tiki island: first go straight up to 500 studs WITHOUT moving sideways, then the patrol goes on
-				if tikiNear(hrp) and pos.Y < 485 then
-					-- hold the spot where the climb began: no throttle, no sideways speed, only up
-					KT.climbAnchor = KT.climbAnchor or Vector3.new(pos.X, 0, pos.Z)
-					local anchor = KT.climbAnchor
-					pcall(function()
-						local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
-						seat.ThrottleFloat = 0
-						seat.Throttle = 0
-						local v = seat.AssemblyLinearVelocity
-						seat.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
-					end)
-					moveTo(CFrame.new(anchor.X, 500, anchor.Z))
-					return
-				end
-				KT.climbAnchor = nil
-
+				-- Tiki island: bay = 500 (set above). moveTo climbs first (height differs by >25) and only then goes
+				-- sideways along the normal patrol; once you are out of the island the height goes back to normal.
 				if KT.state == 1 then
 					moveTo(CFrame.new(SEA1.X, bay, SEA1.Z))
 					if (flat(pos) - SEA1).Magnitude <= 200 then

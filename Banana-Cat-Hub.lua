@@ -24675,44 +24675,30 @@ end)]])
 	BoatProtectSection = SeaEventTab.CreateSection("Raise And Protect Boat")
 
 	do
-		-- Raise Manual Drive (plataforma): sem trava de CFrame no barco.
-		-- Uma peça invisível do tamanho do barco fica sempre embaixo dele e segura
-		-- o barco pela física. O barco continua livre pra andar / virar normalmente.
-		local function DestroyRaisePlatform()
+		-- Raise Manual Drive (AlignPosition so no Y): sem CFrame, sem peca embaixo.
+		-- A forca e so no eixo Y (MaxAxesForce X/Z = 0), entao voce dirige normal.
+		-- A altura alvo anda devagar (~4s) tanto pra subir quanto pra descer.
+		local function DestroyRaiseAlign()
 			pcall(function()
-				local p = getgenv().__RaisePlatform
+				local al = getgenv().__RaiseAlign
+				getgenv().__RaiseAlign = nil
+				getgenv().__RaiseCurY = nil
+				getgenv().__RaiseDescend = false
+				if al then
+					if al.Attachment0 then al.Attachment0:Destroy() end
+					al:Destroy()
+				end
+				local old = getgenv().__RaisePlatform
 				getgenv().__RaisePlatform = nil
 				getgenv().__RaisePlatformBoat = nil
-				getgenv().__RaiseY = nil
-				if p and p.Parent then p:Destroy() end
+				if old and old.Parent then old:Destroy() end
 			end)
 		end
-		getgenv().__DestroyRaisePlatform = DestroyRaisePlatform
-		local function GetRaisePlatform(boat)
-			local p = getgenv().__RaisePlatform
-			if p and p.Parent and getgenv().__RaisePlatformBoat == boat then return p end
-			DestroyRaisePlatform()
-			-- Tamanho do barco: usa o bounding box do modelo + folga, pra cobrir o barco todo
-			local size = boat:GetExtentsSize()
-			p = Instance.new("Part")
-			p.Name = "BananaRaisePlatform"
-			p.Anchored = true
-			p.CanCollide = true
-			p.CanQuery = false
-			p.CanTouch = false
-			p.Transparency = 1
-			p.Material = Enum.Material.SmoothPlastic
-			p.CastShadow = false
-			p.Size = Vector3.new(math.max(size.X + 4, 10), 4, math.max(size.Z + 4, 10))
-			p.Parent = workspace
-			getgenv().__RaisePlatform = p
-			getgenv().__RaisePlatformBoat = boat
-			return p
-		end
-		-- Reset leve ao desligar o Raise: destrói a plataforma e o barco desce sozinho pela física
+		getgenv().__DestroyRaiseAlign = DestroyRaiseAlign
+		getgenv().__DestroyRaisePlatform = DestroyRaiseAlign
 		local function ResetRaisedBoat()
 			pcall(function()
-				DestroyRaisePlatform()
+				DestroyRaiseAlign()
 				local boat = getgenv().__RaisedBoat
 				getgenv().__RaisedBoat = nil
 				boat = boat or CheckBoat()
@@ -24731,9 +24717,9 @@ end)]])
 			if arg then
 				getgenv().__RaiseDescend = false
 			else
-				local p = getgenv().__RaisePlatform
-				if p and p.Parent then
-					getgenv().__RaiseDescend = true -- the heartbeat lowers the platform slowly and then removes it
+				local al = getgenv().__RaiseAlign
+				if al and al.Parent then
+					getgenv().__RaiseDescend = true -- heartbeat desce devagar ate a agua e so depois remove
 				else
 					ResetRaisedBoat()
 				end
@@ -24959,11 +24945,8 @@ end)]])
 		end
 	end)
 
-	-- Raise Boat Manual Drive: plataforma invisível embaixo do barco.
-	-- SEM CFrame no barco, SEM zerar velocidade: o barco fica apoiado na peça
-	-- e você dirige normal (WASD / joystick). A peça acompanha o barco em X/Z
-	-- e fica na altura do slider (base + Boat Height). Ao desligar, a peça some
-	-- e o barco desce sozinho pra água.
+	-- Raise Boat Manual Drive: AlignPosition so no Y, subindo/descendo em ~4s.
+	-- Sem CFrame no barco, sem peca, sem zerar velocidade. X/Z livres pra dirigir.
 	do
 		getgenv().__BoatRaiseGen = (getgenv().__BoatRaiseGen or 0) + 1
 		local gen = getgenv().__BoatRaiseGen
@@ -24972,38 +24955,18 @@ end)]])
 				getgenv().__BoatRaiseConn:Disconnect()
 			end
 		end)
-		local RAISE_SPEED = 35 -- studs per second (rises and lowers smoothly instead of jumping)
+		local RAISE_TIME = 4 -- segundos pra subir ate a altura do slider (e pra descer de volta)
+		local function moveToward(cur, target, dt, speed)
+			local step = speed * math.min(dt or 0.016, 0.1)
+			local diff = target - cur
+			if math.abs(diff) <= step then return target end
+			return cur + (diff > 0 and step or -step)
+		end
 		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
-			if getgenv().__BoatRaiseGen ~= gen then
-				return
-			end
-			if not Settings["Raise Boat Manual Drive"] then
-				if getgenv().__RaiseDescend then
-					pcall(function()
-						local p = getgenv().__RaisePlatform
-						local boat = getgenv().__RaisedBoat or getgenv().__RaisePlatformBoat
-						if not p or not p.Parent or not boat or not boat.Parent then
-							getgenv().__RaiseDescend = false
-							if getgenv().__DestroyRaisePlatform then getgenv().__DestroyRaisePlatform() end
-							return
-						end
-						local size = boat:GetExtentsSize()
-						local floorY = (boat:GetAttribute("NexoraBaseY") or 8) - size.Y / 2 - 8
-						local cur = math.max((getgenv().__RaiseY or p.Position.Y) - RAISE_SPEED * dt, floorY)
-						getgenv().__RaiseY = cur
-						local pos = boat:GetPivot().Position
-						p.CFrame = CFrame.new(pos.X, cur, pos.Z)
-						if cur <= floorY then
-							getgenv().__RaiseDescend = false
-							getgenv().__RaisedBoat = nil
-							if getgenv().__DestroyRaisePlatform then getgenv().__DestroyRaisePlatform() end
-							pcall(TurnOffNoclipBoat, boat)
-						end
-					end)
-				end
-				return
-			end
-			if Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
+			if getgenv().__BoatRaiseGen ~= gen then return end
+			local descending = getgenv().__RaiseDescend == true
+			if not Settings["Raise Boat Manual Drive"] and not descending then return end
+			if not descending and (Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive) then
 				return
 			end
 			pcall(function()
@@ -25014,20 +24977,15 @@ end)]])
 				local boat
 				if seat and seat:IsA("VehicleSeat") then
 					boat = seat:FindFirstAncestorOfClass("Model")
-					if not boat or not boats or boat.Parent ~= boats then
-						boat = nil
-					end
-					if boat then
-						getgenv().__RaisedBoat = boat
-					end
+					if not boat or not boats or boat.Parent ~= boats then boat = nil end
+					if boat then getgenv().__RaisedBoat = boat end
 				else
-					-- not seated: keep holding the same boat, or find your own boat (no need to sit on it)
 					boat = getgenv().__RaisedBoat
 					if boat and not boat:IsDescendantOf(workspace) then
 						getgenv().__RaisedBoat = nil
 						boat = nil
 					end
-					if not boat then
+					if not boat and not descending then
 						local ok, own = pcall(CheckBoat)
 						if ok and own and own.Parent == boats then
 							boat = own
@@ -25035,59 +24993,54 @@ end)]])
 						end
 					end
 				end
-				if boat and tick() - (getgenv().__RaiseSolidAt or 0) > 1 then
-					-- a boat set to no-collide by other features would fall through the platform
-					getgenv().__RaiseSolidAt = tick()
-					pcall(TurnOffNoclipBoat, boat)
-				end
 				if not boat then
+					if descending and getgenv().__DestroyRaiseAlign then getgenv().__DestroyRaiseAlign() end
 					return
 				end
 				local vs = boat:FindFirstChild("VehicleSeat") or seat
-				if not vs then
-					return
-				end
+				if not vs then return end
 				local base = boat:GetAttribute("NexoraBaseY")
 				if not base then
 					base = (vs.Position.Y < 30) and vs.Position.Y or 8
 					boat:SetAttribute("NexoraBaseY", base)
 				end
+				local al = getgenv().__RaiseAlign
+				if not al or not al.Parent or al.Attachment0 == nil or al.Attachment0.Parent ~= vs then
+					if al then
+						if al.Attachment0 then al.Attachment0:Destroy() end
+						al:Destroy()
+					end
+					local att = Instance.new("Attachment")
+					att.Name = "BananaRaiseAtt"
+					att.Parent = vs
+					al = Instance.new("AlignPosition")
+					al.Name = "BananaRaiseAlign"
+					al.Mode = Enum.PositionAlignmentMode.OneAttachment
+					al.Attachment0 = att
+					al.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+					al.MaxAxesForce = Vector3.new(0, 1e9, 0) -- so Y, X/Z livres
+					al.MaxVelocity = 50
+					al.Responsiveness = 25
+					al.ApplyAtCenterOfMass = true
+					al.RigidityEnabled = false
+					al.Parent = vs
+					getgenv().__RaiseAlign = al
+					getgenv().__RaiseCurY = vs.Position.Y -- comeca da altura atual, sem puxao
+				end
 				local height = math.clamp(tonumber(Settings["Boat Height"]) or 175, 5, 175)
-				local targetY = base + height
-				-- Plataforma: tamanho do barco, sempre embaixo dele
-				local platform = GetRaisePlatform(boat)
-				if not platform or not platform.Parent then return end
-				-- Recalcula o tamanho se o barco mudou de tamanho (troca de barco)
-				local size = boat:GetExtentsSize()
-				local wantSize = Vector3.new(math.max(size.X + 4, 10), 4, math.max(size.Z + 4, 10))
-				if (platform.Size - wantSize).Magnitude > 0.5 then
-					platform.Size = wantSize
+				local targetY = descending and base or (base + height)
+				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
+				local speed = math.clamp(height / RAISE_TIME, 15, 60)
+				local curY = moveToward(getgenv().__RaiseCurY or vs.Position.Y, targetY, dt, speed)
+				getgenv().__RaiseCurY = curY
+				al.MaxVelocity = speed
+				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
+				al.Enabled = true
+				if descending and curY <= base + 0.05 then
+					getgenv().__RaisedBoat = nil
+					if getgenv().__DestroyRaiseAlign then getgenv().__DestroyRaiseAlign() end
+					pcall(TurnOffNoclipBoat, boat)
 				end
-				local pivot = boat:GetPivot()
-				local pos = pivot.Position
-				-- Altura da peça: o topo dela fica encostado na parte de baixo do barco.
-				-- Metade da altura do barco + metade da espessura da peça.
-				local halfBoatY = size.Y / 2
-				local platformY = targetY - halfBoatY - 2
-				-- Só o yaw do barco (peça sempre reta, sem tombar junto). A peça
-				-- acompanha o barco em X/Z: o barco anda, a peça vai junto embaixo.
-				local _, yaw, _ = pivot:ToOrientation()
-				-- Height moves toward the target at RAISE_SPEED: rises / lowers gradually (no jump)
-				local curY = getgenv().__RaiseY
-				if not curY then
-					curY = pos.Y - halfBoatY - 2 -- starts right under the boat
-				end
-				local diff = platformY - curY
-				local step = RAISE_SPEED * math.min(dt or 0.016, 0.1)
-				if math.abs(diff) <= step then
-					curY = platformY
-				else
-					curY = curY + (diff > 0 and step or -step)
-				end
-				getgenv().__RaiseY = curY
-				platform.CFrame = CFrame.new(pos.X, curY, pos.Z) * CFrame.Angles(0, yaw, 0)
-				-- Se o barco caiu muito abaixo da peça (ex: respawn), deixa a física subir ele de volta:
-				-- não teleporta o barco, a peça que espera ele. Só garante que a peça não fique longe.
 			end)
 		end)
 	end
@@ -35061,8 +35014,8 @@ task.spawn(function()
 
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
-	pill.Position = UDim2.new(1, -86, 0, 8)
-	pill.Size = UDim2.new(0, 200, 0, 38)
+	pill.Position = UDim2.new(1, -6, 0, 4)
+	pill.Size = UDim2.new(0, 240, 0, 46)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
@@ -35074,12 +35027,12 @@ task.spawn(function()
 	local scale = Instance.new("UIScale", pill)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(vp.X / 1600, 0.6, 0.9)
+		scale.Scale = math.clamp(vp.X / 1400, 0.7, 1)
 	end)
 
 	local dot = Instance.new("Frame")
-	dot.Position = UDim2.new(0, 16, 0.5, -5)
-	dot.Size = UDim2.new(0, 10, 0, 10)
+	dot.Position = UDim2.new(0, 18, 0.5, -6)
+	dot.Size = UDim2.new(0, 12, 0, 12)
 	dot.BackgroundColor3 = GREEN
 	dot.BorderSizePixel = 0
 	dot.Parent = pill
@@ -35087,10 +35040,10 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 34, 0.5, -9)
-	title.Size = UDim2.new(0, 100, 0, 18)
+	title.Position = UDim2.new(0, 40, 0.5, -9)
+	title.Size = UDim2.new(0, 120, 0, 18)
 	title.Font = Enum.Font.GothamBold
-	title.TextSize = 10
+	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(130, 135, 150)
 	title.Text = "NEXT HEARTBEAT"
@@ -35098,10 +35051,10 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 136, 0.5, -11)
-	value.Size = UDim2.new(0, 56, 0, 22)
+	value.Position = UDim2.new(0, 166, 0.5, -12)
+	value.Size = UDim2.new(0, 64, 0, 24)
 	value.Font = Enum.Font.GothamBold
-	value.TextSize = 16
+	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Left
 	value.TextColor3 = Color3.new(1, 1, 1)
 	value.Text = "60s"

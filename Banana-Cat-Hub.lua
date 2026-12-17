@@ -7717,7 +7717,7 @@ __VxezeHubMain = function()
 					local n = tick() + 5
 
 					while true do
-						task.wait(0.05)
+						task.wait()
 						if not (localPlayer.Character and (localPlayer.Character.HumanoidRootPart.Position - v5).Magnitude < 500 or tick() > n) then
 							continue
 						end
@@ -9143,11 +9143,41 @@ __VxezeHubMain = function()
 
 	BuildPanel(SettingFarmMainSection, "Farm Setting", FarmSettingPanel)
 
-	-- Double Damage watchdog: fica travado sozinho, sem precisar ativar farm nenhum.
-	-- (o OnChange so dispara no clique; se a toggle ja veio ligada da config salva,
-	-- o loop nunca comecava e so "acordava" quando algum farm equipava a arma)
+	-- Double Damage travado em QUALQUER farm/method (nao so Tiki/Bone/Cake/Level):
+	-- o Humanoid so deixa 1 tool equipada, entao qualquer EquipTool de skill/outro farm
+	-- des equipava a fruta. Agora depois de qualquer equip ela volta no mesmo instante,
+	-- e o watchdog segura ela mesmo sem farm nenhum (OnChange so dispara no clique).
+	if not getgenv().__DoubleDamageEquipHook then
+		getgenv().__DoubleDamageEquipHook = true
+		local origEquipTool = EquipTool
+		EquipTool = function(name)
+			origEquipTool(name)
+			if Settings["Double Damage"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+				pcall(function()
+					local char = localPlayer.Character
+					local fruit = NameWeapon("Blox Fruit", true)
+					if char and fruit and fruit.Parent ~= char then
+						fruit.Parent = char
+					end
+				end)
+			end
+		end
+		local function hookCharDD(char)
+			char.ChildRemoved:Connect(function(child)
+				if Settings["Double Damage"] and child:IsA("Tool") and child.ToolTip == "Blox Fruit" then
+					task.defer(function()
+						if Settings["Double Damage"] and char.Parent and child.Parent ~= char then
+							child.Parent = char
+						end
+					end)
+				end
+			end)
+		end
+		if localPlayer.Character then hookCharDD(localPlayer.Character) end
+		localPlayer.CharacterAdded:Connect(hookCharDD)
+	end
 	task.spawn(function()
-		while task.wait(0.05) do
+		while task.wait() do
 			if Settings["Double Damage"] and Settings["Select Weapon"] ~= "Blox Fruit" then
 				pcall(function()
 					local char = localPlayer.Character
@@ -35117,8 +35147,8 @@ task.spawn(function()
 
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
-	pill.Position = UDim2.new(1, -6, 0, 4)
-	pill.Size = UDim2.new(0, 240, 0, 46)
+	pill.Position = UDim2.new(1, -6, 0, 34)
+	pill.Size = UDim2.new(0, 200, 0, 46)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
@@ -35134,7 +35164,7 @@ task.spawn(function()
 	end)
 
 	local dot = Instance.new("Frame")
-	dot.Position = UDim2.new(0, 18, 0.5, -6)
+	dot.Position = UDim2.new(0, 14, 0.5, -6)
 	dot.Size = UDim2.new(0, 12, 0, 12)
 	dot.BackgroundColor3 = GREEN
 	dot.BorderSizePixel = 0
@@ -35143,8 +35173,8 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 40, 0.5, -9)
-	title.Size = UDim2.new(0, 120, 0, 18)
+	title.Position = UDim2.new(0, 34, 0.5, -9)
+	title.Size = UDim2.new(0, 104, 0, 18)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -35154,8 +35184,8 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 166, 0.5, -12)
-	value.Size = UDim2.new(0, 64, 0, 24)
+	value.Position = UDim2.new(0, 140, 0.5, -12)
+	value.Size = UDim2.new(0, 52, 0, 24)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Left

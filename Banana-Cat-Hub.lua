@@ -23644,6 +23644,12 @@ end)]])
 
 				-- Tiki island: bay = 500 (set above). moveTo climbs first (height differs by >25) and only then goes
 				-- sideways along the normal patrol; once you are out of the island the height goes back to normal.
+				-- Starting on Tiki: no more gliding east to SEA1. Climb to 500 and leave the island along the
+				-- patrol line (toward SEA6) instead; the patrol then goes on normally.
+				if (KT.state == 1 or KT.state == 2) and tikiNear(hrp) then
+					KT.state = 3
+				end
+
 				if KT.state == 1 then
 					moveTo(CFrame.new(SEA1.X, bay, SEA1.Z))
 					if (flat(pos) - SEA1).Magnitude <= 200 then

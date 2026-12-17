@@ -7717,7 +7717,7 @@ __VxezeHubMain = function()
 					local n = tick() + 5
 
 					while true do
-						task.wait(0.2)
+						task.wait(0.05)
 						if not (localPlayer.Character and (localPlayer.Character.HumanoidRootPart.Position - v5).Magnitude < 500 or tick() > n) then
 							continue
 						end
@@ -9142,6 +9142,39 @@ __VxezeHubMain = function()
 	end
 
 	BuildPanel(SettingFarmMainSection, "Farm Setting", FarmSettingPanel)
+
+	-- Double Damage watchdog: fica travado sozinho, sem precisar ativar farm nenhum.
+	-- (o OnChange so dispara no clique; se a toggle ja veio ligada da config salva,
+	-- o loop nunca comecava e so "acordava" quando algum farm equipava a arma)
+	task.spawn(function()
+		while task.wait(0.05) do
+			if Settings["Double Damage"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+				pcall(function()
+					local char = localPlayer.Character
+					local hum = char and char:FindFirstChildOfClass("Humanoid")
+					if not char or not hum or hum.Health <= 0 or hum.Sit then return end
+					local weaponName = NameWeapon(Settings["Select Weapon"] or "Melee")
+					if weaponName and not char:FindFirstChild(weaponName) then
+						EquipTool(weaponName)
+					end
+					local fruit = NameWeapon("Blox Fruit", true)
+					if not fruit then return end
+					getgenv().__DoubleDamageFruit = fruit
+					if fruit.Parent ~= char then
+						fruit.Parent = char
+					end
+					getgenv().__DoubleDamageHidden = getgenv().__DoubleDamageHidden or {}
+					for _, part in ipairs(fruit:GetDescendants()) do
+						if part:IsA("BasePart") and getgenv().__DoubleDamageHidden[part] == nil then
+							getgenv().__DoubleDamageHidden[part] = part.Transparency
+							part.Transparency = 1
+							part.CanCollide = false
+						end
+					end
+				end)
+			end
+		end
+	end)
 
 	ServerHopSection = SettingFarmMain.CreateSection("Server Hop")
 	BuildPanel(ServerHopSection, "Server Hop", {
@@ -22690,6 +22723,7 @@ end)]])
 	end
 
 	AutoSeabeast = function()
+		if not Settings["Auto Sea Event"] then return end -- trava: desligado nao vai pra sea event
 		if not StackFarmOther then
 			return
 		end
@@ -22880,11 +22914,13 @@ end)]])
 		end)
 
 		FarmingSeaEventSection.CreateToggle({ Title = "Auto Sea Event", Desc = nil, Default = Settings["Auto Sea Event"] or false }, function(arg)
+			SaveSettings("Auto Sea Event", arg)
+			getgenv().__SeaEventGen = (getgenv().__SeaEventGen or 0) + 1
+			local seaGen = getgenv().__SeaEventGen
 			if arg then
 				getgenv().StopBoatSeaEvent = true
-
 				spawn(function()
-					while Settings["Auto Sea Event"] and task.wait(0.1) do
+					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.1) do
 						local ok, result = pcall(function()
 							AutoSeabeast()
 						end)
@@ -22894,12 +22930,10 @@ end)]])
 						end
 					end
 				end)
-			elseif getgenv().StopBoatSeaEvent then
-				CancelBoatTween()
+			else
 				getgenv().StopBoatSeaEvent = false
+				pcall(CancelBoatTween)
 			end
-
-			SaveSettings("Auto Sea Event", arg)
 		end)
 
 		local DangerDistance = nil
@@ -35084,7 +35118,7 @@ task.spawn(function()
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 4)
-	pill.Size = UDim2.new(0, 200, 0, 46)
+	pill.Size = UDim2.new(0, 240, 0, 46)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
@@ -35100,7 +35134,7 @@ task.spawn(function()
 	end)
 
 	local dot = Instance.new("Frame")
-	dot.Position = UDim2.new(0, 14, 0.5, -6)
+	dot.Position = UDim2.new(0, 18, 0.5, -6)
 	dot.Size = UDim2.new(0, 12, 0, 12)
 	dot.BackgroundColor3 = GREEN
 	dot.BorderSizePixel = 0
@@ -35109,8 +35143,8 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 34, 0.5, -9)
-	title.Size = UDim2.new(0, 104, 0, 18)
+	title.Position = UDim2.new(0, 40, 0.5, -9)
+	title.Size = UDim2.new(0, 120, 0, 18)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -35120,8 +35154,8 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 140, 0.5, -12)
-	value.Size = UDim2.new(0, 52, 0, 24)
+	value.Position = UDim2.new(0, 166, 0.5, -12)
+	value.Size = UDim2.new(0, 64, 0, 24)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Left

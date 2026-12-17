@@ -51,7 +51,7 @@ do
 	round(icon, UDim.new(0, 15))
 	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
 	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Banana Verifying" }, card)
+	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub Verifying" }, card)
 	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK  /  V2" }, card)
 	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
 	round(badge, UDim.new(1, 0))
@@ -128,7 +128,7 @@ do
 		{ "Checking game", function()
 			local sea = PLACES[game.PlaceId]
 			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
-			return false, "Unsupported game. Banana Hub only works in Blox Fruits."
+			return false, "Unsupported game. Choi Hub only works in Blox Fruits."
 		end },
 		{ "Checking character", function()
 			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
@@ -162,7 +162,7 @@ do
 
 	log("Game check v2 starting...", AMBER)
 	setPct(10)
-	task.wait(0.4)
+	task.wait(1.2)
 	local failed
 	for i, c in ipairs(checks) do
 		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
@@ -170,7 +170,7 @@ do
 		if not ok then failed = msg break end
 		log(msg, GREEN)
 		setPct(10 + math.floor(90 * i / #checks))
-		task.wait(0.3)
+		task.wait(1.0)
 	end
 
 	if failed then
@@ -178,14 +178,14 @@ do
 		setState(RED, failed, "FAILED", "Game check failed")
 		task.wait(5)
 		pcall(function() gui:Destroy() end)
-		warn("[Banana Hub] " .. failed)
+		warn("[Choi Hub] " .. failed)
 		return -- stops the hub (the game does not match)
 	end
 
 	setPct(100)
-	setState(GREEN, "Game verified. Starting Banana Hub...", "VERIFIED", "All game parameters verified")
-	log("Starting Banana Loading...", GREEN)
-	task.wait(0.9)
+	setState(GREEN, "Game verified. Starting Choi Hub...", "VERIFIED", "All game parameters verified")
+	log("Starting Choi Hub Loading...", GREEN)
+	task.wait(2)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
@@ -345,13 +345,13 @@ do
 	end)
 	L.Set(3)
 end
--- The loading screen runs on its own first (5s, up to 100%); only then does the Banana interface load
+-- The loading screen runs on its own first (14s, up to 100%); only then does the Banana interface load
 do
 	local L = getgenv().BananaLoader
 	if L then
-		local steps = 20
+		local steps = 40
 		for i = 1, steps do
-			task.wait(5 / steps)
+			task.wait(14 / steps)
 			L.Set(3 + 96 * i / steps)
 		end
 		L.Done()
@@ -34982,3 +34982,65 @@ end
 __VxezeHubMain()
 
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
+
+-- ===== "NEXT HEARTBEAT" pill: green blinking dot + 60s countdown that restarts at 0 =====
+task.spawn(function()
+	local function roots()
+		return { (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui") }
+	end
+	local title
+	local t0 = os.clock()
+	while not title and os.clock() - t0 < 60 do
+		for _, root in ipairs(roots()) do
+			if root then
+				for _, d in ipairs(root:GetDescendants()) do
+					if d:IsA("TextLabel") and string.find(string.lower(d.Text), "next heartbeat", 1, true) then
+						title = d
+						break
+					end
+				end
+			end
+			if title then break end
+		end
+		if not title then task.wait(1) end
+	end
+	if not title then return end
+	-- value label (the "FAILED" text) and the dot live next to the title inside the same pill
+	local value, dot
+	local holder = title.Parent
+	for _ = 1, 3 do
+		if not holder then break end
+		for _, d in ipairs(holder:GetDescendants()) do
+			if not value and d:IsA("TextLabel") and d ~= title and d.Text ~= "" then
+				value = d
+			end
+			if not dot and d:IsA("Frame") and d.AbsoluteSize.X <= 20 and d.AbsoluteSize.X > 3 and math.abs(d.AbsoluteSize.X - d.AbsoluteSize.Y) < 2 and d:FindFirstChildOfClass("UICorner") then
+				dot = d
+			end
+		end
+		if value and dot then break end
+		holder = holder.Parent
+	end
+	if not value then return end
+	local GREEN = Color3.fromRGB(80, 230, 130)
+	local remaining, last, blink = 60, os.clock(), 0
+	while title.Parent and value.Parent do
+		task.wait(0.1)
+		if os.clock() - last >= 1 then
+			last = os.clock()
+			remaining = remaining - 1
+			if remaining < 0 then
+				remaining = 60
+			end
+		end
+		blink = blink + 1
+		pcall(function()
+			value.Text = remaining .. "s"
+			value.TextColor3 = GREEN
+			if dot then
+				dot.BackgroundColor3 = GREEN
+				dot.BackgroundTransparency = (blink % 10 < 5) and 0 or 0.8
+			end
+		end)
+	end
+end)

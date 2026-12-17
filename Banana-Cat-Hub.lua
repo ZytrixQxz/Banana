@@ -25021,12 +25021,24 @@ end)]])
 						getgenv().__RaisedBoat = boat
 					end
 				else
-					-- saiu do barco: continua segurando o mesmo barco na altura
+					-- not seated: keep holding the same boat, or find your own boat (no need to sit on it)
 					boat = getgenv().__RaisedBoat
 					if boat and not boat:IsDescendantOf(workspace) then
 						getgenv().__RaisedBoat = nil
 						boat = nil
 					end
+					if not boat then
+						local ok, own = pcall(CheckBoat)
+						if ok and own and own.Parent == boats then
+							boat = own
+							getgenv().__RaisedBoat = own
+						end
+					end
+				end
+				if boat and tick() - (getgenv().__RaiseSolidAt or 0) > 1 then
+					-- a boat set to no-collide by other features would fall through the platform
+					getgenv().__RaiseSolidAt = tick()
+					pcall(TurnOffNoclipBoat, boat)
 				end
 				if not boat then
 					return
@@ -35049,25 +35061,25 @@ task.spawn(function()
 
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
-	pill.Position = UDim2.new(1, -110, 0, 30)
-	pill.Size = UDim2.new(0, 340, 0, 82)
+	pill.Position = UDim2.new(1, -86, 0, 8)
+	pill.Size = UDim2.new(0, 200, 0, 38)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
 	pill.Parent = gui
-	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 26)
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
 	local stroke = Instance.new("UIStroke", pill)
 	stroke.Color = Color3.fromRGB(60, 64, 80)
 	stroke.Thickness = 1
 	local scale = Instance.new("UIScale", pill)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(vp.X / 1100, 0.6, 1)
+		scale.Scale = math.clamp(vp.X / 1600, 0.6, 0.9)
 	end)
 
 	local dot = Instance.new("Frame")
-	dot.Position = UDim2.new(0, 26, 0.5, -7)
-	dot.Size = UDim2.new(0, 14, 0, 14)
+	dot.Position = UDim2.new(0, 16, 0.5, -5)
+	dot.Size = UDim2.new(0, 10, 0, 10)
 	dot.BackgroundColor3 = GREEN
 	dot.BorderSizePixel = 0
 	dot.Parent = pill
@@ -35075,10 +35087,10 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 56, 0.5, -10)
-	title.Size = UDim2.new(0, 100, 0, 20)
+	title.Position = UDim2.new(0, 34, 0.5, -9)
+	title.Size = UDim2.new(0, 100, 0, 18)
 	title.Font = Enum.Font.GothamBold
-	title.TextSize = 12
+	title.TextSize = 10
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(130, 135, 150)
 	title.Text = "NEXT HEARTBEAT"
@@ -35086,34 +35098,14 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 160, 0.5, -15)
-	value.Size = UDim2.new(0, 80, 0, 30)
+	value.Position = UDim2.new(0, 136, 0.5, -11)
+	value.Size = UDim2.new(0, 56, 0, 22)
 	value.Font = Enum.Font.GothamBold
-	value.TextSize = 22
+	value.TextSize = 16
 	value.TextXAlignment = Enum.TextXAlignment.Left
-	value.TextColor3 = GREEN
+	value.TextColor3 = Color3.new(1, 1, 1)
 	value.Text = "60s"
 	value.Parent = pill
-
-	local iconBox = Instance.new("Frame")
-	iconBox.AnchorPoint = Vector2.new(1, 0.5)
-	iconBox.Position = UDim2.new(1, -12, 0.5, 0)
-	iconBox.Size = UDim2.new(0, 66, 0, 66)
-	iconBox.BackgroundColor3 = Color3.fromRGB(14, 16, 26)
-	iconBox.BorderSizePixel = 0
-	iconBox.Parent = pill
-	Instance.new("UICorner", iconBox).CornerRadius = UDim.new(0, 18)
-	local iconStroke = Instance.new("UIStroke", iconBox)
-	iconStroke.Color = GREEN
-	iconStroke.Thickness = 2
-	local icon = Instance.new("TextLabel")
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.fromScale(1, 1)
-	icon.Font = Enum.Font.GothamBold
-	icon.TextSize = 34
-	icon.Text = "\u{1F34C}"
-	icon.TextColor3 = Color3.new(1, 1, 1)
-	icon.Parent = iconBox
 
 	local remaining, last, tick10 = 60, os.clock(), 0
 	while gui.Parent do

@@ -7995,7 +7995,7 @@ __VxezeHubMain = function()
 
 	localPlayer.CharacterAdded:Connect(HookToolClickRemotes)
 	IsTargetInMeleeRange = function(n)return  localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"))and n and(n:FindFirstChild("HumanoidRootPart"))and n.Humanoid.Health>0 and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<70;end
-	getgenv().ClickM1 = function(c,n)getgenv().FarmClickTick=tick() if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart")) end return end if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);end
+	getgenv().ClickM1 = function(c,n)getgenv().FarmClickTick=tick() if localPlayer.Character and localPlayer.Character:FindFirstChild("Dragonstorm") then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or c:FindFirstChild("HumanoidRootPart")) end return end if Settings["Kill Aura With DragonStorm"]and WeaponLocked()=="Dragonstorm"then if c and c.Parent then getgenv().SpamGunDragonStorm(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));end;return;end;if Settings["Select Weapon"]=="Gun"then if c and c.Parent then ShootM1(c.PrimaryPart or(c:FindFirstChild("HumanoidRootPart")));if Settings["Double Damage"]then pcall(getgenv().UseFruitM1,c);end;end;return;end;if not IsTargetInMeleeRange(c)then return;end;if Settings["Select Weapon"]=="Blox Fruit"then if getgenv().UseFruitM1(c)then return;end;end;AttackFunction(n and 80 or 30);if Settings["Double Damage"]then pcall(getgenv().UseFruitM1,c);end;end
 
 	getgenv().ClickM1Dungeon = function(arg, arg2)
 		getgenv().FarmClickTick = tick()
@@ -8884,6 +8884,75 @@ __VxezeHubMain = function()
 								EquipTool(name)
 							end
 						end)
+					end)
+				end,
+			},
+			{
+				Mode = "Toggle",
+				Title = "Double Damage",
+				Desc = "Fruit tool stays hidden in your character and hits together with the Select Weapon",
+				Key = "Double Damage",
+				Fallback = false,
+				OnChange = function(arg)
+					-- Double Damage: a Tool da fruta vai pro Character direto (sem Humanoid:EquipTool),
+					-- entao ela nao aparece equipada nem des equipa a arma do Select Weapon.
+					-- O ClickM1 dispara o M1 da fruta junto com o da arma selecionada.
+					getgenv().__DoubleDamageGen = (getgenv().__DoubleDamageGen or 0) + 1
+					local gen = getgenv().__DoubleDamageGen
+					local function restoreFruit()
+						pcall(function()
+							local fruit = getgenv().__DoubleDamageFruit
+							getgenv().__DoubleDamageFruit = nil
+							if fruit and fruit.Parent then
+								for part, transp in pairs(getgenv().__DoubleDamageHidden or {}) do
+									if part and part.Parent then part.Transparency = transp end
+								end
+								getgenv().__DoubleDamageHidden = nil
+								local bp = localPlayer:FindFirstChild("Backpack")
+								if bp and fruit.Parent == localPlayer.Character then
+									fruit.Parent = bp
+								end
+							end
+						end)
+					end
+					if not arg then
+						restoreFruit()
+						return
+					end
+					task.spawn(function()
+						while getgenv().__DoubleDamageGen == gen and Settings["Double Damage"] do
+							pcall(function()
+								local char = localPlayer.Character
+								local hum = char and char:FindFirstChildOfClass("Humanoid")
+								if not char or not hum or hum.Health <= 0 or hum.Sit then return end
+								if Settings["Select Weapon"] == "Blox Fruit" then return end
+								-- 1) arma do Select Weapon equipada normal (se nao estiver)
+								local weaponName = NameWeapon(Settings["Select Weapon"] or "Melee")
+								if weaponName and not char:FindFirstChild(weaponName) then
+									EquipTool(weaponName)
+								end
+								-- 2) fruta escondida: parent direto no Character, sem EquipTool
+								local fruit = NameWeapon("Blox Fruit", true)
+								if not fruit then return end
+								getgenv().__DoubleDamageFruit = fruit
+								if fruit.Parent ~= char then
+									fruit.Parent = char
+								end
+								-- esconde o Handle pra nao mostrar que esta equipada
+								getgenv().__DoubleDamageHidden = getgenv().__DoubleDamageHidden or {}
+								for _, part in ipairs(fruit:GetDescendants()) do
+									if part:IsA("BasePart") and getgenv().__DoubleDamageHidden[part] == nil then
+										getgenv().__DoubleDamageHidden[part] = part.Transparency
+										part.Transparency = 1
+										part.CanCollide = false
+									end
+								end
+							end)
+							task.wait(0.2)
+						end
+						if getgenv().__DoubleDamageGen == gen then
+							restoreFruit()
+						end
 					end)
 				end,
 			},
@@ -35015,7 +35084,7 @@ task.spawn(function()
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 4)
-	pill.Size = UDim2.new(0, 240, 0, 46)
+	pill.Size = UDim2.new(0, 200, 0, 46)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
@@ -35031,7 +35100,7 @@ task.spawn(function()
 	end)
 
 	local dot = Instance.new("Frame")
-	dot.Position = UDim2.new(0, 18, 0.5, -6)
+	dot.Position = UDim2.new(0, 14, 0.5, -6)
 	dot.Size = UDim2.new(0, 12, 0, 12)
 	dot.BackgroundColor3 = GREEN
 	dot.BorderSizePixel = 0
@@ -35040,8 +35109,8 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 40, 0.5, -9)
-	title.Size = UDim2.new(0, 120, 0, 18)
+	title.Position = UDim2.new(0, 34, 0.5, -9)
+	title.Size = UDim2.new(0, 104, 0, 18)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -35051,8 +35120,8 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 166, 0.5, -12)
-	value.Size = UDim2.new(0, 64, 0, 24)
+	value.Position = UDim2.new(0, 140, 0.5, -12)
+	value.Size = UDim2.new(0, 52, 0, 24)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Left

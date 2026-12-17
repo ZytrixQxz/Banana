@@ -8926,6 +8926,10 @@ __VxezeHubMain = function()
 								local hum = char and char:FindFirstChildOfClass("Humanoid")
 								if not char or not hum or hum.Health <= 0 or hum.Sit then return end
 								if Settings["Select Weapon"] == "Blox Fruit" then return end
+								if not Settings["Start Farm"] then
+									restoreFruit() -- farm is off: fruit goes back to the backpack
+									return
+								end
 								-- 1) arma do Select Weapon equipada normal (se nao estiver)
 								local weaponName = NameWeapon(Settings["Select Weapon"] or "Melee")
 								if weaponName and not char:FindFirstChild(weaponName) then
@@ -9152,7 +9156,7 @@ __VxezeHubMain = function()
 		local origEquipTool = EquipTool
 		EquipTool = function(name)
 			origEquipTool(name)
-			if Settings["Double Damage"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+			if Settings["Double Damage"] and Settings["Start Farm"] and Settings["Select Weapon"] ~= "Blox Fruit" then
 				pcall(function()
 					local char = localPlayer.Character
 					local fruit = NameWeapon("Blox Fruit", true)
@@ -9164,9 +9168,9 @@ __VxezeHubMain = function()
 		end
 		local function hookCharDD(char)
 			char.ChildRemoved:Connect(function(child)
-				if Settings["Double Damage"] and child:IsA("Tool") and child.ToolTip == "Blox Fruit" then
+				if Settings["Double Damage"] and Settings["Start Farm"] and child:IsA("Tool") and child.ToolTip == "Blox Fruit" then
 					task.defer(function()
-						if Settings["Double Damage"] and char.Parent and child.Parent ~= char then
+						if Settings["Double Damage"] and Settings["Start Farm"] and char.Parent and child.Parent ~= char then
 							child.Parent = char
 						end
 					end)
@@ -9177,8 +9181,20 @@ __VxezeHubMain = function()
 		localPlayer.CharacterAdded:Connect(hookCharDD)
 	end
 	task.spawn(function()
-		while task.wait() do
-			if Settings["Double Damage"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+		while task.wait(0.25) do
+			if not Settings["Start Farm"] and getgenv().__DoubleDamageFruit then
+				-- farm turned off: unhide the fruit and put it back in the backpack
+				pcall(function()
+					local fruit = getgenv().__DoubleDamageFruit
+					getgenv().__DoubleDamageFruit = nil
+					for part, transp in pairs(getgenv().__DoubleDamageHidden or {}) do
+						if part and part.Parent then part.Transparency = transp end
+					end
+					getgenv().__DoubleDamageHidden = nil
+					local bp = localPlayer:FindFirstChild("Backpack")
+					if fruit and bp and fruit.Parent == localPlayer.Character then fruit.Parent = bp end
+				end)
+			elseif Settings["Double Damage"] and Settings["Start Farm"] and Settings["Select Weapon"] ~= "Blox Fruit" then
 				pcall(function()
 					local char = localPlayer.Character
 					local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -14550,7 +14566,7 @@ __VxezeHubMain = function()
 			return HiddenEvent.cannonState
 		end
 
-		if tick() - (HiddenEvent.cannonScanAt or 0) < 3 then
+		if tick() - (HiddenEvent.cannonScanAt or 0) < 20 then
 			return nil
 		end
 		HiddenEvent.cannonScanAt = tick()
@@ -18586,7 +18602,25 @@ end)]])
 		if v6 and v6[2] and v6[2].Parent then
 			return v6[1], v6[2]
 		end
-		local v7, v8, v9 = ipairs((arg2 or workspace:WaitForChild("Map")):GetDescendants())
+		-- the part list of the map is built once (and every 2 min) instead of GetDescendants on every cache miss
+		local list
+		if arg2 then
+			list = {}
+			for _, d in ipairs(arg2:GetDescendants()) do
+				if d:IsA("BasePart") then list[#list + 1] = d end
+			end
+		else
+			GroundPartsCache = GroundPartsCache or { at = 0 }
+			if os.clock() - GroundPartsCache.at > 120 or not GroundPartsCache.list then
+				GroundPartsCache.list = {}
+				for _, d in ipairs(workspace:WaitForChild("Map"):GetDescendants()) do
+					if d:IsA("BasePart") then GroundPartsCache.list[#GroundPartsCache.list + 1] = d end
+				end
+				GroundPartsCache.at = os.clock()
+			end
+			list = GroundPartsCache.list
+		end
+		local v7, v8, v9 = ipairs(list)
 		local huge = math.huge
 		local v10 = nil
 
@@ -23555,6 +23589,10 @@ end)]])
 				if not KT.conn then
 					KT.conn = RunService.PostSimulation:Connect(function()
 						if not Settings["Auto Find Leviathan"] then
+							KTFindStop()
+							return
+						end
+						if not Settings["Auto Find Leviathan"] then
 							stopMove()
 							return
 						end
@@ -24071,9 +24109,11 @@ end)]])
 			Desc = nil,
 			Default = Settings["Auto Find Leviathan"] or false,
 		}, function(arg)
+			getgenv().__FindLevGen = (getgenv().__FindLevGen or 0) + 1
+			local findGen = getgenv().__FindLevGen
 			if arg then
 				spawn(function()
-					while Settings["Auto Find Leviathan"] and task.wait(0.1) do
+					while getgenv().__FindLevGen == findGen and Settings["Auto Find Leviathan"] and task.wait(0.1) do
 						local ok, result = pcall(function()
 							AutoFindLeviathan()
 						end)
@@ -24088,9 +24128,13 @@ end)]])
 			SaveSettings("Auto Find Leviathan", arg)
 			if not arg then
 				pcall(KTFindStop)
-				task.delay(0.35, function()
-					pcall(KTFindStop)
-				end)
+				for _, t in ipairs({ 0.1, 0.35, 1 }) do
+					task.delay(t, function()
+						if not Settings["Auto Find Leviathan"] then
+							pcall(KTFindStop)
+						end
+					end)
+				end
 			end
 		end)
 

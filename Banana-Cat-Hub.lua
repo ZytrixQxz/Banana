@@ -23842,6 +23842,9 @@ end)]])
 
 
 		AutoFindLeviathan = function()
+			if not Settings["Auto Find Leviathan"] then
+				return
+			end
 			if not CheckBoatFind() or game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") or (Settings["Auto Destroy IDK"] and (getgenv().DesIdk or getgenv().DesIdk2)) then
 				KTFindStop()
 			end
@@ -24128,10 +24131,13 @@ end)]])
 			SaveSettings("Auto Find Leviathan", arg)
 			if not arg then
 				pcall(KTFindStop)
+				-- also cancel the walk / tween toward the boat that Find may have started
+				pcall(VxezeHardStopTween)
 				for _, t in ipairs({ 0.1, 0.35, 1 }) do
 					task.delay(t, function()
 						if not Settings["Auto Find Leviathan"] then
 							pcall(KTFindStop)
+							pcall(VxezeHardStopTween)
 						end
 					end)
 				end
@@ -29133,34 +29139,75 @@ end)]])
 		return arg .. " : ❌ Not Spawned | Waiting for the next spawn"
 	end
 
+	-- returns the Bone count, or nil when it could not be read (so the label never stays stuck on "...")
 	BoneCount = function()
 		local ok, items = pcall(GetInventoryItems)
-		if not ok or type(items) ~= "table" then return 0 end
-		for _, v9 in ipairs(items) do
-			if v9.Name == "Bones" then
-				return v9.Count or 0
+		if ok and type(items) == "table" then
+			for _, v9 in ipairs(items) do
+				if v9.Name == "Bones" or v9.Name == "Bone" then
+					return tonumber(v9.Count) or 0
+				end
+			end
+			if #items > 0 then
+				return 0
 			end
 		end
+		-- fallback: old inventory remote
+		local ok2, inv = pcall(function()
+			return game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")
+		end)
+		if ok2 and type(inv) == "table" then
+			for _, v9 in pairs(inv) do
+				if type(v9) == "table" and (v9.Name == "Bones" or v9.Name == "Bone") then
+					return tonumber(v9.Count or v9.count) or 0
+				end
+			end
+			return 0
+		end
+		return nil
+	end
 
-		return 0
+	local function setStatus(label, text)
+		pcall(function()
+			label.SetText(text)
+		end)
 	end
 
 	task.spawn(function()
 		while task.wait(3) do
+			local sea = nil
+			pcall(function()
+				sea = GetCurrentSea()
+			end)
+
 			local ok1, err1 = pcall(function()
-				if SeaOnlyNone(StatusBoneLabel, "Status Bone", { 3 }) then
+				if sea == 3 then
 					local v9 = BoneCount()
-					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. 50 - v9 .. " more Bones"))
+					if v9 == nil then
+						setStatus(StatusBoneLabel, "Status Bone : Could not read the inventory")
+					else
+						setStatus(StatusBoneLabel, "Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. (50 - v9) .. " more Bones"))
+					end
+				else
+					setStatus(StatusBoneLabel, "Status Bone : Only in Sea 3")
 				end
 			end)
-			if not ok1 then VxezeReportError("Get Items status Bone", err1) end
+			if not ok1 then
+				setStatus(StatusBoneLabel, "Status Bone : Error reading")
+				VxezeReportError("Get Items status Bone", err1)
+			end
 
 			local ok2, err2 = pcall(function()
-				if SeaOnly(StatusLegendarySwordLabel, "Status Legendary Sword", { 2 }) then
-					StatusLegendarySwordLabel.SetText(DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
+				if sea == 2 then
+					setStatus(StatusLegendarySwordLabel, DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
+				else
+					setStatus(StatusLegendarySwordLabel, "Status Legendary Sword : Only in Sea 2")
 				end
 			end)
-			if not ok2 then VxezeReportError("Get Items status Legendary Sword", err2) end
+			if not ok2 then
+				setStatus(StatusLegendarySwordLabel, "Status Legendary Sword : Error reading")
+				VxezeReportError("Get Items status Legendary Sword", err2)
+			end
 
 			local ok3, err3 = pcall(function()
 				if SeaOnly(StatusHakiColorLabel, "Status Haki Color", { 2, 3 }) then

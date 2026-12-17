@@ -8925,11 +8925,8 @@ __VxezeHubMain = function()
 								local char = localPlayer.Character
 								local hum = char and char:FindFirstChildOfClass("Humanoid")
 								if not char or not hum or hum.Health <= 0 or hum.Sit then return end
-								if Settings["Select Weapon"] == "Blox Fruit" then return end
-								if not Settings["Start Farm"] then
-									restoreFruit() -- farm is off: fruit goes back to the backpack
-									return
-								end
+								if not (Settings["Double Damage"] and Settings["Start Farm"] and (Settings["Select Method Farm"] == "Tiki" or Settings["Select Method Farm"] == "Bone" or Settings["Select Method Farm"] == "Cake" or Settings["Select Method Farm"] == "Level")) then return end
+						if Settings["Select Weapon"] == "Blox Fruit" then return end
 								-- 1) arma do Select Weapon equipada normal (se nao estiver)
 								local weaponName = NameWeapon(Settings["Select Weapon"] or "Melee")
 								if weaponName and not char:FindFirstChild(weaponName) then
@@ -9147,32 +9144,25 @@ __VxezeHubMain = function()
 
 	BuildPanel(SettingFarmMainSection, "Farm Setting", FarmSettingPanel)
 
-	-- Double Damage travado em QUALQUER farm/method (nao so Tiki/Bone/Cake/Level):
-	-- o Humanoid so deixa 1 tool equipada, entao qualquer EquipTool de skill/outro farm
-	-- des equipava a fruta. Agora depois de qualquer equip ela volta no mesmo instante,
-	-- e o watchdog segura ela mesmo sem farm nenhum (OnChange so dispara no clique).
+	-- Double Damage SO equipa a fruta com Start Farm ativo num method (Tiki/Bone/Cake/Level)
 	if not getgenv().__DoubleDamageEquipHook then
 		getgenv().__DoubleDamageEquipHook = true
 		local origEquipTool = EquipTool
 		EquipTool = function(name)
 			origEquipTool(name)
-			if Settings["Double Damage"] and Settings["Start Farm"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+			if (Settings["Double Damage"] and Settings["Start Farm"] and (Settings["Select Method Farm"] == "Tiki" or Settings["Select Method Farm"] == "Bone" or Settings["Select Method Farm"] == "Cake" or Settings["Select Method Farm"] == "Level")) and Settings["Select Weapon"] ~= "Blox Fruit" then
 				pcall(function()
 					local char = localPlayer.Character
 					local fruit = NameWeapon("Blox Fruit", true)
-					if char and fruit and fruit.Parent ~= char then
-						fruit.Parent = char
-					end
+					if char and fruit and fruit.Parent ~= char then fruit.Parent = char end
 				end)
 			end
 		end
 		local function hookCharDD(char)
 			char.ChildRemoved:Connect(function(child)
-				if Settings["Double Damage"] and Settings["Start Farm"] and child:IsA("Tool") and child.ToolTip == "Blox Fruit" then
+				if (Settings["Double Damage"] and Settings["Start Farm"] and (Settings["Select Method Farm"] == "Tiki" or Settings["Select Method Farm"] == "Bone" or Settings["Select Method Farm"] == "Cake" or Settings["Select Method Farm"] == "Level")) and child:IsA("Tool") and child.ToolTip == "Blox Fruit" then
 					task.defer(function()
-						if Settings["Double Damage"] and Settings["Start Farm"] and char.Parent and child.Parent ~= char then
-							child.Parent = char
-						end
+						if (Settings["Double Damage"] and Settings["Start Farm"] and (Settings["Select Method Farm"] == "Tiki" or Settings["Select Method Farm"] == "Bone" or Settings["Select Method Farm"] == "Cake" or Settings["Select Method Farm"] == "Level")) and char.Parent and child.Parent ~= char then child.Parent = char end
 					end)
 				end
 			end)
@@ -9181,34 +9171,18 @@ __VxezeHubMain = function()
 		localPlayer.CharacterAdded:Connect(hookCharDD)
 	end
 	task.spawn(function()
-		while task.wait(0.25) do
-			if not Settings["Start Farm"] and getgenv().__DoubleDamageFruit then
-				-- farm turned off: unhide the fruit and put it back in the backpack
-				pcall(function()
-					local fruit = getgenv().__DoubleDamageFruit
-					getgenv().__DoubleDamageFruit = nil
-					for part, transp in pairs(getgenv().__DoubleDamageHidden or {}) do
-						if part and part.Parent then part.Transparency = transp end
-					end
-					getgenv().__DoubleDamageHidden = nil
-					local bp = localPlayer:FindFirstChild("Backpack")
-					if fruit and bp and fruit.Parent == localPlayer.Character then fruit.Parent = bp end
-				end)
-			elseif Settings["Double Damage"] and Settings["Start Farm"] and Settings["Select Weapon"] ~= "Blox Fruit" then
+		while task.wait() do
+			if (Settings["Double Damage"] and Settings["Start Farm"] and (Settings["Select Method Farm"] == "Tiki" or Settings["Select Method Farm"] == "Bone" or Settings["Select Method Farm"] == "Cake" or Settings["Select Method Farm"] == "Level")) and Settings["Select Weapon"] ~= "Blox Fruit" then
 				pcall(function()
 					local char = localPlayer.Character
 					local hum = char and char:FindFirstChildOfClass("Humanoid")
 					if not char or not hum or hum.Health <= 0 or hum.Sit then return end
 					local weaponName = NameWeapon(Settings["Select Weapon"] or "Melee")
-					if weaponName and not char:FindFirstChild(weaponName) then
-						EquipTool(weaponName)
-					end
+					if weaponName and not char:FindFirstChild(weaponName) then EquipTool(weaponName) end
 					local fruit = NameWeapon("Blox Fruit", true)
 					if not fruit then return end
 					getgenv().__DoubleDamageFruit = fruit
-					if fruit.Parent ~= char then
-						fruit.Parent = char
-					end
+					if fruit.Parent ~= char then fruit.Parent = char end
 					getgenv().__DoubleDamageHidden = getgenv().__DoubleDamageHidden or {}
 					for _, part in ipairs(fruit:GetDescendants()) do
 						if part:IsA("BasePart") and getgenv().__DoubleDamageHidden[part] == nil then
@@ -9217,6 +9191,17 @@ __VxezeHubMain = function()
 							part.CanCollide = false
 						end
 					end
+				end)
+			elseif getgenv().__DoubleDamageFruit then
+				local fruit = getgenv().__DoubleDamageFruit
+				getgenv().__DoubleDamageFruit = nil
+				pcall(function()
+					for part, transp in pairs(getgenv().__DoubleDamageHidden or {}) do
+						if part and part.Parent then part.Transparency = transp end
+					end
+					getgenv().__DoubleDamageHidden = nil
+					local bp = localPlayer:FindFirstChild("Backpack")
+					if bp and fruit.Parent == localPlayer.Character then fruit.Parent = bp end
 				end)
 			end
 		end
@@ -14566,7 +14551,7 @@ __VxezeHubMain = function()
 			return HiddenEvent.cannonState
 		end
 
-		if tick() - (HiddenEvent.cannonScanAt or 0) < 20 then
+		if tick() - (HiddenEvent.cannonScanAt or 0) < 3 then
 			return nil
 		end
 		HiddenEvent.cannonScanAt = tick()
@@ -18602,25 +18587,7 @@ end)]])
 		if v6 and v6[2] and v6[2].Parent then
 			return v6[1], v6[2]
 		end
-		-- the part list of the map is built once (and every 2 min) instead of GetDescendants on every cache miss
-		local list
-		if arg2 then
-			list = {}
-			for _, d in ipairs(arg2:GetDescendants()) do
-				if d:IsA("BasePart") then list[#list + 1] = d end
-			end
-		else
-			GroundPartsCache = GroundPartsCache or { at = 0 }
-			if os.clock() - GroundPartsCache.at > 120 or not GroundPartsCache.list then
-				GroundPartsCache.list = {}
-				for _, d in ipairs(workspace:WaitForChild("Map"):GetDescendants()) do
-					if d:IsA("BasePart") then GroundPartsCache.list[#GroundPartsCache.list + 1] = d end
-				end
-				GroundPartsCache.at = os.clock()
-			end
-			list = GroundPartsCache.list
-		end
-		local v7, v8, v9 = ipairs(list)
+		local v7, v8, v9 = ipairs((arg2 or workspace:WaitForChild("Map")):GetDescendants())
 		local huge = math.huge
 		local v10 = nil
 
@@ -19064,11 +19031,10 @@ end)]])
 	roughSea = 0
 
 	DecectPartRoughSea = function()
-		local v6 = next
-		local children, v7 = game.workspace._WorldOrigin.Locations:GetChildren()
-
-		for _, v8 in v6, children, v7 do
-			if v8.Name == "Rough Sea" and localPlayer:DistanceFromCharacter(v8.Position) <= 3000 and Vector3.new(0.001, 0.001, 0.001) ~= workspace._WorldOrigin.RainEmitterPart.Size and not v8:FindFirstChild("Ignored") then
+		local locations = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
+		if not locations then return nil end
+		for _, v8 in ipairs(locations:GetChildren()) do
+			if v8.Name == "Rough Sea" and not v8:FindFirstChild("Ignored") and localPlayer:DistanceFromCharacter(v8.Position) <= 5000 then
 				return v8
 			end
 		end
@@ -22489,6 +22455,26 @@ end)]])
 				if Settings["Tween Until Have Sea Event"] then
 					local cframe = CFrame.new(-118834.515625, v7.WorldPivot.Y, 999920.04941558838)
 
+					-- Rough Sea tambem no Tween Until: detectou, desvia pra lateral (outro CFrame)
+					if Settings["Teleport Boat Other CFrame if Rough Sea"] then
+						local roughPart = DecectPartRoughSea()
+						if roughPart then
+							roughSea = roughSea == 0 and 7000 or 0
+							Instance.new("IntValue", roughPart).Name = "Ignored"
+						end
+						getgenv().RoughSea = roughSea
+						if roughSea ~= 0 and v7:FindFirstChild("VehicleSeat") then
+							local seatPos = v7.VehicleSeat.Position
+							local heading = (cframe.Position - seatPos)
+							heading = Vector3.new(heading.X, 0, heading.Z).Unit
+							local side = Vector3.new(heading.Z, 0, -heading.X)
+							local dest = seatPos + side * roughSea + heading * 2000
+							cframe = CFrame.new(dest.X, v7.WorldPivot.Y, dest.Z)
+						end
+					else
+						getgenv().RoughSea = 0
+					end
+
 					if not localPlayer.Character.Humanoid.Sit then
 						ToTarget(v7.VehicleSeat.CFrame)
 					else
@@ -22496,7 +22482,7 @@ end)]])
 					end
 				else
 					local cframe = CFrame.new(654.3875732421875, v7.WorldPivot.Y, 6321.95947265625)
-					local v8 = DecectPartRoughSea()
+					local v8 = Settings["Teleport Boat Other CFrame if Rough Sea"] and DecectPartRoughSea() or nil
 
 					if v8 then
 						task.wait(1)
@@ -22517,6 +22503,8 @@ end)]])
 
 					if Place_Id.sea3() then
 						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0 + RoughSea)
+					elseif RoughSea ~= 0 then
+						cframe = cframe * CFrame.new(0, 0, RoughSea)
 					end
 
 					if (v7.VehicleSeat.Position - cframe.Position).Magnitude > 200 then
@@ -22787,7 +22775,7 @@ end)]])
 	end
 
 	AutoSeabeast = function()
-		if not Settings["Auto Sea Event"] then return end -- trava: desligado nao vai pra sea event
+		if not Settings["Auto Sea Event"] then return end
 		if not StackFarmOther then
 			return
 		end
@@ -23589,10 +23577,6 @@ end)]])
 				if not KT.conn then
 					KT.conn = RunService.PostSimulation:Connect(function()
 						if not Settings["Auto Find Leviathan"] then
-							KTFindStop()
-							return
-						end
-						if not Settings["Auto Find Leviathan"] then
 							stopMove()
 							return
 						end
@@ -23676,7 +23660,7 @@ end)]])
 				if enemies then
 					for _, mob in ipairs(enemies:GetChildren()) do
 						local n = mob.Name
-						if (n:find("Piranha") and dodges("Piranha")) or ((n:lower():find("terror") and dodges("Terrorshark")) or (n:lower():find("shark") and not n:lower():find("terror") and dodges("Shark"))) or (n:find("Fish Crew Member") and dodges("Fish Crew Member")) or (n:find("Brigade") and dodges("Pirate Brigade")) or (n:find("FishBoat") and dodges("Fish Boat")) then
+						if (n:find("Piranha") and dodges("Piranha")) or (n:find("Shark") and dodges("Shark / Terrorshark")) or (n:find("Fish Crew Member") and dodges("Fish Crew Member")) or (n:find("Brigade") and dodges("Pirate Brigade")) or (n:find("FishBoat") and dodges("Fish Boat")) then
 							local p = livePos(mob)
 							if p and (p - hrp.Position).Magnitude <= 3500 then
 								return true
@@ -23842,9 +23826,6 @@ end)]])
 
 
 		AutoFindLeviathan = function()
-			if not Settings["Auto Find Leviathan"] then
-				return
-			end
 			if not CheckBoatFind() or game.workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") or (Settings["Auto Destroy IDK"] and (getgenv().DesIdk or getgenv().DesIdk2)) then
 				KTFindStop()
 			end
@@ -24112,11 +24093,9 @@ end)]])
 			Desc = nil,
 			Default = Settings["Auto Find Leviathan"] or false,
 		}, function(arg)
-			getgenv().__FindLevGen = (getgenv().__FindLevGen or 0) + 1
-			local findGen = getgenv().__FindLevGen
 			if arg then
 				spawn(function()
-					while getgenv().__FindLevGen == findGen and Settings["Auto Find Leviathan"] and task.wait(0.1) do
+					while Settings["Auto Find Leviathan"] and task.wait(0.1) do
 						local ok, result = pcall(function()
 							AutoFindLeviathan()
 						end)
@@ -24131,21 +24110,14 @@ end)]])
 			SaveSettings("Auto Find Leviathan", arg)
 			if not arg then
 				pcall(KTFindStop)
-				-- also cancel the walk / tween toward the boat that Find may have started
-				pcall(VxezeHardStopTween)
-				for _, t in ipairs({ 0.1, 0.35, 1 }) do
-					task.delay(t, function()
-						if not Settings["Auto Find Leviathan"] then
-							pcall(KTFindStop)
-							pcall(VxezeHardStopTween)
-						end
-					end)
-				end
+				task.delay(0.35, function()
+					pcall(KTFindStop)
+				end)
 			end
 		end)
 
 		do
-			local dodgeNames = { "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark", "Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
+			local dodgeNames = { "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark / Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
 			local base = {}
 			for _, n in ipairs(dodgeNames) do
 				base[n] = false
@@ -25149,6 +25121,9 @@ end)]])
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
 			if not Settings["Raise Boat Manual Drive"] and not descending then return end
+			if not descending and (Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive) then
+				return
+			end
 			pcall(function()
 				local char = localPlayer.Character
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -29136,103 +29111,34 @@ end)]])
 		return arg .. " : ❌ Not Spawned | Waiting for the next spawn"
 	end
 
-	-- returns the Bone count, or nil when it could not be read (so the label never stays stuck on "...")
 	BoneCount = function()
 		local ok, items = pcall(GetInventoryItems)
-		if ok and type(items) == "table" then
-			for _, v9 in ipairs(items) do
-				if v9.Name == "Bones" or v9.Name == "Bone" then
-					return tonumber(v9.Count) or 0
-				end
-			end
-			if #items > 0 then
-				return 0
+		if not ok or type(items) ~= "table" then return 0 end
+		local total = 0
+		for _, v9 in pairs(items) do
+			if type(v9) == "table" and type(v9.Name) == "string" and v9.Name:lower():find("bone", 1, true) then
+				total = total + (v9.Count or 0)
 			end
 		end
-		-- fallback: old inventory remote
-		local ok2, inv = pcall(function()
-			return game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")
-		end)
-		if ok2 and type(inv) == "table" then
-			for _, v9 in pairs(inv) do
-				if type(v9) == "table" and (v9.Name == "Bones" or v9.Name == "Bone") then
-					return tonumber(v9.Count or v9.count) or 0
-				end
-			end
-			return 0
-		end
-		return nil
-	end
-
-	-- sets the label through the library AND directly on the TextLabel (the library SetText of these two
-	-- labels was not changing what is shown)
-	local statusObjects = {}
-	local function setStatus(label, text)
-		pcall(function()
-			label.SetText(text)
-		end)
-		pcall(function()
-			local prefix = text:match("^(Status [%a ]-) :")
-			if not prefix then
-				return
-			end
-			local obj = statusObjects[prefix]
-			if not obj or not obj.Parent then
-				obj = nil
-				for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui") }) do
-					if root then
-						for _, d in ipairs(root:GetDescendants()) do
-							if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text:sub(1, #prefix) == prefix then
-								obj = d
-								break
-							end
-						end
-					end
-					if obj then break end
-				end
-				statusObjects[prefix] = obj
-			end
-			if obj and obj.Text ~= text then
-				obj.Text = text
-			end
-		end)
+		return total
 	end
 
 	task.spawn(function()
 		while task.wait(3) do
-			local sea = nil
-			pcall(function()
-				sea = GetCurrentSea()
-			end)
-
 			local ok1, err1 = pcall(function()
-				if sea == 3 then
+				if true then
 					local v9 = BoneCount()
-					if v9 == nil then
-						setStatus(StatusBoneLabel, "Status Bone : Could not read the inventory")
-					else
-						setStatus(StatusBoneLabel, "Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. (50 - v9) .. " more Bones"))
-					end
-				else
-					setStatus(StatusBoneLabel, "Status Bone : Only in Sea 3")
+					StatusBoneLabel.SetText("Status Bone : " .. v9 .. " | " .. (v9 >= 50 and "✅ Can Trade" or "❌ Need " .. 50 - v9 .. " more Bones"))
 				end
 			end)
-			if not ok1 then
-				setStatus(StatusBoneLabel, "Status Bone : Error reading")
-				VxezeReportError("Get Items status Bone", err1)
-			end
+			if not ok1 then VxezeReportError("Get Items status Bone", err1) end
 
 			local ok2, err2 = pcall(function()
-				if sea == 2 then
-					setStatus(StatusLegendarySwordLabel, DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
-				else
-					setStatus(StatusLegendarySwordLabel, "Status Legendary Sword : Only in Sea 2")
+				if SeaOnly(StatusLegendarySwordLabel, "Status Legendary Sword", { 2, 3 }) then
+					StatusLegendarySwordLabel.SetText(DealerStatusText("Status Legendary Sword", PollStatus("LegendarySword", 20, ReadLegendarySword)))
 				end
 			end)
-			if not ok2 then
-				setStatus(StatusLegendarySwordLabel, "Status Legendary Sword : Error reading")
-				VxezeReportError("Get Items status Legendary Sword", err2)
-			end
+			if not ok2 then VxezeReportError("Get Items status Legendary Sword", err2) end
 
 			local ok3, err3 = pcall(function()
 				if SeaOnly(StatusHakiColorLabel, "Status Haki Color", { 2, 3 }) then
@@ -35265,41 +35171,19 @@ task.spawn(function()
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 34)
 	pill.Size = UDim2.new(0, 200, 0, 46)
-	pill.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
+	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
 	pill.Parent = gui
 	Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
 	local stroke = Instance.new("UIStroke", pill)
-	stroke.Color = Color3.fromRGB(34, 36, 40)
+	stroke.Color = Color3.fromRGB(60, 64, 80)
 	stroke.Thickness = 1
 	local scale = Instance.new("UIScale", pill)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
 		scale.Scale = math.clamp(vp.X / 1400, 0.7, 1)
 	end)
-
-	-- aneis de pulso (ondas verdes expandindo e sumindo)
-	local function makeRing()
-		local ring = Instance.new("Frame")
-		ring.AnchorPoint = Vector2.new(0.5, 0.5)
-		ring.Position = UDim2.new(0, 20, 0.5, 0)
-		ring.Size = UDim2.new(0, 12, 0, 12)
-		ring.BackgroundTransparency = 1
-		ring.BorderSizePixel = 0
-		ring.Parent = pill
-		Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
-		local rs = Instance.new("UIStroke", ring)
-		rs.Color = GREEN
-		rs.Thickness = 2
-		rs.Transparency = 1
-		return ring, rs
-	end
-	local rings = {}
-	for i = 1, 2 do
-		local rg, rst = makeRing()
-		rings[i] = { rg, rst }
-	end
 
 	local dot = Instance.new("Frame")
 	dot.Position = UDim2.new(0, 14, 0.5, -6)
@@ -35331,39 +35215,6 @@ task.spawn(function()
 	value.Text = "60s"
 	value.Parent = pill
 
-	-- brilho do ponto + pulso com efeito
-	local glow = Instance.new("UIStroke", dot)
-	glow.Color = GREEN
-	glow.Thickness = 3
-	glow.Transparency = 0.6
-	for i, pair in ipairs(rings) do
-		task.spawn(function()
-			task.wait((i - 1) * 0.7)
-			local ring, rs = pair[1], pair[2]
-			while gui.Parent do
-				ring.Size = UDim2.new(0, 12, 0, 12)
-				rs.Transparency = 0.1
-				local ti = TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-				TweenService:Create(ring, ti, { Size = UDim2.new(0, 38, 0, 38) }):Play()
-				TweenService:Create(rs, ti, { Transparency = 1 }):Play()
-				task.wait(1.4)
-			end
-		end)
-	end
-	task.spawn(function()
-		local ti = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-		while gui.Parent do
-			local a = TweenService:Create(dot, ti, { Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 13, 0.5, -7) })
-			local g = TweenService:Create(glow, ti, { Transparency = 0.2 })
-			a:Play() g:Play()
-			task.wait(0.7)
-			local b = TweenService:Create(dot, ti, { Size = UDim2.new(0, 10, 0, 10), Position = UDim2.new(0, 15, 0.5, -5) })
-			local g2 = TweenService:Create(glow, ti, { Transparency = 0.7 })
-			b:Play() g2:Play()
-			task.wait(0.7)
-		end
-	end)
-
 	local remaining, last, tick10 = 60, os.clock(), 0
 	while gui.Parent do
 		task.wait(0.1)
@@ -35376,5 +35227,6 @@ task.spawn(function()
 			value.Text = remaining .. "s"
 		end
 		tick10 = tick10 + 1
+		dot.BackgroundTransparency = (tick10 % 10 < 5) and 0 or 0.75
 	end
 end)

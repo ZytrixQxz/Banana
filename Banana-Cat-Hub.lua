@@ -162,7 +162,7 @@ do
 
 	log("Game check v2 starting...", AMBER)
 	setPct(10)
-	task.wait(1.2)
+	task.wait(0.6)
 	local failed
 	for i, c in ipairs(checks) do
 		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
@@ -170,7 +170,7 @@ do
 		if not ok then failed = msg break end
 		log(msg, GREEN)
 		setPct(10 + math.floor(90 * i / #checks))
-		task.wait(1.0)
+		task.wait(0.55)
 	end
 
 	if failed then
@@ -185,7 +185,7 @@ do
 	setPct(100)
 	setState(GREEN, "Game verified. Starting Choi Hub...", "VERIFIED", "All game parameters verified")
 	log("Starting Choi Hub Loading...", GREEN)
-	task.wait(2)
+	task.wait(2.3)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
@@ -345,13 +345,13 @@ do
 	end)
 	L.Set(3)
 end
--- The loading screen runs on its own first (14s, up to 100%); only then does the Banana interface load
+-- The loading screen runs on its own first (7s, up to 100%); only then does the Banana interface load
 do
 	local L = getgenv().BananaLoader
 	if L then
 		local steps = 40
 		for i = 1, steps do
-			task.wait(14 / steps)
+			task.wait(7 / steps)
 			L.Set(3 + 96 * i / steps)
 		end
 		L.Done()
@@ -24683,6 +24683,7 @@ end)]])
 				local p = getgenv().__RaisePlatform
 				getgenv().__RaisePlatform = nil
 				getgenv().__RaisePlatformBoat = nil
+				getgenv().__RaiseY = nil
 				if p and p.Parent then p:Destroy() end
 			end)
 		end
@@ -24727,8 +24728,15 @@ end)]])
 			Default = Settings["Raise Boat Manual Drive"] or false,
 		}, function(arg)
 			SaveSettings("Raise Boat Manual Drive", arg)
-			if not arg then
-				ResetRaisedBoat()
+			if arg then
+				getgenv().__RaiseDescend = false
+			else
+				local p = getgenv().__RaisePlatform
+				if p and p.Parent then
+					getgenv().__RaiseDescend = true -- the heartbeat lowers the platform slowly and then removes it
+				else
+					ResetRaisedBoat()
+				end
 			end
 		end)
 
@@ -24964,11 +24972,35 @@ end)]])
 				getgenv().__BoatRaiseConn:Disconnect()
 			end
 		end)
-		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function()
+		local RAISE_SPEED = 35 -- studs per second (rises and lowers smoothly instead of jumping)
+		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
 			if getgenv().__BoatRaiseGen ~= gen then
 				return
 			end
 			if not Settings["Raise Boat Manual Drive"] then
+				if getgenv().__RaiseDescend then
+					pcall(function()
+						local p = getgenv().__RaisePlatform
+						local boat = getgenv().__RaisedBoat or getgenv().__RaisePlatformBoat
+						if not p or not p.Parent or not boat or not boat.Parent then
+							getgenv().__RaiseDescend = false
+							if getgenv().__DestroyRaisePlatform then getgenv().__DestroyRaisePlatform() end
+							return
+						end
+						local size = boat:GetExtentsSize()
+						local floorY = (boat:GetAttribute("NexoraBaseY") or 8) - size.Y / 2 - 8
+						local cur = math.max((getgenv().__RaiseY or p.Position.Y) - RAISE_SPEED * dt, floorY)
+						getgenv().__RaiseY = cur
+						local pos = boat:GetPivot().Position
+						p.CFrame = CFrame.new(pos.X, cur, pos.Z)
+						if cur <= floorY then
+							getgenv().__RaiseDescend = false
+							getgenv().__RaisedBoat = nil
+							if getgenv().__DestroyRaisePlatform then getgenv().__DestroyRaisePlatform() end
+							pcall(TurnOffNoclipBoat, boat)
+						end
+					end)
+				end
 				return
 			end
 			if Settings["Auto Find Leviathan"] or getgenv().__KTFindActive or getgenv().ReadyToDodge or ReadyToDodge or getgenv().__ProtectBoatActive then
@@ -25028,9 +25060,20 @@ end)]])
 				-- Só o yaw do barco (peça sempre reta, sem tombar junto). A peça
 				-- acompanha o barco em X/Z: o barco anda, a peça vai junto embaixo.
 				local _, yaw, _ = pivot:ToOrientation()
-				local targetCF = CFrame.new(pos.X, platformY, pos.Z) * CFrame.Angles(0, yaw, 0)
-				-- Move suave pra não dar tranco / empurrar o barco
-				platform.CFrame = platform.CFrame:Lerp(targetCF, 0.5)
+				-- Height moves toward the target at RAISE_SPEED: rises / lowers gradually (no jump)
+				local curY = getgenv().__RaiseY
+				if not curY then
+					curY = pos.Y - halfBoatY - 2 -- starts right under the boat
+				end
+				local diff = platformY - curY
+				local step = RAISE_SPEED * math.min(dt or 0.016, 0.1)
+				if math.abs(diff) <= step then
+					curY = platformY
+				else
+					curY = curY + (diff > 0 and step or -step)
+				end
+				getgenv().__RaiseY = curY
+				platform.CFrame = CFrame.new(pos.X, curY, pos.Z) * CFrame.Angles(0, yaw, 0)
 				-- Se o barco caiu muito abaixo da peça (ex: respawn), deixa a física subir ele de volta:
 				-- não teleporta o barco, a peça que espera ele. Só garante que a peça não fique longe.
 			end)
@@ -34983,48 +35026,97 @@ __VxezeHubMain()
 
 pcall(function() if getgenv().BananaLoader then getgenv().BananaLoader.Done() end end)
 
--- ===== "NEXT HEARTBEAT" pill: green blinking dot + 60s countdown that restarts at 0 =====
+-- ===== "NEXT HEARTBEAT" pill (built here): green blinking dot + 60s countdown that restarts at 0 =====
 task.spawn(function()
-	local function roots()
-		return { (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui") }
+	pcall(function()
+		local old = (gethui and gethui() or game:GetService("CoreGui")):FindFirstChild("ChoiHeartbeatUI")
+		if old then old:Destroy() end
+	end)
+	local TweenService = game:GetService("TweenService")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ChoiHeartbeatUI"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 999999
+	local okParent = pcall(function()
+		gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+	end)
+	if not okParent or not gui.Parent then
+		gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 	end
-	local title
-	local t0 = os.clock()
-	while not title and os.clock() - t0 < 60 do
-		for _, root in ipairs(roots()) do
-			if root then
-				for _, d in ipairs(root:GetDescendants()) do
-					if d:IsA("TextLabel") and string.find(string.lower(d.Text), "next heartbeat", 1, true) then
-						title = d
-						break
-					end
-				end
-			end
-			if title then break end
-		end
-		if not title then task.wait(1) end
-	end
-	if not title then return end
-	-- value label (the "FAILED" text) and the dot live next to the title inside the same pill
-	local value, dot
-	local holder = title.Parent
-	for _ = 1, 3 do
-		if not holder then break end
-		for _, d in ipairs(holder:GetDescendants()) do
-			if not value and d:IsA("TextLabel") and d ~= title and d.Text ~= "" then
-				value = d
-			end
-			if not dot and d:IsA("Frame") and d.AbsoluteSize.X <= 20 and d.AbsoluteSize.X > 3 and math.abs(d.AbsoluteSize.X - d.AbsoluteSize.Y) < 2 and d:FindFirstChildOfClass("UICorner") then
-				dot = d
-			end
-		end
-		if value and dot then break end
-		holder = holder.Parent
-	end
-	if not value then return end
+
 	local GREEN = Color3.fromRGB(80, 230, 130)
-	local remaining, last, blink = 60, os.clock(), 0
-	while title.Parent and value.Parent do
+
+	local pill = Instance.new("Frame")
+	pill.AnchorPoint = Vector2.new(1, 0)
+	pill.Position = UDim2.new(1, -110, 0, 30)
+	pill.Size = UDim2.new(0, 340, 0, 82)
+	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
+	pill.BackgroundTransparency = 0.05
+	pill.BorderSizePixel = 0
+	pill.Parent = gui
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 26)
+	local stroke = Instance.new("UIStroke", pill)
+	stroke.Color = Color3.fromRGB(60, 64, 80)
+	stroke.Thickness = 1
+	local scale = Instance.new("UIScale", pill)
+	pcall(function()
+		local vp = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.clamp(vp.X / 1100, 0.6, 1)
+	end)
+
+	local dot = Instance.new("Frame")
+	dot.Position = UDim2.new(0, 26, 0.5, -7)
+	dot.Size = UDim2.new(0, 14, 0, 14)
+	dot.BackgroundColor3 = GREEN
+	dot.BorderSizePixel = 0
+	dot.Parent = pill
+	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.new(0, 56, 0.5, -10)
+	title.Size = UDim2.new(0, 100, 0, 20)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 12
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextColor3 = Color3.fromRGB(130, 135, 150)
+	title.Text = "NEXT HEARTBEAT"
+	title.Parent = pill
+
+	local value = Instance.new("TextLabel")
+	value.BackgroundTransparency = 1
+	value.Position = UDim2.new(0, 160, 0.5, -15)
+	value.Size = UDim2.new(0, 80, 0, 30)
+	value.Font = Enum.Font.GothamBold
+	value.TextSize = 22
+	value.TextXAlignment = Enum.TextXAlignment.Left
+	value.TextColor3 = GREEN
+	value.Text = "60s"
+	value.Parent = pill
+
+	local iconBox = Instance.new("Frame")
+	iconBox.AnchorPoint = Vector2.new(1, 0.5)
+	iconBox.Position = UDim2.new(1, -12, 0.5, 0)
+	iconBox.Size = UDim2.new(0, 66, 0, 66)
+	iconBox.BackgroundColor3 = Color3.fromRGB(14, 16, 26)
+	iconBox.BorderSizePixel = 0
+	iconBox.Parent = pill
+	Instance.new("UICorner", iconBox).CornerRadius = UDim.new(0, 18)
+	local iconStroke = Instance.new("UIStroke", iconBox)
+	iconStroke.Color = GREEN
+	iconStroke.Thickness = 2
+	local icon = Instance.new("TextLabel")
+	icon.BackgroundTransparency = 1
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.Font = Enum.Font.GothamBold
+	icon.TextSize = 34
+	icon.Text = "\u{1F34C}"
+	icon.TextColor3 = Color3.new(1, 1, 1)
+	icon.Parent = iconBox
+
+	local remaining, last, tick10 = 60, os.clock(), 0
+	while gui.Parent do
 		task.wait(0.1)
 		if os.clock() - last >= 1 then
 			last = os.clock()
@@ -35032,15 +35124,9 @@ task.spawn(function()
 			if remaining < 0 then
 				remaining = 60
 			end
-		end
-		blink = blink + 1
-		pcall(function()
 			value.Text = remaining .. "s"
-			value.TextColor3 = GREEN
-			if dot then
-				dot.BackgroundColor3 = GREEN
-				dot.BackgroundTransparency = (blink % 10 < 5) and 0 or 0.8
-			end
-		end)
+		end
+		tick10 = tick10 + 1
+		dot.BackgroundTransparency = (tick10 % 10 < 5) and 0 or 0.75
 	end
 end)

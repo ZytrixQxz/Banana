@@ -33580,34 +33580,34 @@ Summon And Kill Rip Indra]],
 		if hrp and hum and hum.Health > 0 then return hrp end
 		return nil
 	end
+	-- pega direto da lista de jogadores (nao da pasta Characters)
 	ClosestPartaimbot = function()
 		local me = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		if not me then return nil end
-		local folder = workspace:FindFirstChild("Characters")
-		if not folder then return nil end
 		local best, bestD = nil, math.huge
-		for _, ch in ipairs(folder:GetChildren()) do
-			if ch:IsA("Model") and ch.Name ~= localPlayer.Name then
-				local plr = game.Players:FindFirstChild(ch.Name)
-				local hrp = plr and aimAlive(ch)
+		for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+			if plr ~= localPlayer and plr.Character then
+				local hrp = aimAlive(plr.Character)
 				if hrp and not (localPlayer.Team and plr.Team and plr.Team == localPlayer.Team) then
 					local dist = (me.Position - hrp.Position).Magnitude
-					if dist < bestD then bestD, best = dist, ch end
+					if dist < bestD then bestD, best = dist, plr.Character end
 				end
 			end
 		end
 		return best
 	end
 	AimbotTarget = function()
-		if Settings["Select Method Aimbot"] == "Select Player" then
-			local folder = workspace:FindFirstChild("Characters")
-			local ch = folder and folder:FindFirstChild(Settings["Select Player PVP"] or "")
-			if ch and aimAlive(ch) then return ch end
-			return nil
+		local method = tostring(Settings["Select Method Aimbot"] or "")
+		if method:lower():find("select") then
+			local name = Settings["Select Player PVP"]
+			local plr = name and game:GetService("Players"):FindFirstChild(name)
+			if plr and plr.Character and aimAlive(plr.Character) then
+				return plr.Character
+			end
+			return ClosestPartaimbot()
 		end
 		return ClosestPartaimbot()
 	end
-	-- ponto cravado no peito do player, lead minimo so horizontal
 	BananaAim.Point = function(ch)
 		local hrp = aimAlive(ch)
 		if not hrp then return nil end
@@ -33617,6 +33617,9 @@ Summon And Kill Rip Indra]],
 	RunAimbot = function()
 		if not BananaAim.IsActive() then
 			BananaAim.hit, BananaAim.target, BananaAim.point = nil, nil, nil
+			local c = localPlayer.Character
+			local h = c and c:FindFirstChildOfClass("Humanoid")
+			if h and not h.AutoRotate then h.AutoRotate = true end
 			return
 		end
 		local ch = AimbotTarget()
@@ -33629,7 +33632,6 @@ Summon And Kill Rip Indra]],
 		local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
 		local cam = workspace.CurrentCamera
 		local from = cam and cam.CFrame.Position or (myHrp and myHrp.Position) or point
-		-- Hit ORIENTADO da camera pro player: skill usa a direcao (LookVector) disso
 		local hit = CFrame.lookAt(from, point)
 		BananaAim.hit, BananaAim.target, BananaAim.point = hit, ch:FindFirstChild("HumanoidRootPart"), point
 		getgenv().AimPos = CFrame.new(point)
@@ -33644,9 +33646,9 @@ Summon And Kill Rip Indra]],
 				BananaAim.MouseMod.Target = BananaAim.target
 			end)
 		end
-		-- vira o personagem pro player: skill direcional sai pra frente dele
 		if myHrp then
 			local hum = myChar:FindFirstChildOfClass("Humanoid")
+			if hum then hum.AutoRotate = false end
 			if not (hum and hum.Sit) then
 				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
 				if (look - myHrp.Position).Magnitude > 1 then

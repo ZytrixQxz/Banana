@@ -20678,7 +20678,6 @@ end)]])
 	CraftScrollsSection = FarmotherMain.CreateSection("Craft Scrolls")
 
 	-- ===== Craft Scrolls (do Banana Kaitun Leviathan) =====
-	-- Sem dropdown: cada slider e a quantidade daquele Scroll pra craftar (0 = nao crafta)
 	do
 		local MaterialsList = { "Fool's Gold", "Shark Tooth", "Electric Wing", "Mutant Tooth", "Terror Eyes", "Leviathan Scale", "Leviathan Heart" }
 		local ScrollReqs = {
@@ -20691,69 +20690,33 @@ end)]])
 			local clean = tostring(name):gsub("%s+", ""):lower()
 			local total = 0
 			for _, item in ipairs(GetInventoryItems()) do
-				if tostring(item.Name):gsub("%s+", ""):lower() == clean then
-					total = total + (item.Count or 0)
-				end
+				if tostring(item.Name):gsub("%s+", ""):lower() == clean then total = total + (item.Count or 0) end
 			end
 			return total
 		end
 		local function AutoCraftScroll(scrollName)
 			local rawName = tostring(scrollName):gsub("%s+", "")
 			if not ScrollReqs[rawName] then return end
-			local reqs = ScrollReqs[rawName]
 			local amount = tonumber(Settings[scrollName .. " Craft Amount"]) or 0
 			if amount <= 0 then return end
 			local maxAllowed = amount - CountScrollItem(rawName)
 			if maxAllowed <= 0 then return end
 			local maxCraft = math.huge
 			for i = 1, #MaterialsList do
-				local need = reqs[i]
-				if need and need > 0 then
-					maxCraft = math.min(maxCraft, math.floor(CountScrollItem(MaterialsList[i]) / need))
-				end
+				local need = ScrollReqs[rawName][i]
+				if need and need > 0 then maxCraft = math.min(maxCraft, math.floor(CountScrollItem(MaterialsList[i]) / need)) end
 			end
 			if maxCraft == math.huge or maxCraft <= 0 then return end
 			maxCraft = math.min(maxCraft, maxAllowed)
-			pcall(function()
-				game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/Craft"):InvokeServer("Craft", rawName, maxCraft, {})
-			end)
+			pcall(function() game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/Craft"):InvokeServer("Craft", rawName, maxCraft, {}) end)
 		end
 		local scrollNames = { "Common Scroll", "Rare Scroll", "Legendary Scroll", "Mythical Scroll" }
-		CraftScrollsSection.CreateToggle({
-			Title = "Enable Auto Craft Scrolls",
-			Desc = "Crafta ate a quantidade de cada Scroll da lista abaixo (0 = nao crafta)",
-			Default = Settings["Enable Auto Craft Scrolls"] or false,
-		}, function(arg)
+		CraftScrollsSection.CreateToggle({ Title = "Enable Auto Craft Scrolls", Desc = "Crafta ate a quantidade de cada Scroll da lista abaixo (0 = nao crafta)", Default = Settings["Enable Auto Craft Scrolls"] or false }, function(arg)
 			SaveSettings("Enable Auto Craft Scrolls", arg)
-			if arg then
-				spawn(function()
-					while Settings["Enable Auto Craft Scrolls"] and task.wait(2) do
-						pcall(function()
-							for _, name in ipairs(scrollNames) do
-								if (tonumber(Settings[name .. " Craft Amount"]) or 0) > 0 then
-									AutoCraftScroll(name)
-								end
-							end
-						end)
-					end
-				end)
-			end
+			if arg then spawn(function() while Settings["Enable Auto Craft Scrolls"] and task.wait(2) do pcall(function() for _, name in ipairs(scrollNames) do if (tonumber(Settings[name .. " Craft Amount"]) or 0) > 0 then AutoCraftScroll(name) end end end) end end) end
 		end)
-		for _, amountInfo in ipairs({
-			{ "Common Scroll Craft Amount", 50 },
-			{ "Rare Scroll Craft Amount", 50 },
-			{ "Legendary Scroll Craft Amount", 15 },
-			{ "Mythical Scroll Craft Amount", 10 },
-		}) do
-			CraftScrollsSection.CreateSlider({
-				Title = amountInfo[1],
-				Min = 0,
-				Max = amountInfo[2],
-				Default = Settings[amountInfo[1]] or 0,
-				Precise = true,
-			}, function(arg)
-				SaveSettings(amountInfo[1], arg)
-			end)
+		for _, amountInfo in ipairs({ { "Common Scroll Craft Amount", 50 }, { "Rare Scroll Craft Amount", 50 }, { "Legendary Scroll Craft Amount", 15 }, { "Mythical Scroll Craft Amount", 10 } }) do
+			CraftScrollsSection.CreateSlider({ Title = amountInfo[1], Min = 0, Max = amountInfo[2], Default = Settings[amountInfo[1]] or 0, Precise = true }, function(arg) SaveSettings(amountInfo[1], arg) end)
 		end
 	end
 
@@ -35166,8 +35129,8 @@ task.spawn(function()
 
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
-	pill.Position = UDim2.new(1, -6, 0, 4)
-	pill.Size = UDim2.new(0, 240, 0, 46)
+	pill.Position = UDim2.new(1, -6, 0, 34)
+	pill.Size = UDim2.new(0, 200, 0, 42)
 	pill.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	pill.BackgroundTransparency = 0.05
 	pill.BorderSizePixel = 0
@@ -35182,6 +35145,26 @@ task.spawn(function()
 		scale.Scale = math.clamp(vp.X / 1400, 0.7, 1)
 	end)
 
+	-- efeitos: gradiente animado + brilho (glow) atras da pill
+	local gradient = Instance.new("UIGradient", pill)
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 26, 42)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(16, 34, 34)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 26, 42)),
+	})
+	gradient.Rotation = 0
+	local glow = Instance.new("Frame")
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.new(0.5, 0, 0.5, 0)
+	glow.Size = UDim2.new(1, 10, 1, 10)
+	glow.BackgroundColor3 = GREEN
+	glow.BackgroundTransparency = 0.88
+	glow.BorderSizePixel = 0
+	glow.ZIndex = 0
+	glow.Parent = pill
+	Instance.new("UICorner", glow).CornerRadius = UDim.new(1, 0)
+	pill.ZIndex = 1
+
 	local dot = Instance.new("Frame")
 	dot.Position = UDim2.new(0, 18, 0.5, -6)
 	dot.Size = UDim2.new(0, 12, 0, 12)
@@ -35189,11 +35172,23 @@ task.spawn(function()
 	dot.BorderSizePixel = 0
 	dot.Parent = pill
 	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+	local dotRing = Instance.new("Frame")
+	dotRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	dotRing.Position = UDim2.new(0.5, 0, 0.5, 0)
+	dotRing.Size = UDim2.new(0, 12, 0, 12)
+	dotRing.BackgroundTransparency = 1
+	dotRing.BorderSizePixel = 0
+	dotRing.Parent = dot
+	Instance.new("UICorner", dotRing).CornerRadius = UDim.new(1, 0)
+	local ringStroke = Instance.new("UIStroke", dotRing)
+	ringStroke.Color = GREEN
+	ringStroke.Thickness = 2
+	ringStroke.Transparency = 0.2
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 40, 0.5, -9)
-	title.Size = UDim2.new(0, 120, 0, 18)
+	title.Position = UDim2.new(0, 38, 0.5, -9)
+	title.Size = UDim2.new(0, 104, 0, 18)
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -35203,8 +35198,8 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 166, 0.5, -12)
-	value.Size = UDim2.new(0, 64, 0, 24)
+	value.Position = UDim2.new(0, 144, 0.5, -12)
+	value.Size = UDim2.new(0, 52, 0, 24)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Left
@@ -35222,8 +35217,29 @@ task.spawn(function()
 				remaining = 60
 			end
 			value.Text = remaining .. "s"
+			value.TextSize = 23
+			TweenService:Create(value, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 19 }):Play()
 		end
 		tick10 = tick10 + 1
-		dot.BackgroundTransparency = (tick10 % 10 < 5) and 0 or 0.75
+		local phase = (tick10 % 10) / 10
+		local pulse = math.sin(phase * math.pi * 2) * 0.5 + 0.5
+		dot.BackgroundTransparency = 0.55 * (1 - pulse)
+		dot.Size = UDim2.new(0, 10 + pulse * 4, 0, 10 + pulse * 4)
+		dot.Position = UDim2.new(0, 24 - (10 + pulse * 4) / 2, 0.5, -(10 + pulse * 4) / 2)
+		dotRing.Size = UDim2.new(0, 12 + phase * 22, 0, 12 + phase * 22)
+		ringStroke.Transparency = 0.15 + phase * 0.85
+		glow.BackgroundTransparency = 0.92 - pulse * 0.07
+		stroke.Color = Color3.fromRGB(60, 64, 80):Lerp(GREEN, pulse * 0.55)
+		gradient.Rotation = (tick10 * 6) % 360
+		if remaining <= 5 then
+			value.TextColor3 = Color3.fromRGB(255, 90, 90)
+			glow.BackgroundColor3 = Color3.fromRGB(255, 90, 90)
+		elseif remaining <= 15 then
+			value.TextColor3 = Color3.fromRGB(255, 200, 80)
+			glow.BackgroundColor3 = Color3.fromRGB(255, 200, 80)
+		else
+			value.TextColor3 = Color3.new(1, 1, 1)
+			glow.BackgroundColor3 = GREEN
+		end
 	end
 end)

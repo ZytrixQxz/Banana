@@ -23592,7 +23592,7 @@ end)]])
 				if goal.Y < waterLevel() then
 					goal = Vector3.new(goal.X, hrp.Position.Y, goal.Z)
 				end
-				if math.abs(goal.Y - hrp.Position.Y) > 25 then
+				if KT.climbFirst and math.abs(goal.Y - hrp.Position.Y) > 25 then
 					-- while climbing keep the X/Z where the climb started (it used to follow the drift = boat slid forward)
 					local base = KT.aligningY and KT.attTarget.WorldPosition or hrp.Position
 					KT.aligningY = true
@@ -23756,6 +23756,7 @@ end)]])
 				local was = KT.moving
 				KT.moving, KT.boat, KT.startY = false, nil, nil
     KT.state = nil
+				KT.holdUntil, KT.yieldSince, KT.climbFirst = nil, nil, false
 				getgenv().__KTFindActive = false
 				stopMove()
 				if was and boat and boat.Parent then
@@ -23789,6 +23790,12 @@ end)]])
 
 				-- the Terrorshark / Sea Beast dodge of Vxeze owns the boat while it runs
 				if getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge then
+					KT.yieldSince = KT.yieldSince or os.clock()
+				else
+					KT.yieldSince = nil
+				end
+				-- yields at most 3s: if that flag gets stuck the boat must not stay parked
+				if KT.yieldSince and os.clock() - KT.yieldSince < 3 then
 					stopMove()
 					KT.moving = false
 					return
@@ -23821,15 +23828,17 @@ end)]])
 
 				-- flight height: normal / unwanted event near / island near (Kaitun logic)
 				local bay = 175
-				if eventNear(hrp) then
+				if eventNear(hrp) or islandNear(hrp) then
+					KT.holdUntil = os.clock() + 8 -- keeps the height 8s after the last detection (no up/down flicker)
+				end
+				if os.clock() < (KT.holdUntil or 0) then
 					bay = 400
 				end
-				if islandNear(hrp) then
-					bay = 400
-				end
-				if tikiNear(hrp) then
+				local onTiki = tikiNear(hrp)
+				if onTiki then
 					bay = 500
 				end
+				KT.climbFirst = onTiki
 
 				-- Tiki island: bay = 500 (set above). moveTo climbs first (height differs by >25) and only then goes
 				-- sideways along the normal patrol; once you are out of the island the height goes back to normal.
@@ -25167,6 +25176,12 @@ end)]])
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
 			if not Settings["Raise Boat Manual Drive"] and not descending then return end
+			-- Find Leviathan keeps the boat in the air by itself (175+ / 400 / 500): Raise must not hold it lower and freeze it
+			if not descending and Settings["Auto Find Leviathan"] and getgenv().__KTFindActive then
+				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
+				getgenv().__RaiseCurY = nil
+				return
+			end
 			pcall(function()
 				local char = localPlayer.Character
 				local hum = char and char:FindFirstChildOfClass("Humanoid")

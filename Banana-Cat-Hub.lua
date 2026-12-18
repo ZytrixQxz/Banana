@@ -23487,13 +23487,13 @@ end)]])
 -- ===== Find Leviathan (refeito do zero) =====
 		do
 			local RunService = game:GetService("RunService")
-			local KT = { phase = "patrol" }
+			local KT = {}
 			getgenv().__KTFind = KT
 			local SEA1 = Vector3.new(-14202.8643, 0, 447.1369)
 			local SEA6 = Vector3.new(-16143.5469, 0, 37085.2148)
 			local FORWARD_X = -16256.7344
 			local TIKI = Vector3.new(-16204.08, 0, 479.22)
-			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 2500
+			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 3500
 			local function flat(v) return Vector3.new(v.X, 0, v.Z) end
 			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 390) end
 			local function dodges(key)
@@ -23540,7 +23540,6 @@ end)]])
 				return NORMAL_Y
 			end
 			local function stopMove()
-				KT.phase, KT.freeze = "patrol", nil
 				if KT.conn then KT.conn:Disconnect() KT.conn = nil end
 				for _, k in ipairs({ "align", "attTarget", "attRoot" }) do
 					if KT[k] then pcall(function() KT[k]:Destroy() end) KT[k] = nil end
@@ -23567,15 +23566,7 @@ end)]])
 					if not Settings["Auto Find Leviathan"] then KTFindStop() return end
 					local c = localPlayer.Character
 					local h = c and c:FindFirstChild("HumanoidRootPart")
-					if not h then return end
-					h.AssemblyAngularVelocity = Vector3.zero
-					if KT.phase == "climb" then
-						local hum2 = c:FindFirstChildOfClass("Humanoid")
-						local seat2 = hum2 and hum2.SeatPart
-						if seat2 then pcall(function() seat2.ThrottleFloat = 0 seat2.Throttle = 0 local v = seat2.AssemblyLinearVelocity seat2.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0) end) end
-						local hv = h.AssemblyLinearVelocity
-						h.AssemblyLinearVelocity = Vector3.new(0, hv.Y, 0)
-					end
+					if h then h.AssemblyAngularVelocity = Vector3.zero end
 				end)
 			end
 			KTFindStop = function()
@@ -23593,6 +23584,9 @@ end)]])
 			end
 			KTFindStep = function(boat)
 				if not Settings["Auto Find Leviathan"] then KTFindStop() return end
+				-- Raise Manual Drive nao pode brigar com o Find: desliga o align dele
+				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
+				getgenv().__RaiseDescend = false
 				local char = localPlayer.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -23614,12 +23608,6 @@ end)]])
 				ensureAlign(hrp)
 				KT.align.MaxVelocity = speed() KT.align.Enabled = true
 				local goalY = desiredY(pos)
-				if KT.phase ~= "climb" and math.abs(goalY - pos.Y) > 25 then KT.phase = "climb" KT.freeze = Vector3.new(pos.X, goalY, pos.Z) end
-				if KT.phase == "climb" then
-					KT.freeze = Vector3.new(KT.freeze.X, goalY, KT.freeze.Z)
-					KT.attTarget.WorldPosition = KT.freeze
-					if math.abs(goalY - pos.Y) <= 10 then KT.phase = "patrol" KT.freeze = nil else return end
-				end
 				if KT.state == 1 then
 					KT.attTarget.WorldPosition = Vector3.new(SEA1.X, goalY, SEA1.Z)
 					if (flat(pos) - SEA1).Magnitude <= 200 then KT.state = 3 end
@@ -24942,7 +24930,7 @@ end)]])
 			local descending = getgenv().__RaiseDescend == true
 			if not Settings["Raise Boat Manual Drive"] and not descending then return end
 			-- Find Leviathan keeps the boat in the air by itself (175+ / 400 / 500): Raise must not hold it lower and freeze it
-			if not descending and Settings["Auto Find Leviathan"] and getgenv().__KTFindActive then
+			if Settings["Auto Find Leviathan"] then
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseCurY = nil
 				return
@@ -35082,7 +35070,6 @@ Summon And Kill Rip Indra]],
 					local myChar = localPlayer.Character
 					local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
 					if myHrp then
-						-- camera atras do MEU personagem (segue ele pulando/andando), mirando na direcao do alvo
 						local toTarget = BananaAim.point - myHrp.Position
 						local flatDir = Vector3.new(toTarget.X, 0, toTarget.Z)
 						if flatDir.Magnitude > 1 then

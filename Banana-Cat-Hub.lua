@@ -23484,146 +23484,389 @@ end)]])
 			return false
 		end
 
--- ===== Find Leviathan (refeito do zero) =====
+		-- ===== Find Leviathan: Kaitun patrol (never turns back) =====
+		-- Heights/dodges and the route come from the Banana Kaitun; Protect Boat and Raise Boat stand down while it runs.
 		do
 			local RunService = game:GetService("RunService")
-			local KT = {}
+			local KT = { gen = 0, state = nil, aligningY = false }
 			getgenv().__KTFind = KT
+
 			local SEA1 = Vector3.new(-14202.8643, 0, 447.1369)
 			local SEA6 = Vector3.new(-16143.5469, 0, 37085.2148)
 			local FORWARD_X = -16256.7344
-			local TIKI = Vector3.new(-16204.08, 0, 479.22)
-			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 3500
-			local function flat(v) return Vector3.new(v.X, 0, v.Z) end
-			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 390) end
+			local SPAWN = Vector3.new(-16204.9668, 0, 474.9888)
+
+			local function num(key, default)
+				return tonumber(Settings[key]) or default
+			end
+
+			local function flat(v)
+				return Vector3.new(v.X, 0, v.Z)
+			end
+
+			local function waterLevel()
+				local ok, y = pcall(function()
+					local plane = workspace.Map["WaterBase-Plane"]
+					return plane.Position.Y + plane.Size.Y / 2
+				end)
+				return ok and y or 20
+			end
+
+			local function stopMove()
+				KT.target = nil
+				if KT.conn then
+					KT.conn:Disconnect()
+					KT.conn = nil
+				end
+				if KT.align then
+					pcall(function() KT.align.Enabled = false end)
+					pcall(function() KT.align:Destroy() end)
+					KT.align = nil
+				end
+				if KT.attTarget then
+					pcall(function() KT.attTarget:Destroy() end)
+					KT.attTarget = nil
+				end
+				if KT.attRoot then
+					pcall(function() KT.attRoot:Destroy() end)
+					KT.attRoot = nil
+				end
+				KT.aligningY = false
+				local char = localPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hrp then
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+				end
+				local seat = hum and hum.SeatPart
+				if seat then
+					pcall(function()
+						seat.AssemblyLinearVelocity = Vector3.zero
+						seat.AssemblyAngularVelocity = Vector3.zero
+					end)
+				end
+			end
+
+			-- Kaitun mover: AlignPosition on the HumanoidRootPart (the boat comes along because you are seated on it).
+			-- When the height differs by more than 25 studs it first goes up/down, then moves sideways.
+			local function moveTo(cf)
+				local char = localPlayer.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if not hrp then
+					return
+				end
+				KT.target = cf
+				local speed = math.clamp(num("Value Speed Tween Boat", 250), 50, 390)
+
+				if not KT.align or KT.align.Parent ~= hrp then
+					if KT.align then
+						KT.align:Destroy()
+					end
+					if KT.attTarget then
+						KT.attTarget:Destroy()
+					end
+					if KT.attRoot then
+						KT.attRoot:Destroy()
+					end
+					KT.attTarget = Instance.new("Attachment")
+					KT.attTarget.Name = "KTFindTarget"
+					KT.attTarget.Parent = workspace.Terrain
+					KT.attRoot = Instance.new("Attachment")
+					KT.attRoot.Name = "KTFindRoot"
+					KT.attRoot.Parent = hrp
+					local align = Instance.new("AlignPosition")
+					align.Name = "KTFindAlign"
+					align.Mode = Enum.PositionAlignmentMode.TwoAttachment
+					align.Attachment0 = KT.attRoot
+					align.Attachment1 = KT.attTarget
+					align.MaxForce = 9e99
+					align.MaxVelocity = speed
+					align.Responsiveness = 200
+					align.ApplyAtCenterOfMass = true
+					align.Parent = hrp
+					KT.align = align
+				end
+
+				local goal = cf.Position
+				if goal.Y < waterLevel() then
+					goal = Vector3.new(goal.X, hrp.Position.Y, goal.Z)
+				end
+				if KT.climbFirst and math.abs(goal.Y - hrp.Position.Y) > 25 then
+					-- while climbing keep the X/Z where the climb started (it used to follow the drift = boat slid forward)
+					local base = KT.aligningY and KT.attTarget.WorldPosition or hrp.Position
+					KT.aligningY = true
+					KT.attTarget.WorldPosition = Vector3.new(base.X, goal.Y, base.Z)
+				else
+					KT.aligningY = false
+					KT.attTarget.WorldPosition = goal
+				end
+				KT.align.MaxVelocity = speed
+				KT.align.Enabled = true
+
+				if not KT.conn then
+					KT.conn = RunService.PostSimulation:Connect(function()
+						if not Settings["Auto Find Leviathan"] then
+							KTFindStop()
+							return
+						end
+						if not Settings["Auto Find Leviathan"] then
+							stopMove()
+							return
+						end
+						local c = localPlayer.Character
+						local h = c and c:FindFirstChild("HumanoidRootPart")
+						local target = KT.target
+						if not h or not target or not KT.align or not KT.attTarget then
+							return
+						end
+						h.AssemblyAngularVelocity = Vector3.zero
+						if KT.aligningY then
+							-- climbing: no throttle and no sideways speed on the boat
+							local hum2 = c:FindFirstChildOfClass("Humanoid")
+							local seat2 = hum2 and hum2.SeatPart
+							if seat2 then
+								pcall(function()
+									seat2.ThrottleFloat = 0
+									seat2.Throttle = 0
+									local v = seat2.AssemblyLinearVelocity
+									seat2.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+								end)
+							end
+						end
+						local pos = h.Position
+						local final = target.Position
+						if final.Y < waterLevel() then
+							final = Vector3.new(final.X, pos.Y, final.Z)
+						end
+						KT.align.MaxVelocity = math.clamp(num("Value Speed Tween Boat", 250), 50, 390)
+						if KT.aligningY then
+							if math.abs(final.Y - pos.Y) <= 3 then
+								KT.aligningY = false
+								KT.attTarget.WorldPosition = final
+							else
+								local cur = KT.attTarget.WorldPosition
+								KT.attTarget.WorldPosition = Vector3.new(cur.X, final.Y, cur.Z)
+							end
+						else
+							KT.attTarget.WorldPosition = final
+						end
+					end)
+				end
+			end
+
+			-- position of a living sea mob/boat (nil when dead or unknown)
+			local function livePos(mob)
+				local ok, hp = pcall(function()
+					local health = mob:FindFirstChild("Health")
+					if health and health:IsA("ValueBase") then
+						return health.Value
+					end
+					local hum = mob:FindFirstChildOfClass("Humanoid")
+					return hum and hum.Health
+				end)
+				if ok and type(hp) == "number" and hp <= 0 then
+					return nil
+				end
+				local root = mob.PrimaryPart or mob:FindFirstChild("HumanoidRootPart")
+				if root then
+					return root.Position
+				end
+				local ok2, pivot = pcall(function()
+					return mob:GetPivot()
+				end)
+				return ok2 and pivot and pivot.Position or nil
+			end
+
+			-- which events / islands Find Leviathan flies over (user list; everything is on by default)
+			local TIKI_CENTER = Vector3.new(-16204.08, 0, 479.22)
 			local function dodges(key)
 				local list = Settings["Find Leviathan Dodge List"]
-				return type(list) == "table" and list[key] == true
+				if type(list) ~= "table" or list[key] == nil then
+					return true
+				end
+				return list[key] and true or false
 			end
-			local function livePos(mob)
-				local health = mob:FindFirstChild("Health")
-				if health and health:IsA("ValueBase") and health.Value <= 0 then return nil end
-				local hum = mob:FindFirstChildOfClass("Humanoid")
-				if hum and hum.Health <= 0 then return nil end
-				local root = mob.PrimaryPart or mob:FindFirstChild("HumanoidRootPart")
-				if root then return root.Position end
-				local ok, pivot = pcall(function() return mob:GetPivot() end)
-				return ok and pivot and pivot.Position or nil
-			end
-			local function desiredY(pos)
-				-- raio de 3500 pra TODOS os lados (frente e tras)
-				if dodges("Tiki Outpost") and (flat(pos) - TIKI).Magnitude <= RANGE then return TIKI_Y end
-				local function threat(p) return p and (flat(p) - flat(pos)).Magnitude <= RANGE end
+
+			-- unwanted sea event (everything except the Leviathan) within 3500 studs -> fly higher
+			local function eventNear(hrp)
 				local enemies = workspace:FindFirstChild("Enemies")
 				if enemies then
 					for _, mob in ipairs(enemies:GetChildren()) do
 						local n = mob.Name
-						local key = n:find("Piranha") and "Piranha" or n:lower():find("terror") and "Terrorshark" or n:lower():find("shark") and "Shark" or n:find("Fish Crew Member") and "Fish Crew Member" or n:find("Brigade") and "Pirate Brigade" or n:find("FishBoat") and "Fish Boat" or nil
-						if key and dodges(key) and threat(livePos(mob)) then return DODGE_Y end
-					end
-				end
-				local beasts = workspace:FindFirstChild("SeaBeasts")
-				if beasts and dodges("Sea Beast") then
-					for _, mob in ipairs(beasts:GetChildren()) do
-						if mob.Name:find("SeaBeast") and threat(livePos(mob)) then return DODGE_Y end
-					end
-				end
-				local map = workspace:FindFirstChild("Map")
-				if map then
-					for _, isl in ipairs({ { "PrehistoricIsland", "Prehistoric Island" }, { "MysticIsland", "Mystic Island" } }) do
-						local island = map:FindFirstChild(isl[1])
-						if island and dodges(isl[2]) then
-							local ok, pivot = pcall(function() return island:GetPivot() end)
-							if ok and (flat(pivot.Position) - flat(pos)).Magnitude <= RANGE then return DODGE_Y end
+						if (n:find("Piranha") and dodges("Piranha")) or ((n:lower():find("terror") and dodges("Terrorshark")) or (n:lower():find("shark") and not n:lower():find("terror") and dodges("Shark"))) or (n:find("Fish Crew Member") and dodges("Fish Crew Member")) or (n:find("Brigade") and dodges("Pirate Brigade")) or (n:find("FishBoat") and dodges("Fish Boat")) then
+							local p = livePos(mob)
+							if p and (p - hrp.Position).Magnitude <= 3500 then
+								return true
+							end
 						end
 					end
 				end
-				return NORMAL_Y
-			end
-			local function stopMove()
-				if KT.conn then KT.conn:Disconnect() KT.conn = nil end
-				for _, k in ipairs({ "align", "attTarget", "attRoot" }) do
-					if KT[k] then pcall(function() KT[k]:Destroy() end) KT[k] = nil end
+				local beasts = workspace:FindFirstChild("SeaBeasts")
+				if beasts then
+					for _, mob in ipairs(beasts:GetChildren()) do
+						if mob.Name:find("SeaBeast") and dodges("Sea Beast") then
+							local p = livePos(mob)
+							if p and (p - hrp.Position).Magnitude <= 4000 then
+								return true
+							end
+						end
+					end
 				end
-				local char = localPlayer.Character
-				local hrp = char and char:FindFirstChild("HumanoidRootPart")
-				local hum = char and char:FindFirstChildOfClass("Humanoid")
-				if hrp then hrp.AssemblyLinearVelocity = Vector3.zero hrp.AssemblyAngularVelocity = Vector3.zero end
-				local seat = hum and hum.SeatPart
-				if seat then pcall(function() seat.AssemblyLinearVelocity = Vector3.zero seat.AssemblyAngularVelocity = Vector3.zero end) end
+				return false
 			end
-			local function ensureAlign(hrp)
-				if KT.align and KT.align.Parent == hrp then return end
-				stopMove()
-				KT.attTarget = Instance.new("Attachment") KT.attTarget.Name = "KTFindTarget" KT.attTarget.Parent = workspace.Terrain
-				KT.attRoot = Instance.new("Attachment") KT.attRoot.Name = "KTFindRoot" KT.attRoot.Parent = hrp
-				local align = Instance.new("AlignPosition")
-				align.Name = "KTFindAlign" align.Mode = Enum.PositionAlignmentMode.TwoAttachment
-				align.Attachment0 = KT.attRoot align.Attachment1 = KT.attTarget
-				align.MaxForce = 9e99 align.MaxVelocity = speed() align.Responsiveness = 200
-				align.ApplyAtCenterOfMass = true align.Parent = hrp
-				KT.align = align
-				KT.conn = RunService.PostSimulation:Connect(function()
-					if not Settings["Auto Find Leviathan"] then KTFindStop() return end
-					local c = localPlayer.Character
-					local h = c and c:FindFirstChild("HumanoidRootPart")
-					if h then h.AssemblyAngularVelocity = Vector3.zero end
+
+			-- Prehistoric / Mystic Island within 4500 studs (horizontal) -> fly higher
+			local function islandNear(hrp)
+				local map = workspace:FindFirstChild("Map")
+				if not map then
+					return false
+				end
+				for _, name in ipairs({ "PrehistoricIsland", "MysticIsland" }) do
+					local island = map:FindFirstChild(name)
+					if island and dodges(name == "PrehistoricIsland" and "Prehistoric Island" or "Mystic Island") then
+						local ok, pivot = pcall(function()
+							return island:GetPivot()
+						end)
+						if ok and (flat(pivot.Position) - flat(hrp.Position)).Magnitude <= 4500 then
+							return true
+						end
+					end
+				end
+				return false
+			end
+
+			-- Tiki Outpost island within 1500 studs (horizontal) -> fly 500 studs up until you are past it
+			local function tikiNear(hrp)
+				return (flat(hrp.Position) - TIKI_CENTER).Magnitude <= 2500
+			end
+
+			local function frozenDimension()
+				local ok, found = pcall(function()
+					return workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
 				end)
+				return ok and found
 			end
+
+
+			-- Called every tick by AutoFindLeviathan while you are seated on your boat.
 			KTFindStop = function()
-				local boat, startY, was = KT.boat, KT.startY, KT.moving
-				KT.moving, KT.boat, KT.startY, KT.state = false, nil, nil, nil
+				local boat = KT.boat
+				local startY = KT.startY
+				local was = KT.moving
+				KT.moving, KT.boat, KT.startY = false, nil, nil
+    KT.state = nil
+				KT.holdUntil, KT.yieldSince, KT.climbFirst = nil, nil, false
 				getgenv().__KTFindActive = false
 				stopMove()
 				if was and boat and boat.Parent then
 					pcall(function()
 						TurnOffNoclipBoat(boat)
 						local seat = boat:FindFirstChild("VehicleSeat")
-						if seat and startY and math.abs(seat.Position.Y - startY) > 3 then seat.CFrame = seat.CFrame + Vector3.new(0, startY - seat.Position.Y, 0) end
+						if seat and startY and math.abs(seat.Position.Y - startY) > 3 then
+							seat.CFrame = seat.CFrame + Vector3.new(0, startY - seat.Position.Y, 0)
+						end
 					end)
 				end
 			end
+
 			KTFindStep = function(boat)
-				if not Settings["Auto Find Leviathan"] then KTFindStop() return end
-				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
-				getgenv().__RaiseDescend = false
+				if not Settings["Auto Find Leviathan"] then
+					KTFindStop()
+					return
+				end
 				local char = localPlayer.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
-				if not hrp or not hum then return end
+				if not hrp or not hum then
+					return
+				end
 				getgenv().OldBoat = boat
 				getgenv().__KTFindActive = true
-				if KT.boat ~= boat then KT.boat = boat KT.startY = boat.VehicleSeat.Position.Y KT.state = nil end
-				if getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge then KT.yieldSince = KT.yieldSince or os.clock() else KT.yieldSince = nil end
-				if KT.yieldSince and os.clock() - KT.yieldSince < 3 then stopMove() KT.moving = false return end
+				if KT.boat ~= boat then
+					KT.boat = boat
+					KT.startY = boat.VehicleSeat.Position.Y
+				end
+
+				-- the Terrorshark / Sea Beast dodge of Vxeze owns the boat while it runs
+				if getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge then
+					KT.yieldSince = KT.yieldSince or os.clock()
+				else
+					KT.yieldSince = nil
+				end
+				-- yields at most 3s: if that flag gets stuck the boat must not stay parked
+				if KT.yieldSince and os.clock() - KT.yieldSince < 3 then
+					stopMove()
+					KT.moving = false
+					return
+				end
 				KT.moving = true
+
+				-- keeps boat and character from getting stuck on islands
 				if tick() >= (KT.nextNoclip or 0) then
 					KT.nextNoclip = tick() + 0.5
 					NoclipBoat(boat)
-					for _, part in ipairs(char:GetDescendants()) do if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end end
+					for _, part in ipairs(char:GetDescendants()) do
+						if part:IsA("BasePart") and part.CanCollide then
+							part.CanCollide = false
+						end
+					end
 				end
+
 				local pos = hrp.Position
-				if KT.state == nil then KT.state = pos.Z >= SEA6.Z and 4 or pos.Z > 2000 and 3 or 1 end
-				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
-				ensureAlign(hrp)
-				KT.align.MaxVelocity = speed() KT.align.Enabled = true
-				local goalY = desiredY(pos)
-				local goalXZ
-				if KT.state == 1 then
-					goalXZ = SEA1
-					if (flat(pos) - SEA1).Magnitude <= 200 then KT.state = 3 end
-				elseif KT.state == 3 then
-					goalXZ = SEA6
-					if pos.Z >= SEA6.Z or (flat(pos) - SEA6).Magnitude <= 200 then KT.state = 4 end
-				else
-					goalXZ = Vector3.new(FORWARD_X, 0, pos.Z + 5000)
+				-- FIX: nunca reseta p/ o spawn. Inicializa UMA vez pela posicao atual:
+				-- perto do inicio -> state 1 | no meio do mar -> state 3 | depois do SEA6 -> state 4 (patrulha p/ frente)
+				if KT.state == nil then
+					if pos.Z >= SEA6.Z then
+						KT.state = 4
+					elseif pos.Z > 2000 then
+						KT.state = 3
+					else
+						KT.state = 1
+					end
 				end
-				local dir = flat(goalXZ) - flat(pos)
-				local dist = dir.Magnitude
-				local stepXZ = dist > 600 and flat(pos) + dir.Unit * 600 or flat(goalXZ)
-				KT.attTarget.WorldPosition = Vector3.new(stepXZ.X, goalY, stepXZ.Z)
+
+				-- flight height: normal / unwanted event near / island near (Kaitun logic)
+				local bay = 175
+				if eventNear(hrp) or islandNear(hrp) then
+					KT.holdUntil = os.clock() + 8 -- keeps the height 8s after the last detection (no up/down flicker)
+				end
+				if os.clock() < (KT.holdUntil or 0) then
+					bay = 400
+				end
+				local onTiki = tikiNear(hrp)
+				if onTiki then
+					bay = 500
+				end
+				KT.climbFirst = onTiki
+
+				-- Tiki island: bay = 500 (set above). moveTo climbs first (height differs by >25) and only then goes
+				-- sideways along the normal patrol; once you are out of the island the height goes back to normal.
+				-- Starting on Tiki: no more gliding east to SEA1. Climb to 500 and leave the island along the
+				-- patrol line (toward SEA6) instead; the patrol then goes on normally.
+				if (KT.state == 1 or KT.state == 2) and tikiNear(hrp) then
+					KT.state = 3
+				end
+
+				if KT.state == 1 then
+					moveTo(CFrame.new(SEA1.X, bay, SEA1.Z))
+					if (flat(pos) - SEA1).Magnitude <= 200 then
+						KT.state = 2
+					end
+				elseif KT.state == 2 then
+					KT.state = 3
+				elseif KT.state == 3 then
+					moveTo(CFrame.new(SEA6.X, bay, SEA6.Z))
+					if pos.Z >= SEA6.Z or (flat(pos) - SEA6).Magnitude <= 200 then
+						KT.state = 4
+					end
+				else
+					-- last leg: always aims ahead of the boat, so it never ends and never turns back
+					moveTo(CFrame.new(FORWARD_X, bay, pos.Z + 5000))
+				end
 			end
 		end
+
 
 		AutoFindLeviathan = function()
 			if not Settings["Auto Find Leviathan"] then
@@ -23929,8 +24172,7 @@ end)]])
 		end)
 
 		do
-			local dodgeNames = { "Tiki Outpost", "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark", "Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
-			EnsureAllTrueDefaults("Find Leviathan Dodge List", dodgeNames)
+			local dodgeNames = { "Prehistoric Island", "Mystic Island", "Sea Beast", "Shark", "Terrorshark", "Piranha", "Fish Crew Member", "Fish Boat", "Pirate Brigade" }
 			local base = {}
 			for _, n in ipairs(dodgeNames) do
 				base[n] = false
@@ -23940,7 +24182,7 @@ end)]])
 				List = PrepareMultiSelectList(base, Settings["Find Leviathan Dodge List"], true),
 				Search = false,
 				Selected = true,
-				Default = PrepareMultiSelectList(base, Settings["Find Leviathan Dodge List"], true),
+				Default = Settings["Find Leviathan Dodge List"] or nil,
 			}, function(arg, arg2)
 				SaveSettings("Find Leviathan Dodge List", arg, arg2)
 			end)
@@ -24697,8 +24939,8 @@ end)]])
 		BoatProtectSection.CreateSlider({
 			Title = "Boat Height",
 			Min = 5,
-			Max = 170,
-			Default = Settings["Boat Height"] or 170,
+			Max = 175,
+			Default = Settings["Boat Height"] or 175,
 			Precise = false,
 		}, function(arg)
 			SaveSettings("Boat Height", arg)
@@ -24935,7 +25177,7 @@ end)]])
 			local descending = getgenv().__RaiseDescend == true
 			if not Settings["Raise Boat Manual Drive"] and not descending then return end
 			-- Find Leviathan keeps the boat in the air by itself (175+ / 400 / 500): Raise must not hold it lower and freeze it
-			if Settings["Auto Find Leviathan"] then
+			if not descending and Settings["Auto Find Leviathan"] and getgenv().__KTFindActive then
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseCurY = nil
 				return
@@ -24998,7 +25240,7 @@ end)]])
 					getgenv().__RaiseAlign = al
 					getgenv().__RaiseCurY = vs.Position.Y -- comeca da altura atual, sem puxao
 				end
-				local height = math.clamp(tonumber(Settings["Boat Height"]) or 170, 5, 170)
+				local height = math.clamp(tonumber(Settings["Boat Height"]) or 175, 5, 175)
 				local targetY = descending and base or (base + height)
 				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
 				local speed = math.clamp(height / RAISE_TIME, 15, 60)
@@ -33319,11 +33561,15 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	-- ===== AIMBOT v2 (refeito): cliques e skills miram no player =====
+	-- ===== AIMBOT v3 (refeito do zero): crava click e skill no player =====
 	getgenv().BananaAim = getgenv().BananaAim or {}
 	BananaAim = getgenv().BananaAim
 	BananaAim.MouseMod = nil
-	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
+	AimbotSwordEquipped = function()
+		local c = localPlayer.Character
+		local t = c and c:FindFirstChildOfClass("Tool")
+		return t and t.ToolTip == "Sword" or false
+	end
 	BananaAim.IsActive = function()
 		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped())) and true or false
 	end
@@ -33345,8 +33591,8 @@ Summon And Kill Rip Indra]],
 				local plr = game.Players:FindFirstChild(ch.Name)
 				local hrp = plr and aimAlive(ch)
 				if hrp and not (localPlayer.Team and plr.Team and plr.Team == localPlayer.Team) then
-					local d = (me.Position - hrp.Position).Magnitude
-					if d < bestD then bestD, best = d, ch end
+					local dist = (me.Position - hrp.Position).Magnitude
+					if dist < bestD then bestD, best = dist, ch end
 				end
 			end
 		end
@@ -33361,40 +33607,33 @@ Summon And Kill Rip Indra]],
 		end
 		return ClosestPartaimbot()
 	end
-	-- ponto de mira: posicao do alvo + velocidade * tempo de voo (ping)
+	-- ponto cravado no peito do player, lead minimo so horizontal
 	BananaAim.Point = function(ch)
 		local hrp = aimAlive(ch)
 		if not hrp then return nil end
-		local ping = 0.1
-		pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000 end)
 		local v = hrp.AssemblyLinearVelocity
-		local lead = math.clamp(ping + 0.06, 0.06, 0.4)
-		return hrp.Position + Vector3.new(v.X, v.Y * 0.4, v.Z) * lead
+		return hrp.Position + Vector3.new(v.X, 0, v.Z) * 0.08
 	end
-	-- calcula alvo e grava em tudo que o jogo le (Mouse.Hit / Target / AimPos)
 	RunAimbot = function()
 		if not BananaAim.IsActive() then
-			BananaAim.hit, BananaAim.target = nil, nil
+			BananaAim.hit, BananaAim.target, BananaAim.point = nil, nil, nil
 			return
 		end
 		local ch = AimbotTarget()
 		local point = ch and BananaAim.Point(ch)
 		if not point then
-			BananaAim.hit, BananaAim.target = nil, nil
+			BananaAim.hit, BananaAim.target, BananaAim.point = nil, nil, nil
 			return
 		end
+		local myChar = localPlayer.Character
+		local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
 		local cam = workspace.CurrentCamera
-		local from = cam and cam.CFrame.Position or point
-		local hit = CFrame.new(point)
+		local from = cam and cam.CFrame.Position or (myHrp and myHrp.Position) or point
+		-- Hit ORIENTADO da camera pro player: skill usa a direcao (LookVector) disso
+		local hit = CFrame.lookAt(from, point)
 		BananaAim.hit, BananaAim.target, BananaAim.point = hit, ch:FindFirstChild("HumanoidRootPart"), point
-		getgenv().AimPos = hit
-		if Settings["Auto Aimbot Sword"] and AimbotSwordEquipped() then
-			local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-			if myHrp then
-				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
-				if (look - myHrp.Position).Magnitude > 1 then myHrp.CFrame = CFrame.lookAt(myHrp.Position, look) end
-			end
-		end
+		getgenv().AimPos = CFrame.new(point)
+		AimForceUntil = tick() + 1
 		if not BananaAim.MouseMod then
 			local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
 			if ok and type(m) == "table" then BananaAim.MouseMod = m end
@@ -33405,8 +33644,17 @@ Summon And Kill Rip Indra]],
 				BananaAim.MouseMod.Target = BananaAim.target
 			end)
 		end
+		-- vira o personagem pro player: skill direcional sai pra frente dele
+		if myHrp then
+			local hum = myChar:FindFirstChildOfClass("Humanoid")
+			if not (hum and hum.Sit) then
+				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
+				if (look - myHrp.Position).Magnitude > 1 then
+					myHrp.CFrame = CFrame.lookAt(myHrp.Position, look)
+				end
+			end
+		end
 	end
-	-- hook no Mouse do player: qualquer skill/click que ler Mouse.Hit / Mouse.Target recebe o alvo
 	if hookmetamethod and not getgenv().__BananaAimHook then
 		getgenv().__BananaAimHook = true
 		pcall(function()
@@ -33424,7 +33672,6 @@ Summon And Kill Rip Indra]],
 			end)
 		end)
 	end
-	-- atualiza a mira em varios pontos do frame e no instante em que aperta click / skill
 	if not getgenv().__BananaAimConns then
 		local conns = {}
 		getgenv().__BananaAimConns = conns
@@ -33443,7 +33690,7 @@ Summon And Kill Rip Indra]],
 		end)
 	end
 	getgenv().BananaAimRun = function() RunAimbot() end
-	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
+		RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
 
@@ -33527,7 +33774,7 @@ Summon And Kill Rip Indra]],
 	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
 
 	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
-		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then
+		if BananaAim.IsActive() then
 			local ch = AimbotTarget()
 			local point = ch and BananaAim.Point(ch)
 			if point then
@@ -34998,6 +35245,8 @@ Summon And Kill Rip Indra]],
 		"Auto Upgrade Race V2-V3",
 		"Auto Trial",
 		"Auto Aimbot",
+		"Auto Aimbot Gun",
+		"Auto Aimbot Sword",
 		"Auto Shipwright",
 		"Auto Secret Quest",
 	}
@@ -35066,23 +35315,21 @@ Summon And Kill Rip Indra]],
 	if not getgenv().VxezeHubMainLoop then
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
-		RenderTick = function()if Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
+		RenderTick = function()if BananaAim.IsActive() then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
 		pcall(function()
 			pcall(function() RunService:UnbindFromRenderStep("BananaAimbotCamera") end)
 			RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()
 				local cam = workspace.CurrentCamera
 				if cam and Settings["Aimbot Camera"] and BananaAim.IsActive() and BananaAim.point then
-					local myChar = localPlayer.Character
-					local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+					local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 					if myHrp then
-						local toTarget = BananaAim.point - myHrp.Position
-						local flatDir = Vector3.new(toTarget.X, 0, toTarget.Z)
+						local toT = BananaAim.point - myHrp.Position
+						local flatDir = Vector3.new(toT.X, 0, toT.Z)
 						if flatDir.Magnitude > 1 then
 							flatDir = flatDir.Unit
 							local dist = math.clamp((cam.CFrame.Position - myHrp.Position).Magnitude, 14, 28)
 							local camPos = myHrp.Position - flatDir * dist + Vector3.new(0, dist * 0.35 + 2, 0)
-							local look = myHrp.Position:Lerp(BananaAim.point, 0.35) + Vector3.new(0, 2, 0)
-							cam.CFrame = CFrame.lookAt(camPos, look)
+							cam.CFrame = CFrame.lookAt(camPos, myHrp.Position:Lerp(BananaAim.point, 0.35) + Vector3.new(0, 2, 0))
 						end
 					end
 				end

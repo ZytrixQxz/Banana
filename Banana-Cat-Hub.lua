@@ -23511,8 +23511,9 @@ end)]])
 				return ok and pivot and pivot.Position or nil
 			end
 			local function desiredY(pos)
-				if dodges("Tiki Outpost") and pos.Z < TIKI.Z + 1200 and (flat(pos) - TIKI).Magnitude <= RANGE then return TIKI_Y end
-				local function threat(p) return p and p.Z >= pos.Z - 100 and (flat(p) - flat(pos)).Magnitude <= RANGE end
+				-- raio de 3500 pra TODOS os lados (frente e tras)
+				if dodges("Tiki Outpost") and (flat(pos) - TIKI).Magnitude <= RANGE then return TIKI_Y end
+				local function threat(p) return p and (flat(p) - flat(pos)).Magnitude <= RANGE end
 				local enemies = workspace:FindFirstChild("Enemies")
 				if enemies then
 					for _, mob in ipairs(enemies:GetChildren()) do
@@ -23533,7 +23534,7 @@ end)]])
 						local island = map:FindFirstChild(isl[1])
 						if island and dodges(isl[2]) then
 							local ok, pivot = pcall(function() return island:GetPivot() end)
-							if ok and pivot.Position.Z >= pos.Z - 800 and (flat(pivot.Position) - flat(pos)).Magnitude <= RANGE then return DODGE_Y end
+							if ok and (flat(pivot.Position) - flat(pos)).Magnitude <= RANGE then return DODGE_Y end
 						end
 					end
 				end
@@ -23584,7 +23585,6 @@ end)]])
 			end
 			KTFindStep = function(boat)
 				if not Settings["Auto Find Leviathan"] then KTFindStop() return end
-				-- Raise Manual Drive nao pode brigar com o Find: desliga o align dele
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseDescend = false
 				local char = localPlayer.Character
@@ -23608,15 +23608,20 @@ end)]])
 				ensureAlign(hrp)
 				KT.align.MaxVelocity = speed() KT.align.Enabled = true
 				local goalY = desiredY(pos)
+				local goalXZ
 				if KT.state == 1 then
-					KT.attTarget.WorldPosition = Vector3.new(SEA1.X, goalY, SEA1.Z)
+					goalXZ = SEA1
 					if (flat(pos) - SEA1).Magnitude <= 200 then KT.state = 3 end
 				elseif KT.state == 3 then
-					KT.attTarget.WorldPosition = Vector3.new(SEA6.X, goalY, SEA6.Z)
+					goalXZ = SEA6
 					if pos.Z >= SEA6.Z or (flat(pos) - SEA6).Magnitude <= 200 then KT.state = 4 end
 				else
-					KT.attTarget.WorldPosition = Vector3.new(FORWARD_X, goalY, pos.Z + 5000)
+					goalXZ = Vector3.new(FORWARD_X, 0, pos.Z + 5000)
 				end
+				local dir = flat(goalXZ) - flat(pos)
+				local dist = dir.Magnitude
+				local stepXZ = dist > 600 and flat(pos) + dir.Unit * 600 or flat(goalXZ)
+				KT.attTarget.WorldPosition = Vector3.new(stepXZ.X, goalY, stepXZ.Z)
 			end
 		end
 

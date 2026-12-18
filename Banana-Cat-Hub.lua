@@ -33614,6 +33614,7 @@ Summon And Kill Rip Indra]],
 		return hrp.Position + Vector3.new(v.X, v.Y * 0.4, v.Z) * lead
 	end
 	-- calcula alvo e grava em tudo que o jogo le (Mouse.Hit / Target / AimPos)
+	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
 	RunAimbot = function()
 		if not BananaAim.IsActive() then
 			BananaAim.hit, BananaAim.target = nil, nil
@@ -33721,6 +33722,7 @@ Summon And Kill Rip Indra]],
 		},
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
+		{ Mode = "Toggle", Title = "Auto Aimbot Sword", Key = "Auto Aimbot Sword", Fallback = false },
 		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 	}
 
@@ -33761,7 +33763,7 @@ Summon And Kill Rip Indra]],
 	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
 
 	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
-		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] then
+		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then
 			local ch = AimbotTarget()
 			local point = ch and BananaAim.Point(ch)
 			if point then
@@ -35300,7 +35302,7 @@ Summon And Kill Rip Indra]],
 	if not getgenv().VxezeHubMainLoop then
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
-		RenderTick = function()if Settings["Auto Aimbot"]then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
+		RenderTick = function()if Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
 		pcall(function()
 			pcall(function() RunService:UnbindFromRenderStep("BananaAimbotCamera") end)
 			RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()

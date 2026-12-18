@@ -23695,7 +23695,7 @@ end)]])
 						local n = mob.Name
 						if (n:find("Piranha") and dodges("Piranha")) or ((n:lower():find("terror") and dodges("Terrorshark")) or (n:lower():find("shark") and not n:lower():find("terror") and dodges("Shark"))) or (n:find("Fish Crew Member") and dodges("Fish Crew Member")) or (n:find("Brigade") and dodges("Pirate Brigade")) or (n:find("FishBoat") and dodges("Fish Boat")) then
 							local p = livePos(mob)
-							if p and p.Z >= hrp.Position.Z - 300 and (p - hrp.Position).Magnitude <= 3500 then
+							if p and p.Z >= hrp.Position.Z - 100 and (p - hrp.Position).Magnitude <= 2500 then
 								return true
 							end
 						end
@@ -23706,7 +23706,7 @@ end)]])
 					for _, mob in ipairs(beasts:GetChildren()) do
 						if mob.Name:find("SeaBeast") and dodges("Sea Beast") then
 							local p = livePos(mob)
-							if p and p.Z >= hrp.Position.Z - 300 and (p - hrp.Position).Magnitude <= 4000 then
+							if p and p.Z >= hrp.Position.Z - 100 and (p - hrp.Position).Magnitude <= 2500 then
 								return true
 							end
 						end
@@ -23727,7 +23727,7 @@ end)]])
 						local ok, pivot = pcall(function()
 							return island:GetPivot()
 						end)
-						if ok and pivot.Position.Z >= hrp.Position.Z - 800 and (flat(pivot.Position) - flat(hrp.Position)).Magnitude <= 4500 then
+						if ok and pivot.Position.Z >= hrp.Position.Z - 800 and (flat(pivot.Position) - flat(hrp.Position)).Magnitude <= 2500 then
 							return true
 						end
 					end
@@ -23828,9 +23828,6 @@ end)]])
 				-- flight height: normal / unwanted event near / island near (Kaitun logic)
 				local bay = 170
 				if eventNear(hrp) or islandNear(hrp) then
-					KT.holdUntil = os.clock() + 3 -- keeps the height 8s after the last detection (no up/down flicker)
-				end
-				if os.clock() < (KT.holdUntil or 0) then
 					bay = 400
 				end
 				local onTiki = tikiNear(hrp) and dodges("Tiki Outpost")

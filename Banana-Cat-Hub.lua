@@ -23684,7 +23684,6 @@ end)]])
 			local TIKI_CENTER = Vector3.new(-16204.08, 0, 479.22)
 			local function dodges(key)
 				local list = Settings["Find Leviathan Dodge List"]
-				-- SO desvia o que esta selecionado na lista; nao selecionado = nao desvia
 				return type(list) == "table" and list[key] == true
 			end
 
@@ -33566,8 +33565,9 @@ Summon And Kill Rip Indra]],
 	getgenv().BananaAim = getgenv().BananaAim or {}
 	BananaAim = getgenv().BananaAim
 	BananaAim.MouseMod = nil
+	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
 	BananaAim.IsActive = function()
-		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"]) and true or false
+		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped())) and true or false
 	end
 	local function aimAlive(char)
 		if not char or not char.Parent then return nil end
@@ -33614,7 +33614,6 @@ Summon And Kill Rip Indra]],
 		return hrp.Position + Vector3.new(v.X, v.Y * 0.4, v.Z) * lead
 	end
 	-- calcula alvo e grava em tudo que o jogo le (Mouse.Hit / Target / AimPos)
-	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
 	RunAimbot = function()
 		if not BananaAim.IsActive() then
 			BananaAim.hit, BananaAim.target = nil, nil
@@ -33631,6 +33630,15 @@ Summon And Kill Rip Indra]],
 		local hit = CFrame.new(point)
 		BananaAim.hit, BananaAim.target, BananaAim.point = hit, ch:FindFirstChild("HumanoidRootPart"), point
 		getgenv().AimPos = hit
+		if Settings["Auto Aimbot Sword"] and AimbotSwordEquipped() then
+			local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if myHrp then
+				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
+				if (look - myHrp.Position).Magnitude > 1 then
+					myHrp.CFrame = CFrame.lookAt(myHrp.Position, look)
+				end
+			end
+		end
 		if not BananaAim.MouseMod then
 			local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
 			if ok and type(m) == "table" then BananaAim.MouseMod = m end

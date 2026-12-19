@@ -39,7 +39,12 @@ do
 		BackgroundColor3 = Color3.fromRGB(5, 6, 10), BorderSizePixel = 0,
 	}, shade)
 	round(card, UDim.new(0, 36))
-	new("UIStroke", { Color = Color3.fromRGB(80, 68, 44), Thickness = 1.5 }, card)
+	local cardStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, card)
+	local strokeGrad = new("UIGradient", { Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(248, 170, 60)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 34, 24)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 170, 60)),
+	}) }, cardStroke)
 	local scale = new("UIScale", {}, card)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
@@ -51,8 +56,8 @@ do
 	round(icon, UDim.new(0, 15))
 	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
 	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub Verifying" }, card)
-	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK  /  V2" }, card)
+	local titleLbl = label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub Verifying" }, card)
+	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK v5" }, card)
 	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
 	round(badge, UDim.new(1, 0))
 	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
@@ -85,6 +90,150 @@ do
 	round(footDot, UDim.new(1, 0))
 	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Verifying game parameters" }, card)
 
+	-- ===== visual polish: entrada suave, borda girando, brilho no icone, pulso no ponto e brilho na barra =====
+	do
+		local baseScale = scale.Scale
+		scale.Scale = baseScale * 0.92
+		card.GroupTransparency = 1
+		pcall(function()
+			local ti = TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			TweenService:Create(scale, ti, { Scale = baseScale }):Play()
+			TweenService:Create(card, TweenInfo.new(0.4), { GroupTransparency = 0 }):Play()
+		end)
+		local iconGlow = new("UIStroke", { Color = Color3.fromRGB(248, 170, 60), Thickness = 3, Transparency = 0.5 }, icon)
+		fill.ClipsDescendants = true
+		local shine = new("Frame", { Size = UDim2.new(0.3, 0, 1, 0), Position = UDim2.new(-0.3, 0, 0, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fill)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, shine)
+		task.spawn(function()
+			while gui.Parent do
+				strokeGrad.Rotation = (strokeGrad.Rotation + 1.6) % 360
+				task.wait(0.03)
+			end
+		end)
+		task.spawn(function()
+			local ti = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			while gui.Parent do
+				pcall(function()
+					TweenService:Create(iconGlow, ti, { Transparency = 0.05 }):Play()
+					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 16, 0, 16), Position = UDim2.new(0, 24, 0, 362) }):Play()
+				end)
+				task.wait(0.8)
+				pcall(function()
+					TweenService:Create(iconGlow, ti, { Transparency = 0.7 }):Play()
+					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 10, 0, 10), Position = UDim2.new(0, 27, 0, 365) }):Play()
+				end)
+				task.wait(0.8)
+			end
+		end)
+		task.spawn(function()
+			while gui.Parent do
+				shine.Position = UDim2.new(-0.3, 0, 0, 0)
+				pcall(function() TweenService:Create(shine, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 0) }):Play() end)
+				task.wait(1.5)
+			end
+		end)
+	end
+
+	-- ===== EXTRA: particulas, glow, orbita no icone, scanner, contador suave, titulo brilhando, efeito de sucesso =====
+	local targetPct, shownPct = 0, 0
+	local gcSuccess, gcFail = function() end, function() end
+	do
+		local rng = Random.new()
+		local GREEN2 = Color3.fromRGB(90, 235, 150)
+		-- fundo escuro com gradiente
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.2) }) }, shade)
+		-- glow em volta do card (camadas suaves)
+		local glowHolder = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400), BackgroundTransparency = 1, ZIndex = 0 }, shade)
+		local glowScale = new("UIScale", {}, glowHolder)
+		local glows = {}
+		for i = 1, 4 do
+			local g = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, i * 22, 1, i * 22), BackgroundColor3 = Color3.fromRGB(248, 160, 60), BackgroundTransparency = 0.5 + i * 0.1, BorderSizePixel = 0, ZIndex = 0 }, glowHolder)
+			round(g, UDim.new(0, 36 + i * 11))
+			glows[i] = g
+		end
+		-- particulas subindo
+		local function spawnParticle(initial)
+			local sz = rng:NextInteger(2, 6)
+			local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = Color3.fromRGB(rng:NextInteger(235, 255), rng:NextInteger(150, 200), rng:NextInteger(50, 100)), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, shade)
+			round(pt, UDim.new(1, 0))
+			local x = rng:NextNumber()
+			local y0 = initial and rng:NextNumber() or 1.05
+			pt.Position = UDim2.fromScale(x, y0)
+			local dur = rng:NextNumber(5, 11)
+			pcall(function()
+				TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = rng:NextNumber(0.15, 0.55) }):Play()
+				TweenService:Create(pt, TweenInfo.new(dur, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(x + rng:NextNumber(-0.08, 0.08), -0.05) }):Play()
+				task.delay(dur * 0.75, function() pcall(function() TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = 1 }):Play() end) end)
+			end)
+			task.delay(dur + 0.2, function() pt:Destroy() end)
+		end
+		for _ = 1, 26 do spawnParticle(true) end
+		task.spawn(function()
+			while gui.Parent do
+				spawnParticle(false)
+				task.wait(0.22)
+			end
+		end)
+		-- orbita girando em volta do icone
+		local orbit = new("Frame", { Position = UDim2.new(0, 14, 0, 12), Size = UDim2.new(0, 76, 0, 76), BackgroundTransparency = 1 }, card)
+		round(orbit, UDim.new(1, 0))
+		local orbitStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2.5 }, orbit)
+		local orbitGrad = new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 200, 100), Color3.fromRGB(240, 120, 50)), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.2), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1) }) }, orbitStroke)
+		-- scanner na caixa de atividade
+		local scan = new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(248, 170, 60), BorderSizePixel = 0, ZIndex = 5 }, box)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, scan)
+		task.spawn(function()
+			while gui.Parent do
+				scan.Position = UDim2.new(0, 0, 0, 0)
+				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 1, -2) }):Play() end)
+				task.wait(1.8)
+				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 0, 0) }):Play() end)
+				task.wait(1.8)
+			end
+		end)
+		-- titulo com brilho passando
+		local tg = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 90)), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) }) }, titleLbl)
+		-- loop principal: gira orbita, sincroniza glow, contador suave, titulo
+		task.spawn(function()
+			local t = 0
+			while gui.Parent do
+				local dt = task.wait(0.03)
+				t += dt
+				orbitGrad.Rotation = (orbitGrad.Rotation + 7) % 360
+				glowScale.Scale = scale.Scale
+				for i, g in ipairs(glows) do
+					g.BackgroundTransparency = 0.55 + i * 0.1 + math.sin(t * 2 + i) * 0.04
+				end
+				tg.Offset = Vector2.new(math.sin(t * 1.3) * 0.8, 0)
+				shownPct = shownPct + (targetPct - shownPct) * 0.18
+				if math.abs(targetPct - shownPct) < 0.4 then shownPct = targetPct end
+				pctLbl.Text = math.floor(shownPct + 0.5) .. "%"
+			end
+		end)
+		-- efeito de sucesso: tudo vira verde + explosao de particulas
+		local function recolor(c1, c2)
+			strokeGrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c1), ColorSequenceKeypoint.new(0.5, c2), ColorSequenceKeypoint.new(1, c1) })
+			orbitGrad.Color = ColorSequence.new(c1, c1)
+			for _, g in ipairs(glows) do g.BackgroundColor3 = c1 end
+			scan.BackgroundColor3 = c1
+		end
+		gcSuccess = function()
+			recolor(GREEN2, Color3.fromRGB(20, 50, 34))
+			pcall(function() TweenService:Create(icon, TweenInfo.new(0.4), { BackgroundColor3 = Color3.fromRGB(40, 200, 120) }):Play() end)
+			for _ = 1, 36 do
+				local sz = rng:NextInteger(3, 7)
+				local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = GREEN2, BorderSizePixel = 0, ZIndex = 6 }, shade)
+				round(pt, UDim.new(1, 0))
+				local ang, dist = rng:NextNumber(0, math.pi * 2), rng:NextNumber(120, 380)
+				pcall(function()
+					TweenService:Create(pt, TweenInfo.new(rng:NextNumber(0.7, 1.4), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, math.cos(ang) * dist, 0.5, math.sin(ang) * dist), BackgroundTransparency = 1 }):Play()
+				end)
+				task.delay(1.6, function() pt:Destroy() end)
+			end
+		end
+		gcFail = function() recolor(RED, Color3.fromRGB(60, 20, 20)) end
+	end
+
 	local rows, order = {}, 0
 	local function log(text, color)
 		order += 1
@@ -96,7 +245,7 @@ do
 		while #rows > 5 do table.remove(rows, 1):Destroy() end
 	end
 	local function setPct(v)
-		pctLbl.Text = v .. "%"
+		targetPct = v
 		pcall(function() TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play() end)
 	end
 	local function setState(color, status, badgeLabel, foot)
@@ -160,7 +309,7 @@ do
 		end },
 	}
 
-	log("Game check v2 starting...", AMBER)
+	log("Game check v5 starting...", AMBER)
 	setPct(10)
 	task.wait(0.6)
 	local failed
@@ -176,6 +325,7 @@ do
 	if failed then
 		log(failed, RED)
 		setState(RED, failed, "FAILED", "Game check failed")
+		gcFail()
 		task.wait(5)
 		pcall(function() gui:Destroy() end)
 		warn("[Choi Hub] " .. failed)
@@ -185,9 +335,11 @@ do
 	setPct(100)
 	setState(GREEN, "Game verified. Starting Choi Hub...", "VERIFIED", "All game parameters verified")
 	log("Starting Choi Hub Loading...", GREEN)
+	gcSuccess()
 	task.wait(2.3)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = scale.Scale * 1.12 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 	end)
 	task.wait(0.4)
@@ -22339,7 +22491,7 @@ end)]])
 			if not arg or not arg:IsA("BasePart") or typeof(target) ~= "CFrame" then
 				return
 			end
-			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 390, 1, 390)
+			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 400, 1, 400)
 			arg3 = arg3 or "TweenBoat"
 			if not obj[arg] and (arg.Position - target.Position).Magnitude <= n3 then
 				return
@@ -22552,7 +22704,7 @@ end)]])
 		task.spawn(function()
 			while task.wait(0.05) do
 				pcall(function()
-					local configuredSpeed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 390, 1, 390)
+					local configuredSpeed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 400, 1, 400)
 					local activeTween = getgenv().TweenBoat
 					if activeTween and activeTween.PlaybackState == Enum.PlaybackState.Playing then
 						activeTween.Speed = configuredSpeed
@@ -23697,7 +23849,7 @@ end)]])
 			local TIKI = Vector3.new(-16204.08, 0, 479.22)
 			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 3500
 			local function flat(v) return Vector3.new(v.X, 0, v.Z) end
-			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 390) end
+			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 400) end
 			local function dodges(key)
 				local list = Settings["Find Leviathan Dodge List"]
 				return type(list) == "table" and list[key] == true
@@ -25290,7 +25442,14 @@ end)]])
 				local targetY = descending and base or (base + height)
 				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
 				local speed = math.clamp(height / RAISE_TIME, 15, 60)
-				local curY = moveToward(getgenv().__RaiseCurY or vs.Position.Y, targetY, dt, speed)
+				local cur0 = getgenv().__RaiseCurY or vs.Position.Y
+				if not descending then
+					-- ja esta no alto (ou mais alto que o valor suave guardado): fica la, nunca puxa pra baixo e sobe de novo
+					local actual = vs.Position.Y
+					if actual > cur0 and actual <= targetY + 1 then cur0 = actual end
+					if math.abs(actual - targetY) < 4 then cur0 = targetY end
+				end
+				local curY = moveToward(cur0, targetY, dt, speed)
 				getgenv().__RaiseCurY = curY
 				al.MaxVelocity = speed
 				al.Responsiveness = 25
@@ -25638,15 +25797,15 @@ end)]])
 	BoatSettingSection.CreateSlider({
 		Title = "Value Speed Tween Boat",
 		Min = 50,
-		Max = 390,
-		Default = math.min(tonumber(Settings["Value Speed Tween Boat"]) or 390, 390),
+		Max = 400,
+		Default = math.min(tonumber(Settings["Value Speed Tween Boat"]) or 400, 400),
 		Precise = true,
 	}, function(arg)
 		SaveSettings("Value Speed Tween Boat", arg)
 		local tweenBoat = getgenv().TweenBoat
 
 		if tweenBoat and tweenBoat.Speed then
-			tweenBoat.Speed = math.clamp(tonumber(arg) or 390, 1, 390)
+			tweenBoat.Speed = math.clamp(tonumber(arg) or 400, 1, 400)
 		end
 	end)
 

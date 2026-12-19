@@ -5341,200 +5341,220 @@ __VxezeHubMain = function()
 		if not pg then return end
 		local existing = pg:FindFirstChild("BananaServerBrowser")
 		if existing then existing.Enabled = true return end
-		local UIS = game:GetService("UserInputService")
+
+		local TweenService = game:GetService("TweenService")
 		local cam = workspace.CurrentCamera
-		local vs = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
-		local isMobile = UIS.TouchEnabled and not UIS.MouseEnabled
-		local wTarget = isMobile and vs.X * 0.92 or vs.X * 0.42
-		local hTarget = isMobile and vs.Y * 0.85 or vs.Y * 0.72
-		local winW = math.clamp(math.floor(wTarget), 300, 430)
-		local winH = math.clamp(math.floor(hTarget), 360, 540)
-		if winW > vs.X - 16 then winW = math.max(280, vs.X - 16) end
-		if winH > vs.Y - 16 then winH = math.max(300, vs.Y - 16) end
-		local regionFilter = "All"
-		local gui = Instance.new("ScreenGui")
-		gui.Name = "BananaServerBrowser"
-		gui.ResetOnSpawn = false
-		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		gui.IgnoreGuiInset = true
-		gui.Parent = pg
-		local frame = Instance.new("Frame")
-		frame.Size = UDim2.new(0, winW, 0, winH)
-		frame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
-		frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		frame.BackgroundTransparency = 0.3
-		frame.BorderSizePixel = 0
-		frame.Active = true
-		frame.Draggable = true
-		frame.Parent = gui
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 18)
-		corner.Parent = frame
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(255, 255, 255)
-		stroke.Transparency = 0.85
-		stroke.Thickness = 1
-		stroke.Parent = frame
-		local accent = Instance.new("Frame")
-		accent.Size = UDim2.new(1, 0, 0, 3)
-		accent.Position = UDim2.new(0, 0, 0, 0)
-		accent.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
-		accent.BorderSizePixel = 0
-		accent.Parent = frame
-		local aCorner = Instance.new("UICorner")
-		aCorner.CornerRadius = UDim.new(0, 18)
-		aCorner.Parent = accent
-		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, -50, 0, 30)
-		title.Position = UDim2.new(0, 18, 0, 10)
-		title.BackgroundTransparency = 1
-		title.Text = "Server Browser"
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
-		title.TextSize = 20
-		title.Font = Enum.Font.GothamBold
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Parent = frame
-		local subtitle = Instance.new("TextLabel")
-		subtitle.Size = UDim2.new(1, -50, 0, 18)
-		subtitle.Position = UDim2.new(0, 18, 0, 38)
-		subtitle.BackgroundTransparency = 1
-		subtitle.Text = "Pick a region to filter servers"
-		subtitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-		subtitle.TextSize = 12
-		subtitle.Font = Enum.Font.Gotham
-		subtitle.TextXAlignment = Enum.TextXAlignment.Left
-		subtitle.Parent = frame
-		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.new(0, 30, 0, 30)
-		closeBtn.Position = UDim2.new(1, -42, 0, 12)
-		closeBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		closeBtn.BackgroundTransparency = 0.4
-		closeBtn.Text = "X"
-		closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		closeBtn.TextSize = 15
-		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.Parent = frame
-		local c2 = Instance.new("UICorner")
-		c2.CornerRadius = UDim.new(1, 0)
-		c2.Parent = closeBtn
-		local c2s = Instance.new("UIStroke")
-		c2s.Color = Color3.fromRGB(255, 255, 255)
-		c2s.Transparency = 0.7
-		c2s.Thickness = 1
-		c2s.Parent = closeBtn
+
+		local BG = Color3.fromRGB(12, 14, 20)
+		local PANEL = Color3.fromRGB(24, 28, 38)
+		local PANEL_HOVER = Color3.fromRGB(36, 41, 55)
+		local ACCENT = Color3.fromRGB(255, 200, 40)
+		local TEXT = Color3.fromRGB(240, 243, 248)
+		local MUTED = Color3.fromRGB(140, 148, 165)
+		local GOOD, WARN, BAD = Color3.fromRGB(86, 220, 140), Color3.fromRGB(255, 196, 70), Color3.fromRGB(255, 96, 96)
+		local maxPlayers = game.Players.MaxPlayers
+
+		local function make(class, props, parent)
+			local inst = Instance.new(class)
+			for k, v in pairs(props) do inst[k] = v end
+			inst.Parent = parent
+			return inst
+		end
+		local function round(inst, radius)
+			return make("UICorner", { CornerRadius = UDim.new(0, radius) }, inst)
+		end
+		local function outline(inst, transparency)
+			return make("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = transparency or 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
+		end
+		local function text(parent, props)
+			props.BackgroundTransparency = 1
+			props.TextColor3 = props.TextColor3 or TEXT
+			props.Font = props.Font or Enum.Font.Gotham
+			return make("TextLabel", props, parent)
+		end
+		local function compact(n)
+			n = tonumber(n) or 0
+			if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
+			if n >= 1000 then return string.format("%.1fK", n / 1000) end
+			return tostring(math.floor(n))
+		end
+
+		local gui = make("ScreenGui", { Name = "BananaServerBrowser", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 50 }, pg)
+
+		local BASE_W, BASE_H = 440, 580
+		local frame = make("Frame", {
+			Size = UDim2.fromOffset(BASE_W, BASE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = BG, BackgroundTransparency = 0.03, BorderSizePixel = 0, Active = true, Draggable = true, ClipsDescendants = true,
+		}, gui)
+		round(frame, 20)
+		outline(frame, 0.88)
+
+		-- adapts to any screen size / DPI
+		local scale = make("UIScale", {}, frame)
+		local function fit()
+			local vs = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+			scale.Scale = math.clamp(math.min((vs.X - 24) / BASE_W, (vs.Y - 24) / BASE_H), 0.5, 1.15)
+		end
+		fit()
+		if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
+
+		local strip = make("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, frame)
+		make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 70), Color3.fromRGB(255, 120, 60)) }, strip)
+
+		text(frame, { Size = UDim2.new(1, -90, 0, 26), Position = UDim2.fromOffset(20, 16), Text = "Server Browser", TextSize = 22, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left })
+		text(frame, { Size = UDim2.new(1, -90, 0, 16), Position = UDim2.fromOffset(20, 44), Text = "Search, pick a region and tap a server to join", TextSize = 12, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
+
+		local closeBtn = make("TextButton", { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -50, 0, 16), BackgroundColor3 = PANEL, Text = "X", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, frame)
+		round(closeBtn, 16)
 		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-		local filterRow = Instance.new("Frame")
-		filterRow.Size = UDim2.new(1, -36, 0, 30)
-		filterRow.Position = UDim2.new(0, 18, 0, 62)
-		filterRow.BackgroundTransparency = 1
-		filterRow.Parent = frame
-		local filterLayout = Instance.new("UIListLayout")
-		filterLayout.FillDirection = Enum.FillDirection.Horizontal
-		filterLayout.Padding = UDim.new(0, 6)
-		filterLayout.Parent = filterRow
-		local status = Instance.new("TextLabel")
-		status.Size = UDim2.new(1, -36, 0, 20)
-		status.Position = UDim2.new(0, 18, 0, 98)
-		status.BackgroundTransparency = 1
-		status.Text = "Loading servers..."
-		status.TextColor3 = Color3.fromRGB(200, 200, 200)
-		status.TextSize = 13
-		status.Font = Enum.Font.Gotham
-		status.TextXAlignment = Enum.TextXAlignment.Left
-		status.Parent = frame
-		local refreshBtn = Instance.new("TextButton")
-		refreshBtn.Size = UDim2.new(1, -36, 0, 32)
-		refreshBtn.Position = UDim2.new(0, 18, 0, 122)
-		refreshBtn.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
-		refreshBtn.BackgroundTransparency = 0.15
-		refreshBtn.Text = "Refresh list"
-		refreshBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-		refreshBtn.TextSize = 14
-		refreshBtn.Font = Enum.Font.GothamBold
-		refreshBtn.Parent = frame
-		local c3 = Instance.new("UICorner")
-		c3.CornerRadius = UDim.new(0, 10)
-		c3.Parent = refreshBtn
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -36, 1, -172)
-		scroll.Position = UDim2.new(0, 18, 0, 162)
-		scroll.BackgroundTransparency = 1
-		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 5
-		scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 210, 0)
-		scroll.Parent = frame
-		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 8)
-		layout.Parent = scroll
-		local filterBtns = {}
-		local function paintFilters()
-			for label, btn in pairs(filterBtns) do
-				local active = label == regionFilter
-				btn.BackgroundColor3 = active and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
-				btn.BackgroundTransparency = active and 0.1 or 0.85
-				btn.TextColor3 = active and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
+
+		-- search
+		local searchBox = make("Frame", { Size = UDim2.new(1, -40, 0, 38), Position = UDim2.fromOffset(20, 76), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
+		round(searchBox, 12)
+		outline(searchBox, 0.92)
+		local input = make("TextBox", {
+			Size = UDim2.new(1, -28, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Search region or job id...",
+			PlaceholderColor3 = MUTED, TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
+		}, searchBox)
+
+		-- region chips
+		local chipRow = make("ScrollingFrame", {
+			Size = UDim2.new(1, -40, 0, 32), Position = UDim2.fromOffset(20, 124), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
+
+		-- status + refresh
+		local status = text(frame, { Size = UDim2.new(1, -140, 0, 20), Position = UDim2.fromOffset(20, 166), Text = "Loading servers...", TextSize = 13, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
+		local refreshBtn = make("TextButton", { Size = UDim2.fromOffset(96, 28), Position = UDim2.new(1, -116, 0, 162), BackgroundColor3 = ACCENT, Text = "Refresh", TextColor3 = Color3.fromRGB(20, 20, 20), TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = true }, frame)
+		round(refreshBtn, 14)
+
+		-- list
+		local scroll = make("ScrollingFrame", {
+			Size = UDim2.new(1, -32, 1, -236), Position = UDim2.fromOffset(16, 198), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 4, ScrollBarImageColor3 = ACCENT, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, scroll)
+		local emptyLabel = text(frame, { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.new(0, 20, 0, 260), Text = "Loading servers...", TextSize = 14, TextColor3 = MUTED })
+
+		text(frame, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 1, -28), Text = "Fewest players first  -  green = empty, red = almost full", TextSize = 11, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
+
+		local servers, regionFilter, query = {}, "All", ""
+		local chips = {}
+
+		local function paintChips()
+			for name, chip in pairs(chips) do
+				local active = name == regionFilter
+				chip.BackgroundColor3 = active and ACCENT or PANEL
+				chip.TextColor3 = active and Color3.fromRGB(20, 20, 20) or TEXT
 			end
 		end
-		local function buildList()
-			for _, child in ipairs(scroll:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
-			local ok, servers = pcall(FetchServers, 30)
-			if not ok or type(servers) ~= "table" or #servers == 0 then
-				status.Text = "No server to show right now"
-				return
+
+		local function loadColor(count)
+			local ratio = maxPlayers > 0 and count / maxPlayers or 0
+			if ratio < 0.5 then return GOOD end
+			if ratio < 0.85 then return WARN end
+			return BAD
+		end
+
+		local function makeCard(srv, order)
+			local isMine = srv.Job == game.JobId
+			local color = loadColor(srv.Count or 0)
+			local card = make("TextButton", { Size = UDim2.new(1, 0, 0, 62), BackgroundColor3 = PANEL, Text = "", AutoButtonColor = false, LayoutOrder = order }, scroll)
+			round(card, 14)
+			if isMine then
+				local mine = outline(card, 0)
+				mine.Color = ACCENT
+				mine.Thickness = 1.5
 			end
-			table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
+			local bar = make("Frame", { Size = UDim2.new(0, 4, 1, -20), Position = UDim2.fromOffset(8, 10), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
+			round(bar, 2)
+			text(card, { Size = UDim2.new(1, -190, 0, 22), Position = UDim2.fromOffset(24, 10), Text = tostring(srv.Region), TextSize = 15, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+			local bounty = (tonumber(srv.Bounty) or 0) > 0 and ("  -  Bounty " .. compact(srv.Bounty)) or ""
+			text(card, { Size = UDim2.new(1, -190, 0, 16), Position = UDim2.fromOffset(24, 34), Text = "Job " .. tostring(srv.Job):sub(1, 8) .. bounty, TextSize = 11, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+			text(card, { Size = UDim2.fromOffset(80, 20), Position = UDim2.new(1, -164, 0, 10), Text = tostring(srv.Count) .. "/" .. tostring(maxPlayers), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right })
+			local track = make("Frame", { Size = UDim2.fromOffset(80, 5), Position = UDim2.new(1, -164, 0, 38), BackgroundColor3 = Color3.fromRGB(12, 14, 20), BorderSizePixel = 0 }, card)
+			round(track, 3)
+			local fill = make("Frame", { Size = UDim2.new(math.clamp((srv.Count or 0) / math.max(maxPlayers, 1), 0.05, 1), 0, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, track)
+			round(fill, 3)
+			local chip = text(card, { Size = UDim2.fromOffset(60, 32), Position = UDim2.new(1, -72, 0.5, -16), BackgroundTransparency = 0, BackgroundColor3 = isMine and PANEL_HOVER or ACCENT, Text = isMine and "HERE" or "Join", TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = isMine and MUTED or Color3.fromRGB(20, 20, 20) })
+			chip.BackgroundTransparency = 0
+			round(chip, 10)
+
+			card.MouseEnter:Connect(function() TweenService:Create(card, TweenInfo.new(0.12), { BackgroundColor3 = PANEL_HOVER }):Play() end)
+			card.MouseLeave:Connect(function() TweenService:Create(card, TweenInfo.new(0.12), { BackgroundColor3 = PANEL }):Play() end)
+			card.MouseButton1Click:Connect(function()
+				if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
+				gui:Destroy()
+				JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
+			end)
+		end
+
+		local function render()
+			for _, child in ipairs(scroll:GetChildren()) do
+				if child:IsA("TextButton") then child:Destroy() end
+			end
+			local q = string.lower(query)
 			local shown = 0
-			for i_ = 1, #servers do
-				local srv = servers[i_]
-				if regionFilter ~= "All" and not string.find(string.lower(tostring(srv.Region)), string.lower(regionFilter), 1, true) then
-				else
+			for _, srv in ipairs(servers) do
+				local region = string.lower(tostring(srv.Region))
+				local okRegion = regionFilter == "All" or string.find(region, string.lower(regionFilter), 1, true)
+				local okQuery = q == "" or string.find(region, q, 1, true) or string.find(string.lower(tostring(srv.Job)), q, 1, true)
+				if okRegion and okQuery then
 					shown = shown + 1
-					if shown <= 60 then
-						local isMine = srv.Job == game.JobId
-						local btn = Instance.new("TextButton")
-						btn.Size = UDim2.new(1, -6, 0, 52)
-						btn.BackgroundColor3 = isMine and Color3.fromRGB(255, 210, 0) or Color3.fromRGB(255, 255, 255)
-						btn.BackgroundTransparency = isMine and 0.15 or 0.85
-						btn.Text = tostring(srv.Region) .. "  (" .. tostring(srv.Count) .. " players)  |  Bounty " .. tostring(srv.Bounty) .. (isMine and "  |  Your server" or "")
-						btn.TextColor3 = isMine and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
-						btn.TextSize = 13
-						btn.Font = Enum.Font.Gotham
-						btn.Parent = scroll
-						local c4 = Instance.new("UICorner")
-						c4.CornerRadius = UDim.new(0, 12)
-						c4.Parent = btn
-						btn.MouseButton1Click:Connect(function()
-							if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
-							gui:Destroy()
-							JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
-						end)
-					end
+					if shown <= 80 then makeCard(srv, shown) end
 				end
 			end
-			status.Text = shown .. " servers" .. (regionFilter ~= "All" and " in " .. regionFilter or "") .. " | Fewest players first"
-			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y)
+			emptyLabel.Visible = shown == 0
+			if shown == 0 then emptyLabel.Text = "No server matches this filter" end
+			status.Text = shown .. " server" .. (shown == 1 and "" or "s") .. (regionFilter ~= "All" and (" in " .. regionFilter) or "")
 		end
-		local filters = { "All", "Brazil", "United States", "Singapore", "Germany", "Japan" }
-		local shortNames = { All = "All", Brazil = "Brazil", ["United States"] = "USA", Singapore = "Singapore", Germany = "Germany", Japan = "Japan" }
+
+		local function load()
+			status.Text = "Loading servers..."
+			emptyLabel.Text = "Loading servers..."
+			emptyLabel.Visible = true
+			local ok, result = pcall(FetchServers, 30)
+			if not gui.Parent then return end
+			if ok and type(result) == "table" and #result > 0 then
+				servers = result
+				table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
+				render()
+			else
+				servers = {}
+				for _, child in ipairs(scroll:GetChildren()) do
+					if child:IsA("TextButton") then child:Destroy() end
+				end
+				status.Text = "0 servers"
+				emptyLabel.Text = "No server to show right now"
+				emptyLabel.Visible = true
+			end
+		end
+
+		local filters = { { "All", "All" }, { "Brazil", "Brazil" }, { "United States", "USA" }, { "Singapore", "Singapore" }, { "Germany", "Germany" }, { "Japan", "Japan" } }
 		for _, f in ipairs(filters) do
-			local btn = Instance.new("TextButton")
-			btn.Size = UDim2.new(0, 52, 0, 30)
-			btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			btn.BackgroundTransparency = 0.85
-			btn.Text = shortNames[f]
-			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-			btn.TextSize = 12
-			btn.Font = Enum.Font.GothamBold
-			btn.Parent = filterRow
-			local cf = Instance.new("UICorner")
-			cf.CornerRadius = UDim.new(0, 15)
-			cf.Parent = btn
-			filterBtns[f] = btn
-			btn.MouseButton1Click:Connect(function() regionFilter = f paintFilters() task.spawn(buildList) end)
+			local chip = make("TextButton", { Size = UDim2.new(0, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = PANEL, Text = f[2], TextColor3 = TEXT, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false }, chipRow)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, chip)
+			round(chip, 14)
+			chips[f[1]] = chip
+			chip.MouseButton1Click:Connect(function()
+				regionFilter = f[1]
+				paintChips()
+				render()
+			end)
 		end
-		paintFilters()
-		refreshBtn.MouseButton1Click:Connect(function() ServerBrowser.time = 0 task.spawn(buildList) end)
-		task.spawn(buildList)
+		paintChips()
+
+		input:GetPropertyChangedSignal("Text"):Connect(function()
+			query = input.Text
+			render()
+		end)
+		refreshBtn.MouseButton1Click:Connect(function()
+			ServerBrowser.time = 0
+			task.spawn(load)
+		end)
+		task.spawn(load)
 	end
 
 	LoadVisitedServers()
@@ -24716,7 +24736,7 @@ end)]])
 	end
 
 	-- Protect Boat: quando você está FORA do barco e aparece um Sea Event (Sea Beast, Terrorshark, Ship, Shark, Piranha),
-	-- o barco sobe para 175 (250 enquanto houver Sea Beast, Terrorshark ou Ship perto) e anda em triângulo
+	-- o barco sobe para 170 (250 enquanto houver Sea Beast, Terrorshark ou Ship perto) e anda em triângulo
 	-- (400 studs por lado, curva de 120 graus) até o evento acabar.
 	-- Leve: detecção a cada 1s e por frame só enquanto o barco está protegido.
 	do
@@ -24727,7 +24747,7 @@ end)]])
 				getgenv().__ProtectBoatConn:Disconnect()
 			end
 		end)
-		local HEIGHT, HIGH_HEIGHT, LEG, SPEED, CLEAR_AFTER = 175, 250, 400, 90, 6
+		local HEIGHT, HIGH_HEIGHT, LEG, SPEED, CLEAR_AFTER = 170, 250, 400, 90, 6
 		local HSPEED = 260 -- velocidade horizontal (studs/s) durante a proteção
 		local st = { active = false, boat = nil, baseY = 8, wps = nil, idx = 1, rot0 = nil, lastEvent = 0, descending = false, acc = 0 }
 
@@ -24744,15 +24764,87 @@ end)]])
 			return hum ~= nil and hum.SeatPart ~= nil
 		end
 
-		-- true quando o evento é Sea Beast, Terrorshark ou Ship (o barco sobe para HIGH_HEIGHT)
-		local function eventNear()
-			if type(DetectSeaEvents) ~= "function" then
-				st.high = false
-				return false
+		-- Only events ticked in "Find Leviathan: Sea Events / Islands To Dodge" are dodged; unticked ones are ignored.
+		local function selected(key)
+			local list = Settings["Find Leviathan Dodge List"]
+			if type(list) ~= "table" then
+				return true
 			end
-			local ok, r = pcall(DetectSeaEvents, true)
+			return list[key] == true
+		end
+
+		local function within(pos)
+			return pos ~= nil and localPlayer:DistanceFromCharacter(pos) < 2000
+		end
+
+		-- returns (event, rise_high) for the first selected Sea Event that is near
+		local function findSelectedEvent()
+			if selected("Sea Beast") then
+				local beasts = workspace:FindFirstChild("SeaBeasts")
+				if beasts then
+					for _, m in ipairs(beasts:GetChildren()) do
+						local root = m:FindFirstChild("HumanoidRootPart")
+						if m.Name == "SeaBeast1" and root and within(root.Position) then
+							local okText, raw = pcall(function()
+								return m.HealthBBG.Frame.TextLabel.Text
+							end)
+							local clean = okText and string.gsub(tostring(raw), ",", "") or ""
+							local maxHp = tonumber(string.match(clean, "/(%d+)")) or tonumber(string.match(clean, "(%d+)"))
+							if maxHp and maxHp >= 90000 then
+								return m, true
+							end
+						end
+					end
+				end
+			end
+
+			if selected("Terrorshark") then
+				local shark = CheckNameBoss("Terrorshark")
+				local root = shark and shark:FindFirstChild("HumanoidRootPart")
+				if root and within(root.Position) then
+					return shark, true
+				end
+			end
+
+			if selected("Fish Boat") or selected("Pirate Brigade") then
+				local enemies = workspace:FindFirstChild("Enemies")
+				if enemies then
+					for _, m in ipairs(enemies:GetChildren()) do
+						local engine = m:FindFirstChild("Engine")
+						local health = m:FindFirstChild("Health")
+						if engine and health and health.Value > 0 and within(engine.Position) then
+							local key = string.find(m.Name, "Brigade") and "Pirate Brigade" or string.find(m.Name, "FishBoat") and "Fish Boat" or nil
+							if (key and selected(key)) or (not key and (selected("Fish Boat") or selected("Pirate Brigade"))) then
+								return m, true
+							end
+						end
+					end
+				end
+			end
+
+			if selected("Shark") then
+				local mob = DetectMob(tbl10)
+				local root = mob and mob:FindFirstChild("HumanoidRootPart")
+				if root and within(root.Position) then
+					return mob, false
+				end
+			end
+
+			if selected("Piranha") then
+				local mob = DetectMob("Piranha")
+				local root = mob and mob:FindFirstChild("HumanoidRootPart")
+				if root and within(root.Position) then
+					return mob, false
+				end
+			end
+			return nil, false
+		end
+
+		-- true when a selected Sea Event is near (the boat rises higher for Sea Beast, Terrorshark or Ship)
+		local function eventNear()
+			local ok, r, high = pcall(findSelectedEvent)
 			if ok and r then
-				st.high = r.Name == "SeaBeast1" or r.Name == "Terrorshark" or r:FindFirstChild("Engine") ~= nil
+				st.high = high and true or false
 				return true
 			end
 			st.high = false
@@ -24914,7 +25006,7 @@ end)]])
 
 	BoatProtectSection.CreateToggle({
 		Title = "Protect Boat",
-		Desc = "When you are OUT of the boat and a Sea Event is detected (Sea Beast, Terrorshark, Ship...), the boat rises to 175 (250 while a Sea Beast, Terrorshark or Ship is near) and keeps moving in a triangle (400 studs per side) until the event ends.",
+		Desc = "When you are OUT of the boat and a Sea Event is detected (Sea Beast, Terrorshark, Ship...), the boat rises to 170 (250 while a Sea Beast, Terrorshark or Ship is near) and keeps moving in a triangle (400 studs per side) until the event ends.",
 		Default = Settings["Protect Boat"] or false,
 	}, function(arg)
 		SaveSettings("Protect Boat", arg)
@@ -24944,7 +25036,7 @@ end)]])
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
 			if not Settings["Raise Boat Manual Drive"] and not descending then return end
-			-- Find Leviathan keeps the boat in the air by itself (175+ / 400 / 500): Raise must not hold it lower and freeze it
+			-- Find Leviathan keeps the boat in the air by itself (170 / 400 / 500): Raise must not hold it lower and freeze it
 			if Settings["Auto Find Leviathan"] then
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseCurY = nil
@@ -35230,9 +35322,26 @@ task.spawn(function()
 		end
 	end)
 	local scale = Instance.new("UIScale", pill)
+	local function adaptPill()
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		local touch = game:GetService("UserInputService").TouchEnabled
+		local factor = math.min(vp.X / 1280, vp.Y / 720)
+		scale.Scale = math.clamp(0.66 * factor * (touch and 0.9 or 1), 0.45, 0.85)
+	end
+	pcall(adaptPill)
 	pcall(function()
-		local vp = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(vp.X / 1400, 0.7, 1)
+		local cam = workspace.CurrentCamera
+		if cam then
+			cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() pcall(adaptPill) end)
+		end
+		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+			pcall(adaptPill)
+			local newCam = workspace.CurrentCamera
+			if newCam then
+				newCam:GetPropertyChangedSignal("ViewportSize"):Connect(function() pcall(adaptPill) end)
+			end
+		end)
 	end)
 
 	-- aneis de pulso (ondas verdes expandindo e sumindo)

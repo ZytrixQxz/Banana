@@ -22622,18 +22622,47 @@ end)]])
 					-- Teleport Other CFrame: achou Rough Sea, da tp pra FRENTE junto com o barco,
 					-- na mesma direcao da patrulha, sem mudar rotacao nem destino.
 					-- Pulou a zona, segue normal.
-					if Settings["Teleport Boat Other CFrame if Rough Sea"] and localPlayer.Character.Humanoid.Sit and v7:FindFirstChild("VehicleSeat") then
+					-- Teleport Rough Sea refeito: detectou a chuva, PARA o barco primeiro
+					-- (cancela tween + zera velocidade), so depois da o tp pra fora da chuva
+					-- na mesma direcao/altura da patrulha, sem inclinar pra cima/baixo.
+					if Settings["Teleport Boat Other CFrame if Rough Sea"] and localPlayer.Character.Humanoid.Sit and v7:FindFirstChild("VehicleSeat") and not getgenv().__RoughSeaTping then
 						local roughPart = DecectPartRoughSea()
 						if roughPart and tick() - (getgenv().__RoughSeaTpAt or 0) > 5 then
+							getgenv().__RoughSeaTping = true
 							getgenv().__RoughSeaTpAt = tick()
 							Instance.new("IntValue", roughPart).Name = "Ignored"
-							local seatPos = v7.VehicleSeat.Position
+							local seat = v7.VehicleSeat
+							local seatPos = seat.Position
 							local heading = cframe.Position - seatPos
 							heading = Vector3.new(heading.X, 0, heading.Z).Unit
-							pcall(CancelBoatTween)
-							-- PivotTo somando so a posicao: rotacao do barco fica a mesma,
-							-- e voce sentado vai junto
-							v7:PivotTo(v7:GetPivot() + heading * 7000)
+							local _, yaw = seat.CFrame:ToOrientation()
+							local function stopBoat()
+								pcall(CancelBoatTween)
+								for _, p in ipairs(v7:GetDescendants()) do
+									if p:IsA("BasePart") then
+										p.AssemblyLinearVelocity = Vector3.zero
+										p.AssemblyAngularVelocity = Vector3.zero
+									end
+								end
+								local hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+								if hrp then
+									hrp.AssemblyLinearVelocity = Vector3.zero
+									hrp.AssemblyAngularVelocity = Vector3.zero
+								end
+							end
+							stopBoat()
+							task.wait(0.3) -- barco parado de verdade antes do tp
+							stopBoat()
+							-- tp reto pra frente, mesma altura (Y travado) e so o yaw, sem pitch/roll
+							local dest = seatPos + heading * 7000
+							local pivot = v7:GetPivot()
+							local offset = pivot.Position - seatPos
+							v7:PivotTo(CFrame.new(dest.X + offset.X, pivot.Position.Y, dest.Z + offset.Z) * pivot.Rotation)
+							stopBoat()
+							task.wait(0.2)
+							stopBoat()
+							getgenv().__RoughSeaTping = false
+							return -- proximo ciclo a patrulha do Sea Event continua normal
 						end
 					end
 

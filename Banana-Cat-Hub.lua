@@ -5340,18 +5340,17 @@ __VxezeHubMain = function()
 		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
 		if not pg then return end
 		local existing = pg:FindFirstChild("BananaServerBrowser")
-		if existing then existing.Enabled = true return end
+		if existing then existing:Destroy() end
 
 		local TweenService = game:GetService("TweenService")
+		local UserInputService = game:GetService("UserInputService")
 		local cam = workspace.CurrentCamera
 
-		local BG = Color3.fromRGB(12, 14, 20)
-		local PANEL = Color3.fromRGB(24, 28, 38)
-		local PANEL_HOVER = Color3.fromRGB(36, 41, 55)
+		local BG, PANEL, PANEL2 = Color3.fromRGB(13, 15, 22), Color3.fromRGB(24, 28, 38), Color3.fromRGB(34, 39, 52)
 		local ACCENT = Color3.fromRGB(255, 200, 40)
-		local TEXT = Color3.fromRGB(240, 243, 248)
-		local MUTED = Color3.fromRGB(140, 148, 165)
+		local TEXT, MUTED = Color3.fromRGB(240, 243, 248), Color3.fromRGB(135, 144, 162)
 		local GOOD, WARN, BAD = Color3.fromRGB(86, 220, 140), Color3.fromRGB(255, 196, 70), Color3.fromRGB(255, 96, 96)
+		local DARK = Color3.fromRGB(20, 20, 20)
 		local maxPlayers = game.Players.MaxPlayers
 
 		local function make(class, props, parent)
@@ -5360,97 +5359,22 @@ __VxezeHubMain = function()
 			inst.Parent = parent
 			return inst
 		end
-		local function round(inst, radius)
-			return make("UICorner", { CornerRadius = UDim.new(0, radius) }, inst)
-		end
-		local function outline(inst, transparency)
-			return make("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = transparency or 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
-		end
-		local function text(parent, props)
+		local function round(inst, r) return make("UICorner", { CornerRadius = UDim.new(0, r) }, inst) end
+		local function outline(inst, t) return make("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = t or 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst) end
+		local function label(parent, props)
 			props.BackgroundTransparency = 1
 			props.TextColor3 = props.TextColor3 or TEXT
 			props.Font = props.Font or Enum.Font.Gotham
+			props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 			return make("TextLabel", props, parent)
 		end
+		local function tween(inst, props, t) TweenService:Create(inst, TweenInfo.new(t or 0.15, Enum.EasingStyle.Quad), props):Play() end
 		local function compact(n)
 			n = tonumber(n) or 0
 			if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
 			if n >= 1000 then return string.format("%.1fK", n / 1000) end
 			return tostring(math.floor(n))
 		end
-
-		local gui = make("ScreenGui", { Name = "BananaServerBrowser", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 50 }, pg)
-
-		local BASE_W, BASE_H = 440, 580
-		local frame = make("Frame", {
-			Size = UDim2.fromOffset(BASE_W, BASE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = BG, BackgroundTransparency = 0.03, BorderSizePixel = 0, Active = true, Draggable = true, ClipsDescendants = true,
-		}, gui)
-		round(frame, 20)
-		outline(frame, 0.88)
-
-		-- adapts to any screen size / DPI
-		local scale = make("UIScale", {}, frame)
-		local function fit()
-			local vs = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-			scale.Scale = math.clamp(math.min((vs.X - 24) / BASE_W, (vs.Y - 24) / BASE_H), 0.5, 1.15)
-		end
-		fit()
-		if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
-
-		local strip = make("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, frame)
-		make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 70), Color3.fromRGB(255, 120, 60)) }, strip)
-
-		text(frame, { Size = UDim2.new(1, -90, 0, 26), Position = UDim2.fromOffset(20, 16), Text = "Server Browser", TextSize = 22, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left })
-		text(frame, { Size = UDim2.new(1, -90, 0, 16), Position = UDim2.fromOffset(20, 44), Text = "Search, pick a region and tap a server to join", TextSize = 12, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
-
-		local closeBtn = make("TextButton", { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -50, 0, 16), BackgroundColor3 = PANEL, Text = "X", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, frame)
-		round(closeBtn, 16)
-		closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-
-		-- search
-		local searchBox = make("Frame", { Size = UDim2.new(1, -40, 0, 38), Position = UDim2.fromOffset(20, 76), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
-		round(searchBox, 12)
-		outline(searchBox, 0.92)
-		local input = make("TextBox", {
-			Size = UDim2.new(1, -28, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Search region or job id...",
-			PlaceholderColor3 = MUTED, TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
-		}, searchBox)
-
-		-- region chips
-		local chipRow = make("ScrollingFrame", {
-			Size = UDim2.new(1, -40, 0, 32), Position = UDim2.fromOffset(20, 124), BackgroundTransparency = 1, BorderSizePixel = 0,
-			ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
-		}, frame)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
-
-		-- status + refresh
-		local status = text(frame, { Size = UDim2.new(1, -140, 0, 20), Position = UDim2.fromOffset(20, 166), Text = "Loading servers...", TextSize = 13, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
-		local refreshBtn = make("TextButton", { Size = UDim2.fromOffset(96, 28), Position = UDim2.new(1, -116, 0, 162), BackgroundColor3 = ACCENT, Text = "Refresh", TextColor3 = Color3.fromRGB(20, 20, 20), TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = true }, frame)
-		round(refreshBtn, 14)
-
-		-- list
-		local scroll = make("ScrollingFrame", {
-			Size = UDim2.new(1, -32, 1, -236), Position = UDim2.fromOffset(16, 198), BackgroundTransparency = 1, BorderSizePixel = 0,
-			ScrollBarThickness = 4, ScrollBarImageColor3 = ACCENT, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-		}, frame)
-		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, scroll)
-		local emptyLabel = text(frame, { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.new(0, 20, 0, 260), Text = "Loading servers...", TextSize = 14, TextColor3 = MUTED })
-
-		text(frame, { Size = UDim2.new(1, -40, 0, 20), Position = UDim2.new(0, 20, 1, -28), Text = "Fewest players first  -  green = empty, red = almost full", TextSize = 11, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left })
-
-		local servers, regionFilter, query = {}, "All", ""
-		local chips = {}
-
-		local function paintChips()
-			for name, chip in pairs(chips) do
-				local active = name == regionFilter
-				chip.BackgroundColor3 = active and ACCENT or PANEL
-				chip.TextColor3 = active and Color3.fromRGB(20, 20, 20) or TEXT
-			end
-		end
-
 		local function loadColor(count)
 			local ratio = maxPlayers > 0 and count / maxPlayers or 0
 			if ratio < 0.5 then return GOOD end
@@ -5458,48 +5382,230 @@ __VxezeHubMain = function()
 			return BAD
 		end
 
+		local gui = make("ScreenGui", { Name = "BananaServerBrowser", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 50 }, pg)
+
+		local BASE_W, BASE_H = 380, 600
+		local frame = make("CanvasGroup", {
+			Size = UDim2.fromOffset(BASE_W, BASE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, GroupTransparency = 1,
+		}, gui)
+		round(frame, 18)
+		outline(frame, 0.86)
+		make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.12) }) }, frame)
+
+		-- fits any screen and opens with a small pop
+		local scale = make("UIScale", { Scale = 0.92 }, frame)
+		local fitScale = 1
+		local function fit()
+			local vs = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+			fitScale = math.clamp(math.min((vs.X - 24) / BASE_W, (vs.Y - 24) / BASE_H), 0.5, 1.1)
+			scale.Scale = fitScale
+		end
+		if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
+		scale.Scale = 0.92
+		tween(frame, { GroupTransparency = 0 }, 0.2)
+		TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = math.clamp(math.min((((cam and cam.ViewportSize.X) or 1280) - 24) / BASE_W, (((cam and cam.ViewportSize.Y) or 720) - 24) / BASE_H), 0.5, 1.1) }):Play()
+		task.delay(0.3, fit)
+
+		-- header (also the drag handle)
+		local header = make("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1, Active = true }, frame)
+		local strip = make("Frame", { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, frame)
+		make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 70), Color3.fromRGB(255, 110, 60)) }, strip)
+		label(header, { Size = UDim2.new(1, -90, 0, 26), Position = UDim2.fromOffset(20, 14), Text = "Server Browser", TextSize = 22, Font = Enum.Font.GothamBold })
+		local subtitle = label(header, { Size = UDim2.new(1, -90, 0, 16), Position = UDim2.fromOffset(20, 44), Text = "Loading servers...", TextSize = 12, TextColor3 = MUTED })
+		local closeBtn = make("TextButton", { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -50, 0, 14), BackgroundColor3 = PANEL, Text = "X", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, header)
+		round(closeBtn, 16)
+		closeBtn.MouseEnter:Connect(function() tween(closeBtn, { BackgroundColor3 = BAD }) end)
+		closeBtn.MouseLeave:Connect(function() tween(closeBtn, { BackgroundColor3 = PANEL }) end)
+		closeBtn.MouseButton1Click:Connect(function()
+			tween(frame, { GroupTransparency = 1 }, 0.15)
+			task.delay(0.16, function() gui:Destroy() end)
+		end)
+
+		do -- drag by the header
+			local dragging, startInput, startPos
+			header.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging, startInput, startPos = true, input.Position, frame.Position
+				end
+			end)
+			UserInputService.InputChanged:Connect(function(input)
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					local d = input.Position - startInput
+					frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				end
+			end)
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+			end)
+		end
+
+		-- search + sort
+		local searchBox = make("Frame", { Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 84), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
+		round(searchBox, 12)
+		outline(searchBox, 0.92)
+		local input = make("TextBox", {
+			Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Search region or job id...",
+			PlaceholderColor3 = MUTED, TextColor3 = TEXT, TextSize = 13, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
+		}, searchBox)
+
+		local sortRow = make("Frame", { Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(20, 128), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
+		round(sortRow, 12)
+		outline(sortRow, 0.92)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4) }, sortRow)
+		local sortMode = "Fewest"
+		local sortButtons = {}
+
+		-- region chips (built from the real servers)
+		local chipRow = make("ScrollingFrame", {
+			Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 170), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
+
+		-- list
+		local scroll = make("ScrollingFrame", {
+			Size = UDim2.new(1, -32, 1, -316), Position = UDim2.fromOffset(16, 210), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 4, ScrollBarImageColor3 = ACCENT, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, scroll)
+		local emptyLabel = label(frame, { Size = UDim2.new(1, -40, 0, 40), Position = UDim2.new(0, 20, 0, 290), Text = "Loading servers...", TextSize = 14, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Center })
+
+		-- footer
+		local footer = make("Frame", { Size = UDim2.new(1, 0, 0, 92), Position = UDim2.new(0, 0, 1, -92), BackgroundTransparency = 1 }, frame)
+		local statusLabel = label(footer, { Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(20, 6), Text = "", TextSize = 11, TextColor3 = MUTED })
+		local bestBtn = make("TextButton", { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(20, 30), BackgroundColor3 = ACCENT, Text = "Join Best Server", TextColor3 = DARK, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
+		round(bestBtn, 12)
+		local refreshBtn = make("TextButton", { Size = UDim2.fromOffset(90, 40), Position = UDim2.new(1, -110, 0, 30), BackgroundColor3 = PANEL2, Text = "Refresh", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
+		round(refreshBtn, 12)
+		outline(refreshBtn, 0.9)
+		label(footer, { Size = UDim2.new(1, -40, 0, 14), Position = UDim2.fromOffset(20, 74), Text = "Green = empty  Yellow = half  Red = almost full", TextSize = 10, TextColor3 = MUTED })
+		for _, b in ipairs({ bestBtn, refreshBtn }) do
+			local base = b.BackgroundColor3
+			b.MouseEnter:Connect(function() tween(b, { BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.12) }) end)
+			b.MouseLeave:Connect(function() tween(b, { BackgroundColor3 = base }) end)
+		end
+
+		local servers, regionFilter, query = {}, "All", ""
+		local chips = {}
+		local render, load
+
+		local function sortServers(list)
+			table.sort(list, function(a, b)
+				if sortMode == "Most" then return (a.Count or 0) > (b.Count or 0) end
+				if sortMode == "Region" then
+					if tostring(a.Region) ~= tostring(b.Region) then return tostring(a.Region) < tostring(b.Region) end
+					return (a.Count or 0) < (b.Count or 0)
+				end
+				if sortMode == "Bounty" then return (tonumber(a.Bounty) or 0) > (tonumber(b.Bounty) or 0) end
+				return (a.Count or 0) < (b.Count or 0)
+			end)
+		end
+
+		local function paintSort()
+			for name, b in pairs(sortButtons) do
+				local on = name == sortMode
+				tween(b, { BackgroundColor3 = on and ACCENT or PANEL })
+				b.TextColor3 = on and DARK or MUTED
+			end
+		end
+		for _, name in ipairs({ "Fewest", "Most", "Region", "Bounty" }) do
+			local b = make("TextButton", { Size = UDim2.new(0.25, -4, 0, 26), BackgroundColor3 = PANEL, Text = name, TextColor3 = MUTED, TextSize = 10, Font = Enum.Font.GothamBold, AutoButtonColor = false }, sortRow)
+			round(b, 8)
+			sortButtons[name] = b
+			b.MouseButton1Click:Connect(function()
+				sortMode = name
+				paintSort()
+				sortServers(servers)
+				render()
+			end)
+		end
+		paintSort()
+
+		local function paintChips()
+			for name, chip in pairs(chips) do
+				local on = name == regionFilter
+				tween(chip, { BackgroundColor3 = on and ACCENT or PANEL })
+				chip.TextColor3 = on and DARK or TEXT
+			end
+		end
+		local function buildChips()
+			for _, c in pairs(chips) do c:Destroy() end
+			chips = {}
+			local counts, order = {}, {}
+			for _, srv in ipairs(servers) do
+				local r = tostring(srv.Region)
+				if not counts[r] then counts[r] = 0 table.insert(order, r) end
+				counts[r] = counts[r] + 1
+			end
+			table.sort(order, function(a, b) return counts[a] > counts[b] end)
+			local names = { "All" }
+			for i = 1, math.min(#order, 8) do table.insert(names, order[i]) end
+			for i, name in ipairs(names) do
+				local chip = make("TextButton", { Size = UDim2.new(0, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = PANEL, Text = name, TextColor3 = TEXT, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = i }, chipRow)
+				make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, chip)
+				round(chip, 14)
+				chips[name] = chip
+				chip.MouseButton1Click:Connect(function()
+					regionFilter = name
+					paintChips()
+					render()
+				end)
+			end
+			paintChips()
+		end
+
 		local function makeCard(srv, order)
 			local isMine = srv.Job == game.JobId
-			local color = loadColor(srv.Count or 0)
-			local card = make("TextButton", { Size = UDim2.new(1, 0, 0, 62), BackgroundColor3 = PANEL, Text = "", AutoButtonColor = false, LayoutOrder = order }, scroll)
+			local count = srv.Count or 0
+			local color = loadColor(count)
+			local card = make("Frame", { Size = UDim2.new(1, 0, 0, 74), BackgroundColor3 = PANEL, LayoutOrder = order, BackgroundTransparency = 1 }, scroll)
 			round(card, 14)
+			tween(card, { BackgroundTransparency = 0 }, 0.18)
 			if isMine then
 				local mine = outline(card, 0)
 				mine.Color = ACCENT
 				mine.Thickness = 1.5
 			end
-			local bar = make("Frame", { Size = UDim2.new(0, 4, 1, -20), Position = UDim2.fromOffset(8, 10), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
+			local bar = make("Frame", { Size = UDim2.new(0, 4, 1, -24), Position = UDim2.fromOffset(9, 12), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
 			round(bar, 2)
-			text(card, { Size = UDim2.new(1, -190, 0, 22), Position = UDim2.fromOffset(24, 10), Text = tostring(srv.Region), TextSize = 15, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+			label(card, { Size = UDim2.new(1, -140, 0, 22), Position = UDim2.fromOffset(24, 10), Text = tostring(srv.Region), TextSize = 15, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
 			local bounty = (tonumber(srv.Bounty) or 0) > 0 and ("  -  Bounty " .. compact(srv.Bounty)) or ""
-			text(card, { Size = UDim2.new(1, -190, 0, 16), Position = UDim2.fromOffset(24, 34), Text = "Job " .. tostring(srv.Job):sub(1, 8) .. bounty, TextSize = 11, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
-			text(card, { Size = UDim2.fromOffset(80, 20), Position = UDim2.new(1, -164, 0, 10), Text = tostring(srv.Count) .. "/" .. tostring(maxPlayers), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right })
-			local track = make("Frame", { Size = UDim2.fromOffset(80, 5), Position = UDim2.new(1, -164, 0, 38), BackgroundColor3 = Color3.fromRGB(12, 14, 20), BorderSizePixel = 0 }, card)
+			label(card, { Size = UDim2.new(1, -140, 0, 16), Position = UDim2.fromOffset(24, 36), Text = "Job " .. tostring(srv.Job):sub(1, 8) .. bounty, TextSize = 11, TextColor3 = MUTED, TextTruncate = Enum.TextTruncate.AtEnd })
+			label(card, { Size = UDim2.fromOffset(90, 20), Position = UDim2.new(1, -102, 0, 8), Text = tostring(count) .. "/" .. tostring(maxPlayers), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right })
+			local track = make("Frame", { Size = UDim2.fromOffset(90, 4), Position = UDim2.new(1, -102, 0, 30), BackgroundColor3 = BG, BorderSizePixel = 0 }, card)
 			round(track, 3)
-			local fill = make("Frame", { Size = UDim2.new(math.clamp((srv.Count or 0) / math.max(maxPlayers, 1), 0.05, 1), 0, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, track)
+			local fill = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, track)
 			round(fill, 3)
-			local chip = text(card, { Size = UDim2.fromOffset(60, 32), Position = UDim2.new(1, -72, 0.5, -16), BackgroundTransparency = 0, BackgroundColor3 = isMine and PANEL_HOVER or ACCENT, Text = isMine and "HERE" or "Join", TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = isMine and MUTED or Color3.fromRGB(20, 20, 20) })
-			chip.BackgroundTransparency = 0
-			round(chip, 10)
+			tween(fill, { Size = UDim2.new(math.clamp(count / math.max(maxPlayers, 1), 0.05, 1), 0, 1, 0) }, 0.35)
 
-			card.MouseEnter:Connect(function() TweenService:Create(card, TweenInfo.new(0.12), { BackgroundColor3 = PANEL_HOVER }):Play() end)
-			card.MouseLeave:Connect(function() TweenService:Create(card, TweenInfo.new(0.12), { BackgroundColor3 = PANEL }):Play() end)
-			card.MouseButton1Click:Connect(function()
-				if isMine then VxezeNotify("Server", "You are already in this server", "info") return end
+			local copy = make("TextButton", { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -136, 0, 40), BackgroundColor3 = PANEL2, Text = "ID", TextColor3 = MUTED, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
+			round(copy, 10)
+			copy.MouseButton1Click:Connect(function()
+				pcall(function() setclipboard(tostring(srv.Job)) end)
+				VxezeNotify("Server Browser", "Job ID copied", "success", { Key = "sbcopy" })
+			end)
+			local join = make("TextButton", { Size = UDim2.fromOffset(88, 28), Position = UDim2.new(1, -102, 0, 40), BackgroundColor3 = isMine and PANEL2 or ACCENT, Text = isMine and "HERE" or "JOIN", TextColor3 = isMine and MUTED or DARK, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
+			round(join, 10)
+			join.MouseEnter:Connect(function() tween(card, { BackgroundColor3 = PANEL2 }) end)
+			join.MouseLeave:Connect(function() tween(card, { BackgroundColor3 = PANEL }) end)
+			join.MouseButton1Click:Connect(function()
+				if isMine then VxezeNotify("Server Browser", "You are already in this server", "info", { Key = "sbhere" }) return end
 				gui:Destroy()
-				JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(srv.Count) .. " players)")
+				JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(count) .. " players)")
 			end)
 		end
 
-		local function render()
+		render = function()
 			for _, child in ipairs(scroll:GetChildren()) do
-				if child:IsA("TextButton") then child:Destroy() end
+				if child:IsA("Frame") then child:Destroy() end
 			end
 			local q = string.lower(query)
 			local shown = 0
 			for _, srv in ipairs(servers) do
 				local region = string.lower(tostring(srv.Region))
-				local okRegion = regionFilter == "All" or string.find(region, string.lower(regionFilter), 1, true)
+				local okRegion = regionFilter == "All" or tostring(srv.Region) == regionFilter
 				local okQuery = q == "" or string.find(region, q, 1, true) or string.find(string.lower(tostring(srv.Job)), q, 1, true)
 				if okRegion and okQuery then
 					shown = shown + 1
@@ -5508,43 +5614,34 @@ __VxezeHubMain = function()
 			end
 			emptyLabel.Visible = shown == 0
 			if shown == 0 then emptyLabel.Text = "No server matches this filter" end
-			status.Text = shown .. " server" .. (shown == 1 and "" or "s") .. (regionFilter ~= "All" and (" in " .. regionFilter) or "")
+			statusLabel.Text = shown .. " server" .. (shown == 1 and "" or "s") .. (regionFilter ~= "All" and (" in " .. regionFilter) or "") .. " shown"
 		end
 
-		local function load()
-			status.Text = "Loading servers..."
+		load = function()
+			subtitle.Text = "Loading servers..."
 			emptyLabel.Text = "Loading servers..."
 			emptyLabel.Visible = true
+			for _, child in ipairs(scroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
 			local ok, result = pcall(FetchServers, 30)
 			if not gui.Parent then return end
 			if ok and type(result) == "table" and #result > 0 then
 				servers = result
-				table.sort(servers, function(a, b) return (a.Count or 0) < (b.Count or 0) end)
+				local players = 0
+				for _, srv in ipairs(servers) do players = players + (srv.Count or 0) end
+				subtitle.Text = #servers .. " servers  -  " .. players .. " players online"
+				sortServers(servers)
+				buildChips()
 				render()
 			else
 				servers = {}
-				for _, child in ipairs(scroll:GetChildren()) do
-					if child:IsA("TextButton") then child:Destroy() end
-				end
-				status.Text = "0 servers"
-				emptyLabel.Text = "No server to show right now"
+				subtitle.Text = "0 servers"
+				statusLabel.Text = ""
+				emptyLabel.Text = "Could not load servers. Press Refresh to try again."
 				emptyLabel.Visible = true
 			end
 		end
-
-		local filters = { { "All", "All" }, { "Brazil", "Brazil" }, { "United States", "USA" }, { "Singapore", "Singapore" }, { "Germany", "Germany" }, { "Japan", "Japan" } }
-		for _, f in ipairs(filters) do
-			local chip = make("TextButton", { Size = UDim2.new(0, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = PANEL, Text = f[2], TextColor3 = TEXT, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false }, chipRow)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, chip)
-			round(chip, 14)
-			chips[f[1]] = chip
-			chip.MouseButton1Click:Connect(function()
-				regionFilter = f[1]
-				paintChips()
-				render()
-			end)
-		end
-		paintChips()
 
 		input:GetPropertyChangedSignal("Text"):Connect(function()
 			query = input.Text
@@ -5553,6 +5650,20 @@ __VxezeHubMain = function()
 		refreshBtn.MouseButton1Click:Connect(function()
 			ServerBrowser.time = 0
 			task.spawn(load)
+		end)
+		bestBtn.MouseButton1Click:Connect(function()
+			local best
+			for _, srv in ipairs(servers) do
+				if srv.Job ~= game.JobId and not ServerBrowser.visited[srv.Job] and (srv.Count or 0) > 0 and (srv.Count or 0) < maxPlayers then
+					if not best or (srv.Count or 0) < (best.Count or 0) then best = srv end
+				end
+			end
+			if not best then
+				VxezeNotify("Server Browser", "No good server found, try Refresh", "warning", { Key = "sbbest" })
+				return
+			end
+			gui:Destroy()
+			JoinServer(best.Job, "Joining " .. tostring(best.Region) .. " (" .. tostring(best.Count) .. " players)")
 		end)
 		task.spawn(load)
 	end
@@ -24727,8 +24838,8 @@ end)]])
 		BoatProtectSection.CreateSlider({
 			Title = "Boat Height",
 			Min = 5,
-			Max = 170,
-			Default = Settings["Boat Height"] or 170,
+			Max = 150,
+			Default = math.min(tonumber(Settings["Boat Height"]) or 150, 150),
 			Precise = false,
 		}, function(arg)
 			SaveSettings("Boat Height", arg)
@@ -25100,13 +25211,26 @@ end)]])
 					getgenv().__RaiseAlign = al
 					getgenv().__RaiseCurY = vs.Position.Y -- comeca da altura atual, sem puxao
 				end
-				local height = math.clamp(tonumber(Settings["Boat Height"]) or 170, 5, 170)
+				local height = math.clamp(tonumber(Settings["Boat Height"]) or 150, 5, 150)
 				local targetY = descending and base or (base + height)
 				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
 				local speed = math.clamp(height / RAISE_TIME, 15, 60)
 				local curY = moveToward(getgenv().__RaiseCurY or vs.Position.Y, targetY, dt, speed)
 				getgenv().__RaiseCurY = curY
 				al.MaxVelocity = speed
+				al.Responsiveness = 25
+				-- always in the air: if the boat sags below the height (wave, hit, bump), pull it back hard
+				if not descending then
+					al.MaxAxesForce = Vector3.new(0, 1e9, 0)
+					if curY >= targetY - 0.5 and vs.Position.Y < targetY - 3 then
+						al.MaxVelocity = 90
+						al.Responsiveness = 80
+					end
+					local velocity = vs.AssemblyLinearVelocity
+					if velocity.Y < -20 then
+						vs.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
+					end
+				end
 				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
 				al.Enabled = true
 				if descending and curY <= base + 0.05 then
@@ -35299,7 +35423,7 @@ task.spawn(function()
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 34)
-	pill.Size = UDim2.new(0, 222, 0, 48)
+	pill.Size = UDim2.new(0, 160, 0, 48)
 	pill.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	pill.BackgroundTransparency = 0
 	pill.BorderSizePixel = 0
@@ -35377,10 +35501,10 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 38, 0, 9)
-	title.Size = UDim2.new(0, 108, 0, 16)
+	title.Position = UDim2.new(0, 34, 0, 9)
+	title.Size = UDim2.new(0, 84, 0, 16)
 	title.Font = Enum.Font.GothamBold
-	title.TextSize = 12
+	title.TextSize = 10
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(150, 156, 170)
 	title.Text = "NEXT HEARTBEAT"
@@ -35388,10 +35512,10 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 152, 0, 5)
-	value.Size = UDim2.new(0, 60, 0, 24)
+	value.Position = UDim2.new(0, 118, 0, 5)
+	value.Size = UDim2.new(0, 38, 0, 24)
 	value.Font = Enum.Font.GothamBold
-	value.TextSize = 19
+	value.TextSize = 17
 	value.TextXAlignment = Enum.TextXAlignment.Left
 	value.TextColor3 = Color3.new(1, 1, 1)
 	value.Text = "60s"

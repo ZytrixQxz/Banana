@@ -22085,7 +22085,7 @@ end)]])
 
 		SettingSeaEventSection.CreateDropdown({
 			Title = "Select Zone",
-			List = { "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6", "Zone Infinita" },
+			List = { "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5", "Zone 6", "Infinite Zone" },
 			Search = true,
 			Selected = false,
 			Default = Settings["Select Zone"] or nil,
@@ -22616,7 +22616,7 @@ end)]])
 					NoclipBoat(v7)
 				end)
 
-				if Settings["Select Zone"] == "Zone Infinita" then -- Zone Infinita: barco vai sem parar, para no sea event e continua
+				if Settings["Select Zone"] == "Infinite Zone" then -- Infinite Zone: barco vai sem parar, para no sea event e continua
 					local cframe = CFrame.new(-118834.515625, v7.WorldPivot.Y, 999920.04941558838)
 
 					-- Teleport Other CFrame: achou Rough Sea, da tp pra FRENTE junto com o barco,

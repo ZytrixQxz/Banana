@@ -24978,25 +24978,8 @@ end)]])
 					if descending and getgenv().__DestroyRaiseAlign then getgenv().__DestroyRaiseAlign() end
 					return
 				end
-				-- saiu do assento: congela o barco onde ele ta (mesma altura/posicao), nao cai nem anda
 				local seated = seat and seat:IsA("VehicleSeat") and seat:FindFirstAncestorOfClass("Model") == boat
-				if not seated and not descending then
-					if getgenv().__RaiseFrozenBoat ~= boat then
-						getgenv().__RaiseFrozenBoat = boat
-						for _, p in ipairs(boat:GetDescendants()) do
-							if p:IsA("BasePart") then p.Anchored = true end
-						end
-					end
-					return
-				elseif getgenv().__RaiseFrozenBoat then
-					local fb = getgenv().__RaiseFrozenBoat
-					getgenv().__RaiseFrozenBoat = nil
-					if fb and fb.Parent then
-						for _, p in ipairs(fb:GetDescendants()) do
-							if p:IsA("BasePart") then p.Anchored = false end
-						end
-					end
-				end
+				if seated or descending then getgenv().__RaiseHoldXZ = nil end
 				local vs = boat:FindFirstChild("VehicleSeat") or seat
 				if not vs then return end
 				local base = boat:GetAttribute("NexoraBaseY")
@@ -25034,7 +25017,14 @@ end)]])
 				local curY = moveToward(getgenv().__RaiseCurY or vs.Position.Y, targetY, dt, speed)
 				getgenv().__RaiseCurY = curY
 				al.MaxVelocity = speed
-				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
+				if seated or descending then
+					al.MaxAxesForce = Vector3.new(0, 1e9, 0)
+					al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
+				else
+					if not getgenv().__RaiseHoldXZ then getgenv().__RaiseHoldXZ = Vector3.new(vs.Position.X, 0, vs.Position.Z) end
+					al.MaxAxesForce = Vector3.new(1e9, 1e9, 1e9) -- fora do assento: segura no mesmo lugar, sem ancorar/congelar
+					al.Position = Vector3.new(getgenv().__RaiseHoldXZ.X, curY, getgenv().__RaiseHoldXZ.Z)
+				end
 				al.Enabled = true
 				if descending and curY <= base + 0.05 then
 					getgenv().__RaisedBoat = nil
@@ -35227,6 +35217,7 @@ task.spawn(function()
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 34)
 	pill.Size = UDim2.new(0, 222, 0, 48)
+	Instance.new("UIScale", pill).Scale = 0.85 -- telinha um pouco menor, efeitos juntos
 	pill.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	pill.BackgroundTransparency = 0
 	pill.BorderSizePixel = 0

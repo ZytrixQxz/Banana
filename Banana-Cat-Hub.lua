@@ -55,17 +55,17 @@ do
 	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundColor3 = Color3.fromRGB(240, 135, 55), BorderSizePixel = 0 }, card)
 	round(icon, UDim.new(0, 15))
 	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
-	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	local titleLbl = label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub Verifying" }, card)
+	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "C", TextXAlignment = Enum.TextXAlignment.Center }, icon)
+	local titleLbl = label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub" }, card)
 	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK v5" }, card)
 	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
 	round(badge, UDim.new(1, 0))
 	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
-	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "VERIFYING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
+	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "LOADING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
 	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(34, 36, 44), BorderSizePixel = 0 }, card)
 
 	-- status line + percent + gradient bar
-	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Checking game parameters..." }, card)
+	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Starting game check..." }, card)
 	local pctLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 106), Size = UDim2.new(0, 80, 0, 28), Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = AMBER, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right }, card)
 	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(28, 29, 36), BorderSizePixel = 0 }, card)
 	round(track, UDim.new(1, 0))
@@ -88,7 +88,7 @@ do
 	-- footer
 	local footDot = new("Frame", { Position = UDim2.new(0, 26, 0, 364), Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = AMBER, BorderSizePixel = 0 }, card)
 	round(footDot, UDim.new(1, 0))
-	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Verifying game parameters" }, card)
+	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Starting game check" }, card)
 
 	-- ===== visual polish: entrada suave, borda girando, brilho no icone, pulso no ponto e brilho na barra =====
 	do
@@ -270,41 +270,41 @@ do
 		return nil
 	end
 	local checks = {
-		{ "Checking executor functions", function()
-			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor functions available" end
+		{ "Scanning executor", function()
+			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor ready" end
 			return false, "Executor not supported (getgenv / loadstring missing)"
 		end },
-		{ "Checking game", function()
+		{ "Detecting Blox Fruits", function()
 			local sea = PLACES[game.PlaceId]
 			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
 			return false, "Unsupported game. Choi Hub only works in Blox Fruits."
 		end },
-		{ "Checking character", function()
+		{ "Loading character", function()
 			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
-			if ok then return true, "Character loaded" end
+			if ok then return true, "Character ready" end
 			return false, "Character not found"
 		end },
-		{ "Checking player data", function()
+		{ "Reading player data", function()
 			local lvl = waitFor(function() return lp:FindFirstChild("Data") and lp.Data:FindFirstChild("Level") end, 30)
 			if lvl then return true, "Player data loaded (Level " .. tostring(lvl.Value) .. ")" end
 			return false, "Player data not found"
 		end },
-		{ "Checking game remotes", function()
+		{ "Connecting to remotes", function()
 			local ok = waitFor(function()
 				local r = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 				return r and r:FindFirstChild("CommF_")
 			end, 20)
-			if ok then return true, "Game remotes found" end
+			if ok then return true, "Remotes connected" end
 			return false, "Game remotes not found"
 		end },
-		{ "Checking world", function()
+		{ "Scanning world", function()
 			local ok = waitFor(function() return workspace:FindFirstChild("_WorldOrigin") and workspace:FindFirstChild("Map") end, 20)
-			if ok then return true, "World loaded" end
+			if ok then return true, "World ready" end
 			return false, "World not loaded"
 		end },
-		{ "Checking game interface", function()
+		{ "Preparing interface", function()
 			local ok = waitFor(function() return lp:FindFirstChild("PlayerGui") and lp.PlayerGui:FindFirstChild("Main") end, 30)
-			if ok then return true, "Game interface ready" end
+			if ok then return true, "Interface ready" end
 			return false, "Game interface not found"
 		end },
 	}
@@ -314,7 +314,7 @@ do
 	task.wait(0.6)
 	local failed
 	for i, c in ipairs(checks) do
-		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
+		setState(AMBER, c[1] .. "...", "LOADING", c[1])
 		local ok, msg = c[2]()
 		if not ok then failed = msg break end
 		log(msg, GREEN)
@@ -333,7 +333,7 @@ do
 	end
 
 	setPct(100)
-	setState(GREEN, "Game verified. Starting Choi Hub...", "VERIFIED", "All game parameters verified")
+	setState(GREEN, "All set. Starting Choi Hub...", "READY", "Everything is ready")
 	log("Starting Choi Hub Loading...", GREEN)
 	gcSuccess()
 	task.wait(2.3)

@@ -22365,6 +22365,11 @@ end)]])
 				end)
 			end
 
+			if arg3 == "TweenBoat" then
+				boatSpeed.cap = speed
+				boatSpeed.ceiling = speed
+				boatSpeed.nextRaise = 0
+			end
 			local tbl15 = { PlaybackState = Enum.PlaybackState.Playing, Speed = speed, Target = target, TweenKey = arg3 }
 			local flag = false
 			local flag2 = false
@@ -22461,7 +22466,7 @@ end)]])
 									magnitude2 = (Vector3.new(arg.Position.X, 0, arg.Position.Z) - Vector3.new(cFrame.X, 0, cFrame.Z)).Magnitude
 								end
 
-								if math.max(20, n5 * 3) < magnitude2 then
+								if math.max(200, n5 * 15) < magnitude2 then
 									boatSpeed.ceiling = n4 * 0.9
 									boatSpeed.cap = math.max(n4 * 0.7, 40)
 									local max = math.max
@@ -25304,10 +25309,23 @@ end)]])
 				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
 				-- barco em movimento por Tween: o tween escreve o CFrame todo frame, entao a altura vai por dentro dele
 				local tw = getgenv().TweenBoat
-				local tweening = tw ~= nil and tw.PlaybackState == Enum.PlaybackState.Playing
+				if tw ~= nil and tw.PlaybackState == Enum.PlaybackState.Playing then
+					getgenv().__RaiseTweenLast = os.clock()
+				end
+				-- 0.4s de folga: o tween reinicia toda hora e o Raise nao pode alternar (Align <-> tween) e fazer o barco subir/descer
+				local tweening = os.clock() - (getgenv().__RaiseTweenLast or 0) < 0.4
 				if tweening then
 					getgenv().__RaiseTweenY = curY
 					al.Enabled = false
+					-- a altura e do Raise: crava o Y do barco todo frame, nao importa quem escreveu o CFrame antes
+					pcall(function()
+						local p = vs.Position
+						if math.abs(p.Y - curY) > 0.05 then
+							vs.CFrame = CFrame.new(p.X, curY, p.Z) * vs.CFrame.Rotation
+						end
+						local vel = vs.AssemblyLinearVelocity
+						vs.AssemblyLinearVelocity = Vector3.new(vel.X, 0, vel.Z)
+					end)
 				else
 					getgenv().__RaiseTweenY = nil
 					al.Enabled = true

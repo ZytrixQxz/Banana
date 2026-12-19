@@ -22448,9 +22448,18 @@ end)]])
 							else
 								local n4 = math.min(tbl15.Speed, boatSpeed.cap)
 								local target2 = tbl15.Target
+								-- Raise ativo: so conta a distancia horizontal (a altura vem do Raise, nao pode gastar velocidade nem baixar o cap)
+								local raiseY = arg3 == "TweenBoat" and getgenv().__RaiseTweenY or nil
+								if raiseY then
+									target2 = CFrame.new(target2.X, raiseY, target2.Z) * target2.Rotation
+									cFrame = CFrame.new(cFrame.X, raiseY, cFrame.Z) * cFrame.Rotation
+								end
 								local magnitude = (target2.Position - cFrame.Position).Magnitude
 								local n5 = n4 * result
 								local magnitude2 = (arg.Position - cFrame.Position).Magnitude
+								if raiseY then
+									magnitude2 = (Vector3.new(arg.Position.X, 0, arg.Position.Z) - Vector3.new(cFrame.X, 0, cFrame.Z)).Magnitude
+								end
 
 								if math.max(20, n5 * 3) < magnitude2 then
 									boatSpeed.ceiling = n4 * 0.9

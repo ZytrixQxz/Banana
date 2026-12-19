@@ -20889,11 +20889,18 @@ end)]])
 	end
 
 	DetectMobRaid = function()
+		-- enxerga de longe (5000) e pega o NPC vivo mais perto, sem esperar chegar a 400
+		local best, bestDist = nil, 5000
 		for _, child in ipairs(game.workspace.Enemies:GetChildren()) do
-			if IsMobAlive(child) and localPlayer:DistanceFromCharacter(child.HumanoidRootPart.Position) <= 400 then
-				return child
+			local hrp = child:FindFirstChild("HumanoidRootPart")
+			if hrp and IsMobAlive(child) then
+				local dist = localPlayer:DistanceFromCharacter(hrp.Position)
+				if dist < bestDist then
+					best, bestDist = child, dist
+				end
 			end
 		end
+		return best
 	end
 
 	RaidBringState = { mob = nil, spot = nil, last = 0 }

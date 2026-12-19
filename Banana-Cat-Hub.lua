@@ -22765,6 +22765,8 @@ end)]])
 				end
 				heading = heading.Unit
 				local LIFT, DIST = 60, 7000
+				-- guarda o deslocamento: o destino da zona anda junto, entao a patrulha continua de onde deu o TP (nao volta)
+				getgenv().__RoughSeaShift = (getgenv().__RoughSeaShift or Vector3.zero) + heading * DIST
 				local holdPos = startCF.Position
 				-- o barco fica SEGURO neste ponto todo frame (sem velocidade, sem cair) durante todo o processo
 				local conn = RS.Heartbeat:Connect(function()
@@ -22823,10 +22825,12 @@ end)]])
 			end
 
 			if not Settings["Auto Sea Event"] and not arg then
+				getgenv().__RoughSeaShift = nil
 				return
 			end
 
 			if not v7 or v7 and localPlayer:DistanceFromCharacter(v7.VehicleSeat.Position) >= 4000 then
+				getgenv().__RoughSeaShift = nil
 				local cframe = CFrame.new(-13.488054275512695, 10.311711311340332, 2927.692)
 
 				if Place_Id.sea3() then
@@ -22887,6 +22891,10 @@ end)]])
 
 					if Place_Id.sea3() then
 						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0)
+					end
+					local shift = getgenv().__RoughSeaShift
+					if shift then
+						cframe = cframe + Vector3.new(shift.X, 0, shift.Z)
 					end
 
 					RoughSeaTeleport(v7, cframe)

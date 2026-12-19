@@ -22475,15 +22475,23 @@ end)]])
 									end
 								end
 
+								-- Raise Boat Manual Drive: o tween so controla X/Z, a altura (Y) vem do Raise
+								local function RaiseY(cf)
+									local ry = getgenv().__RaiseTweenY
+									if ry and arg3 == "TweenBoat" then
+										return CFrame.new(cf.X, ry, cf.Z) * cf.Rotation
+									end
+									return cf
+								end
 								if magnitude <= n5 or magnitude <= n3 then
-									cFrame = target2
-									arg.CFrame = target2
+									cFrame = RaiseY(target2)
+									arg.CFrame = cFrame
 									arg.AssemblyLinearVelocity = Vector3.zero
 									arg.AssemblyAngularVelocity = Vector3.zero
 									fn(Enum.PlaybackState.Completed)
 									break
 								else
-									cFrame = cFrame:Lerp(target2, n5 / magnitude)
+									cFrame = RaiseY(cFrame:Lerp(target2, n5 / magnitude))
 									arg.CFrame = cFrame
 									arg.AssemblyLinearVelocity = Vector3.zero
 									arg.AssemblyAngularVelocity = Vector3.zero
@@ -22581,36 +22589,66 @@ end)]])
 			Instance.new("IntValue", roughPart).Name = "Ignored"
 			pcall(function()
 				pcall(CancelBoatTween)
-				local function still()
-					pcall(function()
-						seat.AssemblyLinearVelocity = Vector3.zero
-						seat.AssemblyAngularVelocity = Vector3.zero
-					end)
-				end
+				local RS = game:GetService("RunService")
 				local startCF = boat:GetPivot()
+				local rot = startCF.Rotation
+				local startY = startCF.Position.Y
 				local heading = Vector3.new(target.Position.X - seat.Position.X, 0, target.Position.Z - seat.Position.Z)
 				if heading.Magnitude < 1 then
 					heading = Vector3.new(startCF.LookVector.X, 0, startCF.LookVector.Z)
 				end
 				heading = heading.Unit
 				local LIFT, DIST = 60, 7000
-				still()
-				boat:PivotTo(startCF + Vector3.new(0, LIFT, 0))
-				still()
-				task.wait(0.25)
-				boat:PivotTo(boat:GetPivot() + heading * DIST)
-				still()
-				task.wait(0.25)
-				local here = boat:GetPivot()
-				boat:PivotTo(here - Vector3.new(0, here.Position.Y - startCF.Position.Y, 0))
-				still()
+				local holdPos = startCF.Position
+				-- o barco fica SEGURO neste ponto todo frame (sem velocidade, sem cair) durante todo o processo
+				local conn = RS.Heartbeat:Connect(function()
+					if not boat.Parent then return end
+					boat:PivotTo(CFrame.new(holdPos) * rot)
+					pcall(function()
+						for _, part in ipairs({ seat }) do
+							part.AssemblyLinearVelocity = Vector3.zero
+							part.AssemblyAngularVelocity = Vector3.zero
+						end
+					end)
+				end)
+				local function slideY(toY, t)
+					local fromY = holdPos.Y
+					local t0 = os.clock()
+					while true do
+						local a = math.clamp((os.clock() - t0) / t, 0, 1)
+						local e = a * a * (3 - 2 * a) -- suave
+						holdPos = Vector3.new(holdPos.X, fromY + (toY - fromY) * e, holdPos.Z)
+						if a >= 1 then break end
+						RS.Heartbeat:Wait()
+					end
+				end
+				local ok = pcall(function()
+					slideY(startY + LIFT, 0.45) -- 1) sobe um pouco
+					task.wait(0.25)
+					holdPos = holdPos + heading * DIST -- 2) TP pra fora do Rough Sea
+					task.wait(0.9) -- 3) espera o mapa carregar la antes de soltar
+					slideY(startY, 0.7) -- 4) desce devagar pra altura original
+					task.wait(0.2)
+				end)
+				conn:Disconnect()
+				pcall(function()
+					seat.AssemblyLinearVelocity = Vector3.zero
+					seat.AssemblyAngularVelocity = Vector3.zero
+				end)
+				task.wait(0.8) -- 5) deixa o barco assentar antes da patrulha voltar a mexer
 			end)
+			getgenv().__RoughSeaTpAt = tick()
 			getgenv().__RoughSeaBusy = false
 			return true
 		end
 
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
+
+			-- enquanto o TP do Rough Sea roda, a patrulha nao mexe no barco
+			if getgenv().__RoughSeaBusy then
+				return
+			end
 
 			if Settings["Auto Sea Event With Friend"] and Settings["Auto Sea Event"] then
 				local selectFriend = Settings["Select Friend"]
@@ -25165,11 +25203,15 @@ end)]])
 		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
-			if not Settings["Raise Boat Manual Drive"] and not descending then return end
+			if not Settings["Raise Boat Manual Drive"] and not descending then
+				getgenv().__RaiseTweenY = nil
+				return
+			end
 			-- Find Leviathan keeps the boat in the air by itself (170 / 400 / 500): Raise must not hold it lower and freeze it
 			if Settings["Auto Find Leviathan"] then
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseCurY = nil
+				getgenv().__RaiseTweenY = nil
 				return
 			end
 			pcall(function()
@@ -25251,8 +25293,18 @@ end)]])
 					end
 				end
 				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
-				al.Enabled = true
+				-- barco em movimento por Tween: o tween escreve o CFrame todo frame, entao a altura vai por dentro dele
+				local tw = getgenv().TweenBoat
+				local tweening = tw ~= nil and tw.PlaybackState == Enum.PlaybackState.Playing
+				if tweening then
+					getgenv().__RaiseTweenY = curY
+					al.Enabled = false
+				else
+					getgenv().__RaiseTweenY = nil
+					al.Enabled = true
+				end
 				if descending and curY <= base + 0.05 then
+					getgenv().__RaiseTweenY = nil
 					getgenv().__RaisedBoat = nil
 					if getgenv().__DestroyRaiseAlign then getgenv().__DestroyRaiseAlign() end
 					pcall(TurnOffNoclipBoat, boat)

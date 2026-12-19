@@ -22558,6 +22558,57 @@ end)]])
 			end
 		end
 
+		-- Rough Sea: sobe o barco um pouco, da TP CFrame pra FORA do Rough Sea na direcao do destino da patrulha
+		-- (rotacao do barco nao muda, voce sentado vai junto) e desce de volta pra altura original.
+		RoughSeaTeleport = function(boat, target)
+			if not Settings["Teleport Boat Other CFrame if Rough Sea"] or not boat or not boat.Parent then
+				return false
+			end
+			local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+			local seat = boat:FindFirstChild("VehicleSeat")
+			if not hum or not hum.Sit or not seat then
+				return false
+			end
+			if getgenv().__RoughSeaBusy or tick() - (getgenv().__RoughSeaTpAt or 0) < 5 then
+				return false
+			end
+			local roughPart = DecectPartRoughSea()
+			if not roughPart then
+				return false
+			end
+			getgenv().__RoughSeaBusy = true
+			getgenv().__RoughSeaTpAt = tick()
+			Instance.new("IntValue", roughPart).Name = "Ignored"
+			pcall(function()
+				pcall(CancelBoatTween)
+				local function still()
+					pcall(function()
+						seat.AssemblyLinearVelocity = Vector3.zero
+						seat.AssemblyAngularVelocity = Vector3.zero
+					end)
+				end
+				local startCF = boat:GetPivot()
+				local heading = Vector3.new(target.Position.X - seat.Position.X, 0, target.Position.Z - seat.Position.Z)
+				if heading.Magnitude < 1 then
+					heading = Vector3.new(startCF.LookVector.X, 0, startCF.LookVector.Z)
+				end
+				heading = heading.Unit
+				local LIFT, DIST = 60, 7000
+				still()
+				boat:PivotTo(startCF + Vector3.new(0, LIFT, 0))
+				still()
+				task.wait(0.25)
+				boat:PivotTo(boat:GetPivot() + heading * DIST)
+				still()
+				task.wait(0.25)
+				local here = boat:GetPivot()
+				boat:PivotTo(here - Vector3.new(0, here.Position.Y - startCF.Position.Y, 0))
+				still()
+			end)
+			getgenv().__RoughSeaBusy = false
+			return true
+		end
+
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
 
@@ -22619,23 +22670,7 @@ end)]])
 				if Settings["Select Zone"] == "Infinite Zone" then -- Infinite Zone: barco vai sem parar, para no sea event e continua
 					local cframe = CFrame.new(-118834.515625, v7.WorldPivot.Y, 999920.04941558838)
 
-					-- Teleport Other CFrame: achou Rough Sea, da tp pra FRENTE junto com o barco,
-					-- na mesma direcao da patrulha, sem mudar rotacao nem destino.
-					-- Pulou a zona, segue normal.
-					if Settings["Teleport Boat Other CFrame if Rough Sea"] and localPlayer.Character.Humanoid.Sit and v7:FindFirstChild("VehicleSeat") then
-						local roughPart = DecectPartRoughSea()
-						if roughPart and tick() - (getgenv().__RoughSeaTpAt or 0) > 5 then
-							getgenv().__RoughSeaTpAt = tick()
-							Instance.new("IntValue", roughPart).Name = "Ignored"
-							local seatPos = v7.VehicleSeat.Position
-							local heading = cframe.Position - seatPos
-							heading = Vector3.new(heading.X, 0, heading.Z).Unit
-							pcall(CancelBoatTween)
-							-- PivotTo somando so a posicao: rotacao do barco fica a mesma,
-							-- e voce sentado vai junto
-							v7:PivotTo(v7:GetPivot() + heading * 7000)
-						end
-					end
+					RoughSeaTeleport(v7, cframe)
 
 					if not localPlayer.Character.Humanoid.Sit then
 						ToTarget(v7.VehicleSeat.CFrame)
@@ -22644,28 +22679,13 @@ end)]])
 					end
 				else
 					local cframe = CFrame.new(654.3875732421875, v7.WorldPivot.Y, 6321.95947265625)
-					local v8 = DecectPartRoughSea()
-
-					if v8 then
-						task.wait(1)
-						local n4
-
-						if roughSea == 0 then
-							n4 = 7000
-						else
-							n4 = 0
-						end
-
-						roughSea = n4
-						Instance.new("IntValue", v8).Name = "Ignored"
-						task.wait(0.5)
-					end
-
-					getgenv().RoughSea = Settings["Teleport Boat Other CFrame if Rough Sea"] and roughSea or 0
+					getgenv().RoughSea = 0
 
 					if Place_Id.sea3() then
-						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0 + RoughSea)
+						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0)
 					end
+
+					RoughSeaTeleport(v7, cframe)
 
 					if (v7.VehicleSeat.Position - cframe.Position).Magnitude > 200 then
 						local cframe2 = CFrame.new(cframe.Position.X, v7.WorldPivot.Y, cframe.Position.Z)

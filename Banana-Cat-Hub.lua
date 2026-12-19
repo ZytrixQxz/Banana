@@ -39,12 +39,7 @@ do
 		BackgroundColor3 = Color3.fromRGB(5, 6, 10), BorderSizePixel = 0,
 	}, shade)
 	round(card, UDim.new(0, 36))
-	local cardStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, card)
-	local strokeGrad = new("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(248, 170, 60)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 34, 24)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 170, 60)),
-	}) }, cardStroke)
+	new("UIStroke", { Color = Color3.fromRGB(80, 68, 44), Thickness = 1.5 }, card)
 	local scale = new("UIScale", {}, card)
 	pcall(function()
 		local vp = workspace.CurrentCamera.ViewportSize
@@ -55,17 +50,17 @@ do
 	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundColor3 = Color3.fromRGB(240, 135, 55), BorderSizePixel = 0 }, card)
 	round(icon, UDim.new(0, 15))
 	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
-	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "C", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	local titleLbl = label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub" }, card)
-	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK v5" }, card)
+	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "B", TextXAlignment = Enum.TextXAlignment.Center }, icon)
+	label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub Verifying" }, card)
+	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK  /  V2" }, card)
 	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
 	round(badge, UDim.new(1, 0))
 	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
-	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "LOADING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
+	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "VERIFYING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
 	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(34, 36, 44), BorderSizePixel = 0 }, card)
 
 	-- status line + percent + gradient bar
-	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Starting game check..." }, card)
+	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Checking game parameters..." }, card)
 	local pctLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 106), Size = UDim2.new(0, 80, 0, 28), Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = AMBER, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right }, card)
 	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(28, 29, 36), BorderSizePixel = 0 }, card)
 	round(track, UDim.new(1, 0))
@@ -88,151 +83,7 @@ do
 	-- footer
 	local footDot = new("Frame", { Position = UDim2.new(0, 26, 0, 364), Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = AMBER, BorderSizePixel = 0 }, card)
 	round(footDot, UDim.new(1, 0))
-	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Starting game check" }, card)
-
-	-- ===== visual polish: entrada suave, borda girando, brilho no icone, pulso no ponto e brilho na barra =====
-	do
-		local baseScale = scale.Scale
-		scale.Scale = baseScale * 0.92
-		card.GroupTransparency = 1
-		pcall(function()
-			local ti = TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			TweenService:Create(scale, ti, { Scale = baseScale }):Play()
-			TweenService:Create(card, TweenInfo.new(0.4), { GroupTransparency = 0 }):Play()
-		end)
-		local iconGlow = new("UIStroke", { Color = Color3.fromRGB(248, 170, 60), Thickness = 3, Transparency = 0.5 }, icon)
-		fill.ClipsDescendants = true
-		local shine = new("Frame", { Size = UDim2.new(0.3, 0, 1, 0), Position = UDim2.new(-0.3, 0, 0, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fill)
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, shine)
-		task.spawn(function()
-			while gui.Parent do
-				strokeGrad.Rotation = (strokeGrad.Rotation + 1.6) % 360
-				task.wait(0.03)
-			end
-		end)
-		task.spawn(function()
-			local ti = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			while gui.Parent do
-				pcall(function()
-					TweenService:Create(iconGlow, ti, { Transparency = 0.05 }):Play()
-					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 16, 0, 16), Position = UDim2.new(0, 24, 0, 362) }):Play()
-				end)
-				task.wait(0.8)
-				pcall(function()
-					TweenService:Create(iconGlow, ti, { Transparency = 0.7 }):Play()
-					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 10, 0, 10), Position = UDim2.new(0, 27, 0, 365) }):Play()
-				end)
-				task.wait(0.8)
-			end
-		end)
-		task.spawn(function()
-			while gui.Parent do
-				shine.Position = UDim2.new(-0.3, 0, 0, 0)
-				pcall(function() TweenService:Create(shine, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 0) }):Play() end)
-				task.wait(1.5)
-			end
-		end)
-	end
-
-	-- ===== EXTRA: particulas, glow, orbita no icone, scanner, contador suave, titulo brilhando, efeito de sucesso =====
-	local targetPct, shownPct = 0, 0
-	local gcSuccess, gcFail = function() end, function() end
-	do
-		local rng = Random.new()
-		local GREEN2 = Color3.fromRGB(90, 235, 150)
-		-- fundo escuro com gradiente
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.2) }) }, shade)
-		-- glow em volta do card (camadas suaves)
-		local glowHolder = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400), BackgroundTransparency = 1, ZIndex = 0 }, shade)
-		local glowScale = new("UIScale", {}, glowHolder)
-		local glows = {}
-		for i = 1, 4 do
-			local g = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, i * 22, 1, i * 22), BackgroundColor3 = Color3.fromRGB(248, 160, 60), BackgroundTransparency = 0.5 + i * 0.1, BorderSizePixel = 0, ZIndex = 0 }, glowHolder)
-			round(g, UDim.new(0, 36 + i * 11))
-			glows[i] = g
-		end
-		-- particulas subindo
-		local function spawnParticle(initial)
-			local sz = rng:NextInteger(2, 6)
-			local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = Color3.fromRGB(rng:NextInteger(235, 255), rng:NextInteger(150, 200), rng:NextInteger(50, 100)), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, shade)
-			round(pt, UDim.new(1, 0))
-			local x = rng:NextNumber()
-			local y0 = initial and rng:NextNumber() or 1.05
-			pt.Position = UDim2.fromScale(x, y0)
-			local dur = rng:NextNumber(5, 11)
-			pcall(function()
-				TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = rng:NextNumber(0.15, 0.55) }):Play()
-				TweenService:Create(pt, TweenInfo.new(dur, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(x + rng:NextNumber(-0.08, 0.08), -0.05) }):Play()
-				task.delay(dur * 0.75, function() pcall(function() TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = 1 }):Play() end) end)
-			end)
-			task.delay(dur + 0.2, function() pt:Destroy() end)
-		end
-		for _ = 1, 26 do spawnParticle(true) end
-		task.spawn(function()
-			while gui.Parent do
-				spawnParticle(false)
-				task.wait(0.22)
-			end
-		end)
-		-- orbita girando em volta do icone
-		local orbit = new("Frame", { Position = UDim2.new(0, 14, 0, 12), Size = UDim2.new(0, 76, 0, 76), BackgroundTransparency = 1 }, card)
-		round(orbit, UDim.new(1, 0))
-		local orbitStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2.5 }, orbit)
-		local orbitGrad = new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 200, 100), Color3.fromRGB(240, 120, 50)), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.2), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1) }) }, orbitStroke)
-		-- scanner na caixa de atividade
-		local scan = new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(248, 170, 60), BorderSizePixel = 0, ZIndex = 5 }, box)
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, scan)
-		task.spawn(function()
-			while gui.Parent do
-				scan.Position = UDim2.new(0, 0, 0, 0)
-				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 1, -2) }):Play() end)
-				task.wait(1.8)
-				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 0, 0) }):Play() end)
-				task.wait(1.8)
-			end
-		end)
-		-- titulo com brilho passando
-		local tg = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 90)), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) }) }, titleLbl)
-		-- loop principal: gira orbita, sincroniza glow, contador suave, titulo
-		task.spawn(function()
-			local t = 0
-			while gui.Parent do
-				local dt = task.wait(0.03)
-				t += dt
-				orbitGrad.Rotation = (orbitGrad.Rotation + 7) % 360
-				glowScale.Scale = scale.Scale
-				for i, g in ipairs(glows) do
-					g.BackgroundTransparency = 0.55 + i * 0.1 + math.sin(t * 2 + i) * 0.04
-				end
-				tg.Offset = Vector2.new(math.sin(t * 1.3) * 0.8, 0)
-				shownPct = shownPct + (targetPct - shownPct) * 0.18
-				if math.abs(targetPct - shownPct) < 0.4 then shownPct = targetPct end
-				pctLbl.Text = math.floor(shownPct + 0.5) .. "%"
-			end
-		end)
-		-- efeito de sucesso: tudo vira verde + explosao de particulas
-		local function recolor(c1, c2)
-			strokeGrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c1), ColorSequenceKeypoint.new(0.5, c2), ColorSequenceKeypoint.new(1, c1) })
-			orbitGrad.Color = ColorSequence.new(c1, c1)
-			for _, g in ipairs(glows) do g.BackgroundColor3 = c1 end
-			scan.BackgroundColor3 = c1
-		end
-		gcSuccess = function()
-			recolor(GREEN2, Color3.fromRGB(20, 50, 34))
-			pcall(function() TweenService:Create(icon, TweenInfo.new(0.4), { BackgroundColor3 = Color3.fromRGB(40, 200, 120) }):Play() end)
-			for _ = 1, 36 do
-				local sz = rng:NextInteger(3, 7)
-				local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = GREEN2, BorderSizePixel = 0, ZIndex = 6 }, shade)
-				round(pt, UDim.new(1, 0))
-				local ang, dist = rng:NextNumber(0, math.pi * 2), rng:NextNumber(120, 380)
-				pcall(function()
-					TweenService:Create(pt, TweenInfo.new(rng:NextNumber(0.7, 1.4), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, math.cos(ang) * dist, 0.5, math.sin(ang) * dist), BackgroundTransparency = 1 }):Play()
-				end)
-				task.delay(1.6, function() pt:Destroy() end)
-			end
-		end
-		gcFail = function() recolor(RED, Color3.fromRGB(60, 20, 20)) end
-	end
+	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Verifying game parameters" }, card)
 
 	local rows, order = {}, 0
 	local function log(text, color)
@@ -245,7 +96,7 @@ do
 		while #rows > 5 do table.remove(rows, 1):Destroy() end
 	end
 	local function setPct(v)
-		targetPct = v
+		pctLbl.Text = v .. "%"
 		pcall(function() TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play() end)
 	end
 	local function setState(color, status, badgeLabel, foot)
@@ -270,51 +121,51 @@ do
 		return nil
 	end
 	local checks = {
-		{ "Scanning executor", function()
-			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor ready" end
+		{ "Checking executor functions", function()
+			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor functions available" end
 			return false, "Executor not supported (getgenv / loadstring missing)"
 		end },
-		{ "Detecting Blox Fruits", function()
+		{ "Checking game", function()
 			local sea = PLACES[game.PlaceId]
 			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
 			return false, "Unsupported game. Choi Hub only works in Blox Fruits."
 		end },
-		{ "Loading character", function()
+		{ "Checking character", function()
 			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
-			if ok then return true, "Character ready" end
+			if ok then return true, "Character loaded" end
 			return false, "Character not found"
 		end },
-		{ "Reading player data", function()
+		{ "Checking player data", function()
 			local lvl = waitFor(function() return lp:FindFirstChild("Data") and lp.Data:FindFirstChild("Level") end, 30)
 			if lvl then return true, "Player data loaded (Level " .. tostring(lvl.Value) .. ")" end
 			return false, "Player data not found"
 		end },
-		{ "Connecting to remotes", function()
+		{ "Checking game remotes", function()
 			local ok = waitFor(function()
 				local r = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 				return r and r:FindFirstChild("CommF_")
 			end, 20)
-			if ok then return true, "Remotes connected" end
+			if ok then return true, "Game remotes found" end
 			return false, "Game remotes not found"
 		end },
-		{ "Scanning world", function()
+		{ "Checking world", function()
 			local ok = waitFor(function() return workspace:FindFirstChild("_WorldOrigin") and workspace:FindFirstChild("Map") end, 20)
-			if ok then return true, "World ready" end
+			if ok then return true, "World loaded" end
 			return false, "World not loaded"
 		end },
-		{ "Preparing interface", function()
+		{ "Checking game interface", function()
 			local ok = waitFor(function() return lp:FindFirstChild("PlayerGui") and lp.PlayerGui:FindFirstChild("Main") end, 30)
-			if ok then return true, "Interface ready" end
+			if ok then return true, "Game interface ready" end
 			return false, "Game interface not found"
 		end },
 	}
 
-	log("Game check v5 starting...", AMBER)
+	log("Game check v2 starting...", AMBER)
 	setPct(10)
 	task.wait(0.6)
 	local failed
 	for i, c in ipairs(checks) do
-		setState(AMBER, c[1] .. "...", "LOADING", c[1])
+		setState(AMBER, c[1] .. "...", "VERIFYING", c[1])
 		local ok, msg = c[2]()
 		if not ok then failed = msg break end
 		log(msg, GREEN)
@@ -325,7 +176,6 @@ do
 	if failed then
 		log(failed, RED)
 		setState(RED, failed, "FAILED", "Game check failed")
-		gcFail()
 		task.wait(5)
 		pcall(function() gui:Destroy() end)
 		warn("[Choi Hub] " .. failed)
@@ -333,13 +183,11 @@ do
 	end
 
 	setPct(100)
-	setState(GREEN, "All set. Starting Choi Hub...", "READY", "Everything is ready")
+	setState(GREEN, "Game verified. Starting Choi Hub...", "VERIFIED", "All game parameters verified")
 	log("Starting Choi Hub Loading...", GREEN)
-	gcSuccess()
 	task.wait(2.3)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = scale.Scale * 1.12 }):Play()
 		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 	end)
 	task.wait(0.4)
@@ -22491,7 +22339,7 @@ end)]])
 			if not arg or not arg:IsA("BasePart") or typeof(target) ~= "CFrame" then
 				return
 			end
-			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 400, 1, 400)
+			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 390, 1, 390)
 			arg3 = arg3 or "TweenBoat"
 			if not obj[arg] and (arg.Position - target.Position).Magnitude <= n3 then
 				return
@@ -22517,11 +22365,6 @@ end)]])
 				end)
 			end
 
-			if arg3 == "TweenBoat" then
-				boatSpeed.cap = speed
-				boatSpeed.ceiling = speed
-				boatSpeed.nextRaise = 0
-			end
 			local tbl15 = { PlaybackState = Enum.PlaybackState.Playing, Speed = speed, Target = target, TweenKey = arg3 }
 			local flag = false
 			local flag2 = false
@@ -22605,20 +22448,11 @@ end)]])
 							else
 								local n4 = math.min(tbl15.Speed, boatSpeed.cap)
 								local target2 = tbl15.Target
-								-- Raise ativo: so conta a distancia horizontal (a altura vem do Raise, nao pode gastar velocidade nem baixar o cap)
-								local raiseY = arg3 == "TweenBoat" and getgenv().__RaiseTweenY or nil
-								if raiseY then
-									target2 = CFrame.new(target2.X, raiseY, target2.Z) * target2.Rotation
-									cFrame = CFrame.new(cFrame.X, raiseY, cFrame.Z) * cFrame.Rotation
-								end
 								local magnitude = (target2.Position - cFrame.Position).Magnitude
 								local n5 = n4 * result
 								local magnitude2 = (arg.Position - cFrame.Position).Magnitude
-								if raiseY then
-									magnitude2 = (Vector3.new(arg.Position.X, 0, arg.Position.Z) - Vector3.new(cFrame.X, 0, cFrame.Z)).Magnitude
-								end
 
-								if math.max(200, n5 * 15) < magnitude2 then
+								if math.max(20, n5 * 3) < magnitude2 then
 									boatSpeed.ceiling = n4 * 0.9
 									boatSpeed.cap = math.max(n4 * 0.7, 40)
 									local max = math.max
@@ -22641,23 +22475,15 @@ end)]])
 									end
 								end
 
-								-- Raise Boat Manual Drive: o tween so controla X/Z, a altura (Y) vem do Raise
-								local function RaiseY(cf)
-									local ry = getgenv().__RaiseTweenY
-									if ry and arg3 == "TweenBoat" then
-										return CFrame.new(cf.X, ry, cf.Z) * cf.Rotation
-									end
-									return cf
-								end
 								if magnitude <= n5 or magnitude <= n3 then
-									cFrame = RaiseY(target2)
-									arg.CFrame = cFrame
+									cFrame = target2
+									arg.CFrame = target2
 									arg.AssemblyLinearVelocity = Vector3.zero
 									arg.AssemblyAngularVelocity = Vector3.zero
 									fn(Enum.PlaybackState.Completed)
 									break
 								else
-									cFrame = RaiseY(cFrame:Lerp(target2, n5 / magnitude))
+									cFrame = cFrame:Lerp(target2, n5 / magnitude)
 									arg.CFrame = cFrame
 									arg.AssemblyLinearVelocity = Vector3.zero
 									arg.AssemblyAngularVelocity = Vector3.zero
@@ -22704,7 +22530,7 @@ end)]])
 		task.spawn(function()
 			while task.wait(0.05) do
 				pcall(function()
-					local configuredSpeed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 400, 1, 400)
+					local configuredSpeed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 390, 1, 390)
 					local activeTween = getgenv().TweenBoat
 					if activeTween and activeTween.PlaybackState == Enum.PlaybackState.Playing then
 						activeTween.Speed = configuredSpeed
@@ -22732,91 +22558,8 @@ end)]])
 			end
 		end
 
-		-- Rough Sea: sobe o barco um pouco, da TP CFrame pra FORA do Rough Sea na direcao do destino da patrulha
-		-- (rotacao do barco nao muda, voce sentado vai junto) e desce de volta pra altura original.
-		RoughSeaTeleport = function(boat, target)
-			if not Settings["Teleport Boat Other CFrame if Rough Sea"] or not boat or not boat.Parent then
-				return false
-			end
-			local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-			local seat = boat:FindFirstChild("VehicleSeat")
-			if not hum or not hum.Sit or not seat then
-				return false
-			end
-			if getgenv().__RoughSeaBusy or tick() - (getgenv().__RoughSeaTpAt or 0) < 5 then
-				return false
-			end
-			local roughPart = DecectPartRoughSea()
-			if not roughPart then
-				return false
-			end
-			getgenv().__RoughSeaBusy = true
-			getgenv().__RoughSeaTpAt = tick()
-			Instance.new("IntValue", roughPart).Name = "Ignored"
-			pcall(function()
-				pcall(CancelBoatTween)
-				local RS = game:GetService("RunService")
-				local startCF = boat:GetPivot()
-				local rot = startCF.Rotation
-				local startY = startCF.Position.Y
-				local heading = Vector3.new(target.Position.X - seat.Position.X, 0, target.Position.Z - seat.Position.Z)
-				if heading.Magnitude < 1 then
-					heading = Vector3.new(startCF.LookVector.X, 0, startCF.LookVector.Z)
-				end
-				heading = heading.Unit
-				local LIFT, DIST = 60, 7000
-				-- guarda o deslocamento: o destino da zona anda junto, entao a patrulha continua de onde deu o TP (nao volta)
-				getgenv().__RoughSeaShift = (getgenv().__RoughSeaShift or Vector3.zero) + heading * DIST
-				local holdPos = startCF.Position
-				-- o barco fica SEGURO neste ponto todo frame (sem velocidade, sem cair) durante todo o processo
-				local conn = RS.Heartbeat:Connect(function()
-					if not boat.Parent then return end
-					boat:PivotTo(CFrame.new(holdPos) * rot)
-					pcall(function()
-						for _, part in ipairs({ seat }) do
-							part.AssemblyLinearVelocity = Vector3.zero
-							part.AssemblyAngularVelocity = Vector3.zero
-						end
-					end)
-				end)
-				local function slideY(toY, t)
-					local fromY = holdPos.Y
-					local t0 = os.clock()
-					while true do
-						local a = math.clamp((os.clock() - t0) / t, 0, 1)
-						local e = a * a * (3 - 2 * a) -- suave
-						holdPos = Vector3.new(holdPos.X, fromY + (toY - fromY) * e, holdPos.Z)
-						if a >= 1 then break end
-						RS.Heartbeat:Wait()
-					end
-				end
-				local ok = pcall(function()
-					slideY(startY + LIFT, 0.45) -- 1) sobe um pouco
-					task.wait(0.25)
-					holdPos = holdPos + heading * DIST -- 2) TP pra fora do Rough Sea
-					task.wait(0.9) -- 3) espera o mapa carregar la antes de soltar
-					slideY(startY, 0.7) -- 4) desce devagar pra altura original
-					task.wait(0.2)
-				end)
-				conn:Disconnect()
-				pcall(function()
-					seat.AssemblyLinearVelocity = Vector3.zero
-					seat.AssemblyAngularVelocity = Vector3.zero
-				end)
-				task.wait(0.8) -- 5) deixa o barco assentar antes da patrulha voltar a mexer
-			end)
-			getgenv().__RoughSeaTpAt = tick()
-			getgenv().__RoughSeaBusy = false
-			return true
-		end
-
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
-
-			-- enquanto o TP do Rough Sea roda, a patrulha nao mexe no barco
-			if getgenv().__RoughSeaBusy then
-				return
-			end
 
 			if Settings["Auto Sea Event With Friend"] and Settings["Auto Sea Event"] then
 				local selectFriend = Settings["Select Friend"]
@@ -22825,12 +22568,10 @@ end)]])
 			end
 
 			if not Settings["Auto Sea Event"] and not arg then
-				getgenv().__RoughSeaShift = nil
 				return
 			end
 
 			if not v7 or v7 and localPlayer:DistanceFromCharacter(v7.VehicleSeat.Position) >= 4000 then
-				getgenv().__RoughSeaShift = nil
 				local cframe = CFrame.new(-13.488054275512695, 10.311711311340332, 2927.692)
 
 				if Place_Id.sea3() then
@@ -22878,7 +22619,31 @@ end)]])
 				if Settings["Select Zone"] == "Infinite Zone" then -- Infinite Zone: barco vai sem parar, para no sea event e continua
 					local cframe = CFrame.new(-118834.515625, v7.WorldPivot.Y, 999920.04941558838)
 
-					RoughSeaTeleport(v7, cframe)
+					-- Teleport Other CFrame: achou Rough Sea, da tp pra FRENTE junto com o barco,
+					-- na mesma direcao da patrulha, sem mudar rotacao nem destino.
+					-- Pulou a zona, segue normal.
+					if Settings["Teleport Boat Other CFrame if Rough Sea"] and localPlayer.Character.Humanoid.Sit and v7:FindFirstChild("VehicleSeat") then
+						local roughPart = DecectPartRoughSea()
+						if roughPart and tick() - (getgenv().__RoughSeaTpAt or 0) > 5 then
+							getgenv().__RoughSeaTpAt = tick()
+							Instance.new("IntValue", roughPart).Name = "Ignored"
+							local seatPos = v7.VehicleSeat.Position
+							local heading = cframe.Position - seatPos
+							heading = Vector3.new(heading.X, 0, heading.Z).Unit
+							pcall(CancelBoatTween)
+							-- tp pelo VehicleSeat (igual o tween faz): PivotTo no barco inteiro
+							-- o servidor nao aceita e volta pro mesmo lugar. Rotacao/altura iguais.
+							local seat = v7.VehicleSeat
+							seat.AssemblyLinearVelocity = Vector3.zero
+							seat.AssemblyAngularVelocity = Vector3.zero
+							seat.CFrame = seat.CFrame + heading * 7000
+							local hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+							if hrp then hrp.CFrame = hrp.CFrame + heading * 7000 end
+							seat.AssemblyLinearVelocity = Vector3.zero
+							seat.AssemblyAngularVelocity = Vector3.zero
+							return -- proximo ciclo cria tween novo ja do lugar novo, sem voltar
+						end
+					end
 
 					if not localPlayer.Character.Humanoid.Sit then
 						ToTarget(v7.VehicleSeat.CFrame)
@@ -22887,17 +22652,28 @@ end)]])
 					end
 				else
 					local cframe = CFrame.new(654.3875732421875, v7.WorldPivot.Y, 6321.95947265625)
-					getgenv().RoughSea = 0
+					local v8 = DecectPartRoughSea()
+
+					if v8 then
+						task.wait(1)
+						local n4
+
+						if roughSea == 0 then
+							n4 = 7000
+						else
+							n4 = 0
+						end
+
+						roughSea = n4
+						Instance.new("IntValue", v8).Name = "Ignored"
+						task.wait(0.5)
+					end
+
+					getgenv().RoughSea = Settings["Teleport Boat Other CFrame if Rough Sea"] and roughSea or 0
 
 					if Place_Id.sea3() then
-						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0)
+						cframe = SelectedZoneCFrame() * CFrame.new(0, v7.WorldPivot.Y, 0 + RoughSea)
 					end
-					local shift = getgenv().__RoughSeaShift
-					if shift then
-						cframe = cframe + Vector3.new(shift.X, 0, shift.Z)
-					end
-
-					RoughSeaTeleport(v7, cframe)
 
 					if (v7.VehicleSeat.Position - cframe.Position).Magnitude > 200 then
 						local cframe2 = CFrame.new(cframe.Position.X, v7.WorldPivot.Y, cframe.Position.Z)
@@ -23857,7 +23633,7 @@ end)]])
 			local TIKI = Vector3.new(-16204.08, 0, 479.22)
 			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 3500
 			local function flat(v) return Vector3.new(v.X, 0, v.Z) end
-			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 400) end
+			local function speed() return math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or 250, 50, 390) end
 			local function dodges(key)
 				local list = Settings["Find Leviathan Dodge List"]
 				return type(list) == "table" and list[key] == true
@@ -25377,15 +25153,11 @@ end)]])
 		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
-			if not Settings["Raise Boat Manual Drive"] and not descending then
-				getgenv().__RaiseTweenY = nil
-				return
-			end
+			if not Settings["Raise Boat Manual Drive"] and not descending then return end
 			-- Find Leviathan keeps the boat in the air by itself (170 / 400 / 500): Raise must not hold it lower and freeze it
 			if Settings["Auto Find Leviathan"] then
 				if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
 				getgenv().__RaiseCurY = nil
-				getgenv().__RaiseTweenY = nil
 				return
 			end
 			pcall(function()
@@ -25450,14 +25222,7 @@ end)]])
 				local targetY = descending and base or (base + height)
 				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
 				local speed = math.clamp(height / RAISE_TIME, 15, 60)
-				local cur0 = getgenv().__RaiseCurY or vs.Position.Y
-				if not descending then
-					-- ja esta no alto (ou mais alto que o valor suave guardado): fica la, nunca puxa pra baixo e sobe de novo
-					local actual = vs.Position.Y
-					if actual > cur0 and actual <= targetY + 1 then cur0 = actual end
-					if math.abs(actual - targetY) < 4 then cur0 = targetY end
-				end
-				local curY = moveToward(cur0, targetY, dt, speed)
+				local curY = moveToward(getgenv().__RaiseCurY or vs.Position.Y, targetY, dt, speed)
 				getgenv().__RaiseCurY = curY
 				al.MaxVelocity = speed
 				al.Responsiveness = 25
@@ -25474,31 +25239,8 @@ end)]])
 					end
 				end
 				al.Position = Vector3.new(vs.Position.X, curY, vs.Position.Z)
-				-- barco em movimento por Tween: o tween escreve o CFrame todo frame, entao a altura vai por dentro dele
-				local tw = getgenv().TweenBoat
-				if tw ~= nil and tw.PlaybackState == Enum.PlaybackState.Playing then
-					getgenv().__RaiseTweenLast = os.clock()
-				end
-				-- 0.4s de folga: o tween reinicia toda hora e o Raise nao pode alternar (Align <-> tween) e fazer o barco subir/descer
-				local tweening = os.clock() - (getgenv().__RaiseTweenLast or 0) < 0.4
-				if tweening then
-					getgenv().__RaiseTweenY = curY
-					al.Enabled = false
-					-- a altura e do Raise: crava o Y do barco todo frame, nao importa quem escreveu o CFrame antes
-					pcall(function()
-						local p = vs.Position
-						if math.abs(p.Y - curY) > 0.05 then
-							vs.CFrame = CFrame.new(p.X, curY, p.Z) * vs.CFrame.Rotation
-						end
-						local vel = vs.AssemblyLinearVelocity
-						vs.AssemblyLinearVelocity = Vector3.new(vel.X, 0, vel.Z)
-					end)
-				else
-					getgenv().__RaiseTweenY = nil
-					al.Enabled = true
-				end
+				al.Enabled = true
 				if descending and curY <= base + 0.05 then
-					getgenv().__RaiseTweenY = nil
 					getgenv().__RaisedBoat = nil
 					if getgenv().__DestroyRaiseAlign then getgenv().__DestroyRaiseAlign() end
 					pcall(TurnOffNoclipBoat, boat)
@@ -25805,15 +25547,15 @@ end)]])
 	BoatSettingSection.CreateSlider({
 		Title = "Value Speed Tween Boat",
 		Min = 50,
-		Max = 400,
-		Default = math.min(tonumber(Settings["Value Speed Tween Boat"]) or 400, 400),
+		Max = 390,
+		Default = math.min(tonumber(Settings["Value Speed Tween Boat"]) or 390, 390),
 		Precise = true,
 	}, function(arg)
 		SaveSettings("Value Speed Tween Boat", arg)
 		local tweenBoat = getgenv().TweenBoat
 
 		if tweenBoat and tweenBoat.Speed then
-			tweenBoat.Speed = math.clamp(tonumber(arg) or 400, 1, 400)
+			tweenBoat.Speed = math.clamp(tonumber(arg) or 390, 1, 390)
 		end
 	end)
 

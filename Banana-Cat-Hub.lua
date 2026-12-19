@@ -35423,7 +35423,7 @@ task.spawn(function()
 	local pill = Instance.new("Frame")
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.Position = UDim2.new(1, -6, 0, 34)
-	pill.Size = UDim2.new(0, 160, 0, 48)
+	pill.Size = UDim2.new(0, 190, 0, 48)
 	pill.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	pill.BackgroundTransparency = 0
 	pill.BorderSizePixel = 0
@@ -35501,10 +35501,10 @@ task.spawn(function()
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 34, 0, 9)
-	title.Size = UDim2.new(0, 84, 0, 16)
+	title.Position = UDim2.new(0, 36, 0, 9)
+	title.Size = UDim2.new(0, 100, 0, 16)
 	title.Font = Enum.Font.GothamBold
-	title.TextSize = 10
+	title.TextSize = 11
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextColor3 = Color3.fromRGB(150, 156, 170)
 	title.Text = "NEXT HEARTBEAT"
@@ -35512,10 +35512,10 @@ task.spawn(function()
 
 	local value = Instance.new("TextLabel")
 	value.BackgroundTransparency = 1
-	value.Position = UDim2.new(0, 118, 0, 5)
-	value.Size = UDim2.new(0, 38, 0, 24)
+	value.Position = UDim2.new(0, 140, 0, 5)
+	value.Size = UDim2.new(0, 44, 0, 24)
 	value.Font = Enum.Font.GothamBold
-	value.TextSize = 17
+	value.TextSize = 18
 	value.TextXAlignment = Enum.TextXAlignment.Left
 	value.TextColor3 = Color3.new(1, 1, 1)
 	value.Text = "60s"

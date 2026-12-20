@@ -22772,8 +22772,14 @@ end)]])
 				-- move pelo ASSENTO (igual ao Protect Boat): PivotTo no modelo com o jogador sentado puxa o barco de volta
 				local hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 				local rel = hrp and seat.CFrame:ToObjectSpace(hrp.CFrame)
+				local dev, lastHold = 0, holdPos
 				local conn = RS.Heartbeat:Connect(function()
 					if not boat.Parent then return end
+					-- servidor puxou o barco de volta? (so mede quando o ponto ficou parado entre dois frames)
+					if holdPos == lastHold then
+						dev = math.max(dev, (seat.Position - holdPos).Magnitude)
+					end
+					lastHold = holdPos
 					local want = CFrame.new(holdPos) * rot
 					seat.CFrame = (want * boat:GetPivot():Inverse()) * seat.CFrame
 					if hrp and hrp.Parent and rel then
@@ -22797,7 +22803,30 @@ end)]])
 				local ok = pcall(function()
 					slideY(startY + LIFT, 0.45) -- 1) sobe um pouco
 					task.wait(0.25)
-					holdPos = holdPos + heading * DIST -- 2) TP pra fora do Rough Sea
+					-- 2) saida do Rough Sea em SALTOS CURTOS (o servidor aceita muito melhor) e confere cada um
+					local HOPS = 8
+					local HOP = DIST / HOPS
+					local rejected = false
+					for _ = 1, HOPS do
+						dev = 0
+						holdPos = holdPos + heading * HOP
+						task.wait(0.18)
+						if dev > 120 then -- o servidor desfez o salto
+							rejected = true
+							break
+						end
+					end
+					if rejected then
+						-- plano B: segue andando em velocidade maxima (400) ate completar a distancia
+						holdPos = Vector3.new(seat.Position.X, holdPos.Y, seat.Position.Z)
+						local function traveled()
+							return Vector3.new(holdPos.X - startCF.Position.X, 0, holdPos.Z - startCF.Position.Z).Magnitude
+						end
+						while traveled() < DIST and boat.Parent do
+							local step = RS.Heartbeat:Wait()
+							holdPos = holdPos + heading * (400 * step)
+						end
+					end
 					task.wait(0.9) -- 3) espera o mapa carregar la antes de soltar
 					slideY(startY, 0.7) -- 4) desce devagar pra altura original
 					task.wait(0.2)
@@ -23017,7 +23046,7 @@ end)]])
 					end
 
 					local str3 = str2:gsub(",", "")
-					if v11(str3) >= 90000 and localPlayer:DistanceFromCharacter(v10.HumanoidRootPart.Position) < 2000 then
+					if v11(str3) >= 90000 and localPlayer:DistanceFromCharacter(v10.HumanoidRootPart.Position) < 3200 then
 						return v10
 					end
 				end
@@ -23026,7 +23055,7 @@ end)]])
 
 		if arg or v7.Terrorshark then
 			local Terrorshark = CheckNameBoss("Terrorshark")
-			if Terrorshark and localPlayer:DistanceFromCharacter(Terrorshark.HumanoidRootPart.Position) < 2000 then
+			if Terrorshark and localPlayer:DistanceFromCharacter(Terrorshark.HumanoidRootPart.Position) < 3200 then
 				return Terrorshark
 			end
 		end
@@ -23036,7 +23065,7 @@ end)]])
 			local children, v9 = game:GetService("Workspace").Enemies:GetChildren()
 
 			for _, v10 in v8, children, v9 do
-				if v10:FindFirstChild("Engine") and v10:FindFirstChild("Health") and v10.Health.Value > 0 and localPlayer:DistanceFromCharacter(v10.Engine.Position) < 2000 then
+				if v10:FindFirstChild("Engine") and v10:FindFirstChild("Health") and v10.Health.Value > 0 and localPlayer:DistanceFromCharacter(v10.Engine.Position) < 3200 then
 					if v7["Only Farm Ship Brigade"] then
 						if table.find(tbl9, v10.Name) then
 							return v10
@@ -23051,14 +23080,14 @@ end)]])
 
 		if arg or v7.Shark then
 			local v8 = DetectMob(tbl10)
-			if v8 and localPlayer:DistanceFromCharacter(v8.HumanoidRootPart.Position) < 2000 then
+			if v8 and localPlayer:DistanceFromCharacter(v8.HumanoidRootPart.Position) < 3200 then
 				return v8
 			end
 		end
 
 		if arg or v7.Piranha then
 			local Piranha = DetectMob("Piranha")
-			if Piranha and localPlayer:DistanceFromCharacter(Piranha.HumanoidRootPart.Position) < 2000 then
+			if Piranha and localPlayer:DistanceFromCharacter(Piranha.HumanoidRootPart.Position) < 3200 then
 				return Piranha
 			end
 		end
@@ -23368,7 +23397,7 @@ end)]])
 			if arg then
 				getgenv().StopBoatSeaEvent = true
 				spawn(function()
-					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.1) do
+					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.03) do
 						local ok, result = pcall(function()
 							AutoSeabeast()
 						end)
@@ -23976,16 +24005,18 @@ end)]])
 				-- Find Leviathan Direction: Left = rota original; Right = espelha a rota no eixo central (X)
 				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
-					-- Right = mesma patrulha do Left, so que o 1o trecho vai pra TRAS (2000 studs) em vez de ir pro lado
+					-- Right: igual ao Left (zona 6 e depois infinito pra frente), mas em vez de ir pro lado vai PRA TRAS primeiro
 					dirZ = 1
-					SEA1 = Vector3.new(TIKI.X, 0, TIKI.Z - 2000)
-					SEA6 = SEA6_L
+					KT.rightLane = true -- depois da zona 6 continua sempre do lado do mar 6
+					SEA1, SEA6 = SEA1_L, SEA6_L
 				else
 					dirZ = 1
+					KT.rightLane = false
 					SEA1, SEA6 = SEA1_L, SEA6_L
 				end
 				if KT.state == nil then KT.state = (pos.Z - SEA6.Z) * dirZ >= 0 and 4 or pos.Z * dirZ > 2000 and 3 or 1 end
 				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
+				if KT.rightLane and (KT.state == 1 or KT.state == 2) then KT.state = 3 end -- Right: sem trecho lateral, vai direto pra zona 6
 				ensureAlign(hrp)
 				local goalY = desiredY(pos)
 				-- desvio mais rapido: subindo/descendo vai na velocidade maxima

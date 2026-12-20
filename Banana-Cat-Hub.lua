@@ -23763,7 +23763,11 @@ end)]])
 			end
 		end)
 
-		LeviathanEventSection = SeaEventTab.CreateSection("Leviathan Event")
+		LeviathanEventSection = SeaEventTab.CreateSection("Leviathan Config")
+		LevFindSection = SeaEventTab.CreateSection("Find Leviathan")
+		LevFarmSection = SeaEventTab.CreateSection("Farming Leviathan")
+		LevHeartSection = SeaEventTab.CreateSection("Shoot Heart")
+		LevDriveSection = SeaEventTab.CreateSection("Drive")
 
 		LeviathanEventSection.CreateButton({ Title = "Buy Spy" }, function()
 			local spy = require(game.ReplicatedStorage.DialoguesList).Spy
@@ -24343,7 +24347,7 @@ end)]])
 			SaveSettings("Multi Find Leviathan", arg)
 		end)
 
-		LeviathanEventSection.CreateToggle({
+		LevFindSection.CreateToggle({
 			Title = "Auto Find Leviathan",
 			Desc = nil,
 			Default = Settings["Auto Find Leviathan"] or false,
@@ -24387,7 +24391,7 @@ end)]])
 			for _, n in ipairs(dodgeNames) do
 				base[n] = false
 			end
-			LeviathanEventSection.CreateDropdown({
+			LevFindSection.CreateDropdown({
 				Title = "Leviathan Threats To Dodge",
 				List = PrepareMultiSelectList(base, Settings["Find Leviathan Dodge List"], true),
 				Search = false,
@@ -24398,7 +24402,7 @@ end)]])
 			end)
 		end
 
-		LeviathanEventSection.CreateDropdown({
+		LevFindSection.CreateDropdown({
 			Title = "Find Leviathan Direction",
 			List = { "Left", "Right" },
 			Search = false,
@@ -24409,7 +24413,7 @@ end)]])
 			if getgenv().__KTFind then getgenv().__KTFind.state = nil end -- recalcula o ponto de partida da patrulha
 		end)
 
-		LeviathanEventSection.CreateToggle({
+		LevFindSection.CreateToggle({
 			Title = "Fly Boat (Leviathan)",
 			Desc = "Same as Raise Manual Drive, but only for the Leviathan boat (Find / Kill Leviathan).",
 			Default = Settings["Fly Boat (Leviathan)"] or false,
@@ -24427,7 +24431,7 @@ end)]])
 			end
 		end)
 
-		LeviathanEventSection.CreateSlider({
+		LevFindSection.CreateSlider({
 			Title = "Leviathan Fly Boat Height",
 			Min = 5,
 			Max = 300,
@@ -24437,7 +24441,7 @@ end)]])
 			SaveSettings("Leviathan Fly Boat Height", arg)
 		end)
 
-		LeviathanEventSection.CreateToggle({
+		LevFindSection.CreateToggle({
 			Title = "Auto Start Leviathan",
 			Desc = nil,
 			Default = Settings["Auto Start Leviathan"] or false,
@@ -24479,7 +24483,7 @@ end)]])
 			SaveSettings("Auto Start Leviathan", arg)
 		end)
 
-		LeviathanEventSection.CreateToggle({ Title = "Auto Destroy IDK", Desc = nil, Default = Settings["Auto Destroy IDK"] or false }, function(arg)
+		LevFarmSection.CreateToggle({ Title = "Auto Destroy IDK", Desc = nil, Default = Settings["Auto Destroy IDK"] or false }, function(arg)
 			if arg then
 				spawn(function()
 					while Settings["Auto Destroy IDK"] and task.wait(0.1) do
@@ -24497,7 +24501,7 @@ end)]])
 			SaveSettings("Auto Destroy IDK", arg)
 		end)
 
-		LeviathanEventSection.CreateToggle({
+		LevFarmSection.CreateToggle({
 			Title = "Spread Damage Across Segments",
 			Desc = "Please enable the damage counter so I can calculate the damage dealt to that segment.\nplz Turn on multi Segments first.",
 			Default = Settings["Attack Multi Segments Leviathan"] or false,
@@ -24509,7 +24513,7 @@ end)]])
 			SaveSettings("Attack Multi Segments Leviathan", arg)
 		end)
 
-		LeviathanEventSection.CreateSlider({
+		LevFarmSection.CreateSlider({
 			Title = "Damage Per Segment",
 			Min = 0,
 			Max = 1000000,
@@ -24857,7 +24861,7 @@ end)]])
 		end
 	end
 
-	LeviathanEventSection.CreateToggle({
+	LevFarmSection.CreateToggle({
 		Title = "Auto Kill Leviathan",
 		Desc = nil,
 		Default = Settings["Auto Attack Leviathan"] or false,
@@ -24879,7 +24883,7 @@ end)]])
 		SaveSettings("Auto Attack Leviathan", arg)
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevFarmSection.CreateToggle({
 		Title = "Use Click M1 Fruit Leviathan",
 		Desc = nil,
 		Default = Settings["Use Click M1 Fruit Leviathan"] or false,
@@ -24887,7 +24891,7 @@ end)]])
 		SaveSettings("Use Click M1 Fruit Leviathan", arg)
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevFarmSection.CreateToggle({
 		Title = "Use Click M1 Skull Guitar Leviathan",
 		Desc = nil,
 		Default = Settings["Use Click M1 Skull Guitar Leviathan"] or false,
@@ -24895,7 +24899,7 @@ end)]])
 		SaveSettings("Use Click M1 Skull Guitar Leviathan", arg)
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevFarmSection.CreateToggle({
 		Title = "Auto Change Dragonstorm With Kill Leviathan",
 		Desc = nil,
 		Default = Settings["Auto Change Dragonstorm With Kill Leviathan"] or false,
@@ -24903,7 +24907,7 @@ end)]])
 		SaveSettings("Auto Change Dragonstorm With Kill Leviathan", arg)
 	end)
 
-	local v8 = LeviathanEventSection.CreateDropdown({
+	local v8 = LevHeartSection.CreateDropdown({
 		Title = "Select Owner Boat Beast Hunter Shoot Heart",
 		List = DetectNamePlayer(),
 		Search = true,
@@ -24913,11 +24917,11 @@ end)]])
 		SaveSettings("Select Owner Boat Beast Hunter", arg)
 	end)
 
-	LeviathanEventSection.CreateButton({ Title = "Refresh Player" }, function()
+	LevHeartSection.CreateButton({ Title = "Refresh Player" }, function()
 		v8:GetNewList(DetectNamePlayer())
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevHeartSection.CreateToggle({
 		Title = "Use Your Boat Beast Hunter",
 		Desc = nil,
 		Default = Settings["Use Your Boat Beast Hunter"] or false,
@@ -24986,7 +24990,7 @@ end)]])
 		end
 	end
 
-	LeviathanEventSection.CreateToggle({
+	LevHeartSection.CreateToggle({
 		Title = "Auto Shoot Leviathan Heart",
 		Desc = nil,
 		Default = Settings["Auto Fire Shoot Heart Leviathan"] or false,
@@ -25008,7 +25012,7 @@ end)]])
 		SaveSettings("Auto Fire Shoot Heart Leviathan", arg)
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevDriveSection.CreateToggle({
 		Title = "Teleport Frozen Dimension",
 		Desc = nil,
 		Default = Settings["Teleport Frozen Dimension"] or false,
@@ -25032,7 +25036,7 @@ end)]])
 		SaveSettings("Teleport Frozen Dimension", arg)
 	end)
 
-	LeviathanEventSection.CreateToggle({
+	LevDriveSection.CreateToggle({
 		Title = "Tween Boat To Frozen Dimension",
 		Desc = nil,
 		Default = Settings["Tween Boat To Frozen Dimension"] or false,
@@ -25081,7 +25085,7 @@ end)]])
 		SaveSettings("Tween Boat To Frozen Dimension", arg)
 	end)
 
-	LeviathanEventSection.CreateSlider({
+	LevDriveSection.CreateSlider({
 		Title = "Speed Boat Auto Drive",
 		Min = 0,
 		Max = 300,
@@ -25091,7 +25095,7 @@ end)]])
 		SaveSettings("Speed Boat Auto Drive", math.clamp(tonumber(arg) or 300, 0, 300))
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
+	LevDriveSection.CreateToggle({ Title = "Drive Boat To Tiki", Desc = nil, Default = Settings["Drive Boat To Tiki"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
 		SaveSettings("Drive Boat To Tiki", autoDrive)
 		if autoDrive and Settings["Drive Boat To Hydra"] then
@@ -25111,7 +25115,7 @@ end)]])
 		SaveSettings("Drive Boat To Tiki", autoDrive)
 	end)
 
-	LeviathanEventSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
+	LevDriveSection.CreateToggle({ Title = "Drive Boat To Hydra", Desc = nil, Default = Settings["Drive Boat To Hydra"] or false }, function(autoDrive)
 		_G.autoDrive = autoDrive
 		SaveSettings("Drive Boat To Hydra", autoDrive)
 		if autoDrive and Settings["Drive Boat To Tiki"] then

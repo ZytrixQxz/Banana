@@ -34052,10 +34052,15 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	-- ===== AIMBOT v2 (refeito): cliques e skills miram no player =====
-	getgenv().BananaAim = getgenv().BananaAim or {}
+	-- ===== AIMBOT (do AutoBounty, adaptado ao Banana) =====
+	-- Alvo: o escolhido em "Select Method Aimbot" / "Select Player PVP".
+	-- Silent aim: todo Vector3 enviado pelos remotes do jogo vira a posicao do alvo (posicao + velocidade / 3).
+	-- Camera lock: a camera fica no lugar e gira para a cabeca do alvo a cada frame.
+	getgenv().BananaAimGen = (getgenv().BananaAimGen or 0) + 1
+	local aimGen = getgenv().BananaAimGen
+	getgenv().SilentAimPlayer = nil
+	getgenv().BananaAim = {}
 	BananaAim = getgenv().BananaAim
-	BananaAim.MouseMod = nil
 	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
 	BananaAim.IsActive = function()
 		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped())) and true or false
@@ -34094,88 +34099,73 @@ Summon And Kill Rip Indra]],
 		end
 		return ClosestPartaimbot()
 	end
-	-- ponto de mira: posicao do alvo + velocidade * tempo de voo (ping)
-	BananaAim.Point = function(ch)
-		local hrp = aimAlive(ch)
-		if not hrp then return nil end
-		local ping = 0.1
-		pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000 end)
-		local v = hrp.AssemblyLinearVelocity
-		local lead = math.clamp(ping + 0.06, 0.06, 0.4)
-		return hrp.Position + Vector3.new(v.X, v.Y * 0.4, v.Z) * lead
-	end
-	-- calcula alvo e grava em tudo que o jogo le (Mouse.Hit / Target / AimPos)
-	RunAimbot = function()
-		if not BananaAim.IsActive() then
-			BananaAim.hit, BananaAim.target = nil, nil
-			return
-		end
-		local ch = AimbotTarget()
-		local point = ch and BananaAim.Point(ch)
-		if not point then
-			BananaAim.hit, BananaAim.target = nil, nil
-			return
-		end
-		local cam = workspace.CurrentCamera
-		local from = cam and cam.CFrame.Position or point
-		local hit = CFrame.new(point)
-		BananaAim.hit, BananaAim.target, BananaAim.point = hit, ch:FindFirstChild("HumanoidRootPart"), point
-		getgenv().AimPos = hit
-		if Settings["Auto Aimbot Sword"] and AimbotSwordEquipped() then
-			local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-			if myHrp then
-				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
-				if (look - myHrp.Position).Magnitude > 1 then myHrp.CFrame = CFrame.lookAt(myHrp.Position, look) end
-			end
-		end
-		if not BananaAim.MouseMod then
-			local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
-			if ok and type(m) == "table" then BananaAim.MouseMod = m end
-		end
-		if BananaAim.MouseMod then
+
+	-- atualiza o ponto de mira (igual ao UpdatePosition do AutoBounty); sem aimbot ou sem alvo o ponto e limpo
+	task.spawn(function()
+		while task.wait() and getgenv().BananaAimGen == aimGen do
 			pcall(function()
-				BananaAim.MouseMod.Hit = hit
-				BananaAim.MouseMod.Target = BananaAim.target
+				local hrp = BananaAim.IsActive() and aimAlive(AimbotTarget())
+				if hrp then
+					BananaAim.target = hrp
+					getgenv().SilentAimPlayer = hrp.Position + hrp.AssemblyLinearVelocity / 3
+				else
+					BananaAim.target = nil
+					getgenv().SilentAimPlayer = nil
+				end
 			end)
 		end
-	end
-	-- hook no Mouse do player: qualquer skill/click que ler Mouse.Hit / Mouse.Target recebe o alvo
-	if hookmetamethod and not getgenv().__BananaAimHook then
-		getgenv().__BananaAimHook = true
+	end)
+
+	-- silent aim (hook do AutoBounty). Chamadas do proprio script (checkcaller) e o remote CommF_ (portais, compras) nao sao alterados.
+	if hookmetamethod and getnamecallmethod and not getgenv().__BananaSilentAimHook then
+		getgenv().__BananaSilentAimHook = true
 		pcall(function()
-			local mouse = localPlayer:GetMouse()
-			local oldIndex
-			oldIndex = hookmetamethod(game, "__index", function(self, key)
-				if self == mouse and (key == "Hit" or key == "Target") then
-					local A = getgenv().BananaAim
-					if A and A.hit and not (checkcaller and checkcaller()) then
-						if key == "Hit" then return A.hit end
-						return A.target
+			local oldNamecall
+			oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+				local pos = getgenv().SilentAimPlayer
+				if typeof(pos) == "Vector3" and not (checkcaller and checkcaller()) then
+					local method = getnamecallmethod()
+					if method == "FireServer" or method == "InvokeServer" then
+						local class = typeof(self) == "Instance" and self.ClassName
+						if (class == "RemoteEvent" or class == "RemoteFunction") and self.Name ~= "CommF_" then
+							local args = table.pack(...)
+							local changed = false
+							for i = 1, args.n do
+								if typeof(args[i]) == "Vector3" then
+									args[i] = pos
+									changed = true
+								end
+							end
+							if changed then
+								return oldNamecall(self, table.unpack(args, 1, args.n))
+							end
+						end
 					end
 				end
-				return oldIndex(self, key)
+				return oldNamecall(self, ...)
 			end)
 		end)
 	end
-	-- atualiza a mira em varios pontos do frame e no instante em que aperta click / skill
-	if not getgenv().__BananaAimConns then
-		local conns = {}
-		getgenv().__BananaAimConns = conns
-		local UIS = game:GetService("UserInputService")
+
+	-- camera lock (BindToRenderStep do AutoBounty)
+	pcall(function()
 		local RS = game:GetService("RunService")
-		conns[#conns + 1] = RS.Heartbeat:Connect(function() pcall(function() getgenv().BananaAimRun() end) end)
-		conns[#conns + 1] = RS.Stepped:Connect(function() pcall(function() getgenv().BananaAimRun() end) end)
-		pcall(function()
-			RS:BindToRenderStep("BananaAimLate", Enum.RenderPriority.Last.Value, function() pcall(function() getgenv().BananaAimRun() end) end)
-		end)
-		conns[#conns + 1] = UIS.InputBegan:Connect(function(input)
-			local t = input.UserInputType
-			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or t == Enum.UserInputType.Keyboard then
-				pcall(function() getgenv().BananaAimRun() end)
+		pcall(function() RS:UnbindFromRenderStep("BananaAimbotCamera") end)
+		RS:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()
+			if not Settings["Aimbot Camera"] or not BananaAim.IsActive() then return end
+			local cam = workspace.CurrentCamera
+			local tgt = BananaAim.target
+			local ch = tgt and tgt.Parent
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			local head = ch and (ch:FindFirstChild("Head") or tgt)
+			local myHum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if not cam or not head or not hum or hum.Health <= 0 or not myHum or myHum.Health <= 0 then return end
+			local pos = cam.CFrame.Position
+			if (head.Position - pos).Magnitude > 0.1 then
+				cam.CFrame = CFrame.lookAt(pos, head.Position)
 			end
 		end)
-	end
-	getgenv().BananaAimRun = function() RunAimbot() end
+	end)
 	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
@@ -34220,7 +34210,7 @@ Summon And Kill Rip Indra]],
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Sword", Key = "Auto Aimbot Sword", Fallback = false },
-		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
+		{ Mode = "Toggle", Title = "Aimbot Camera Lock", Key = "Aimbot Camera", Fallback = false },
 	}
 
 	MiscPvpPanel = {
@@ -34257,20 +34247,6 @@ Summon And Kill Rip Indra]],
 	BuildPanel(SettingsAimbotSection, "PVP", PvpPanel)
 	MISCPVPSection = PvpTab.CreateSection("MISC PVP")
 	BuildPanel(MISCPVPSection, "MISC PVP", MiscPvpPanel)
-	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
-
-	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
-		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then
-			local ch = AimbotTarget()
-			local point = ch and BananaAim.Point(ch)
-			if point then
-				return point
-			end
-		end
-
-		return getTargetPosition(arg, arg2, arg3, arg4, arg5)
-	end
-
 	TabWebhook = Main.CreatePage({ Page_Name = "Webhook", Page_Title = "Webhook" })
 	SectionWebhook = TabWebhook.CreateSection("Webhook")
 
@@ -35799,28 +35775,7 @@ Summon And Kill Rip Indra]],
 	if not getgenv().VxezeHubMainLoop then
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
-		RenderTick = function()if Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		pcall(function()
-			pcall(function() RunService:UnbindFromRenderStep("BananaAimbotCamera") end)
-			RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()
-				local cam = workspace.CurrentCamera
-				if cam and Settings["Aimbot Camera"] and BananaAim.IsActive() and BananaAim.point then
-					local myChar = localPlayer.Character
-					local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
-					if myHrp then
-						local toTarget = BananaAim.point - myHrp.Position
-						local flatDir = Vector3.new(toTarget.X, 0, toTarget.Z)
-						if flatDir.Magnitude > 1 then
-							flatDir = flatDir.Unit
-							local dist = math.clamp((cam.CFrame.Position - myHrp.Position).Magnitude, 14, 28)
-							local camPos = myHrp.Position - flatDir * dist + Vector3.new(0, dist * 0.35 + 2, 0)
-							local look = myHrp.Position:Lerp(BananaAim.point, 0.35) + Vector3.new(0, 2, 0)
-							cam.CFrame = CFrame.lookAt(camPos, look)
-						end
-					end
-				end
-			end)
-		end)
+		RenderTick = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
 		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()

@@ -545,7 +545,7 @@ end
 pcall(function()
 	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
 end)
-Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "Cracked By [MRox]" })
+Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "V1 Cracked [ _RealMRox ]" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()
 	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then

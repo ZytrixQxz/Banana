@@ -19480,7 +19480,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 						end
 					else
 						task.spawn(function()
@@ -19605,7 +19605,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 						end
 					else
 						task.spawn(function()
@@ -19651,7 +19651,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 						end
 					else
 						local v9 = DecectPartRoughSea()
@@ -22715,18 +22715,35 @@ end)]])
 			end
 		end)
 
+		-- the boat part list is cached for 3s (it was rebuilt with GetDescendants on every call, up to 30x per second)
+		local BoatPartCache = setmetatable({}, { __mode = "k" })
+		local function boatParts(boat, force)
+			local cache = BoatPartCache[boat]
+			if force or not cache or os.clock() - cache.at > 3 then
+				local list = {}
+				for _, descendant in ipairs(boat:GetDescendants()) do
+					if descendant:IsA("BasePart") then
+						list[#list + 1] = descendant
+					end
+				end
+				cache = { at = os.clock(), list = list }
+				BoatPartCache[boat] = cache
+			end
+			return cache.list
+		end
+
 		NoclipBoat = function(arg)
-			for _, descendant in ipairs(arg:GetDescendants()) do
-				if (descendant:IsA("BasePart") or descendant:IsA("Part") or descendant:IsA("MeshPart")) and descendant.CanCollide then
-					descendant.CanCollide = false
+			for _, part in ipairs(boatParts(arg)) do
+				if part.Parent and part.CanCollide then
+					part.CanCollide = false
 				end
 			end
 		end
 
 		TurnOffNoclipBoat = function(arg)
-			for _, descendant in ipairs(arg:GetDescendants()) do
-				if (descendant:IsA("BasePart") or descendant:IsA("Part") or descendant:IsA("MeshPart")) and not descendant.CanCollide then
-					descendant.CanCollide = true
+			for _, part in ipairs(boatParts(arg, true)) do
+				if part.Parent and not part.CanCollide then
+					part.CanCollide = true
 				end
 			end
 		end
@@ -22856,6 +22873,45 @@ end)]])
 			return false
 		end
 
+		-- Buys the boat ONCE. No fixed wait: it returns as soon as a usable boat exists, and it never pays twice
+		-- while a usable boat already exists, another purchase is running, or the last purchase has not shown up yet.
+		local function usableBoat()
+			local boat = CheckBoat()
+			local seat = boat and boat:FindFirstChild("VehicleSeat")
+			return seat ~= nil and localPlayer:DistanceFromCharacter(seat.Position) < 4000
+		end
+
+		BuyBoatSafely = function(commF, boatName)
+			if usableBoat() then
+				getgenv().__BoatBuyPending = nil
+				return true
+			end
+			if getgenv().__BuyBoatBusy then
+				return false
+			end
+			local pending = getgenv().__BoatBuyPending
+			if pending and tick() - pending < 10 then
+				return false -- already paid, the boat is still spawning
+			end
+
+			getgenv().__BuyBoatBusy = true
+			local ok = pcall(function()
+				commF:InvokeServer("BuyBoat", boatName)
+			end)
+			if ok then
+				getgenv().__BoatBuyPending = tick()
+			end
+			local startedAt = tick()
+			while not usableBoat() and tick() - startedAt < 5 do
+				task.wait()
+			end
+			if usableBoat() then
+				getgenv().__BoatBuyPending = nil
+			end
+			getgenv().__BuyBoatBusy = false
+			return true
+		end
+
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
 			if v7 then
@@ -22916,8 +22972,7 @@ end)]])
 						str2 = selectBoat
 					end
 
-					invokeServer(commF, "BuyBoat", str2)
-					task.wait(3)
+					BuyBoatSafely(commF, str2)
 				end
 			else
 				task.spawn(function()
@@ -23442,7 +23497,7 @@ end)]])
 			if arg then
 				getgenv().StopBoatSeaEvent = true
 				spawn(function()
-					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.03) do
+					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.05) do
 						local ok, result = pcall(function()
 							AutoSeabeast()
 						end)
@@ -23490,8 +23545,7 @@ end)]])
 
 									ToTarget(cframe)
 								else
-									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
-									wait(3)
+									BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 								end
 							elseif localPlayer.Character.Humanoid.Sit then
 								local n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
@@ -23697,8 +23751,7 @@ end)]])
 						str2 = selectBoat
 					end
 
-					invokeServer(commF, "BuyBoat", str2)
-					task.wait(3)
+					BuyBoatSafely(commF, str2)
 				end
 
 				return
@@ -26367,7 +26420,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 						end
 					else
 						local v10 = DecectPartRoughSea()
@@ -27210,8 +27263,7 @@ end)]])
 
 									ToTarget(cframe)
 								else
-									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
-									wait(3)
+									BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 								end
 							elseif localPlayer.Character.Humanoid.Sit then
 								task.spawn(function()
@@ -27713,7 +27765,7 @@ end)]])
 				if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 					ToTarget(cframe)
 				else
-					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+					BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 				end
 			else
 				local cframe = CFrame.new(753.06536865234375, v10.WorldPivot.Y, 6994.5146484375)
@@ -32718,8 +32770,7 @@ Summon And Kill Rip Indra]],
 
 					ToTarget(cframe)
 				else
-					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
-					wait(3)
+					BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 				end
 			elseif localPlayer.Character.Humanoid.Sit then
 				local n = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
@@ -33339,8 +33390,7 @@ Summon And Kill Rip Indra]],
 
 							ToTarget(cframe)
 						else
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
-							wait(3)
+							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
 						end
 					elseif localPlayer.Character.Humanoid.Sit then
 						task.spawn(function()
@@ -35833,7 +35883,7 @@ Summon And Kill Rip Indra]],
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
 		RenderTick = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
+		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then local ws=Settings["Input WalkSpeed"]or 16;if n.WalkSpeed~=ws then n.WalkSpeed=ws;end;end;if Settings["Change JumpPower"]then local jp=Settings["Input JumpPower"]or 50;if n.JumpPower~=jp then n.JumpPower=jp;end;end;end;end)
 
 		task.spawn(function()
 			local n = 0

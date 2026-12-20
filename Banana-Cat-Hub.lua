@@ -23972,14 +23972,18 @@ end)]])
 					for _, part in ipairs(char:GetDescendants()) do if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end end
 				end
 				local pos = hrp.Position
+				local dirZ = 1
 				-- Find Leviathan Direction: Left = rota original; Right = espelha a rota no eixo central (X)
+				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
-					SEA1 = Vector3.new(2 * FORWARD_X - SEA1_L.X, 0, SEA1_L.Z)
-					SEA6 = Vector3.new(2 * FORWARD_X - SEA6_L.X, 0, SEA6_L.Z)
+					dirZ = -1
+					SEA1 = Vector3.new(2 * FORWARD_X - SEA1_L.X, 0, 2 * TIKI.Z - SEA1_L.Z)
+					SEA6 = Vector3.new(2 * FORWARD_X - SEA6_L.X, 0, 2 * TIKI.Z - SEA6_L.Z)
 				else
+					dirZ = 1
 					SEA1, SEA6 = SEA1_L, SEA6_L
 				end
-				if KT.state == nil then KT.state = pos.Z >= SEA6.Z and 4 or pos.Z > 2000 and 3 or 1 end
+				if KT.state == nil then KT.state = (pos.Z - SEA6.Z) * dirZ >= 0 and 4 or pos.Z * dirZ > 2000 and 3 or 1 end
 				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
 				ensureAlign(hrp)
 				local goalY = desiredY(pos)
@@ -23992,9 +23996,9 @@ end)]])
 					if (flat(pos) - SEA1).Magnitude <= 200 then KT.state = 3 end
 				elseif KT.state == 3 then
 					goalXZ = SEA6
-					if pos.Z >= SEA6.Z or (flat(pos) - SEA6).Magnitude <= 200 then KT.state = 4 end
+					if (pos.Z - SEA6.Z) * dirZ >= 0 or (flat(pos) - SEA6).Magnitude <= 200 then KT.state = 4 end
 				else
-					goalXZ = Vector3.new(FORWARD_X, 0, pos.Z + 5000)
+					goalXZ = Vector3.new(FORWARD_X, 0, pos.Z + 5000 * dirZ)
 				end
 				-- alvo intermediario perto (300) = sobe/desce rapido andando
 				local dir = flat(goalXZ) - flat(pos)
@@ -24371,6 +24375,34 @@ end)]])
 		}, function(arg)
 			SaveSettings("Find Leviathan Direction", arg)
 			if getgenv().__KTFind then getgenv().__KTFind.state = nil end -- recalcula o ponto de partida da patrulha
+		end)
+
+		LeviathanEventSection.CreateToggle({
+			Title = "Fly Boat (Leviathan)",
+			Desc = "Same as Raise Manual Drive, but only for the Leviathan boat (Find / Kill Leviathan).",
+			Default = Settings["Fly Boat (Leviathan)"] or false,
+		}, function(arg)
+			SaveSettings("Fly Boat (Leviathan)", arg)
+			if arg then
+				getgenv().__RaiseDescend = false
+			else
+				local al = getgenv().__RaiseAlign
+				if al and al.Parent then
+					getgenv().__RaiseDescend = true
+				elseif getgenv().__ResetRaisedBoat then
+					getgenv().__ResetRaisedBoat()
+				end
+			end
+		end)
+
+		LeviathanEventSection.CreateSlider({
+			Title = "Leviathan Fly Boat Height",
+			Min = 5,
+			Max = 300,
+			Default = math.min(tonumber(Settings["Leviathan Fly Boat Height"]) or 140, 300),
+			Precise = false,
+		}, function(arg)
+			SaveSettings("Leviathan Fly Boat Height", arg)
 		end)
 
 		LeviathanEventSection.CreateToggle({
@@ -25103,6 +25135,8 @@ end)]])
 			end)
 		end
 
+		getgenv().__ResetRaisedBoat = ResetRaisedBoat
+
 		BoatProtectSection.CreateToggle({
 			Title = "Raise Boat Manual Drive",
 			Desc = "The boat rises above the sea and you keep driving it manually. Set the height below (keep it low so the sea danger level still counts).",
@@ -25119,34 +25153,6 @@ end)]])
 					ResetRaisedBoat()
 				end
 			end
-		end)
-
-		LeviathanEventSection.CreateToggle({
-			Title = "Fly Boat (Leviathan)",
-			Desc = "Same as Raise Manual Drive, but only for the Leviathan boat (Find / Kill Leviathan).",
-			Default = Settings["Fly Boat (Leviathan)"] or false,
-		}, function(arg)
-			SaveSettings("Fly Boat (Leviathan)", arg)
-			if arg then
-				getgenv().__RaiseDescend = false
-			else
-				local al = getgenv().__RaiseAlign
-				if al and al.Parent then
-					getgenv().__RaiseDescend = true
-				else
-					ResetRaisedBoat()
-				end
-			end
-		end)
-
-		LeviathanEventSection.CreateSlider({
-			Title = "Leviathan Fly Boat Height",
-			Min = 5,
-			Max = 300,
-			Default = math.min(tonumber(Settings["Leviathan Fly Boat Height"]) or 140, 300),
-			Precise = false,
-		}, function(arg)
-			SaveSettings("Leviathan Fly Boat Height", arg)
 		end)
 
 		BoatProtectSection.CreateSlider({
@@ -25461,9 +25467,11 @@ end)]])
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
 			-- Raise Manual Drive = so Sea Event / manual. Em contexto Leviathan quem manda e o Fly Boat (Leviathan)
-			local levCtx = Settings["Auto Find Leviathan"] or Settings["Auto Attack Leviathan"] or Settings["Auto Start Leviathan"]
+			local levCtx = Settings["Auto Find Leviathan"] or Settings["Auto Attack Leviathan"] or Settings["Auto Start Leviathan"] or Settings["Multi Find Leviathan"]
+			local volcCtx = Settings["Auto Find Prehistoric Island"] or Settings["Auto Event Prehistoric Island"] or Settings["Fully Event Prehistoric Island"]
 			local flyLev = levCtx and Settings["Fly Boat (Leviathan)"]
-			local raiseOn = (not levCtx) and Settings["Raise Boat Manual Drive"]
+			-- Raise Manual Drive: SO no Sea Event (Auto Sea Event ligado), nunca em Leviathan nem Find Vulcao/Prehistoric
+			local raiseOn = Settings["Raise Boat Manual Drive"] and Settings["Auto Sea Event"] and not levCtx and not volcCtx
 			if not raiseOn and not flyLev and not descending then
 				getgenv().__RaiseTweenY = nil
 				if (Settings["Raise Boat Manual Drive"] or Settings["Fly Boat (Leviathan)"]) and getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then

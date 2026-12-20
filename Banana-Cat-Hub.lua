@@ -22842,8 +22842,25 @@ end)]])
 			return true
 		end
 
+		-- Buys the boat by remote from wherever the player is. If that fails 3 times in a row,
+		-- it walks toward the dock and buys as soon as it is within 150 studs (no walk to the NPC).
+		CanBuyBoatHere = function(cframe)
+			if localPlayer:DistanceFromCharacter(cframe.Position) <= 150 then
+				return true
+			end
+			local tries = getgenv().__BoatBuyTries or 0
+			if tries < 3 then
+				getgenv().__BoatBuyTries = tries + 1
+				return true
+			end
+			return false
+		end
+
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
+			if v7 then
+				getgenv().__BoatBuyTries = 0
+			end
 
 			-- enquanto o TP do Rough Sea roda, a patrulha nao mexe no barco
 			if getgenv().__RoughSeaBusy then
@@ -22869,7 +22886,7 @@ end)]])
 					cframe = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 				end
 
-				if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
+				if not CanBuyBoatHere(cframe) then
 					if localPlayer:DistanceFromCharacter(cframe.Position) > 1000 and Place_Id.sea3() then
 						if Settings["Reset Character Buy Boat"] then
 							if not localPlayer:GetAttribute("CurrentLocation") or localPlayer:GetAttribute("CurrentLocation") ~= "Tiki Outpost" then
@@ -23658,7 +23675,10 @@ end)]])
 					cframe = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 				end
 
-				if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
+				if v8 then
+					getgenv().__BoatBuyTries = 0
+				end
+				if not CanBuyBoatHere(cframe) then
 					ToTarget(cframe)
 				else
 					local selectBoat = Settings["Select Boat"]
@@ -32656,6 +32676,30 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Auto Crafting Volcanic Magnet", arg)
 	end)
 
+	-- Dodges built into the Prehistoric find (no list): Tiki Outpost (rises to 500) and Terrorshark (rises to 400).
+	PrehistoricDodgeY = function(position)
+		local function flat(v)
+			return Vector3.new(v.X, 0, v.Z)
+		end
+		local range = 3500
+		if (flat(position) - Vector3.new(-16204.08, 0, 479.22)).Magnitude <= range then
+			return 500
+		end
+		local enemies = workspace:FindFirstChild("Enemies")
+		for _, mob in ipairs(enemies and enemies:GetChildren() or {}) do
+			if string.find(string.lower(mob.Name), "terror", 1, true) then
+				local health = mob:FindFirstChild("Health")
+				local humanoid = mob:FindFirstChildOfClass("Humanoid")
+				local alive = not (health and health:IsA("ValueBase") and health.Value <= 0) and not (humanoid and humanoid.Health <= 0)
+				local root = mob.PrimaryPart or mob:FindFirstChild("HumanoidRootPart")
+				if alive and root and (flat(root.Position) - flat(position)).Magnitude <= range then
+					return 400
+				end
+			end
+		end
+		return nil
+	end
+
 	AutoFindPrehistoric = function()
 		if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland") and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then
 			getgenv().RespawnVolcano = true
@@ -32698,6 +32742,14 @@ Summon And Kill Rip Indra]],
 					task.wait(0.5)
 					NoclipBoat(v9)
 
+					-- built-in dodge: changes the boat height near Tiki / Terrorshark, back to normal after
+					local seatPosition = v9.VehicleSeat.Position
+					local dodgeY = PrehistoricDodgeY(seatPosition)
+					local goalY = dodgeY or 160
+					local tweenSpeed = math.abs(goalY - seatPosition.Y) > 25 and 390 or 350
+					local forwardGoal = CFrame.new(n.Position.X, goalY, n.Position.Z)
+					local backGoal = CFrame.new(cframe.Position.X, goalY, cframe.Position.Z)
+
 					if Settings["Will Back When over 10km"] then
 						if DistanceFindLeviathan() >= 10000 then
 							flag2 = true
@@ -32706,12 +32758,12 @@ Summon And Kill Rip Indra]],
 						end
 
 						if flag2 then
-							ManageTween(v9.VehicleSeat, cframe, 350, "TweenBoatBack")
+							ManageTween(v9.VehicleSeat, backGoal, tweenSpeed, "TweenBoatBack")
 						end
 					end
 
 					if not flag2 or not Settings["Will Back When over 10km"] then
-						ManageTween(v9.VehicleSeat, n, 350, "TweenBoat")
+						ManageTween(v9.VehicleSeat, forwardGoal, tweenSpeed, "TweenBoat")
 					end
 
 					if not (not Settings["Auto Find Prehistoric Island"] or not localPlayer.Character.Humanoid.Sit or game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")) then
@@ -36042,4 +36094,90 @@ task.spawn(function()
 		end
 		tick10 = tick10 + 1
 	end
+end)
+
+-- ===== White aura: only while the script is really doing something (moving, attacking, using skills) =====
+task.spawn(function()
+	pcall(function()
+		local Players = game:GetService("Players")
+		local TweenService = game:GetService("TweenService")
+		local player = Players.LocalPlayer
+		local env = getgenv()
+		env.__AuraActivity = 0
+
+		-- every function that acts stamps the time; idle toggles never stamp, so they show no aura
+		for _, name in ipairs({
+			"ToTarget", "AttackFunction", "ClickM1", "ClickM1Dungeon", "ClickM1Volcano", "UseFruitM1", "ShootM1",
+			"SpamGunDragonStorm", "SpamGunSkullGuitar", "SpamGunNamed", "PressSkillKey", "AutoAllSkill",
+			"TweenBoatToTarget", "RoughSeaTeleport",
+		}) do
+			local original = env[name]
+			if type(original) == "function" and not env["__AuraWrapped_" .. name] then
+				env["__AuraWrapped_" .. name] = true
+				env[name] = function(...)
+					env.__AuraActivity = tick()
+					return original(...)
+				end
+			end
+		end
+
+		if env.__AuraLoop then
+			env.__AuraLoop = nil -- stops the old loop on re-execution
+		end
+		local token = {}
+		env.__AuraLoop = token
+
+		local highlight, light, tween
+		local function attach(character)
+			if highlight then highlight:Destroy() end
+			if light then light:Destroy() end
+			highlight = Instance.new("Highlight")
+			highlight.Name = "BananaAura"
+			highlight.FillColor = Color3.new(1, 1, 1)
+			highlight.OutlineColor = Color3.new(1, 1, 1)
+			highlight.FillTransparency = 1
+			highlight.OutlineTransparency = 1
+			highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			highlight.Parent = character
+			local root = character:WaitForChild("HumanoidRootPart", 5)
+			if root then
+				light = Instance.new("PointLight")
+				light.Name = "BananaAuraLight"
+				light.Color = Color3.new(1, 1, 1)
+				light.Range = 14
+				light.Brightness = 0
+				light.Parent = root
+			end
+		end
+
+		local shown = false
+		local function show(on)
+			if shown == on or not highlight then
+				return
+			end
+			shown = on
+			local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
+			TweenService:Create(highlight, info, { FillTransparency = on and 0.82 or 1, OutlineTransparency = on and 0.1 or 1 }):Play()
+			if light then
+				TweenService:Create(light, info, { Brightness = on and 1.6 or 0 }):Play()
+			end
+		end
+
+		while env.__AuraLoop == token do
+			task.wait(0.2)
+			local character = player.Character
+			if character and (not highlight or highlight.Parent ~= character) then
+				shown = false
+				attach(character)
+			end
+			local active = tick() - (env.__AuraActivity or 0) < 1.5
+			show(active)
+			if active and highlight then
+				-- soft pulse while it works
+				highlight.OutlineTransparency = 0.1 + 0.25 * (0.5 + 0.5 * math.sin(tick() * 5))
+			end
+		end
+		if highlight then highlight:Destroy() end
+		if light then light:Destroy() end
+	end)
 end)

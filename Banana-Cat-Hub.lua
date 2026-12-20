@@ -317,7 +317,7 @@ do
 		setState(AMBER, c[1] .. "...", "LOADING", c[1])
 		local ok, msg = c[2]()
 		if not ok then failed = msg break end
-		log(msg, GREEN)
+		log(msg, AMBER)
 		setPct(10 + math.floor(90 * i / #checks))
 		task.wait(0.55)
 	end
@@ -333,9 +333,8 @@ do
 	end
 
 	setPct(100)
-	setState(GREEN, "All set. Starting Choi Hub...", "READY", "Everything is ready")
-	log("Starting Choi Hub Loading...", GREEN)
-	gcSuccess()
+	setState(AMBER, "All set. Starting Choi Hub...", "READY", "Everything is ready")
+	log("Starting Choi Hub Loading...", AMBER)
 	task.wait(2.3)
 	pcall(function()
 		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
@@ -22764,7 +22763,7 @@ end)]])
 					heading = Vector3.new(startCF.LookVector.X, 0, startCF.LookVector.Z)
 				end
 				heading = heading.Unit
-				local LIFT, DIST = 60, 7000
+				local LIFT, DIST = 60, 1000
 				-- guarda o deslocamento: o destino da zona anda junto, entao a patrulha continua de onde deu o TP (nao volta)
 				getgenv().__RoughSeaShift = (getgenv().__RoughSeaShift or Vector3.zero) + heading * DIST
 				local holdPos = startCF.Position
@@ -22804,13 +22803,13 @@ end)]])
 					slideY(startY + LIFT, 0.45) -- 1) sobe um pouco
 					task.wait(0.25)
 					-- 2) saida do Rough Sea em SALTOS CURTOS (o servidor aceita muito melhor) e confere cada um
-					local HOPS = 8
+					local HOPS = 2 -- 2 TPs de 500 studs
 					local HOP = DIST / HOPS
 					local rejected = false
 					for _ = 1, HOPS do
 						dev = 0
 						holdPos = holdPos + heading * HOP
-						task.wait(0.18)
+						task.wait(1) -- espera 1s e confere antes do proximo TP
 						if dev > 120 then -- o servidor desfez o salto
 							rejected = true
 							break
@@ -23225,6 +23224,15 @@ end)]])
 			getgenv().PathTerrorshark = false
 			BuyBoatAndTeleBoat()
 		else
+			-- evento longe: vai de BARCO (sentado, velocidade maxima) ate chegar perto; so ai desce pra lutar.
+			-- Assim nao perde segundos saindo do barco, voando e voltando pro barco a cada evento.
+			local evPart = v7:FindFirstChild("HumanoidRootPart") or v7:FindFirstChild("Engine")
+			local myBoat = CheckBoat()
+			local hum0 = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if evPart and myBoat and hum0 and hum0.Sit and not getgenv().__RoughSeaBusy and localPlayer:DistanceFromCharacter(evPart.Position) > 450 then
+				TweenBoatToTarget(myBoat, CFrame.new(evPart.Position.X, myBoat.WorldPivot.Y, evPart.Position.Z), 400)
+				return
+			end
 			CancelBoatTween()
 
 			if v7.Name == "Terrorshark" then
@@ -23326,7 +23334,27 @@ end)]])
 					end
 				end
 
-				if not (not v7 or not v7.Parent or not Settings["Auto Sea Event"] or v7:FindFirstChild("Health") and v7.Health.Value == 0 or v7:FindFirstChildWhichIsA("Humanoid") and v7.Humanoid.Health == 0 or not StackFarmOther) then
+				-- Sea Beast nao tem Health/Humanoid: antes o loop so terminava quando o corpo sumia (segundos depois da morte).
+				-- Agora termina assim que a vida no HealthBBG chega a 0 (ou a barra some) e ja vai pro proximo evento.
+				local beastDead = false
+				if v7 and v7.Parent then
+					local hv, hum = v7:FindFirstChild("Health"), v7:FindFirstChildWhichIsA("Humanoid")
+					if hv and hv:IsA("ValueBase") and tonumber(hv.Value) and hv.Value <= 0 then
+						beastDead = true
+					elseif hum and hum.Health <= 0 then
+						beastDead = true
+					elseif not hv and not hum and v7:FindFirstChild("HealthBBG") then
+						local okb, curHp = pcall(function()
+							local t = v7.HealthBBG.Frame.TextLabel.Text
+							local cur = t:match("^%s*([%d,%.]+)")
+							return cur and tonumber((cur:gsub(",", "")))
+						end)
+						beastDead = (not okb) or (curHp ~= nil and curHp <= 0)
+					elseif not hv and not hum and not v7:FindFirstChild("HumanoidRootPart") and not v7:IsA("BasePart") and not v7.PrimaryPart then
+						beastDead = true
+					end
+				end
+				if not (beastDead or not v7 or not v7.Parent or not Settings["Auto Sea Event"] or v7:FindFirstChild("Health") and v7.Health.Value == 0 or v7:FindFirstChildWhichIsA("Humanoid") and v7.Humanoid.Health == 0 or not StackFarmOther) then
 					continue
 				end
 				break
@@ -23995,7 +24023,7 @@ end)]])
 				if not hrp or not hum then return end
 				getgenv().OldBoat = boat
 				getgenv().__KTFindActive = true
-				if KT.boat ~= boat then KT.boat = boat KT.startY = boat.VehicleSeat.Position.Y KT.state = nil end
+				if KT.boat ~= boat then KT.boat = boat KT.startY = boat.VehicleSeat.Position.Y KT.state = nil KT.rightDir = nil end
 				if getgenv().Doding or getgenv().ReadyToDodge or ReadyToDodge then KT.yieldSince = KT.yieldSince or os.clock() else KT.yieldSince = nil end
 				if KT.yieldSince and os.clock() - KT.yieldSince < 3 then stopMove() KT.moving = false return end
 				KT.moving = true
@@ -24010,8 +24038,8 @@ end)]])
 				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
 					-- Right: igual ao Left (zona 6 e depois infinito pra frente), mas em vez de ir pro lado vai PRA TRAS primeiro
-					dirZ = -1 -- Right: patrulha reta PRA TRAS (-Z), sem ir pro lado e sem zona 6
-					KT.rightLane = true
+					dirZ = 1
+					KT.rightLane = true -- Right: segue a MESMA rota da patrulha do Auto Sea Event
 					SEA1, SEA6 = SEA1_L, SEA6_L
 				else
 					dirZ = 1
@@ -24020,7 +24048,20 @@ end)]])
 				end
 				if KT.state == nil then KT.state = (pos.Z - SEA6.Z) * dirZ >= 0 and 4 or pos.Z * dirZ > 2000 and 3 or 1 end
 				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
-				if KT.rightLane then KT.state = 4 end -- Right: so a patrulha infinita, indo pra tras
+				local rightGoal
+				if KT.rightLane then
+					KT.state = 4
+					-- Right: rota da Zona 6, mas NAO para nela: segue reto pra alem, infinito
+					if not KT.rightDir then
+						-- logica da ZONA 6 (sempre, independente do Select Zone): direcao reta do barco ate o centro da Zona 6
+						local z6 = Vector3.new(-32975.9921875, 0, 25963.7109375)
+						local d = z6 - flat(pos)
+						KT.rightDir = d.Magnitude > 1 and d.Unit or Vector3.new(0, 0, 1)
+					end
+					rightGoal = flat(pos) + KT.rightDir * 5000
+				else
+					KT.rightDir = nil
+				end
 				ensureAlign(hrp)
 				local goalY = desiredY(pos)
 				-- desvio mais rapido: subindo/descendo vai na velocidade maxima
@@ -24034,7 +24075,7 @@ end)]])
 					goalXZ = SEA6
 					if (pos.Z - SEA6.Z) * dirZ >= 0 or (flat(pos) - SEA6).Magnitude <= 200 then KT.state = 4 end
 				else
-					goalXZ = Vector3.new(FORWARD_X, 0, pos.Z + 5000 * dirZ)
+					goalXZ = rightGoal or Vector3.new(FORWARD_X, 0, pos.Z + 5000 * dirZ)
 				end
 				-- alvo intermediario perto (300) = sobe/desce rapido andando
 				local dir = flat(goalXZ) - flat(pos)
@@ -24102,7 +24143,13 @@ end)]])
 				elseif Settings["Use Leader's Boat"] then
 					-- usa o barco do lider: vai ate o assento do piloto e senta; ai o Find dirige
 					local lb = LeaderBoatFree()
-					if lb and not localPlayer.Character.Humanoid.Sit then
+					local leader = tostring(Settings["Select Owner Boat Find Leviathan"] or "")
+					if leader == "" or leader == "nil" then
+						VxezeNotify("Use Leader's Boat", "Select a Boat Leader first.", "warning", { Key = "leaderBoatNone", Repeat = 10 })
+					elseif not lb then
+						VxezeNotify("Use Leader's Boat", "Waiting for " .. leader .. "'s boat...", "info", { Key = "leaderBoatWait", Repeat = 8 })
+					elseif not localPlayer.Character.Humanoid.Sit then
+						VxezeNotify("Use Leader's Boat", "Boarding " .. leader .. "'s boat...", "info", { Key = "leaderBoatBoard", Repeat = 8 })
 						ToTarget(lb.VehicleSeat.CFrame)
 					end
 				elseif v11 and Settings["Auto Buy Boat Beast Hunter"] then

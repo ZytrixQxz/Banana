@@ -36157,9 +36157,9 @@ task.spawn(function()
 			end
 			shown = on
 			local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
-			TweenService:Create(highlight, info, { FillTransparency = on and 0.82 or 1, OutlineTransparency = on and 0.1 or 1 }):Play()
+			TweenService:Create(highlight, info, { FillTransparency = on and 0.4 or 1, OutlineTransparency = on and 0 or 1 }):Play()
 			if light then
-				TweenService:Create(light, info, { Brightness = on and 1.6 or 0 }):Play()
+				TweenService:Create(light, info, { Brightness = on and 1.2 or 0 }):Play()
 			end
 		end
 
@@ -36172,10 +36172,6 @@ task.spawn(function()
 			end
 			local active = tick() - (env.__AuraActivity or 0) < 1.5
 			show(active)
-			if active and highlight then
-				-- soft pulse while it works
-				highlight.OutlineTransparency = 0.1 + 0.25 * (0.5 + 0.5 * math.sin(tick() * 5))
-			end
 		end
 		if highlight then highlight:Destroy() end
 		if light then light:Destroy() end

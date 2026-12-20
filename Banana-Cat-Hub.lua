@@ -36142,11 +36142,9 @@ task.spawn(function()
 		local token = {}
 		env.__AuraLoop = token
 
-		local highlight, light, particles
+		local highlight
 		local function attach(character)
 			if highlight then highlight:Destroy() end
-			if light then light:Destroy() end
-			if particles then particles:Destroy() end
 			highlight = Instance.new("Highlight")
 			highlight.Name = "BananaAura"
 			highlight.FillColor = Color3.new(1, 1, 1)
@@ -36155,29 +36153,6 @@ task.spawn(function()
 			highlight.OutlineTransparency = 1
 			highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 			highlight.Parent = character
-			local root = character:WaitForChild("HumanoidRootPart", 5)
-			if root then
-				light = Instance.new("PointLight")
-				light.Name = "BananaAuraLight"
-				light.Color = Color3.new(1, 1, 1)
-				light.Range = 14
-				light.Brightness = 0
-				light.Parent = root
-				particles = Instance.new("ParticleEmitter")
-				particles.Name = "BananaAuraParticles"
-				particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-				particles.Color = ColorSequence.new(Color3.new(1, 1, 1))
-				particles.LightEmission = 1
-				particles.Lifetime = NumberRange.new(0.7, 1.2)
-				particles.Rate = 40
-				particles.Speed = NumberRange.new(1, 3)
-				particles.SpreadAngle = Vector2.new(180, 180)
-				particles.Acceleration = Vector3.new(0, 4, 0)
-				particles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0) })
-				particles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-				particles.Enabled = false
-				particles.Parent = root
-			end
 		end
 
 		local shown = false
@@ -36187,13 +36162,7 @@ task.spawn(function()
 			end
 			shown = on
 			local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
-			TweenService:Create(highlight, info, { FillTransparency = on and 0.4 or 1, OutlineTransparency = on and 0 or 1 }):Play()
-			if light then
-				TweenService:Create(light, info, { Brightness = on and 1.2 or 0 }):Play()
-			end
-			if particles then
-				particles.Enabled = on
-			end
+			TweenService:Create(highlight, info, { FillTransparency = on and 0.7 or 1, OutlineTransparency = on and 0.35 or 1 }):Play()
 		end
 
 		while env.__AuraLoop == token do
@@ -36203,14 +36172,12 @@ task.spawn(function()
 				shown = false
 				attach(character)
 			end
-			local okState, moving = pcall(function()
-				return (TweenState and TweenState.IsMoving) or (TweenManager and TweenManager.TweenRunning) or false
+			local okState, working = pcall(function()
+				return (Settings["Start Farm"] or (TweenState and TweenState.IsMoving) or (TweenManager and TweenManager.TweenRunning)) and true or false
 			end)
-			local active = (okState and moving and true) or tick() - (env.__AuraActivity or 0) < 1.5
+			local active = (okState and working) or tick() - (env.__AuraActivity or 0) < 10
 			show(active)
 		end
 		if highlight then highlight:Destroy() end
-		if light then light:Destroy() end
-		if particles then particles:Destroy() end
 	end)
 end)

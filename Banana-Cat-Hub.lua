@@ -22769,15 +22769,19 @@ end)]])
 				getgenv().__RoughSeaShift = (getgenv().__RoughSeaShift or Vector3.zero) + heading * DIST
 				local holdPos = startCF.Position
 				-- o barco fica SEGURO neste ponto todo frame (sem velocidade, sem cair) durante todo o processo
+				-- move pelo ASSENTO (igual ao Protect Boat): PivotTo no modelo com o jogador sentado puxa o barco de volta
+				local hrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+				local rel = hrp and seat.CFrame:ToObjectSpace(hrp.CFrame)
 				local conn = RS.Heartbeat:Connect(function()
 					if not boat.Parent then return end
-					boat:PivotTo(CFrame.new(holdPos) * rot)
-					pcall(function()
-						for _, part in ipairs({ seat }) do
-							part.AssemblyLinearVelocity = Vector3.zero
-							part.AssemblyAngularVelocity = Vector3.zero
-						end
-					end)
+					local want = CFrame.new(holdPos) * rot
+					seat.CFrame = (want * boat:GetPivot():Inverse()) * seat.CFrame
+					if hrp and hrp.Parent and rel then
+						hrp.CFrame = seat.CFrame * rel
+						hrp.AssemblyLinearVelocity = Vector3.zero
+					end
+					seat.AssemblyLinearVelocity = Vector3.zero
+					seat.AssemblyAngularVelocity = Vector3.zero
 				end)
 				local function slideY(toY, t)
 					local fromY = holdPos.Y
@@ -23505,7 +23509,7 @@ end)]])
 		KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
 
 		KitsuneEventSection.CreateToggle({
-			Title = "Teleport To Kitsune Island",
+			Title = "Teleport Kitsune Island",
 			Desc = nil,
 			Default = Settings["Teleport To Kitsune Island"] or false,
 		}, function(arg)
@@ -23851,9 +23855,10 @@ end)]])
 			local RunService = game:GetService("RunService")
 			local KT = {}
 			getgenv().__KTFind = KT
-			local SEA1 = Vector3.new(-14202.8643, 0, 447.1369)
-			local SEA6 = Vector3.new(-16143.5469, 0, 37085.2148)
+			local SEA1_L = Vector3.new(-14202.8643, 0, 447.1369)
+			local SEA6_L = Vector3.new(-16143.5469, 0, 37085.2148)
 			local FORWARD_X = -16256.7344
+			local SEA1, SEA6 = SEA1_L, SEA6_L
 			local TIKI = Vector3.new(-16204.08, 0, 479.22)
 			local NORMAL_Y, DODGE_Y, TIKI_Y, RANGE = 170, 400, 500, 3500
 			local function flat(v) return Vector3.new(v.X, 0, v.Z) end
@@ -23898,6 +23903,9 @@ end)]])
 							if ok and (flat(pivot.Position) - flat(pos)).Magnitude <= RANGE then return DODGE_Y end
 						end
 					end
+				end
+				if Settings["Fly Boat (Leviathan)"] then
+					return math.clamp(tonumber(Settings["Leviathan Fly Boat Height"]) or 140, 5, 300)
 				end
 				return NORMAL_Y
 			end
@@ -23964,6 +23972,13 @@ end)]])
 					for _, part in ipairs(char:GetDescendants()) do if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end end
 				end
 				local pos = hrp.Position
+				-- Find Leviathan Direction: Left = rota original; Right = espelha a rota no eixo central (X)
+				if Settings["Find Leviathan Direction"] == "Right" then
+					SEA1 = Vector3.new(2 * FORWARD_X - SEA1_L.X, 0, SEA1_L.Z)
+					SEA6 = Vector3.new(2 * FORWARD_X - SEA6_L.X, 0, SEA6_L.Z)
+				else
+					SEA1, SEA6 = SEA1_L, SEA6_L
+				end
 				if KT.state == nil then KT.state = pos.Z >= SEA6.Z and 4 or pos.Z > 2000 and 3 or 1 end
 				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
 				ensureAlign(hrp)
@@ -24019,7 +24034,7 @@ end)]])
 				local v11 = CheckBoat()
 				local boatFar = v11 and v11:FindFirstChild("VehicleSeat") and localPlayer:DistanceFromCharacter(v11.VehicleSeat.Position) >= 4000
 
-				if (not v11 or boatFar) and Settings["Auto Buy Boat Beast Hunter"] then
+				if (not v11 or boatFar) and Settings["Auto Buy Boat Beast Hunter"] and not Settings["Use Leader's Boat"] then
 					local cframe = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 
 					if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
@@ -24044,6 +24059,12 @@ end)]])
 					end
 				elseif v10 then
 					KTFindStep(v10)
+				elseif Settings["Use Leader's Boat"] then
+					-- usa o barco do lider: vai ate o assento do piloto e senta; ai o Find dirige
+					local lb = LeaderBoatFree()
+					if lb and not localPlayer.Character.Humanoid.Sit then
+						ToTarget(lb.VehicleSeat.CFrame)
+					end
 				elseif v11 and Settings["Auto Buy Boat Beast Hunter"] then
 					if not localPlayer.Character.Humanoid.Sit then
 						ToTarget(v11.VehicleSeat.CFrame)
@@ -24195,7 +24216,7 @@ end)]])
 		getgenv().SpeedTeleportTiki = 70
 
 		local v10 = LeviathanEventSection.CreateDropdown({
-			Title = "Select Owner Boat Find Leviathan",
+			Title = "Boat Leader",
 			List = DetectNamePlayer(),
 			Search = true,
 			Selected = false,
@@ -24204,9 +24225,32 @@ end)]])
 			SaveSettings("Select Owner Boat Find Leviathan", arg)
 		end)
 
-		LeviathanEventSection.CreateButton({ Title = "Refresh Player" }, function()
+		LeviathanEventSection.CreateButton({ Title = "Refresh Boat Leader List", Desc = "Refreshes the player list without clearing the selected leader." }, function()
 			v10:GetNewList(DetectNamePlayer())
 		end)
+
+		LeviathanEventSection.CreateToggle({
+			Title = "Use Leader's Boat",
+			Desc = "Find Leviathan uses the boat of the selected Boat Leader instead of buying / using your own.",
+			Default = Settings["Use Leader's Boat"] or false,
+		}, function(arg)
+			SaveSettings("Use Leader's Boat", arg)
+		end)
+
+		-- barco livre (sem ninguem no assento do piloto) do lider escolhido
+		LeaderBoatFree = function()
+			local leader = Settings["Select Owner Boat Find Leviathan"]
+			local boats = workspace:FindFirstChild("Boats")
+			if not leader or not boats then return nil end
+			for _, b in ipairs(boats:GetChildren()) do
+				local owner = b:FindFirstChild("Owner")
+				local seat = b:FindFirstChild("VehicleSeat")
+				if b:IsA("Model") and owner and seat and tostring(owner.Value) == leader and seat.Occupant == nil then
+					return b
+				end
+			end
+			return nil
+		end
 
 		CheckBoatMulti = function()
 			local selectOwnerBoatFindLeviathan = Settings["Select Owner Boat Find Leviathan"]
@@ -24308,7 +24352,7 @@ end)]])
 				base[n] = false
 			end
 			LeviathanEventSection.CreateDropdown({
-				Title = "Find Leviathan: Sea Events / Islands To Dodge",
+				Title = "Leviathan Threats To Dodge",
 				List = PrepareMultiSelectList(base, Settings["Find Leviathan Dodge List"], true),
 				Search = false,
 				Selected = true,
@@ -24317,6 +24361,17 @@ end)]])
 				SaveSettings("Find Leviathan Dodge List", arg, arg2)
 			end)
 		end
+
+		LeviathanEventSection.CreateDropdown({
+			Title = "Find Leviathan Direction",
+			List = { "Left", "Right" },
+			Search = false,
+			Selected = false,
+			Default = Settings["Find Leviathan Direction"] or "Left",
+		}, function(arg)
+			SaveSettings("Find Leviathan Direction", arg)
+			if getgenv().__KTFind then getgenv().__KTFind.state = nil end -- recalcula o ponto de partida da patrulha
+		end)
 
 		LeviathanEventSection.CreateToggle({
 			Title = "Auto Start Leviathan",
@@ -24379,7 +24434,7 @@ end)]])
 		end)
 
 		LeviathanEventSection.CreateToggle({
-			Title = "Attack Multi Segments Leviathan",
+			Title = "Spread Damage Across Segments",
 			Desc = "Please enable the damage counter so I can calculate the damage dealt to that segment.\nplz Turn on multi Segments first.",
 			Default = Settings["Attack Multi Segments Leviathan"] or false,
 		}, function(arg)
@@ -24391,7 +24446,7 @@ end)]])
 		end)
 
 		LeviathanEventSection.CreateSlider({
-			Title = "Value Damage Multi Segments",
+			Title = "Damage Per Segment",
 			Min = 0,
 			Max = 1000000,
 			Default = Settings["Value Damage Multi Segments"] or 30000,
@@ -24739,7 +24794,7 @@ end)]])
 	end
 
 	LeviathanEventSection.CreateToggle({
-		Title = "Auto Attack Leviathan",
+		Title = "Auto Kill Leviathan",
 		Desc = nil,
 		Default = Settings["Auto Attack Leviathan"] or false,
 	}, function(arg)
@@ -24868,7 +24923,7 @@ end)]])
 	end
 
 	LeviathanEventSection.CreateToggle({
-		Title = "Auto Fire Shoot Heart Leviathan",
+		Title = "Auto Shoot Leviathan Heart",
 		Desc = nil,
 		Default = Settings["Auto Fire Shoot Heart Leviathan"] or false,
 	}, function(arg)
@@ -25064,6 +25119,34 @@ end)]])
 					ResetRaisedBoat()
 				end
 			end
+		end)
+
+		LeviathanEventSection.CreateToggle({
+			Title = "Fly Boat (Leviathan)",
+			Desc = "Same as Raise Manual Drive, but only for the Leviathan boat (Find / Kill Leviathan).",
+			Default = Settings["Fly Boat (Leviathan)"] or false,
+		}, function(arg)
+			SaveSettings("Fly Boat (Leviathan)", arg)
+			if arg then
+				getgenv().__RaiseDescend = false
+			else
+				local al = getgenv().__RaiseAlign
+				if al and al.Parent then
+					getgenv().__RaiseDescend = true
+				else
+					ResetRaisedBoat()
+				end
+			end
+		end)
+
+		LeviathanEventSection.CreateSlider({
+			Title = "Leviathan Fly Boat Height",
+			Min = 5,
+			Max = 300,
+			Default = math.min(tonumber(Settings["Leviathan Fly Boat Height"]) or 140, 300),
+			Precise = false,
+		}, function(arg)
+			SaveSettings("Leviathan Fly Boat Height", arg)
 		end)
 
 		BoatProtectSection.CreateSlider({
@@ -25377,8 +25460,16 @@ end)]])
 		getgenv().__BoatRaiseConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
 			if getgenv().__BoatRaiseGen ~= gen then return end
 			local descending = getgenv().__RaiseDescend == true
-			if not Settings["Raise Boat Manual Drive"] and not descending then
+			-- Raise Manual Drive = so Sea Event / manual. Em contexto Leviathan quem manda e o Fly Boat (Leviathan)
+			local levCtx = Settings["Auto Find Leviathan"] or Settings["Auto Attack Leviathan"] or Settings["Auto Start Leviathan"]
+			local flyLev = levCtx and Settings["Fly Boat (Leviathan)"]
+			local raiseOn = (not levCtx) and Settings["Raise Boat Manual Drive"]
+			if not raiseOn and not flyLev and not descending then
 				getgenv().__RaiseTweenY = nil
+				if (Settings["Raise Boat Manual Drive"] or Settings["Fly Boat (Leviathan)"]) and getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then
+					pcall(getgenv().__DestroyRaiseAlign)
+					getgenv().__RaiseCurY = nil
+				end
 				return
 			end
 			-- Find Leviathan keeps the boat in the air by itself (170 / 400 / 500): Raise must not hold it lower and freeze it
@@ -25446,7 +25537,7 @@ end)]])
 					getgenv().__RaiseAlign = al
 					getgenv().__RaiseCurY = vs.Position.Y -- comeca da altura atual, sem puxao
 				end
-				local height = math.clamp(tonumber(Settings["Boat Height"]) or 150, 5, 150)
+				local height = flyLev and math.clamp(tonumber(Settings["Leviathan Fly Boat Height"]) or 140, 5, 300) or math.clamp(tonumber(Settings["Boat Height"]) or 150, 5, 150)
 				local targetY = descending and base or (base + height)
 				-- velocidade calculada pra levar ~4s ate a altura (175 = ~44 studs/s)
 				local speed = math.clamp(height / RAISE_TIME, 15, 60)
@@ -32122,7 +32213,7 @@ Summon And Kill Rip Indra]],
 	SettingsVolcanoSection = VolcanoTab.CreateSection("Settings Volcano")
 
 	SettingsVolcanoSection.CreateDropdown({
-		Title = "Select Weapon Kill Golem",
+		Title = "Select Weapon Volcano Event",
 		List = { "Melee", "Sword", "Gun", "Blox Fruit" },
 		Search = true,
 		Selected = false,
@@ -32145,7 +32236,7 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Use Skull Guitar with fix lava", arg)
 	end)
 
-	SettingsVolcanoSection.CreateToggle({ Title = "Instant Kill Volcano", Desc = nil, Default = Settings["Instant Kill Volcano"] or false }, function(arg)
+	SettingsVolcanoSection.CreateToggle({ Title = "Instant Kill Golem", Desc = nil, Default = Settings["Instant Kill Volcano"] or false }, function(arg)
 		SaveSettings("Instant Kill Volcano", arg)
 	end)
 
@@ -32570,7 +32661,7 @@ Summon And Kill Rip Indra]],
 	end
 
 	ToggleAutoFindPrehistoricIsland = FarmingVolcanoSection.CreateToggle({
-		Title = "Auto Find Prehistoric Island",
+		Title = "Auto Find Prehistoric Event",
 		Desc = nil,
 		Default = Settings["Auto Find Prehistoric Island"] or false,
 	}, function(arg)
@@ -32755,7 +32846,7 @@ Summon And Kill Rip Indra]],
 	end
 
 	FarmingVolcanoSection.CreateToggle({
-		Title = "Auto Event Prehistoric Island",
+		Title = "Auto Prehistoric Event",
 		Desc = "auto Start Event and Auto kill golem, Auto Fix Volcano",
 		Default = Settings["Auto Event Prehistoric Island"] or false,
 	}, function(arg)
@@ -33359,7 +33450,7 @@ Summon And Kill Rip Indra]],
 	end)
 
 	FullyVolcanoSection.CreateToggle({
-		Title = "Fully Event Prehistoric Island",
+		Title = "Auto Fully Prehistoric",
 		Desc = nil,
 		Default = Settings["Fully Event Prehistoric Island"] or false,
 	}, function(arg)

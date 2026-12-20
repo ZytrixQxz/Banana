@@ -24010,8 +24010,8 @@ end)]])
 				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
 					-- Right: igual ao Left (zona 6 e depois infinito pra frente), mas em vez de ir pro lado vai PRA TRAS primeiro
-					dirZ = 1
-					KT.rightLane = true -- depois da zona 6 continua sempre do lado do mar 6
+					dirZ = -1 -- Right: patrulha reta PRA TRAS (-Z), sem ir pro lado e sem zona 6
+					KT.rightLane = true
 					SEA1, SEA6 = SEA1_L, SEA6_L
 				else
 					dirZ = 1
@@ -24020,7 +24020,7 @@ end)]])
 				end
 				if KT.state == nil then KT.state = (pos.Z - SEA6.Z) * dirZ >= 0 and 4 or pos.Z * dirZ > 2000 and 3 or 1 end
 				if (KT.state == 1 or KT.state == 2) and (flat(pos) - TIKI).Magnitude <= RANGE then KT.state = 3 end
-				if KT.rightLane and (KT.state == 1 or KT.state == 2) then KT.state = 3 end -- Right: sem trecho lateral, vai direto pra zona 6
+				if KT.rightLane then KT.state = 4 end -- Right: so a patrulha infinita, indo pra tras
 				ensureAlign(hrp)
 				local goalY = desiredY(pos)
 				-- desvio mais rapido: subindo/descendo vai na velocidade maxima

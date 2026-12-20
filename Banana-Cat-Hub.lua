@@ -23977,8 +23977,8 @@ end)]])
 				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
 					dirZ = -1
-					SEA1 = Vector3.new(2 * FORWARD_X - SEA1_L.X, 0, 2 * TIKI.Z - SEA1_L.Z)
-					SEA6 = Vector3.new(2 * FORWARD_X - SEA6_L.X, 0, 2 * TIKI.Z - SEA6_L.Z)
+					SEA1 = Vector3.new(SEA1_L.X, 0, 2 * TIKI.Z - SEA1_L.Z)
+					SEA6 = Vector3.new(SEA6_L.X, 0, 2 * TIKI.Z - SEA6_L.Z)
 				else
 					dirZ = 1
 					SEA1, SEA6 = SEA1_L, SEA6_L
@@ -25469,10 +25469,10 @@ end)]])
 			-- Raise Manual Drive = so Sea Event / manual. Em contexto Leviathan quem manda e o Fly Boat (Leviathan)
 			local levCtx = Settings["Auto Find Leviathan"] or Settings["Auto Attack Leviathan"] or Settings["Auto Start Leviathan"] or Settings["Multi Find Leviathan"]
 			local volcCtx = Settings["Auto Find Prehistoric Island"] or Settings["Auto Event Prehistoric Island"] or Settings["Fully Event Prehistoric Island"]
-			local flyLev = levCtx and Settings["Fly Boat (Leviathan)"]
+			local flyWanted = Settings["Fly Boat (Leviathan)"]
 			-- Raise Manual Drive: SO no Sea Event (Auto Sea Event ligado), nunca em Leviathan nem Find Vulcao/Prehistoric
 			local raiseOn = Settings["Raise Boat Manual Drive"] and Settings["Auto Sea Event"] and not levCtx and not volcCtx
-			if not raiseOn and not flyLev and not descending then
+			if not raiseOn and not flyWanted and not descending then
 				getgenv().__RaiseTweenY = nil
 				if (Settings["Raise Boat Manual Drive"] or Settings["Fly Boat (Leviathan)"]) and getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then
 					pcall(getgenv().__DestroyRaiseAlign)
@@ -25517,6 +25517,14 @@ end)]])
 				end
 				local vs = boat:FindFirstChild("VehicleSeat") or seat
 				if not vs then return end
+				-- Fly Boat (Leviathan): so no barco do Leviathan (Beast Hunter) ou durante qualquer modo Leviathan
+				local flyLev = flyWanted and (levCtx or tostring(boat.Name):lower():find("beast") ~= nil)
+				if not raiseOn and not flyLev and not descending then
+					if getgenv().__RaiseAlign and getgenv().__DestroyRaiseAlign then pcall(getgenv().__DestroyRaiseAlign) end
+					getgenv().__RaiseCurY = nil
+					getgenv().__RaiseTweenY = nil
+					return
+				end
 				local base = boat:GetAttribute("NexoraBaseY")
 				if not base then
 					base = (vs.Position.Y < 30) and vs.Position.Y or 8

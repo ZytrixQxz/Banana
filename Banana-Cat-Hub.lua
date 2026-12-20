@@ -34100,17 +34100,40 @@ Summon And Kill Rip Indra]],
 		return ClosestPartaimbot()
 	end
 
-	-- atualiza o ponto de mira (igual ao UpdatePosition do AutoBounty); sem aimbot ou sem alvo o ponto e limpo
+	-- atualiza o ponto de mira (igual ao UpdatePosition do AutoBounty); sem aimbot ou sem alvo o ponto e limpo.
+	-- Espada: clicks e Z nao mandam Vector3, entao o personagem tambem vira para o alvo e o Mouse do jogo recebe o ponto.
 	task.spawn(function()
 		while task.wait() and getgenv().BananaAimGen == aimGen do
 			pcall(function()
 				local hrp = BananaAim.IsActive() and aimAlive(AimbotTarget())
-				if hrp then
-					BananaAim.target = hrp
-					getgenv().SilentAimPlayer = hrp.Position + hrp.AssemblyLinearVelocity / 3
-				else
+				if not hrp then
 					BananaAim.target = nil
 					getgenv().SilentAimPlayer = nil
+					return
+				end
+				local point = hrp.Position + hrp.AssemblyLinearVelocity / 3
+				BananaAim.target = hrp
+				getgenv().SilentAimPlayer = point
+				local hit = CFrame.new(point)
+				getgenv().AimPos = hit
+				if not BananaAim.MouseMod then
+					local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
+					if ok and type(m) == "table" then BananaAim.MouseMod = m end
+				end
+				if BananaAim.MouseMod then
+					pcall(function()
+						BananaAim.MouseMod.Hit = hit
+						BananaAim.MouseMod.Target = hrp
+					end)
+				end
+				if AimbotSwordEquipped() and (Settings["Auto Aimbot"] or Settings["Auto Aimbot Sword"]) then
+					local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+					if myHrp then
+						local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
+						if (look - myHrp.Position).Magnitude > 1 then
+							myHrp.CFrame = CFrame.lookAt(myHrp.Position, look)
+						end
+					end
 				end
 			end)
 		end
@@ -34143,6 +34166,40 @@ Summon And Kill Rip Indra]],
 					end
 				end
 				return oldNamecall(self, ...)
+			end)
+		end)
+	end
+
+	-- cliques da espada: o jogo pede a posicao de mira ao CombatUtil
+	pcall(function()
+		local CombatUtil = require(game:GetService("ReplicatedStorage").Modules.CombatUtil)
+		if not getgenv().__BananaGTPOriginal then
+			getgenv().__BananaGTPOriginal = CombatUtil.GetTargetPosition
+		end
+		local original = getgenv().__BananaGTPOriginal
+		CombatUtil.GetTargetPosition = function(a, b, c, d, e)
+			local pos = getgenv().SilentAimPlayer
+			if typeof(pos) == "Vector3" and BananaAim.IsActive() then
+				return pos
+			end
+			return original(a, b, c, d, e)
+		end
+	end)
+	-- skills (Z da espada etc.) que leem Mouse.Hit / Mouse.Target
+	if hookmetamethod and not getgenv().__BananaMouseHook then
+		getgenv().__BananaMouseHook = true
+		pcall(function()
+			local mouse = localPlayer:GetMouse()
+			local oldIndex
+			oldIndex = hookmetamethod(game, "__index", function(self, key)
+				if self == mouse and (key == "Hit" or key == "Target") then
+					local pos, A = getgenv().SilentAimPlayer, getgenv().BananaAim
+					if typeof(pos) == "Vector3" and A and A.target and not (checkcaller and checkcaller()) then
+						if key == "Hit" then return CFrame.new(pos) end
+						return A.target
+					end
+				end
+				return oldIndex(self, key)
 			end)
 		end)
 	end
@@ -36060,19 +36117,22 @@ task.spawn(function()
 		local env = getgenv()
 		env.__AuraActivity = 0
 
-		-- every function that acts stamps the time; idle toggles never stamp, so they show no aura
+		-- every function that acts stamps the time; idle toggles never stamp, so they show no aura.
+		-- A function that was redefined (script executed again) is wrapped again; it is never wrapped twice.
+		env.__AuraWrappers = env.__AuraWrappers or setmetatable({}, { __mode = "k" })
 		for _, name in ipairs({
 			"ToTarget", "AttackFunction", "ClickM1", "ClickM1Dungeon", "ClickM1Volcano", "UseFruitM1", "ShootM1",
 			"SpamGunDragonStorm", "SpamGunSkullGuitar", "SpamGunNamed", "PressSkillKey", "AutoAllSkill",
-			"TweenBoatToTarget", "RoughSeaTeleport",
+			"TweenBoatToTarget", "RoughSeaTeleport", "ManageTween", "HiddenSettle",
 		}) do
-			local original = env[name]
-			if type(original) == "function" and not env["__AuraWrapped_" .. name] then
-				env["__AuraWrapped_" .. name] = true
-				env[name] = function(...)
+			local current = env[name]
+			if type(current) == "function" and not env.__AuraWrappers[current] then
+				local function wrapper(...)
 					env.__AuraActivity = tick()
-					return original(...)
+					return current(...)
 				end
+				env.__AuraWrappers[wrapper] = true
+				env[name] = wrapper
 			end
 		end
 
@@ -36082,10 +36142,11 @@ task.spawn(function()
 		local token = {}
 		env.__AuraLoop = token
 
-		local highlight, light, tween
+		local highlight, light, particles
 		local function attach(character)
 			if highlight then highlight:Destroy() end
 			if light then light:Destroy() end
+			if particles then particles:Destroy() end
 			highlight = Instance.new("Highlight")
 			highlight.Name = "BananaAura"
 			highlight.FillColor = Color3.new(1, 1, 1)
@@ -36102,6 +36163,20 @@ task.spawn(function()
 				light.Range = 14
 				light.Brightness = 0
 				light.Parent = root
+				particles = Instance.new("ParticleEmitter")
+				particles.Name = "BananaAuraParticles"
+				particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				particles.Color = ColorSequence.new(Color3.new(1, 1, 1))
+				particles.LightEmission = 1
+				particles.Lifetime = NumberRange.new(0.7, 1.2)
+				particles.Rate = 40
+				particles.Speed = NumberRange.new(1, 3)
+				particles.SpreadAngle = Vector2.new(180, 180)
+				particles.Acceleration = Vector3.new(0, 4, 0)
+				particles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0) })
+				particles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+				particles.Enabled = false
+				particles.Parent = root
 			end
 		end
 
@@ -36116,6 +36191,9 @@ task.spawn(function()
 			if light then
 				TweenService:Create(light, info, { Brightness = on and 1.2 or 0 }):Play()
 			end
+			if particles then
+				particles.Enabled = on
+			end
 		end
 
 		while env.__AuraLoop == token do
@@ -36125,10 +36203,14 @@ task.spawn(function()
 				shown = false
 				attach(character)
 			end
-			local active = tick() - (env.__AuraActivity or 0) < 1.5
+			local okState, moving = pcall(function()
+				return (TweenState and TweenState.IsMoving) or (TweenManager and TweenManager.TweenRunning) or false
+			end)
+			local active = (okState and moving and true) or tick() - (env.__AuraActivity or 0) < 1.5
 			show(active)
 		end
 		if highlight then highlight:Destroy() end
 		if light then light:Destroy() end
+		if particles then particles:Destroy() end
 	end)
 end)

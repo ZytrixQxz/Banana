@@ -23976,9 +23976,10 @@ end)]])
 				-- Find Leviathan Direction: Left = rota original; Right = espelha a rota no eixo central (X)
 				-- Left = patrulha original (de lado e pra frente). Right = a mesma patrulha espelhada: de lado pro outro lado e PRA TRAS
 				if Settings["Find Leviathan Direction"] == "Right" then
-					dirZ = -1
-					SEA1 = Vector3.new(SEA1_L.X, 0, 2 * TIKI.Z - SEA1_L.Z)
-					SEA6 = Vector3.new(SEA6_L.X, 0, 2 * TIKI.Z - SEA6_L.Z)
+					-- Right = mesma patrulha do Left, so que o 1o trecho vai pra TRAS (2000 studs) em vez de ir pro lado
+					dirZ = 1
+					SEA1 = Vector3.new(TIKI.X, 0, TIKI.Z - 2000)
+					SEA6 = SEA6_L
 				else
 					dirZ = 1
 					SEA1, SEA6 = SEA1_L, SEA6_L

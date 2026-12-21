@@ -21395,7 +21395,7 @@ end)]])
 							return
 						end
 
-						if getgenv().buychip and localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
+						if localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
 							if Settings["Hop Sever Raid"] then
 								local v7 = GetPathFruit()
 

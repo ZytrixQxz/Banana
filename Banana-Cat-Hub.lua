@@ -21340,9 +21340,18 @@ end)]])
 
 						if not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not CheckInRaid() then
 
+							if not main then
+								if not DetectItemPlr("Special Microchip") then
+									ToTarget(CFrame.new(-5500, 314, -2855))
+								else
+									ToTarget(CFrame.new(-5500, 314, -2855), false, true)
+								end
+
+								return
+							end
 						end
 
-						if main and DetectItemPlr("Special Microchip") then
+						if DetectItemPlr("Special Microchip") then
 
 							getgenv().buychip = false
 							fireclickdetector(main.ClickDetector)
@@ -21395,7 +21404,7 @@ end)]])
 							return
 						end
 
-						if localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
+						if getgenv().buychip and localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
 							if Settings["Hop Sever Raid"] then
 								local v7 = GetPathFruit()
 

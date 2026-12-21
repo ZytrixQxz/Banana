@@ -20437,7 +20437,7 @@ end)]])
 			end
 
 			if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress", "Citizen") == 0 then
-				if string.find(GetQuestTitle(), "Forest Pirate") and string.find(GetQuestTitle(), "50") and HasQuest() then
+				if (string.find(GetMainQuestText() or GetQuestTitle() or "", "Forest Pirate", 1, true) or (AcceptedQuest and AcceptedQuest.Name == "CitizenQuest" and tick() - AcceptedQuest.At < 5)) and HasQuest() then
 					local v8 = DetectMob("Forest Pirate")
 
 					if not v8 then
@@ -20503,12 +20503,17 @@ end)]])
 						end
 					end
 				elseif localPlayer:DistanceFromCharacter(Vector3.new(-12441.591, 331.4885, -7676.1973)) < 10 then
-					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({ "StartQuest", "CitizenQuest", 1 }))
+					if tick() - (getgenv().__CitizenQuestAt or 0) >= 2 then
+						getgenv().__CitizenQuestAt = tick()
+						game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", "CitizenQuest", 1)
+						AcceptedQuest = { Name = "CitizenQuest", Id = 1, At = tick() }
+						QuestFinished = false
+					end
 				else
 					ToTarget(CFrame.new(-12441.5908203125, 331.48849487304688, -7676.197265625))
 				end
 			elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress", "Citizen") == 1 then
-				if string.find(GetQuestTitle(), "Captain Elephant") and string.find(GetQuestTitle(), "1") and HasQuest() then
+				if (string.find(GetMainQuestText() or GetQuestTitle() or "", "Captain Elephant", 1, true) or (AcceptedQuest and AcceptedQuest.Name == "CitizenQuest" and tick() - AcceptedQuest.At < 5)) and HasQuest() then
 					local v8 = CheckNameBoss("Captain Elephant")
 
 					if v8 then
@@ -20534,7 +20539,12 @@ end)]])
 						wait(5)
 					end
 				elseif localPlayer:DistanceFromCharacter(Vector3.new(-12441.591, 331.4885, -7676.1973)) < 10 then
-					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(unpack({ "StartQuest", "CitizenQuest", 1 }))
+					if tick() - (getgenv().__CitizenQuestAt or 0) >= 2 then
+						getgenv().__CitizenQuestAt = tick()
+						game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", "CitizenQuest", 1)
+						AcceptedQuest = { Name = "CitizenQuest", Id = 1, At = tick() }
+						QuestFinished = false
+					end
 				else
 					ToTarget(CFrame.new(-12441.5908203125, 331.48849487304688, -7676.197265625))
 				end

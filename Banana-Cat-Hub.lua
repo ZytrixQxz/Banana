@@ -22828,7 +22828,7 @@ end)]])
 					heading = Vector3.new(startCF.LookVector.X, 0, startCF.LookVector.Z)
 				end
 				heading = heading.Unit
-				local LIFT, DIST = 60, 1000
+				local LIFT, DIST = 60, 650
 				-- guarda o deslocamento: o destino da zona anda junto, entao a patrulha continua de onde deu o TP (nao volta)
 				getgenv().__RoughSeaShift = (getgenv().__RoughSeaShift or Vector3.zero) + heading * DIST
 				local holdPos = startCF.Position
@@ -22868,13 +22868,13 @@ end)]])
 					slideY(startY + LIFT, 0.45) -- 1) sobe um pouco
 					task.wait(0.25)
 					-- 2) saida do Rough Sea em SALTOS CURTOS (o servidor aceita muito melhor) e confere cada um
-					local HOPS = 2 -- 2 TPs de 500 studs
+					local HOPS = 1 -- 1 TP de 650 studs
 					local HOP = DIST / HOPS
 					local rejected = false
 					for _ = 1, HOPS do
 						dev = 0
 						holdPos = holdPos + heading * HOP
-						task.wait(1) -- espera 1s e confere antes do proximo TP
+						for _ = 1, 3 do RS.Heartbeat:Wait() end -- so alguns frames pra conferir (sem esperar 1s)
 						if dev > 120 then -- o servidor desfez o salto
 							rejected = true
 							break

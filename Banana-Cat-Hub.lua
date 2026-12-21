@@ -19480,7 +19480,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 						end
 					else
 						task.spawn(function()
@@ -19605,7 +19605,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 						end
 					else
 						task.spawn(function()
@@ -19651,7 +19651,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 						end
 					else
 						local v9 = DecectPartRoughSea()
@@ -22715,35 +22715,18 @@ end)]])
 			end
 		end)
 
-		-- the boat part list is cached for 3s (it was rebuilt with GetDescendants on every call, up to 30x per second)
-		local BoatPartCache = setmetatable({}, { __mode = "k" })
-		local function boatParts(boat, force)
-			local cache = BoatPartCache[boat]
-			if force or not cache or os.clock() - cache.at > 3 then
-				local list = {}
-				for _, descendant in ipairs(boat:GetDescendants()) do
-					if descendant:IsA("BasePart") then
-						list[#list + 1] = descendant
-					end
-				end
-				cache = { at = os.clock(), list = list }
-				BoatPartCache[boat] = cache
-			end
-			return cache.list
-		end
-
 		NoclipBoat = function(arg)
-			for _, part in ipairs(boatParts(arg)) do
-				if part.Parent and part.CanCollide then
-					part.CanCollide = false
+			for _, descendant in ipairs(arg:GetDescendants()) do
+				if (descendant:IsA("BasePart") or descendant:IsA("Part") or descendant:IsA("MeshPart")) and descendant.CanCollide then
+					descendant.CanCollide = false
 				end
 			end
 		end
 
 		TurnOffNoclipBoat = function(arg)
-			for _, part in ipairs(boatParts(arg, true)) do
-				if part.Parent and not part.CanCollide then
-					part.CanCollide = true
+			for _, descendant in ipairs(arg:GetDescendants()) do
+				if (descendant:IsA("BasePart") or descendant:IsA("Part") or descendant:IsA("MeshPart")) and not descendant.CanCollide then
+					descendant.CanCollide = true
 				end
 			end
 		end
@@ -22859,64 +22842,8 @@ end)]])
 			return true
 		end
 
-		-- Buys the boat by remote from wherever the player is. If that fails 3 times in a row,
-		-- it walks toward the dock and buys as soon as it is within 150 studs (no walk to the NPC).
-		CanBuyBoatHere = function(cframe)
-			if localPlayer:DistanceFromCharacter(cframe.Position) <= 150 then
-				return true
-			end
-			local tries = getgenv().__BoatBuyTries or 0
-			if tries < 3 then
-				getgenv().__BoatBuyTries = tries + 1
-				return true
-			end
-			return false
-		end
-
-		-- Buys the boat ONCE. No fixed wait: it returns as soon as a usable boat exists, and it never pays twice
-		-- while a usable boat already exists, another purchase is running, or the last purchase has not shown up yet.
-		local function usableBoat()
-			local boat = CheckBoat()
-			local seat = boat and boat:FindFirstChild("VehicleSeat")
-			return seat ~= nil and localPlayer:DistanceFromCharacter(seat.Position) < 4000
-		end
-
-		BuyBoatSafely = function(commF, boatName)
-			if usableBoat() then
-				getgenv().__BoatBuyPending = nil
-				return true
-			end
-			if getgenv().__BuyBoatBusy then
-				return false
-			end
-			local pending = getgenv().__BoatBuyPending
-			if pending and tick() - pending < 10 then
-				return false -- already paid, the boat is still spawning
-			end
-
-			getgenv().__BuyBoatBusy = true
-			local ok = pcall(function()
-				commF:InvokeServer("BuyBoat", boatName)
-			end)
-			if ok then
-				getgenv().__BoatBuyPending = tick()
-			end
-			local startedAt = tick()
-			while not usableBoat() and tick() - startedAt < 5 do
-				task.wait()
-			end
-			if usableBoat() then
-				getgenv().__BoatBuyPending = nil
-			end
-			getgenv().__BuyBoatBusy = false
-			return true
-		end
-
 		BuyBoatAndTeleBoat = function(arg)
 			local v7 = CheckBoat()
-			if v7 then
-				getgenv().__BoatBuyTries = 0
-			end
 
 			-- enquanto o TP do Rough Sea roda, a patrulha nao mexe no barco
 			if getgenv().__RoughSeaBusy then
@@ -22942,7 +22869,9 @@ end)]])
 					cframe = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 				end
 
-				if not CanBuyBoatHere(cframe) then
+				-- igual ao video: vai ate o NPC mas para a ~35 studs e compra dali; se falhar 2x, chega ate o NPC (8 studs)
+				local buyRange = ((getgenv().__BuyFails or 0) >= 2) and 8 or 35
+				if localPlayer:DistanceFromCharacter(cframe.Position) > buyRange then
 					if localPlayer:DistanceFromCharacter(cframe.Position) > 1000 and Place_Id.sea3() then
 						if Settings["Reset Character Buy Boat"] then
 							if not localPlayer:GetAttribute("CurrentLocation") or localPlayer:GetAttribute("CurrentLocation") ~= "Tiki Outpost" then
@@ -22972,9 +22901,16 @@ end)]])
 						str2 = selectBoat
 					end
 
-					BuyBoatSafely(commF, str2)
+					invokeServer(commF, "BuyBoat", str2)
+					task.wait(1.5)
+					if CheckBoat() then
+						getgenv().__BuyFails = 0
+					else
+						getgenv().__BuyFails = (getgenv().__BuyFails or 0) + 1
+					end
 				end
 			else
+				getgenv().__BuyFails = 0
 				task.spawn(function()
 					NoclipBoat(v7)
 				end)
@@ -23497,7 +23433,7 @@ end)]])
 			if arg then
 				getgenv().StopBoatSeaEvent = true
 				spawn(function()
-					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.05) do
+					while getgenv().__SeaEventGen == seaGen and Settings["Auto Sea Event"] and task.wait(0.03) do
 						local ok, result = pcall(function()
 							AutoSeabeast()
 						end)
@@ -23545,7 +23481,8 @@ end)]])
 
 									ToTarget(cframe)
 								else
-									BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+									wait(3)
 								end
 							elseif localPlayer.Character.Humanoid.Sit then
 								local n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
@@ -23729,10 +23666,7 @@ end)]])
 					cframe = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
 				end
 
-				if v8 then
-					getgenv().__BoatBuyTries = 0
-				end
-				if not CanBuyBoatHere(cframe) then
+				if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 					ToTarget(cframe)
 				else
 					local selectBoat = Settings["Select Boat"]
@@ -23751,7 +23685,8 @@ end)]])
 						str2 = selectBoat
 					end
 
-					BuyBoatSafely(commF, str2)
+					invokeServer(commF, "BuyBoat", str2)
+					task.wait(3)
 				end
 
 				return
@@ -26420,7 +26355,7 @@ end)]])
 						if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 							ToTarget(cframe)
 						else
-							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 						end
 					else
 						local v10 = DecectPartRoughSea()
@@ -27263,7 +27198,8 @@ end)]])
 
 									ToTarget(cframe)
 								else
-									BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+									wait(3)
 								end
 							elseif localPlayer.Character.Humanoid.Sit then
 								task.spawn(function()
@@ -27765,7 +27701,7 @@ end)]])
 				if localPlayer:DistanceFromCharacter(cframe.Position) > 8 then
 					ToTarget(cframe)
 				else
-					BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 				end
 			else
 				local cframe = CFrame.new(753.06536865234375, v10.WorldPivot.Y, 6994.5146484375)
@@ -32728,30 +32664,6 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Auto Crafting Volcanic Magnet", arg)
 	end)
 
-	-- Dodges built into the Prehistoric find (no list): Tiki Outpost (rises to 500) and Terrorshark (rises to 400).
-	PrehistoricDodgeY = function(position)
-		local function flat(v)
-			return Vector3.new(v.X, 0, v.Z)
-		end
-		local range = 3500
-		if (flat(position) - Vector3.new(-16204.08, 0, 479.22)).Magnitude <= range then
-			return 500
-		end
-		local enemies = workspace:FindFirstChild("Enemies")
-		for _, mob in ipairs(enemies and enemies:GetChildren() or {}) do
-			if string.find(string.lower(mob.Name), "terror", 1, true) then
-				local health = mob:FindFirstChild("Health")
-				local humanoid = mob:FindFirstChildOfClass("Humanoid")
-				local alive = not (health and health:IsA("ValueBase") and health.Value <= 0) and not (humanoid and humanoid.Health <= 0)
-				local root = mob.PrimaryPart or mob:FindFirstChild("HumanoidRootPart")
-				if alive and root and (flat(root.Position) - flat(position)).Magnitude <= range then
-					return 400
-				end
-			end
-		end
-		return nil
-	end
-
 	AutoFindPrehistoric = function()
 		if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland") and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then
 			getgenv().RespawnVolcano = true
@@ -32770,7 +32682,8 @@ Summon And Kill Rip Indra]],
 
 					ToTarget(cframe)
 				else
-					BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+					wait(3)
 				end
 			elseif localPlayer.Character.Humanoid.Sit then
 				local n = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
@@ -32793,14 +32706,6 @@ Summon And Kill Rip Indra]],
 					task.wait(0.5)
 					NoclipBoat(v9)
 
-					-- built-in dodge: changes the boat height near Tiki / Terrorshark, back to normal after
-					local seatPosition = v9.VehicleSeat.Position
-					local dodgeY = PrehistoricDodgeY(seatPosition)
-					local goalY = dodgeY or 160
-					local tweenSpeed = math.abs(goalY - seatPosition.Y) > 25 and 390 or 350
-					local forwardGoal = CFrame.new(n.Position.X, goalY, n.Position.Z)
-					local backGoal = CFrame.new(cframe.Position.X, goalY, cframe.Position.Z)
-
 					if Settings["Will Back When over 10km"] then
 						if DistanceFindLeviathan() >= 10000 then
 							flag2 = true
@@ -32809,12 +32714,12 @@ Summon And Kill Rip Indra]],
 						end
 
 						if flag2 then
-							ManageTween(v9.VehicleSeat, backGoal, tweenSpeed, "TweenBoatBack")
+							ManageTween(v9.VehicleSeat, cframe, 350, "TweenBoatBack")
 						end
 					end
 
 					if not flag2 or not Settings["Will Back When over 10km"] then
-						ManageTween(v9.VehicleSeat, forwardGoal, tweenSpeed, "TweenBoat")
+						ManageTween(v9.VehicleSeat, n, 350, "TweenBoat")
 					end
 
 					if not (not Settings["Auto Find Prehistoric Island"] or not localPlayer.Character.Humanoid.Sit or game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")) then
@@ -33390,7 +33295,8 @@ Summon And Kill Rip Indra]],
 
 							ToTarget(cframe)
 						else
-							BuyBoatSafely(game:GetService("ReplicatedStorage").Remotes.CommF_, "PirateBrigade")
+							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
+							wait(3)
 						end
 					elseif localPlayer.Character.Humanoid.Sit then
 						task.spawn(function()
@@ -34102,15 +34008,10 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	-- ===== AIMBOT (do AutoBounty, adaptado ao Banana) =====
-	-- Alvo: o escolhido em "Select Method Aimbot" / "Select Player PVP".
-	-- Silent aim: todo Vector3 enviado pelos remotes do jogo vira a posicao do alvo (posicao + velocidade / 3).
-	-- Camera lock: a camera fica no lugar e gira para a cabeca do alvo a cada frame.
-	getgenv().BananaAimGen = (getgenv().BananaAimGen or 0) + 1
-	local aimGen = getgenv().BananaAimGen
-	getgenv().SilentAimPlayer = nil
-	getgenv().BananaAim = {}
+	-- ===== AIMBOT v2 (refeito): cliques e skills miram no player =====
+	getgenv().BananaAim = getgenv().BananaAim or {}
 	BananaAim = getgenv().BananaAim
+	BananaAim.MouseMod = nil
 	AimbotSwordEquipped = function()local c=localPlayer.Character;local t=c and c:FindFirstChildOfClass("Tool");return t and t.ToolTip=="Sword" or false;end
 	BananaAim.IsActive = function()
 		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped())) and true or false
@@ -34149,103 +34050,62 @@ Summon And Kill Rip Indra]],
 		end
 		return ClosestPartaimbot()
 	end
-
-	-- atualiza o ponto de mira (igual ao UpdatePosition do AutoBounty); sem aimbot ou sem alvo o ponto e limpo.
-	-- Espada: clicks e Z nao mandam Vector3, entao o personagem tambem vira para o alvo e o Mouse do jogo recebe o ponto.
-	task.spawn(function()
-		while task.wait() and getgenv().BananaAimGen == aimGen do
-			pcall(function()
-				local hrp = BananaAim.IsActive() and aimAlive(AimbotTarget())
-				if not hrp then
-					BananaAim.target = nil
-					getgenv().SilentAimPlayer = nil
-					return
-				end
-				local point = hrp.Position + hrp.AssemblyLinearVelocity / 3
-				BananaAim.target = hrp
-				getgenv().SilentAimPlayer = point
-				local hit = CFrame.new(point)
-				getgenv().AimPos = hit
-				if not BananaAim.MouseMod then
-					local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
-					if ok and type(m) == "table" then BananaAim.MouseMod = m end
-				end
-				if BananaAim.MouseMod then
-					pcall(function()
-						BananaAim.MouseMod.Hit = hit
-						BananaAim.MouseMod.Target = hrp
-					end)
-				end
-				if AimbotSwordEquipped() and (Settings["Auto Aimbot"] or Settings["Auto Aimbot Sword"]) then
-					local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-					if myHrp then
-						local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
-						if (look - myHrp.Position).Magnitude > 1 then
-							myHrp.CFrame = CFrame.lookAt(myHrp.Position, look)
-						end
-					end
-				end
-			end)
-		end
-	end)
-
-	-- silent aim (hook do AutoBounty). Chamadas do proprio script (checkcaller) e o remote CommF_ (portais, compras) nao sao alterados.
-	if hookmetamethod and getnamecallmethod and not getgenv().__BananaSilentAimHook then
-		getgenv().__BananaSilentAimHook = true
-		pcall(function()
-			local oldNamecall
-			oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-				local pos = getgenv().SilentAimPlayer
-				if typeof(pos) == "Vector3" and not (checkcaller and checkcaller()) then
-					local method = getnamecallmethod()
-					if method == "FireServer" or method == "InvokeServer" then
-						local class = typeof(self) == "Instance" and self.ClassName
-						if (class == "RemoteEvent" or class == "RemoteFunction") and self.Name ~= "CommF_" then
-							local args = table.pack(...)
-							local changed = false
-							for i = 1, args.n do
-								if typeof(args[i]) == "Vector3" then
-									args[i] = pos
-									changed = true
-								end
-							end
-							if changed then
-								return oldNamecall(self, table.unpack(args, 1, args.n))
-							end
-						end
-					end
-				end
-				return oldNamecall(self, ...)
-			end)
-		end)
+	-- ponto de mira: posicao do alvo + velocidade * tempo de voo (ping)
+	BananaAim.Point = function(ch)
+		local hrp = aimAlive(ch)
+		if not hrp then return nil end
+		local ping = 0.1
+		pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000 end)
+		local v = hrp.AssemblyLinearVelocity
+		local lead = math.clamp(ping + 0.06, 0.06, 0.4)
+		return hrp.Position + Vector3.new(v.X, v.Y * 0.4, v.Z) * lead
 	end
-
-	-- cliques da espada: o jogo pede a posicao de mira ao CombatUtil
-	pcall(function()
-		local CombatUtil = require(game:GetService("ReplicatedStorage").Modules.CombatUtil)
-		if not getgenv().__BananaGTPOriginal then
-			getgenv().__BananaGTPOriginal = CombatUtil.GetTargetPosition
+	-- calcula alvo e grava em tudo que o jogo le (Mouse.Hit / Target / AimPos)
+	RunAimbot = function()
+		if not BananaAim.IsActive() then
+			BananaAim.hit, BananaAim.target = nil, nil
+			return
 		end
-		local original = getgenv().__BananaGTPOriginal
-		CombatUtil.GetTargetPosition = function(a, b, c, d, e)
-			local pos = getgenv().SilentAimPlayer
-			if typeof(pos) == "Vector3" and BananaAim.IsActive() then
-				return pos
+		local ch = AimbotTarget()
+		local point = ch and BananaAim.Point(ch)
+		if not point then
+			BananaAim.hit, BananaAim.target = nil, nil
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local from = cam and cam.CFrame.Position or point
+		local hit = CFrame.new(point)
+		BananaAim.hit, BananaAim.target, BananaAim.point = hit, ch:FindFirstChild("HumanoidRootPart"), point
+		getgenv().AimPos = hit
+		if Settings["Auto Aimbot Sword"] and AimbotSwordEquipped() then
+			local myHrp = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if myHrp then
+				local look = Vector3.new(point.X, myHrp.Position.Y, point.Z)
+				if (look - myHrp.Position).Magnitude > 1 then myHrp.CFrame = CFrame.lookAt(myHrp.Position, look) end
 			end
-			return original(a, b, c, d, e)
 		end
-	end)
-	-- skills (Z da espada etc.) que leem Mouse.Hit / Mouse.Target
-	if hookmetamethod and not getgenv().__BananaMouseHook then
-		getgenv().__BananaMouseHook = true
+		if not BananaAim.MouseMod then
+			local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage").Mouse) end)
+			if ok and type(m) == "table" then BananaAim.MouseMod = m end
+		end
+		if BananaAim.MouseMod then
+			pcall(function()
+				BananaAim.MouseMod.Hit = hit
+				BananaAim.MouseMod.Target = BananaAim.target
+			end)
+		end
+	end
+	-- hook no Mouse do player: qualquer skill/click que ler Mouse.Hit / Mouse.Target recebe o alvo
+	if hookmetamethod and not getgenv().__BananaAimHook then
+		getgenv().__BananaAimHook = true
 		pcall(function()
 			local mouse = localPlayer:GetMouse()
 			local oldIndex
 			oldIndex = hookmetamethod(game, "__index", function(self, key)
 				if self == mouse and (key == "Hit" or key == "Target") then
-					local pos, A = getgenv().SilentAimPlayer, getgenv().BananaAim
-					if typeof(pos) == "Vector3" and A and A.target and not (checkcaller and checkcaller()) then
-						if key == "Hit" then return CFrame.new(pos) end
+					local A = getgenv().BananaAim
+					if A and A.hit and not (checkcaller and checkcaller()) then
+						if key == "Hit" then return A.hit end
 						return A.target
 					end
 				end
@@ -34253,26 +34113,25 @@ Summon And Kill Rip Indra]],
 			end)
 		end)
 	end
-
-	-- camera lock (BindToRenderStep do AutoBounty)
-	pcall(function()
+	-- atualiza a mira em varios pontos do frame e no instante em que aperta click / skill
+	if not getgenv().__BananaAimConns then
+		local conns = {}
+		getgenv().__BananaAimConns = conns
+		local UIS = game:GetService("UserInputService")
 		local RS = game:GetService("RunService")
-		pcall(function() RS:UnbindFromRenderStep("BananaAimbotCamera") end)
-		RS:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()
-			if not Settings["Aimbot Camera"] or not BananaAim.IsActive() then return end
-			local cam = workspace.CurrentCamera
-			local tgt = BananaAim.target
-			local ch = tgt and tgt.Parent
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			local head = ch and (ch:FindFirstChild("Head") or tgt)
-			local myHum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-			if not cam or not head or not hum or hum.Health <= 0 or not myHum or myHum.Health <= 0 then return end
-			local pos = cam.CFrame.Position
-			if (head.Position - pos).Magnitude > 0.1 then
-				cam.CFrame = CFrame.lookAt(pos, head.Position)
+		conns[#conns + 1] = RS.Heartbeat:Connect(function() pcall(function() getgenv().BananaAimRun() end) end)
+		conns[#conns + 1] = RS.Stepped:Connect(function() pcall(function() getgenv().BananaAimRun() end) end)
+		pcall(function()
+			RS:BindToRenderStep("BananaAimLate", Enum.RenderPriority.Last.Value, function() pcall(function() getgenv().BananaAimRun() end) end)
+		end)
+		conns[#conns + 1] = UIS.InputBegan:Connect(function(input)
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or t == Enum.UserInputType.Keyboard then
+				pcall(function() getgenv().BananaAimRun() end)
 			end
 		end)
-	end)
+	end
+	getgenv().BananaAimRun = function() RunAimbot() end
 	RunTeleportPlayer = function()local c=TeleportPlayer();local n=c and c.Character and(c.Character:FindFirstChild("HumanoidRootPart"));if n then ToTarget(n.CFrame);end;end
 	EnsureWaterPlatform = function()local c=workspace:FindFirstChild("WaterWalk");if not c then c=Instance.new("Part");c.Name="WaterWalk";c.Size=Vector3.new(80,1,80);c.Transparency=1;c.Anchored=true;c.Parent=workspace;end;return c;end
 	RunWalkOnWater = function()local n= localPlayer .Character;local c,L=n and(n:FindFirstChild("HumanoidRootPart")),n and(n:FindFirstChildOfClass("Humanoid"));if not c or not L then return;end;local U,w=EnsureWaterPlatform(),not L.Sit and math.abs(c.Position.Y+60)<=60;if U.CanCollide~=w then U.CanCollide=w;end;n=Vector3.new(c.Position.X,-5,c.Position.Z);if w and(U.Position-n).Magnitude>15 then U.Position=n;end;end
@@ -34317,7 +34176,7 @@ Summon And Kill Rip Indra]],
 		{ Mode = "Toggle", Title = "Auto Aimbot", Key = "Auto Aimbot", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Gun", Key = "Auto Aimbot Gun", Fallback = false },
 		{ Mode = "Toggle", Title = "Auto Aimbot Sword", Key = "Auto Aimbot Sword", Fallback = false },
-		{ Mode = "Toggle", Title = "Aimbot Camera Lock", Key = "Aimbot Camera", Fallback = false },
+		{ Mode = "Toggle", Title = "Aimbot Camera", Key = "Aimbot Camera", Fallback = false },
 	}
 
 	MiscPvpPanel = {
@@ -34354,6 +34213,20 @@ Summon And Kill Rip Indra]],
 	BuildPanel(SettingsAimbotSection, "PVP", PvpPanel)
 	MISCPVPSection = PvpTab.CreateSection("MISC PVP")
 	BuildPanel(MISCPVPSection, "MISC PVP", MiscPvpPanel)
+	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
+
+	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
+		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then
+			local ch = AimbotTarget()
+			local point = ch and BananaAim.Point(ch)
+			if point then
+				return point
+			end
+		end
+
+		return getTargetPosition(arg, arg2, arg3, arg4, arg5)
+	end
+
 	TabWebhook = Main.CreatePage({ Page_Name = "Webhook", Page_Title = "Webhook" })
 	SectionWebhook = TabWebhook.CreateSection("Webhook")
 
@@ -35882,8 +35755,29 @@ Summon And Kill Rip Indra]],
 	if not getgenv().VxezeHubMainLoop then
 		getgenv().VxezeHubMainLoop = true
 		RunService.Stepped:Connect(function()if not  localPlayer .Character or HiddenEvent and HiddenEvent.walking then return;end;if not(ToggleNoclip()or Settings.Noclip or TweenState.IsMoving or getgenv().noclip and TweenManager.TweenRunning or(TweenRecentlyRequested()))then if NoclipActive then NoclipActive=false;TweenManager.CancelCurrent();SetNoClip(false);end;return;end;NoclipActive=true;for c,c in ipairs(RefreshNoclipParts())do if c.Parent and c.CanCollide then NoclipChanged[c]=true;c.CanCollide=false;end;end;end)
-		RenderTick = function()local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
-		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then local ws=Settings["Input WalkSpeed"]or 16;if n.WalkSpeed~=ws then n.WalkSpeed=ws;end;end;if Settings["Change JumpPower"]then local jp=Settings["Input JumpPower"]or 50;if n.JumpPower~=jp then n.JumpPower=jp;end;end;end;end)
+		RenderTick = function()if Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then RunAimbot();end;local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("HumanoidRootPart"));if n and(n:FindFirstChild("FloatForce"))and not TweenManager.currentTween then if not ToggleNoclip()and not TweenRecentlyRequested()and tick()>TweenHoldUntil then TweenManager.CancelCurrent();end;end;end
+		pcall(function()
+			pcall(function() RunService:UnbindFromRenderStep("BananaAimbotCamera") end)
+			RunService:BindToRenderStep("BananaAimbotCamera", Enum.RenderPriority.Camera.Value + 1, function()
+				local cam = workspace.CurrentCamera
+				if cam and Settings["Aimbot Camera"] and BananaAim.IsActive() and BananaAim.point then
+					local myChar = localPlayer.Character
+					local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+					if myHrp then
+						local toTarget = BananaAim.point - myHrp.Position
+						local flatDir = Vector3.new(toTarget.X, 0, toTarget.Z)
+						if flatDir.Magnitude > 1 then
+							flatDir = flatDir.Unit
+							local dist = math.clamp((cam.CFrame.Position - myHrp.Position).Magnitude, 14, 28)
+							local camPos = myHrp.Position - flatDir * dist + Vector3.new(0, dist * 0.35 + 2, 0)
+							local look = myHrp.Position:Lerp(BananaAim.point, 0.35) + Vector3.new(0, 2, 0)
+							cam.CFrame = CFrame.lookAt(camPos, look)
+						end
+					end
+				end
+			end)
+		end)
+		RunService.RenderStepped:Connect(function()pcall(RenderTick);local n= localPlayer .Character and( localPlayer .Character:FindFirstChild("Humanoid"));if n then if Settings["Change WalkSpeed"]then n.WalkSpeed=Settings["Input WalkSpeed"]or 16;end;if Settings["Change JumpPower"]then n.JumpPower=Settings["Input JumpPower"]or 50;end;end;end)
 
 		task.spawn(function()
 			local n = 0
@@ -36156,78 +36050,4 @@ task.spawn(function()
 		end
 		tick10 = tick10 + 1
 	end
-end)
-
--- ===== White aura: only while the script is really doing something (moving, attacking, using skills) =====
-task.spawn(function()
-	pcall(function()
-		local Players = game:GetService("Players")
-		local TweenService = game:GetService("TweenService")
-		local player = Players.LocalPlayer
-		local env = getgenv()
-		env.__AuraActivity = 0
-
-		-- every function that acts stamps the time; idle toggles never stamp, so they show no aura.
-		-- A function that was redefined (script executed again) is wrapped again; it is never wrapped twice.
-		env.__AuraWrappers = env.__AuraWrappers or setmetatable({}, { __mode = "k" })
-		for _, name in ipairs({
-			"ToTarget", "AttackFunction", "ClickM1", "ClickM1Dungeon", "ClickM1Volcano", "UseFruitM1", "ShootM1",
-			"SpamGunDragonStorm", "SpamGunSkullGuitar", "SpamGunNamed", "PressSkillKey", "AutoAllSkill",
-			"TweenBoatToTarget", "RoughSeaTeleport", "ManageTween", "HiddenSettle",
-		}) do
-			local current = env[name]
-			if type(current) == "function" and not env.__AuraWrappers[current] then
-				local function wrapper(...)
-					env.__AuraActivity = tick()
-					return current(...)
-				end
-				env.__AuraWrappers[wrapper] = true
-				env[name] = wrapper
-			end
-		end
-
-		if env.__AuraLoop then
-			env.__AuraLoop = nil -- stops the old loop on re-execution
-		end
-		local token = {}
-		env.__AuraLoop = token
-
-		local highlight
-		local function attach(character)
-			if highlight then highlight:Destroy() end
-			highlight = Instance.new("Highlight")
-			highlight.Name = "BananaAura"
-			highlight.FillColor = Color3.new(1, 1, 1)
-			highlight.OutlineColor = Color3.new(1, 1, 1)
-			highlight.FillTransparency = 1
-			highlight.OutlineTransparency = 1
-			highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-			highlight.Parent = character
-		end
-
-		local shown = false
-		local function show(on)
-			if shown == on or not highlight then
-				return
-			end
-			shown = on
-			local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
-			TweenService:Create(highlight, info, { FillTransparency = on and 0.7 or 1, OutlineTransparency = on and 0.35 or 1 }):Play()
-		end
-
-		while env.__AuraLoop == token do
-			task.wait(0.2)
-			local character = player.Character
-			if character and (not highlight or highlight.Parent ~= character) then
-				shown = false
-				attach(character)
-			end
-			local okState, working = pcall(function()
-				return (Settings["Start Farm"] or (TweenState and TweenState.IsMoving) or (TweenManager and TweenManager.TweenRunning)) and true or false
-			end)
-			local active = (okState and working) or tick() - (env.__AuraActivity or 0) < 10
-			show(active)
-		end
-		if highlight then highlight:Destroy() end
-	end)
 end)

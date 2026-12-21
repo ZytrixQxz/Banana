@@ -21255,7 +21255,7 @@ end)]])
 
 		if arg then
 			spawn(function()
-				while Settings["Auto Raid"] and task.wait(0.1) do
+				while Settings["Auto Raid"] and task.wait(0.03) do
 					local ok, result = pcall(function()
 						local main = Place_Id.sea2() and game:GetService("Workspace").Map.CircleIsland.RaidSummon2.Button:FindFirstChild("Main")
 
@@ -21264,7 +21264,7 @@ end)]])
 						end
 
 						if not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not CheckInRaid() then
-							if getgenv().TickTeleCastle and tick() - getgenv().TickTeleCastle < 5 then
+							if getgenv().TickTeleCastle and tick() - getgenv().TickTeleCastle < 1.5 then
 								return
 							end
 
@@ -21281,7 +21281,7 @@ end)]])
 
 						if DetectItemPlr("Special Microchip") then
 							if getgenv().waitgoraid then
-								wait(5)
+								wait(0.5)
 								getgenv().waitgoraid = false
 							end
 
@@ -21361,7 +21361,7 @@ end)]])
 
 							game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaidsNpc", "Check")
 							game.ReplicatedStorage.Remotes.CommF_:InvokeServer("RaidsNpc", "Select", Settings["Select Raid"] or "Flame")
-							wait(1)
+							wait(0.3)
 						end
 					end)
 

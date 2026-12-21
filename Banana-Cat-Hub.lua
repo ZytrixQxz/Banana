@@ -18415,7 +18415,7 @@ end)]])
 						announced = v9 and v9.Active and 420 or 60
 					end
 
-					if (announced or 6) < n3 then
+					if (announced or 0) < n3 then
 						HiddenEvent.waiting[v8.Name] = v11
 						HiddenEvent.skipped[v8.Name] = math.max(HiddenEvent.skipped[v8.Name] or 0, tick() + HiddenRetryDelay(v8))
 						SaveHiddenSkip()
@@ -18505,7 +18505,7 @@ end)]])
 			flag5 = flag4
 		end
 
-		flag5 = flag5 and min >= 5 and min < 45
+		flag5 = flag5 and not flag3
 
 		if flag5 then
 			flag5 = tick() - (HiddenEvent.hopAt or 0) > 1200

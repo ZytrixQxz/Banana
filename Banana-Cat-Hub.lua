@@ -21340,18 +21340,9 @@ end)]])
 
 						if not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not CheckInRaid() then
 
-							if not main then
-								if not DetectItemPlr("Special Microchip") then
-									ToTarget(CFrame.new(-5500, 314, -2855))
-								else
-									ToTarget(CFrame.new(-5500, 314, -2855), false, true)
-								end
-
-								return
-							end
 						end
 
-						if DetectItemPlr("Special Microchip") then
+						if main and DetectItemPlr("Special Microchip") then
 
 							getgenv().buychip = false
 							fireclickdetector(main.ClickDetector)

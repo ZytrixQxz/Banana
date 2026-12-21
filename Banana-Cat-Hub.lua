@@ -21329,9 +21329,6 @@ end)]])
 						end
 
 						if not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not CheckInRaid() then
-							if getgenv().TickTeleCastle and tick() - getgenv().TickTeleCastle < 1.5 then
-								return
-							end
 
 							if not main then
 								if not DetectItemPlr("Special Microchip") then
@@ -21345,10 +21342,6 @@ end)]])
 						end
 
 						if DetectItemPlr("Special Microchip") then
-							if getgenv().waitgoraid then
-								wait(0.5)
-								getgenv().waitgoraid = false
-							end
 
 							getgenv().buychip = false
 							fireclickdetector(main.ClickDetector)
@@ -21362,7 +21355,7 @@ end)]])
 							return
 						end
 
-						if localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and CheckInRaid() then
+						if localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or CheckInRaid() then
 							getgenv().waitgoraid = true
 							getgenv().buychip = true
 							local v7 = DetectMobRaid()
@@ -21576,10 +21569,6 @@ end)]])
 		end
 
 		if DetectItemPlr("Special Microchip") then
-			if getgenv().waitgoraid then
-				wait(5)
-				getgenv().waitgoraid = false
-			end
 
 			getgenv().buychip = false
 
@@ -21595,7 +21584,7 @@ end)]])
 			return
 		end
 
-		if localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and CheckInRaid() then
+		if localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible or CheckInRaid() then
 			getgenv().waitgoraid = true
 			getgenv().buychip = true
 			local v7 = DetectMobRaid()

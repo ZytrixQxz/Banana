@@ -545,7 +545,7 @@ end
 pcall(function()
 	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
 end)
-Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "V1 Cracked [ _RealMRox ]" })
+Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "- V1 Blox Fruit" })
 -- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
 pcall(function()
 	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
@@ -2002,7 +2002,7 @@ __VxezeHubMain = function()
 		}
 
 		tbl.PageGroups = {
-			["Status And Server"] = { "Main", "Status", "activity" },
+			["Status And Server"] = { "Main", "Status And Server", "activity" },
 			LocalPlayer = { "Main", "Local Player", "user-round" },
 			-- Settings Farm (aba acima de Farming): so Setting Farm
 			["Setting Farm"] = { "Farm", "Settings Farm", "sliders-horizontal" },
@@ -2013,7 +2013,7 @@ __VxezeHubMain = function()
 			["Stack Farming"] = { "Farm", "Stack Farming", "layers" },
 			["Farming Other"] = { "Farm", "Farming Other", "sparkles" },
 			["Sea Event"] = { "Sea", "Sea Event", "waves" },
-			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid", "shield" },
+			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "shield" },
 			["Volcano Event"] = { "Volcano", "Volcano Event", "flame" },
 			["Upgrade Race"] = { "Volcano", "Upgrade Race", "dna" },
 			["Get and Upgrade Items"] = { "Outros", "Get Items", "package" },
@@ -2025,7 +2025,7 @@ __VxezeHubMain = function()
 		}
 
 		tbl.SectionRoutes = {
-			["Status And Server/Server"] = { "Main", "Server", "server" },
+			["Status And Server/Server"] = { "Main", "Status And Server", "server" },
 			-- Cada secao fica dentro da aba nova dela, sem espalhar em abas soltas
 			["Farming Other/Secret Quest"] = { "Farm", "Farming Other", "star" },
 			["Farming Other/Mob Farm"] = { "Farm", "Farming Other", "swords" },
@@ -2035,9 +2035,9 @@ __VxezeHubMain = function()
 			["Stack Farming/Soul Reaper"] = { "Farm", "Stack Farming", "skull" },
 			["Stack Farming/Dough King"] = { "Farm", "Stack Farming", "skull" },
 			["Stack Farming/Darkbeard"] = { "Farm", "Stack Farming", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
-			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid", "shield" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "door-open" },
+			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid And Dungeon", "shield" },
 			["Sea Event/Boat Setting"] = { "Sea", "Sea Event", "sailboat" },
 			["Sea Event/Raise And Protect Boat"] = { "Sea", "Sea Event", "sailboat" },
 			["Sea Event/Kitsune Event"] = { "Sea", "Sea Event", "moon" },
@@ -2045,12 +2045,12 @@ __VxezeHubMain = function()
 		}
 
 		tbl.SubTabOrder = {
-			Main = { "Status", "Server", "Local Player" },
+			Main = { "Status And Server", "Local Player" },
 			Farm = { "Settings Farm", "Hold Skills", "Farming", "Stack Farming", "Farming Other" },
 			Outros = { "Get Items" },
 			Sea = { "Sea Event" },
 			Volcano = { "Volcano Event", "Upgrade Race", "Webhook" },
-			Raid = { "Fruit & Raid" },
+			Raid = { "Fruit & Raid And Dungeon" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
 			Setting = { "Setting" },
@@ -2411,6 +2411,56 @@ __VxezeHubMain = function()
 		return nil
 	end
 
+	-- Sea de cada funcao (so as que ainda nao tinham trava propria). {3} = so Sea 3, {2,3} = Sea 2 ou 3
+	getgenv().__SeaGateTable = {
+		["Auto Elite Hunter"] = { 3 }, ["Auto Summon Rip Indra"] = { 3 }, ["Summon Soul Reaper"] = { 3 }, ["Summon Dough King"] = { 3 },
+		["Auto Dragon Hunter"] = { 3 }, ["Auto Find Mirage"] = { 3 }, ["Teleport Kitsune Island"] = { 3 }, ["Auto Spawn Kitsune Island"] = { 3 },
+		["Auto Summon Soul Ember"] = { 3 }, ["Auto Collect Soul Ember"] = { 3 }, ["Auto Trade Azure Ember"] = { 3 },
+		["Multi Find Leviathan"] = { 3 }, ["Auto Find Leviathan"] = { 3 }, ["Auto Start Leviathan"] = { 3 }, ["Auto Kill Leviathan"] = { 3 },
+		["Auto Shoot Leviathan Heart"] = { 3 }, ["Drive Boat To Tiki"] = { 3 }, ["Drive Boat To Hydra"] = { 3 },
+		["Auto Upgrade Race V2-V3 Draco"] = { 3 }, ["Fully Trial Draco"] = { 3 }, ["Auto Get Cyborg"] = { 2, 3 }, ["Auto Get Fully Cyborg"] = { 2, 3 },
+		["Auto Trade Bone"] = { 3 }, ["Auto Prehistoric Event"] = { 3 }, ["Auto Soul Guitar"] = { 2, 3 }, ["Auto Observation v2"] = { 3 },
+		["Hop Find Elite Hunter"] = { 3 },
+		["Hop Find Dough King"] = { 3 },
+		["Teleport Frozen Dimension"] = { 3 },
+		["Tween Boat To Frozen Dimension"] = { 3 },
+		["Auto Buy Spy"] = { 3 },
+		["Auto Buy Boat Beast Hunter"] = { 3 },
+		["Teleport Mirage"] = { 3 },
+		["Teleport Prehistoric Island"] = { 3 },
+		["Auto Trial Draco"] = { 3 },
+		["Auto Buy Gear Draco"] = { 3 },
+		["Auto Finish Train Draco Quest"] = { 3 },
+		["Auto Pull Lever"] = { 3 },
+		["Auto Trial"] = { 3 },
+		["Multi Trial"] = { 3 },
+		["Auto Turn On V3 Near Door"] = { 3 },
+		["Teleport Acient Clock"] = { 3 },
+		["Auto Yama"] = { 3 },
+		["Auto Craft Item Shark Anchor"] = { 3 },
+		["Instant Kill Golem"] = { 3 },
+		["Hop Server [ Next Night or Near Full Moon > 2m ]"] = { 3 },
+		["Summon Darkbeard"] = { 2 },
+		["Hop Find Darkbeard"] = { 2 },
+		["Auto Get Ghoul"] = { 2 },
+		["Hop Server Find Boss Cursed Captain"] = { 2 },
+		["Hop Server For Secret Quest"] = { 1 },
+		["Auto Awake Fruit"] = { 2, 3 },
+		["Account Buy Chip"] = { 2, 3 },
+		["Auto Get Cyborg Hop Collect Chest"] = { 2, 3 },
+		["Auto Buy Legendary Sword"] = { 2, 3 },
+		["Auto Buy Haki Color"] = { 2, 3 },
+		["Hop Server [ Haki color or Legendary Sword]"] = { 2, 3 },
+	}
+	getgenv().__SeaGate = function(title)
+		local allowed = getgenv().__SeaGateTable[title]
+		if not allowed then return nil end
+		local cur = Place_Id.sea1() and 1 or Place_Id.sea2() and 2 or Place_Id.sea3() and 3 or nil
+		if not cur then return nil end
+		for _, v in ipairs(allowed) do if v == cur then return nil end end
+		return #allowed == 1 and ("Only works in Sea " .. allowed[1]) or ("Only works in Sea " .. allowed[1] .. " or Sea " .. allowed[2])
+	end
+
 	VxezeWrapSection = function(section)
 		section = section or VxezeDummy()
 		local wrapped = setmetatable({}, {
@@ -2423,8 +2473,23 @@ __VxezeHubMain = function()
 			local safe = VxezeSafe(info.Title, callback)
 			local flag = info.Default and true or false
 			local entry = { State = { value = flag } }
+			local proxy
 
 			local function fn(value, ...)
+				-- Place ID gate: funcoes de um Sea so ligam no Sea certo (Sea 1/2/3)
+				if value and getgenv().__SeaGate then
+					local okG, gate = pcall(getgenv().__SeaGate, info.Title)
+					if okG and gate then
+						flag = false
+						entry.State.value = false
+						pcall(SaveSettings, info.Key or info.Title, false)
+						if proxy and proxy.SetStage then
+							pcall(function() proxy:SetStage(false) end)
+						end
+						pcall(VxezeNotify, info.Title, gate, "warning", { Key = "seagate" .. tostring(info.Title) })
+						return
+					end
+				end
 				local before = flag
 				local flag2 = before and not value and ComputeNoclip
 				local flag3 = false
@@ -2446,7 +2511,7 @@ __VxezeHubMain = function()
 				end
 			end
 
-			local proxy = VxezeProxy(VxezeTry(info.Title, function()
+			proxy = VxezeProxy(VxezeTry(info.Title, function()
 				return section.CreateToggle(info, fn)
 			end), { State = entry.State })
 			entry.SetStage = function(_, value)
@@ -22605,7 +22670,7 @@ end)]])
 								local n4 = math.min(tbl15.Speed, boatSpeed.cap)
 								local target2 = tbl15.Target
 								-- Raise ativo: so conta a distancia horizontal (a altura vem do Raise, nao pode gastar velocidade nem baixar o cap)
-								local raiseY = arg3 == "TweenBoat" and getgenv().__RaiseTweenY or nil
+								local raiseY = arg3 == "TweenBoat" and (getgenv().__RaiseTweenY or getgenv().__VolcDodgeY) or nil
 								if raiseY then
 									target2 = CFrame.new(target2.X, raiseY, target2.Z) * target2.Rotation
 									cFrame = CFrame.new(cFrame.X, raiseY, cFrame.Z) * cFrame.Rotation
@@ -22642,7 +22707,7 @@ end)]])
 
 								-- Raise Boat Manual Drive: o tween so controla X/Z, a altura (Y) vem do Raise
 								local function RaiseY(cf)
-									local ry = getgenv().__RaiseTweenY
+									local ry = getgenv().__RaiseTweenY or getgenv().__VolcDodgeY
 									if ry and arg3 == "TweenBoat" then
 										return CFrame.new(cf.X, ry, cf.Z) * cf.Rotation
 									end
@@ -32664,6 +32729,50 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Auto Crafting Volcanic Magnet", arg)
 	end)
 
+	-- Find Prehistoric: desvia da Ilha Tiki (sobe a 500) e de Shark/Terrorshark (sobe a 400); sobe/desce suave
+	VolcDodgeStart = function()
+		if getgenv().__VolcDodgeConn then return end
+		local TIKI = Vector3.new(-16204.08, 0, 479.22)
+		local cur
+		getgenv().__VolcDodgeConn = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			local boat = Settings["Auto Find Prehistoric Island"] and CheckBoat()
+			local seat = boat and boat:FindFirstChild("VehicleSeat")
+			local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if not seat or not hum or not hum.Sit then
+				getgenv().__VolcDodgeY = nil
+				cur = nil
+				if not Settings["Auto Find Prehistoric Island"] then
+					getgenv().__VolcDodgeConn:Disconnect()
+					getgenv().__VolcDodgeConn = nil
+				end
+				return
+			end
+			local pos = Vector3.new(seat.Position.X, 0, seat.Position.Z)
+			local want = 160
+			if (pos - TIKI).Magnitude <= 3500 then
+				want = 500
+			else
+				local enemies = workspace:FindFirstChild("Enemies")
+				if enemies then
+					for _, mob in ipairs(enemies:GetChildren()) do
+						local nm = mob.Name:lower()
+						if nm:find("shark") then
+							local hp = mob:FindFirstChildOfClass("Humanoid")
+							local root = mob:FindFirstChild("HumanoidRootPart")
+							if root and (not hp or hp.Health > 0) and (Vector3.new(root.Position.X, 0, root.Position.Z) - pos).Magnitude <= 3500 then
+								want = 400
+								break
+							end
+						end
+					end
+				end
+			end
+			cur = cur or seat.Position.Y
+			cur = cur + math.clamp(want - cur, -220 * dt, 220 * dt)
+			getgenv().__VolcDodgeY = cur
+		end)
+	end
+
 	AutoFindPrehistoric = function()
 		if not game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland") and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.PrehistoricRaidTimer.Visible and not game:GetService("Players").LocalPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible then
 			getgenv().RespawnVolcano = true
@@ -32686,6 +32795,7 @@ Summon And Kill Rip Indra]],
 					wait(3)
 				end
 			elseif localPlayer.Character.Humanoid.Sit then
+				VolcDodgeStart()
 				local n = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
 				local cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
 				local flag2

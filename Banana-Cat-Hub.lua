@@ -17709,6 +17709,16 @@ end)]])
 				local hasan = workspace.NPCs:FindFirstChild("Hasan")
 				local position = hasan and hasan:GetPivot().Position or Vector3.new(1308, 23, 4492)
 
+				local v11 = FindHiddenEnemy({ "Desert Skeleton" }, Vector3.new(1300, 15, 4460), 250)
+
+				if v11 then
+					HiddenEvent.farmHeight = 25
+					KillHiddenEnemy(v11)
+					HiddenEvent.farmHeight = nil
+					HiddenEvent.waveStarted = tick()
+					return "Kill Desert Skeleton"
+				end
+
 				if (arg.Progress or 0) >= 1 then
 					hasan = hasan and HiddenSettle(position + Vector3.new(0, 1.5, 4), 10)
 
@@ -17721,17 +17731,6 @@ end)]])
 					return "Talk to Hasan"
 				end
 
-				local v11 = FindHiddenEnemy({ "Desert Skeleton" }, Vector3.new(1300, 15, 4460), 250)
-
-				if v11 then
-					HiddenEvent.farmHeight = 25
-					KillHiddenEnemy(v11)
-					HiddenEvent.farmHeight = nil
-					HiddenEvent.hasanTries = 0
-					HiddenEvent.waveStarted = tick()
-					return "Kill Desert Skeleton"
-				end
-
 				local rescueHasan = workspace:FindFirstChild("Rescue Hasan")
 				rescueHasan = rescueHasan and rescueHasan:FindFirstChild("CutsceneTrigger")
 				if not rescueHasan then
@@ -17742,14 +17741,7 @@ end)]])
 					HiddenEvent.stallGrace = tick() + 20
 					return "Waiting for Hasan's skeletons to come out of the coffins"
 				end
-				local flag = (HiddenEvent.hasanTries or 0) >= 2
-				local flag2
-
-				if flag then
-					flag2 = (HiddenEvent.hasanTries or 0) < 4
-				else
-					flag2 = flag
-				end
+				local flag2 = (HiddenEvent.hasanTries or 0) >= 2 and (HiddenEvent.hasanTries or 0) < 4
 
 				if flag2 and hasan then
 					if HiddenSettle(position + Vector3.new(0, 1.5, 4), 10) then

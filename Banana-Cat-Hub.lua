@@ -1,31 +1,89 @@
-
--- ===== Banana Key System =====
+-- ===== Banana Key System (key nunca aparece na tela) =====
+-- Cada pessoa recebe uma key aleatoria sua (gerada com gerar_key.py). O script guarda so o HASH SHA-256 de "UserId:key",
+-- entao a key nao pode ser lida nem calculada a partir do script. Cole abaixo a linha que o gerador imprimir.
 do
+	-- URL do bot (Render/Railway/etc). A key e conferida la no servidor: o script so envia o hash de "UserId:key".
+	local BANANA_KEY_API = "https://banana-keys.v9967109.workers.dev"
 	local Players = game:GetService("Players")
 	local TweenService = game:GetService("TweenService")
 	if not game:IsLoaded() then game.Loaded:Wait() end
 	local lp = Players.LocalPlayer
 	while not lp do task.wait() lp = Players.LocalPlayer end
-	-- Key unica do jogador (derivada do UserId): outro jogador com essa key e kickado
-	local function makeKey(uid)
-		local h = 5381
-		local s = "BananaCatHub:" .. tostring(uid)
-		for i = 1, #s do h = (h * 33 + string.byte(s, i)) % 4294967296 end
-		local chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-		local out = {}
-		for i = 1, 12 do h = (h * 1103515245 + 12345) % 4294967296 out[i] = string.sub(chars, (h % #chars) + 1, (h % #chars) + 1) end
-		return "BANANA-" .. table.concat(out, "", 1, 4) .. "-" .. table.concat(out, "", 5, 8) .. "-" .. table.concat(out, "", 9, 12)
+local function SHA256(msg)
+	local band, bxor, bnot, rrot, rsh = bit32.band, bit32.bxor, bit32.bnot, bit32.rrotate, bit32.rshift
+	local K = {
+		0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+		0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+		0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+		0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+	}
+	local H = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19}
+	local len = #msg
+	msg = msg .. "\128" .. string.rep("\0", (55 - len) % 64)
+	msg = msg .. string.char(0, 0, 0, 0, band(rsh(len * 8, 24), 255), band(rsh(len * 8, 16), 255), band(rsh(len * 8, 8), 255), band(len * 8, 255))
+	for chunk = 1, #msg, 64 do
+		local w = {}
+		for i = 0, 15 do
+			local a, b, c, d = string.byte(msg, chunk + i * 4, chunk + i * 4 + 3)
+			w[i] = a * 16777216 + b * 65536 + c * 256 + d
+		end
+		for i = 16, 63 do
+			local s0 = bxor(rrot(w[i-15], 7), rrot(w[i-15], 18), rsh(w[i-15], 3))
+			local s1 = bxor(rrot(w[i-2], 17), rrot(w[i-2], 19), rsh(w[i-2], 10))
+			w[i] = (w[i-16] + s0 + w[i-7] + s1) % 4294967296
+		end
+		local a, b, c, d, e, f, g, h = H[1], H[2], H[3], H[4], H[5], H[6], H[7], H[8]
+		for i = 0, 63 do
+			local S1 = bxor(rrot(e, 6), rrot(e, 11), rrot(e, 25))
+			local ch = bxor(band(e, f), band(bnot(e), g))
+			local t1 = (h + S1 + ch + K[i + 1] + w[i]) % 4294967296
+			local S0 = bxor(rrot(a, 2), rrot(a, 13), rrot(a, 22))
+			local maj = bxor(band(a, b), band(a, c), band(b, c))
+			local t2 = (S0 + maj) % 4294967296
+			h, g, f, e, d, c, b, a = g, f, e, (d + t1) % 4294967296, c, b, a, (t1 + t2) % 4294967296
+		end
+		H[1], H[2], H[3], H[4] = (H[1] + a) % 4294967296, (H[2] + b) % 4294967296, (H[3] + c) % 4294967296, (H[4] + d) % 4294967296
+		H[5], H[6], H[7], H[8] = (H[5] + e) % 4294967296, (H[6] + f) % 4294967296, (H[7] + g) % 4294967296, (H[8] + h) % 4294967296
 	end
-	local myKey = makeKey(lp.UserId)
-	local savedKey
-	pcall(function() if readfile and isfile and isfile("BananaCatHubKey.txt") then savedKey = readfile("BananaCatHubKey.txt") end end)
+	local out = {}
+	for i = 1, 8 do out[i] = string.format("%08x", H[i]) end
+	return table.concat(out)
+end
+
+	local function keyHash(uid, key) return SHA256(tostring(uid) .. ":" .. key) end
+	local function remoteOk(h)
+		local okR, res = pcall(function()
+			return game:HttpGet(BANANA_KEY_API .. "/check?uid=" .. tostring(lp.UserId) .. "&h=" .. h)
+		end)
+		return okR and type(res) == "string" and string.sub(res, 1, 2) == "OK"
+	end
+	-- hash salvo (nao a key): so vale na mesma conta, porque a lista e por UserId
+	local savedHash
+	pcall(function() if readfile and isfile and isfile("BananaCatHubKey.txt") then savedHash = string.gsub(readfile("BananaCatHubKey.txt"), "%s", "") end end)
+	-- Key pelo loadstring: getgenv().Key = "BANANA-XXXXX-XXXXX-XXXXX-XXXXX" (nao precisa abrir a tela)
+	local preKey = getgenv and getgenv().Key
+	local preOk = false
+	if type(preKey) == "string" and preKey ~= "" then
+		local entered = string.gsub(preKey, "%s", "")
+		local h = keyHash(lp.UserId, entered)
+		if remoteOk(h) then
+			preOk = true
+			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
+		else
+			lp:Kick("Key is Not Valid")
+			while true do task.wait(1) end
+		end
+	elseif savedHash and savedHash ~= "" and remoteOk(savedHash) then
+		preOk = true
+	end
+	local function showKeyUI()
 	local AMBER, GRAY = Color3.fromRGB(246, 180, 80), Color3.fromRGB(130, 135, 150)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "BananaKeyUI" gui.ResetOnSpawn = false gui.IgnoreGuiInset = true gui.DisplayOrder = 2147483647
 	if not pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end) or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
 	local function new(c, p, parent) local o = Instance.new(c) for k, v in pairs(p) do o[k] = v end o.Parent = parent return o end
 	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 1, BorderSizePixel = 0 }, gui)
-	local card = new("CanvasGroup", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.new(0,520,0,340), BackgroundColor3 = Color3.fromRGB(5,6,10), BorderSizePixel = 0, GroupTransparency = 1 }, shade)
+	local card = new("CanvasGroup", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.new(0,520,0,290), BackgroundColor3 = Color3.fromRGB(5,6,10), BorderSizePixel = 0, GroupTransparency = 1 }, shade)
 	new("UICorner", { CornerRadius = UDim.new(0,28) }, card)
 	local stroke = new("UIStroke", { Color = Color3.new(1,1,1), Thickness = 2 }, card)
 	local grad = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(248,170,60)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40,34,24)), ColorSequenceKeypoint.new(1, Color3.fromRGB(248,170,60)) }) }, stroke)
@@ -33,14 +91,10 @@ do
 	local function lbl(t, pos, size, ts, col, bold) return new("TextLabel", { Text = t, Position = pos, Size = size, BackgroundTransparency = 1, Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium, TextSize = ts, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Left }, card) end
 	lbl("Banana Cat Hub", UDim2.new(0,32,0,26), UDim2.new(0,400,0,32), 24, Color3.new(1,1,1), true)
 	lbl("KEY SYSTEM", UDim2.new(0,33,0,60), UDim2.new(0,300,0,20), 13, GRAY)
-	local status = lbl("Your key (only you can use it):", UDim2.new(0,32,0,100), UDim2.new(0,450,0,20), 14, GRAY)
-	local keyBox = new("TextBox", { Text = myKey, Position = UDim2.new(0,32,0,124), Size = UDim2.new(0,340,0,44), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = AMBER, ClearTextOnFocus = false, TextEditable = false }, card)
-	new("UICorner", { CornerRadius = UDim.new(0,12) }, keyBox)
-	local copyBtn = new("TextButton", { Text = "Copy Key", Position = UDim2.new(0,384,0,124), Size = UDim2.new(0,104,0,44), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
-	new("UICorner", { CornerRadius = UDim.new(0,12) }, copyBtn)
-	local input = new("TextBox", { Text = "", PlaceholderText = "Paste your key here", Position = UDim2.new(0,32,0,188), Size = UDim2.new(0,456,0,44), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1,1,1), PlaceholderColor3 = GRAY, ClearTextOnFocus = false }, card)
+	local status = lbl("Enter the key you received:", UDim2.new(0,32,0,104), UDim2.new(0,450,0,20), 14, GRAY)
+	local input = new("TextBox", { Text = "", PlaceholderText = "Paste your key here", Position = UDim2.new(0,32,0,136), Size = UDim2.new(0,456,0,48), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1,1,1), PlaceholderColor3 = GRAY, ClearTextOnFocus = false }, card)
 	new("UICorner", { CornerRadius = UDim.new(0,12) }, input)
-	local verifyBtn = new("TextButton", { Text = "Verify Key", Position = UDim2.new(0,32,0,252), Size = UDim2.new(0,456,0,50), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
+	local verifyBtn = new("TextButton", { Text = "Verify Key", Position = UDim2.new(0,32,0,208), Size = UDim2.new(0,456,0,50), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
 	new("UICorner", { CornerRadius = UDim.new(0,14) }, verifyBtn)
 	-- animacao de entrada + borda girando
 	TweenService:Create(shade, TweenInfo.new(0.4), { BackgroundTransparency = 0.45 }):Play()
@@ -59,29 +113,27 @@ do
 		gui:Destroy()
 		done = true
 	end
-	copyBtn.MouseButton1Click:Connect(function()
-		pcall(function() if setclipboard then setclipboard(myKey) end end)
-		copyBtn.Text = "Copied!"
-		task.wait(1.2)
-		copyBtn.Text = "Copy Key"
-	end)
 	verifyBtn.MouseButton1Click:Connect(function()
 		local entered = string.gsub(input.Text, "%s", "")
-		if entered == myKey then
-			pcall(function() if writefile then writefile("BananaCatHubKey.txt", myKey) end end)
+		input.Text = ""
+		local h = entered ~= "" and keyHash(lp.UserId, entered)
+		if h and remoteOk(h) then
+			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
 			finish()
 		else
 			lp:Kick("Key is Not Valid")
 		end
 	end)
-	if savedKey and string.gsub(savedKey, "%s", "") == myKey then
-		input.Text = myKey
+	if savedHash and savedHash ~= "" and remoteOk(savedHash) then
+		input.PlaceholderText = "Saved key found"
 		status.Text = "Saved key found!"
 		task.spawn(finish)
-	elseif savedKey and string.gsub(savedKey, "%s", "") ~= "" then
-		lp:Kick("Key is Not Valid")
+	elseif savedHash and savedHash ~= "" then
+		pcall(function() if delfile then delfile("BananaCatHubKey.txt") end end)
 	end
 	while not done do task.wait(0.1) end
+	end
+	if not preOk then showKeyUI() end
 end
 
 -- ===== Banana Cat Hub interface =====

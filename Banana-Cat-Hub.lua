@@ -1,8 +1,7 @@
--- ===== Banana Key System (key nunca aparece na tela) =====
--- Cada pessoa recebe uma key aleatoria sua (gerada com gerar_key.py). O script guarda so o HASH SHA-256 de "UserId:key",
--- entao a key nao pode ser lida nem calculada a partir do script. Cole abaixo a linha que o gerador imprimir.
+-- ===== Banana Key System (the key is never shown on screen) =====
+-- The server checks the key. The script only sends the SHA-256 hash of "UserId:key".
 do
-	-- URL do bot (Render/Railway/etc). A key e conferida la no servidor: o script so envia o hash de "UserId:key".
+	-- Bot URL. The key is checked on the server.
 	local BANANA_KEY_API = "https://banana-keys.v9967109.workers.dev"
 	local Players = game:GetService("Players")
 	local TweenService = game:GetService("TweenService")
@@ -57,10 +56,10 @@ end
 		end)
 		return okR and type(res) == "string" and string.sub(res, 1, 2) == "OK"
 	end
-	-- hash salvo (nao a key): so vale na mesma conta, porque a lista e por UserId
+	-- Saved hash (not the key): only valid on the same account (checked by UserId)
 	local savedHash
 	pcall(function() if readfile and isfile and isfile("BananaCatHubKey.txt") then savedHash = string.gsub(readfile("BananaCatHubKey.txt"), "%s", "") end end)
-	-- Key pelo loadstring: getgenv().Key = "BANANA-XXXXX-XXXXX-XXXXX-XXXXX" (nao precisa abrir a tela)
+	-- Key passed by loadstring: getgenv().Key = "BANANA-XXXXX-XXXXX-XXXXX-XXXXX" (skips the key screen)
 	local preKey = getgenv and getgenv().Key
 	local preOk = false
 	if type(preKey) == "string" and preKey ~= "" then
@@ -70,7 +69,7 @@ end
 			preOk = true
 			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
 		else
-			lp:Kick("Key is Not Valid")
+			lp:Kick("Banana Cat Hub: invalid key. A key only works on the Roblox account it was created for.")
 			while true do task.wait(1) end
 		end
 	elseif savedHash and savedHash ~= "" and remoteOk(savedHash) then
@@ -96,7 +95,7 @@ end
 	new("UICorner", { CornerRadius = UDim.new(0,12) }, input)
 	local verifyBtn = new("TextButton", { Text = "Verify Key", Position = UDim2.new(0,32,0,208), Size = UDim2.new(0,456,0,50), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
 	new("UICorner", { CornerRadius = UDim.new(0,14) }, verifyBtn)
-	-- animacao de entrada + borda girando
+	-- entrance animation + rotating border
 	TweenService:Create(shade, TweenInfo.new(0.4), { BackgroundTransparency = 0.45 }):Play()
 	TweenService:Create(card, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
 	TweenService:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -121,7 +120,7 @@ end
 			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
 			finish()
 		else
-			lp:Kick("Key is Not Valid")
+			lp:Kick("Banana Cat Hub: invalid key. A key only works on the Roblox account it was created for.")
 		end
 	end)
 	if savedHash and savedHash ~= "" and remoteOk(savedHash) then
@@ -22791,7 +22790,7 @@ end)]])
 							local humanoid = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
 
 							if not humanoid or humanoid.SeatPart ~= arg then
-								WarnOnce("BoatNotSeated", "Chua ngoi tren ghe thuyen nen server khong nhan vi tri tween. Da dung tween.")
+								WarnOnce("BoatNotSeated", "You are not sitting in the boat seat, so the server ignores the tween position. Tween stopped.")
 								fn(Enum.PlaybackState.Cancelled)
 								break
 							else
@@ -23080,7 +23079,7 @@ end)]])
 				else
 					local selectBoat = Settings["Select Boat"]
 					if not selectBoat then
-						WarnOnce("SelectBoat", "Chon thuyen o Sea Event > Select Boat truoc da.")
+						WarnOnce("SelectBoat", "Choose a boat first in Sea Event > Select Boat.")
 						return
 					end
 					local flag = selectBoat == "Brigade"
@@ -23415,7 +23414,7 @@ end)]])
 		end
 
 		if not flag then
-			WarnOnce("NoSeaEvent", "Chua chon su kien nao o Sea Event > Select Sea Events.")
+			WarnOnce("NoSeaEvent", "No event selected in Sea Event > Select Sea Events.")
 			return
 		end
 		local v7 = DetectSeaEvents()
@@ -23864,7 +23863,7 @@ end)]])
 				else
 					local selectBoat = Settings["Select Boat"]
 					if not selectBoat then
-						WarnOnce("SelectBoat", "Chon thuyen o Sea Event > Select Boat truoc da.")
+						WarnOnce("SelectBoat", "Choose a boat first in Sea Event > Select Boat.")
 						return
 					end
 					local flag2 = selectBoat == "Brigade"
@@ -25355,7 +25354,7 @@ end)]])
 				local ok, result = pcall(DriveBoatToTiki)
 
 				if not ok then
-					warn("Lỗi khi chạy DriveBoatToTiki:", result)
+					warn("Error running DriveBoatToTiki:", result)
 				end
 			end)
 		end
@@ -25375,7 +25374,7 @@ end)]])
 				local ok, result = pcall(DriveBoatToHydra)
 
 				if not ok then
-					warn("Lỗi khi chạy DriveBoatToHydra:", result)
+					warn("Error running DriveBoatToHydra:", result)
 				end
 			end)
 		end
@@ -26262,7 +26261,7 @@ end)]])
 					local ok, result = pcall(ChangeSpeedBoat)
 
 					if not ok then
-						WarnOnce("ChangeSpeedBoat", "Change Speed Boat loi: " .. tostring(result))
+						WarnOnce("ChangeSpeedBoat", "Change Speed Boat error: " .. tostring(result))
 					end
 				end
 			end)

@@ -1,3 +1,89 @@
+
+-- ===== Banana Key System =====
+do
+	local Players = game:GetService("Players")
+	local TweenService = game:GetService("TweenService")
+	if not game:IsLoaded() then game.Loaded:Wait() end
+	local lp = Players.LocalPlayer
+	while not lp do task.wait() lp = Players.LocalPlayer end
+	-- Key unica do jogador (derivada do UserId): outro jogador com essa key e kickado
+	local function makeKey(uid)
+		local h = 5381
+		local s = "BananaCatHub:" .. tostring(uid)
+		for i = 1, #s do h = (h * 33 + string.byte(s, i)) % 4294967296 end
+		local chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+		local out = {}
+		for i = 1, 12 do h = (h * 1103515245 + 12345) % 4294967296 out[i] = string.sub(chars, (h % #chars) + 1, (h % #chars) + 1) end
+		return "BANANA-" .. table.concat(out, "", 1, 4) .. "-" .. table.concat(out, "", 5, 8) .. "-" .. table.concat(out, "", 9, 12)
+	end
+	local myKey = makeKey(lp.UserId)
+	local savedKey
+	pcall(function() if readfile and isfile and isfile("BananaCatHubKey.txt") then savedKey = readfile("BananaCatHubKey.txt") end end)
+	local AMBER, GRAY = Color3.fromRGB(246, 180, 80), Color3.fromRGB(130, 135, 150)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BananaKeyUI" gui.ResetOnSpawn = false gui.IgnoreGuiInset = true gui.DisplayOrder = 2147483647
+	if not pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end) or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
+	local function new(c, p, parent) local o = Instance.new(c) for k, v in pairs(p) do o[k] = v end o.Parent = parent return o end
+	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 1, BorderSizePixel = 0 }, gui)
+	local card = new("CanvasGroup", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), Size = UDim2.new(0,520,0,340), BackgroundColor3 = Color3.fromRGB(5,6,10), BorderSizePixel = 0, GroupTransparency = 1 }, shade)
+	new("UICorner", { CornerRadius = UDim.new(0,28) }, card)
+	local stroke = new("UIStroke", { Color = Color3.new(1,1,1), Thickness = 2 }, card)
+	local grad = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(248,170,60)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40,34,24)), ColorSequenceKeypoint.new(1, Color3.fromRGB(248,170,60)) }) }, stroke)
+	local scale = new("UIScale", { Scale = 0.85 }, card)
+	local function lbl(t, pos, size, ts, col, bold) return new("TextLabel", { Text = t, Position = pos, Size = size, BackgroundTransparency = 1, Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium, TextSize = ts, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Left }, card) end
+	lbl("Banana Cat Hub", UDim2.new(0,32,0,26), UDim2.new(0,400,0,32), 24, Color3.new(1,1,1), true)
+	lbl("KEY SYSTEM", UDim2.new(0,33,0,60), UDim2.new(0,300,0,20), 13, GRAY)
+	local status = lbl("Your key (only you can use it):", UDim2.new(0,32,0,100), UDim2.new(0,450,0,20), 14, GRAY)
+	local keyBox = new("TextBox", { Text = myKey, Position = UDim2.new(0,32,0,124), Size = UDim2.new(0,340,0,44), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = AMBER, ClearTextOnFocus = false, TextEditable = false }, card)
+	new("UICorner", { CornerRadius = UDim.new(0,12) }, keyBox)
+	local copyBtn = new("TextButton", { Text = "Copy Key", Position = UDim2.new(0,384,0,124), Size = UDim2.new(0,104,0,44), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
+	new("UICorner", { CornerRadius = UDim.new(0,12) }, copyBtn)
+	local input = new("TextBox", { Text = "", PlaceholderText = "Paste your key here", Position = UDim2.new(0,32,0,188), Size = UDim2.new(0,456,0,44), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1,1,1), PlaceholderColor3 = GRAY, ClearTextOnFocus = false }, card)
+	new("UICorner", { CornerRadius = UDim.new(0,12) }, input)
+	local verifyBtn = new("TextButton", { Text = "Verify Key", Position = UDim2.new(0,32,0,252), Size = UDim2.new(0,456,0,50), BackgroundColor3 = Color3.fromRGB(240,135,55), BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1,1,1), AutoButtonColor = false }, card)
+	new("UICorner", { CornerRadius = UDim.new(0,14) }, verifyBtn)
+	-- animacao de entrada + borda girando
+	TweenService:Create(shade, TweenInfo.new(0.4), { BackgroundTransparency = 0.45 }):Play()
+	TweenService:Create(card, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.spawn(function() while gui.Parent do grad.Rotation = (grad.Rotation + 1.6) % 360 task.wait(0.03) end end)
+	local done = false
+	local function finish()
+		status.Text = "Key verified! Loading..."
+		status.TextColor3 = Color3.fromRGB(120,230,160)
+		task.wait(0.6)
+		TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), { GroupTransparency = 1 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.35), { Scale = 0.85 }):Play()
+		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.4)
+		gui:Destroy()
+		done = true
+	end
+	copyBtn.MouseButton1Click:Connect(function()
+		pcall(function() if setclipboard then setclipboard(myKey) end end)
+		copyBtn.Text = "Copied!"
+		task.wait(1.2)
+		copyBtn.Text = "Copy Key"
+	end)
+	verifyBtn.MouseButton1Click:Connect(function()
+		local entered = string.gsub(input.Text, "%s", "")
+		if entered == myKey then
+			pcall(function() if writefile then writefile("BananaCatHubKey.txt", myKey) end end)
+			finish()
+		else
+			lp:Kick("Key is Not Valid")
+		end
+	end)
+	if savedKey and string.gsub(savedKey, "%s", "") == myKey then
+		input.Text = myKey
+		status.Text = "Saved key found!"
+		task.spawn(finish)
+	elseif savedKey and string.gsub(savedKey, "%s", "") ~= "" then
+		lp:Kick("Key is Not Valid")
+	end
+	while not done do task.wait(0.1) end
+end
+
 -- ===== Banana Cat Hub interface =====
 -- ===== Banana Verifying: game check screen (runs BEFORE the Banana Loading UI Progress) =====
 -- It does not check any key/ID: it only verifies the game parameters (Blox Fruits place, character, player data,
@@ -17709,16 +17795,6 @@ end)]])
 				local hasan = workspace.NPCs:FindFirstChild("Hasan")
 				local position = hasan and hasan:GetPivot().Position or Vector3.new(1308, 23, 4492)
 
-				local v11 = FindHiddenEnemy({ "Desert Skeleton" }, Vector3.new(1300, 15, 4460), 250)
-
-				if v11 then
-					HiddenEvent.farmHeight = 25
-					KillHiddenEnemy(v11)
-					HiddenEvent.farmHeight = nil
-					HiddenEvent.waveStarted = tick()
-					return "Kill Desert Skeleton"
-				end
-
 				if (arg.Progress or 0) >= 1 then
 					hasan = hasan and HiddenSettle(position + Vector3.new(0, 1.5, 4), 10)
 
@@ -17731,6 +17807,17 @@ end)]])
 					return "Talk to Hasan"
 				end
 
+				local v11 = FindHiddenEnemy({ "Desert Skeleton" }, Vector3.new(1300, 15, 4460), 250)
+
+				if v11 then
+					HiddenEvent.farmHeight = 25
+					KillHiddenEnemy(v11)
+					HiddenEvent.farmHeight = nil
+					HiddenEvent.hasanTries = 0
+					HiddenEvent.waveStarted = tick()
+					return "Kill Desert Skeleton"
+				end
+
 				local rescueHasan = workspace:FindFirstChild("Rescue Hasan")
 				rescueHasan = rescueHasan and rescueHasan:FindFirstChild("CutsceneTrigger")
 				if not rescueHasan then
@@ -17741,7 +17828,14 @@ end)]])
 					HiddenEvent.stallGrace = tick() + 20
 					return "Waiting for Hasan's skeletons to come out of the coffins"
 				end
-				local flag2 = (HiddenEvent.hasanTries or 0) >= 2 and (HiddenEvent.hasanTries or 0) < 4
+				local flag = (HiddenEvent.hasanTries or 0) >= 2
+				local flag2
+
+				if flag then
+					flag2 = (HiddenEvent.hasanTries or 0) < 4
+				else
+					flag2 = flag
+				end
 
 				if flag2 and hasan then
 					if HiddenSettle(position + Vector3.new(0, 1.5, 4), 10) then
@@ -18407,7 +18501,7 @@ end)]])
 						announced = v9 and v9.Active and 420 or 60
 					end
 
-					if (announced or 0) < n3 then
+					if (announced or 6) < n3 then
 						HiddenEvent.waiting[v8.Name] = v11
 						HiddenEvent.skipped[v8.Name] = math.max(HiddenEvent.skipped[v8.Name] or 0, tick() + HiddenRetryDelay(v8))
 						SaveHiddenSkip()
@@ -18497,7 +18591,7 @@ end)]])
 			flag5 = flag4
 		end
 
-		flag5 = flag5 and not flag3
+		flag5 = flag5 and min >= 5 and min < 45
 
 		if flag5 then
 			flag5 = tick() - (HiddenEvent.hopAt or 0) > 1200
@@ -21332,18 +21426,9 @@ end)]])
 
 						if not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not CheckInRaid() then
 
-							if not main then
-								if not DetectItemPlr("Special Microchip") then
-									ToTarget(CFrame.new(-5500, 314, -2855))
-								else
-									ToTarget(CFrame.new(-5500, 314, -2855), false, true)
-								end
-
-								return
-							end
 						end
 
-						if DetectItemPlr("Special Microchip") then
+						if main and DetectItemPlr("Special Microchip") then
 
 							getgenv().buychip = false
 							fireclickdetector(main.ClickDetector)
@@ -21396,7 +21481,7 @@ end)]])
 							return
 						end
 
-						if getgenv().buychip and localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
+						if localPlayer.Data.Level.Value >= 1100 and not localPlayer.PlayerGui.Main.TopHUDList.RaidTimer.Visible and not DetectItemPlr("Special Microchip") and not CheckInRaid() then
 							if Settings["Hop Sever Raid"] then
 								local v7 = GetPathFruit()
 

@@ -2772,11 +2772,8 @@ __VxezeHubMain = function()
 	v2 = CreateVxezeInterface()
 	Main = v2.CreateMain()
 	v2.Finish()
-	local options, notsave, tbl, str, tbl2, v3, npcNames, TweenService, Players, VirtualInputManager, ReplicatedStorage, RunService, tbl3, v4, tbl4, startFarm, tbl5, tbl6, tbl7, tbl8, GuideModule, v5, n2, tbl9, tbl10, roughSea, tbl11, v6, FruitInfo, tbl12, v7, v8, AdvSeaStatus, AdvSeaSet, AdvSeaFind, BoatInput, CancelSail, SailBoatTo, FindDungeon, ToggleFindMysterious, AdvSeaToggle, LairStatus, LairSetStatus, LairNearestMob, IsCaveEnemy, CaveMob, CaveTagged, LairAttack, XmasStatus, XmasSet, XmasToggle, XmasClickDialogue, EvClick, EvToggle, CandySection, PartySection, tbl13, createLabel, flag, n3, tbl14, attributes, statusObjects, setStatus, tbl15, createLabel2, createLabel3, createLabel4, createLabel5, createLabel6, tbl16, aimAlive, getTargetPosition, fn, tbl17
-	local function __BananaChunk(label, fn) local ok, err = pcall(fn) if not ok then warn("[Banana] load error in " .. label .. ": " .. tostring(err)) pcall(function() getgenv().__BananaLoadErrors = getgenv().__BananaLoadErrors or {} table.insert(getgenv().__BananaLoadErrors, label .. ": " .. tostring(err)) end) pcall(function() VxezeNotify("Banana", "Error loading " .. label .. ", the rest keeps loading", "error", { Key = "chunk" .. label, Duration = 6 }) end) end end
-	__BananaChunk("Shop [2775]", function()
 	PageShop = Main.CreatePage({ Page_Name = "Shop", Page_Title = "Shop" })
-	options = v2.Options
+	local options = v2.Options
 	getgenv().Options = options
 	ElementCollection = {}
 
@@ -5031,9 +5028,7 @@ __VxezeHubMain = function()
 			end
 		end)
 	end
-	end)
 
-	__BananaChunk("Shop [5032]", function()
 	SectionShopMisc = PageShop.CreateSection("Misc Shop")
 
 	SectionShopMisc.CreateButton({ Title = "Redeem Code" }, function()
@@ -5061,15 +5056,13 @@ __VxezeHubMain = function()
 		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BlackbeardReward", "Refund", "1")
 		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BlackbeardReward", "Refund", "2")
 	end)
-	end)
 
-	__BananaChunk("Shop [5060]", function()
 	SectionShopFighting = PageShop.CreateSection("Fighting Shop")
-
+	local notsave
 	notsave = {}
 	getgenv().notsave = notsave
 
-	tbl = {
+	local tbl = {
 		BuyBlackLeg = "Dark Step Teacher",
 		BuySuperhuman = "Martial Arts Master",
 		BuySharkmanKarate = "Sharkman Teacher",
@@ -5372,9 +5365,7 @@ __VxezeHubMain = function()
 
 		notsave["Sanguine Art"] = arg
 	end)
-	end)
 
-	__BananaChunk("Shop [5369]", function()
 	SectionShopAbilities = PageShop.CreateSection("Abilities Shop")
 
 	SectionShopAbilities.CreateButton({ Title = "Skyjump [ $10,000 Beli ]" }, function()
@@ -5411,9 +5402,7 @@ __VxezeHubMain = function()
 			end)
 		end
 	end
-	end)
 
-	__BananaChunk("Shop [5406]", function()
 	SectionShopGun = PageShop.CreateSection("Gun Shop")
 
 	BuildWeaponShop(SectionShopGun, {
@@ -5424,9 +5413,7 @@ __VxezeHubMain = function()
 		{ "Dual Flintlock", 65000 },
 		{ "Cannon", 100000 },
 	})
-	end)
 
-	__BananaChunk("Shop [5417]", function()
 	SectionShopSword = PageShop.CreateSection("Sword Shop")
 
 	BuildWeaponShop(SectionShopSword, {
@@ -5440,9 +5427,7 @@ __VxezeHubMain = function()
 		{ "Soul Cane", 750000 },
 		{ "Bisento", 1000000 },
 	})
-	end)
 
-	__BananaChunk("Status And Server [5431]", function()
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
 	ExecutorName = "Unknown"
 
@@ -5450,9 +5435,7 @@ __VxezeHubMain = function()
 		local v3, v4 = identifyexecutor()
 		ExecutorName = tostring(v3) .. (v4 and v4 ~= "" and " " .. tostring(v4) or "")
 	end)
-	end)
 
-	__BananaChunk("Status And Server [5439]", function()
 	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
@@ -5505,9 +5488,7 @@ __VxezeHubMain = function()
 			now = now2
 		end
 	end)
-	end)
 
-	__BananaChunk("Status And Server [5492]", function()
 	SectionStatus = PageStatusAndServer.CreateSection("Status")
 	StatusSea = SectionStatus.CreateLabel({ Title = "Sea : Checking..." })
 	TimerLabel = SectionStatus.CreateLabel({ Title = "Timer : ..." })
@@ -5545,8 +5526,6 @@ __VxezeHubMain = function()
 			task.wait(5)
 		end
 	end)
-	end)
-	__BananaChunk("Status And Server [5529]", function()
 	SectionServer = PageStatusAndServer.CreateSection("Server")
 	ServerBrowser = { list = {}, time = 0, busy = false, visited = {}, lastHop = 0, file = "Vxeze Hub/Visited.json" }
 
@@ -6088,7 +6067,7 @@ __VxezeHubMain = function()
 
 	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
 	StatusPlaceId = SectionServer.CreateLabel({ Title = "Place Id : " .. game.PlaceId })
-	str = ""
+	local str = ""
 
 	SectionServer.CreateBox({ Title = "Input JobId", Placeholder = "Paste a job id", Number = false, Default = nil }, function(arg)
 		str = tostring(arg or ""):gsub("%s", "")
@@ -6359,7 +6338,7 @@ __VxezeHubMain = function()
 			return true
 		end
 	end
-	tbl2 = { "Deandre", "Urban", "Diablo" }
+	local tbl2 = { "Deandre", "Urban", "Diablo" }
 
 	DetectEliteHunter = function()
 		local v3 = next
@@ -6712,12 +6691,8 @@ __VxezeHubMain = function()
 			end
 		end
 	end)
-	end)
 
-	__BananaChunk("LocalPlayer [6695]", function()
 	LocalPlayerMain = Main.CreatePage({ Page_Name = "LocalPlayer", Page_Title = "LocalPlayer" })
-	end)
-	__BananaChunk("LocalPlayer [6696]", function()
 	SectionLocalPlayerMain = LocalPlayerMain.CreateSection("Local Player")
 
 	StopAllTween = function(arg)
@@ -6749,9 +6724,7 @@ __VxezeHubMain = function()
 		StopAllTween(3)
 		VxezeNotify("Tween", "Movement stopped", "stop")
 	end)
-	end)
 
-	__BananaChunk("LocalPlayer [6728]", function()
 	SectionTeleportWorld = LocalPlayerMain.CreateSection("Teleport World")
 
 	SectionTeleportWorld.CreateButton({ Title = "Teleport To Dungeon Sea [ Dungeon Hub ]" }, function()
@@ -7278,7 +7251,7 @@ __VxezeHubMain = function()
 		VxezeNotify("Teleport", arg2, "success")
 	end
 
-
+	local v3
 	-- Local Player: GetIslandSpots/GetNpcNames rodam na criacao da aba. Se o mapa ainda
 	-- nao replicou (_WorldOrigin/Locations), o erro aqui matava o script inteiro e as
 	-- abas seguintes (Setting Farm em diante) nunca carregavam. Agora cai para lista vazia.
@@ -7287,7 +7260,7 @@ __VxezeHubMain = function()
 		v3 = (ok and names) or {}
 	end
 
-	npcNames = (function()
+	local npcNames = (function()
 		local ok, names = pcall(GetNpcNames)
 		return (ok and names) or {}
 	end)()
@@ -7333,7 +7306,7 @@ __VxezeHubMain = function()
 	NoclipCache = { value = false, checked = 0 }
 	ToggleNoclip = function()if TweenManager and tick()<(TweenManager.PauseUntil or 0)then return false;end;if os.clock()-NoclipCache.checked>0.1 then NoclipCache.checked=os.clock();NoclipCache.value=ComputeNoclip()==true;end;return NoclipCache.value;end
 	ComputeNoclip = function()if Settings["Start Farm"]or Settings["Auto Present Event"]or Settings["Auto Celestial Soldier"]or Settings["Auto Rip Commander"]or Settings["Auto Event Halloween"]or Settings["Auto Attack Dungeon"]or Settings["Auto Fishing"]or Settings["Auto Collect Fruits"]or Settings["Auto Factory"]or Settings["Auto Pirate Raid"]or Settings["Auto Elite Hunter"]or Settings["Auto Touch Pad Haki"]or Settings["Auto Summon Rip Indra"]or Settings["Attack Rip Indra"]or Settings["Attack Soul Reaper"]or Settings["Attack Dough King"]or Settings["Attack Darkbeard"]or Settings["Auto Raid"]or Settings["Auto Sea Event"]or Settings["Auto Shipwright"]or Settings["Teleport Acient Clock"]or TempleTeleporting or Settings["Auto Secret Quest"]or Settings["Auto Upgrade Race V2-V3"]or Settings["Auto Trial"]or Settings["Auto Get Ghoul"]or Settings["Auto Get Cyborg"]or Settings["Auto Pull Lever"]or  notsave ["Teleport Mirage"]or  notsave ["Teleport To Island"]or  notsave ["Teleport To Npc"]or  notsave ["Teleport Prehistoric Island"]or  notsave ["Sanguine Art"]or  notsave ["God Human"]or  notsave ["Dragon Talon"]or  notsave ["Electric Claw"]or  notsave ["Sharkman Karate"]or  notsave ["Death Step"]or  notsave .SuperHuman or  notsave .DragonClaw or  notsave .Electro or  notsave ["Fishman Karate"]or  notsave ["Black Leg"]or Settings["Teleport To Kitsune Island"]or Settings["Auto Spawn Kitsune Island"]or Settings["Auto Collect Soul Ember"]or Settings["Auto Summon Soul Ember"]or Settings["Auto Attack Leviathan"]or Settings["Auto Soul Guitar"]or Settings["Auto CDK"]or Settings["Auto Yama"]or Settings["Auto Tushita"]or Settings["Auto Upgrade Sword Inventory"]or Settings["Teleport Player"]or Settings["Auto Collect Chests"]or Settings["Auto Farm Observation"]or Settings["Auto Upgrade Gun Inventory"]or Settings["Kill Boss"]or Settings["Farm Mob"]or Settings["Auto Observation v2"]or Settings["Auto New World"]or Settings["Auto Saber"]or Settings["Auto Third World"]or Settings["Tween Safe if have Items"]or Settings["Teleport Frozen Dimension"]or Settings["Auto Yoru Mini"]or Settings["Auto Dojo Trainer"]or Settings["Auto Dragon Hunter"]or Settings["Auto Crafting Volcanic Magnet"]or Settings["Auto Find Prehistoric Island"]or Settings["Auto Find Mirage"]or Settings["Auto Event Prehistoric Island"]or Settings["Auto Collect Bone"]or Settings["Auto Collect Berries"]or Settings["Auto Upgrade Race V2-V3 Draco"]or Settings["Auto Trial Draco"]or Settings["Auto Get Rainbow Haki"]or Settings["Follow Player Select"]or Settings["Auto Tween To Prehistoric Island"]or Settings["Auto Kill Golem"]or Settings["Auto Fix Volcano"]or Settings["Multi Find Leviathan"]or Settings["Fully Event Prehistoric Island"]or Settings["Auto Multi Raid"]or Settings["Auto Fire Shoot Heart Leviathan"]or Settings["Auto Buy Chip and Attack Law"]or Settings["Fully Trial Draco"]or Settings["Auto Finish Train Quest"]or Settings["Auto Destroy IDK"]or Settings["Auto Finish Train Draco Quest"]or Settings["Auto TTK"]or Settings["Auto Collect Egg"]or Settings["Collect Chest When Server Spawn Legend Items"]then return true;end;end
-	TweenService = game:GetService("TweenService")
+	local TweenService = game:GetService("TweenService")
 
 	getgenv().TweenManager = {
 		currentTween = nil,
@@ -7431,7 +7404,7 @@ __VxezeHubMain = function()
 	}
 
 	TweenManager = getgenv().TweenManager
-
+	local Players, VirtualInputManager, ReplicatedStorage, RunService, tbl3
 
 	do
 		local tbl4 = {
@@ -8296,7 +8269,7 @@ __VxezeHubMain = function()
 	SubmergedFloor = -1000
 	IsSubmergedSpot = function(c)return c~=nil and c.Y<SubmergedFloor;end
 	ToTarget = function(n,L)if typeof(n)~="CFrame"or tick()<(TweenManager.PauseUntil or 0)then return;end;local U= localPlayer .Character;local w,y=U and(U:FindFirstChild("HumanoidRootPart")),U and(U:FindFirstChildOfClass("Humanoid"));if not w or not y or y.Health<=0 then return;end; tbl3 .LastCall=tick();if y.Sit then StopTweenNow();task.wait(0.1);getgenv().noclip=false;pcall(function() VirtualInputManager :SendKeyEvent(true,"Space",false,game);end);task.wait();pcall(function() VirtualInputManager :SendKeyEvent(false,"Space",false,game);end);task.wait(0.1);if w:FindFirstChild("EffectsSY")then w.EffectsSY:Destroy();end;y.Jump=true;task.wait(0.1);w.CFrame=w.CFrame*CFrame.new(0,10,0);return;end;if not w:FindFirstChild("FloatForce")then AddFloatForce(w);end;getgenv().noclip=true;UpdateRetreat(y);U=CFrame.new();y=n*(if ReadyToDodge then(CFrame.new(0,200,0))else if LowHealth then(CFrame.new(0,tonumber(Settings["Distance Teleport Y"])or 800,0))else U);U=FlatDistance(y.Position,w.Position);if U<=100 and not LowHealth and not ReadyToDodge then StopTweenNow();MarkTeleporting();w.CFrame=y;return true;end;if RunTravelRules(n,w)then return;end;if PortalFruitTravel(n,U)then return;end;local c,S=IsSubmergedSpot(w.Position),IsSubmergedSpot(y.Position);if U>=3000 and c and not S then if FlatDistance(SubmergedExit.Position,w.Position)<=15 then task.wait(1);game:GetService("ReplicatedStorage").Modules.Net["RF/SubmarineTransportation"]:InvokeServer("InitiateTeleport","Tiki Outpost");task.wait(1.5);else TweenPartTowardCFrame(w,SubmergedExit,350,8);end;return true;end;if S and not c then n=FlatDistance(SubmergedEntrance.Position,w.Position);if n<=30 then task.wait(1);game:GetService("ReplicatedStorage").Modules.Net["RF/SubmarineWorkerSpeak"]:InvokeServer("TravelToSubmergedIsland");task.wait(1.5);elseif GatewayTravel(SubmergedEntrance.Position,n)then return true;else TweenPartTowardCFrame(w,SubmergedEntrance,TweenSpeedWanted(),8);end;return true;end;if GatewayTravel(y.Position,U)then return true;end;if w.Position.Y<-60 and w.Position.Y>-100 then w.CFrame=w.CFrame*CFrame.new(0,20,0);end;if(y.Position-w.Position).Magnitude<3 and not ReadyToDodge and not LowHealth then StopTweenNow();w.CFrame=y;return;end;TweenPartTowardCFrame(w,y,L or(TweenSpeedWanted()));return true;end
-	v4 = ToTarget
+	local v4 = ToTarget
 	getgenv().BackupTween = v4
 
 	DistanceTo = function(arg)
@@ -9319,12 +9292,8 @@ __VxezeHubMain = function()
 	BringGhostWatch = {}
 	DropGhostMob = function(c)if not c or not c:FindFirstChild("HumanoidRootPart")then return;end;c.HumanoidRootPart.CFrame=c.WorldPivot;if not c:FindFirstChild("Ignored")then Instance.new("IntValue",c).Name="Ignored";end;BringGhostWatch[c]=nil;if c==BringTarget then BringTarget=nil;BringSpot=nil;end;task.wait(0.3);end
 	WatchGhostMob = function(c)if BringGhostWatch[c]then return;end;BringGhostWatch[c]=true;task.spawn(function()local n=c:FindFirstChildWhichIsA("Humanoid");local L,U=n and n.Health,c:FindFirstChild("HumanoidRootPart");local w=U and U.Position;task.wait(2.2);BringGhostWatch[c]=nil;if not n or not U or not U.Parent or not IsMobAlive(c)then return;end;if c:FindFirstChild("Ignored")or not Settings["Bring Mob"]then return;end;if n.Health<L then return;end;if w and(U.Position-w).Magnitude<=30 and(IsNetworkOwnerPart(U))then return;end;DropGhostMob(c);end);end
-	end)
 	BringMob = function(n)if not Settings["Bring Mob"]then return;end;if not n or not n:FindFirstChild("HumanoidRootPart")then return;end;if BringTarget~=n then BringTarget=n;local L=DetectPartMobBring(n.Name,n,true);BringSpot=L and L.CFrame or n.HumanoidRootPart.CFrame;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Cyborg"and( localPlayer .Character:FindFirstChild("RaceTransformed"))and  localPlayer .Character.RaceTransformed.Value then BringSpot=GetCenter(n.Name)or BringSpot;end;DeleteIgnoredMob();end;if DaBringMob then delay(0.1,function()getgenv().DaBringMob=false;end);return;end;local L={};if not n:FindFirstChild("Ignored")then table.insert(L,n);end;local U=Settings["Bring Mob Count"]or 2;local w,y=if U>2 then 350 else 200;if game:GetService("Players").LocalPlayer.Data.Race.Value=="Cyborg"and( localPlayer .Character:FindFirstChild("RaceTransformed"))and  localPlayer .Character.RaceTransformed.Value then y,w=6,300;else y=U;end;for U,U in pairs(workspace.Enemies:GetChildren())do if U~=n and U.Name==n.Name and not U:FindFirstChild("Ignored")and(IsMobAlive(U))and(IsNetworkOwnerPart(U.HumanoidRootPart))then if(U.HumanoidRootPart.Position-BringSpot.Position).Magnitude<=w and#L<y then table.insert(L,U);end;end;end;if BringSpot and  localPlayer :DistanceFromCharacter(n.HumanoidRootPart.Position)<=50 and(IsNetworkOwnerPart( localPlayer .Character.HumanoidRootPart))and#L>=2 then for c,c in pairs(L)do SizePart(c);if not IsNetworkOwnerPart(c.HumanoidRootPart)then DropGhostMob(c);else c.HumanoidRootPart.CFrame=BringSpot*CFrame.new(0,math.random(0,2),math.random(0,2));WatchGhostMob(c);end;getgenv().DaBringMob=true;end;end;end
-	__BananaChunk("Setting Farm [9296]", function()
 	SettingFarmMain = Main.CreatePage({ Page_Name = "Setting Farm", Page_Title = "Setting Farm" })
-	end)
-	__BananaChunk("Setting Farm [9297]", function()
 	SettingFarmMainSection = SettingFarmMain.CreateSection("Setting Farm")
 
 	if not Settings["Select Weapon"] or Settings["Select Weapon"] == "Gun" then
@@ -9457,7 +9426,7 @@ __VxezeHubMain = function()
 
 	DragonstormState = function()local n= localPlayer .Character;if n and(n:FindFirstChild("Dragonstorm"))then return"ready";end;if  localPlayer .Backpack:FindFirstChild("Dragonstorm")then return"backpack";end;local c,n=pcall(CheckItemInventory,"Dragonstorm");if c and n then return"inventory";end;return"missing";end
 	StartDragonStormAura = function(...) end
-	tbl4 = { target = nil, scannedAt = 0 }
+	local tbl4 = { target = nil, scannedAt = 0 }
 	RunDragonStormAura = function()local n= localPlayer .Character;if not n then return;end;if DragonstormState()=="missing"then return;end;n= tbl4 .target;if not n or not n.Parent or tick()- tbl4 .scannedAt>0.3 then local L=FindNearestVulnerableTarget( localPlayer ,FastGun.Distance);n=L and L[2]; tbl4 .target=n; tbl4 .scannedAt=tick();end;if n and n.Parent then getgenv().SpamGunDragonStorm(n,true);end;end
 	RunTweenSafeItems = function()if CheckNameBoss("Darkbeard")and Settings["Attack Darkbeard"]then return;end;if DetectItemPlr("Fist of Darkness")and Settings["Summon Darkbeard"]then return;end;if not DetectItemPlr("Fist of Darkness")and not DetectItemPlr("God's Chalice")then return;end;if Place_Id.sea2()then ToTarget(CFrame.new(-385.250916,73.0458984,297.388397));else ToTarget(CFrame.new(-12463.8740234375,374.9144592285156,-7523.77392578125));end;end
 	RunTurnOnV3 = function()local n= localPlayer .Character;local c=n and(n:FindFirstChild("RaceTransformed"));if c and c.Value then return;end;game:GetService("ReplicatedStorage").Remotes.CommE:FireServer("ActivateAbility");end
@@ -9849,9 +9818,7 @@ __VxezeHubMain = function()
 			end
 		end
 	end)
-	end)
 
-	__BananaChunk("Setting Farm [9822]", function()
 	ServerHopSection = SettingFarmMain.CreateSection("Server Hop")
 	BuildPanel(ServerHopSection, "Server Hop", {
 		{
@@ -9873,9 +9840,7 @@ __VxezeHubMain = function()
 		end
 		VxezeNotify("Tyrant - Breaking Vases", activeName .. " is now active" .. (otherWasOn and " | " .. otherTitle .. " turned off" or ""), "success", { Key = "breakvase" })
 	end
-	end)
 
-	__BananaChunk("Setting Farm [9844]", function()
 	TyrantFarmSection = SettingFarmMain.CreateSection("Tyrant - Breaking Vases")
 	if Settings["Use Cannon to Break Vases"] == nil then SaveSettings("Use Cannon to Break Vases", false) end
 	BuildPanel(TyrantFarmSection, "Tyrant Farm", {
@@ -9904,11 +9869,7 @@ __VxezeHubMain = function()
 	callback2 = ElementCollection["Farm Setting"]["Select Weapon"]
 	callback3 = ElementCollection["Farm Setting"]["Auto Turn On V4"]
 	enabled2 = false
-	end)
-	__BananaChunk("Hold and Select Skill [9872]", function()
 	SettingSkillMain = Main.CreatePage({ Page_Name = "Hold and Select Skill", Page_Title = "Setting Hold and Select Skill" })
-	end)
-	__BananaChunk("Hold and Select Skill [9873]", function()
 	SelectSkillsSection = SettingSkillMain.CreateSection("Select Skills")
 
 	CreateSelectSkillsDropdown = function(arg, arg2)
@@ -9944,9 +9905,7 @@ __VxezeHubMain = function()
 	for _, v5 in ipairs(SkillCategories) do
 		CreateSelectSkillsDropdown(v5, SkillKeyOrder[v5])
 	end
-	end)
 
-	__BananaChunk("Hold and Select Skill [9909]", function()
 	HoldSkillsSection = SettingSkillMain.CreateSection("Hold Skills")
 
 	CreateHoldSkillDelayDropdown = function(arg, arg2)
@@ -9983,9 +9942,7 @@ __VxezeHubMain = function()
 	for _, v5 in ipairs(SkillCategories) do
 		CreateHoldSkillDelayDropdown(v5, SkillKeyOrder[v5])
 	end
-	end)
 
-	__BananaChunk("Farming [9946]", function()
 	FarmMain = Main.CreatePage({ Page_Name = "Farming", Page_Title = "Farming" })
 	MethodFarm = { "Level", "Bone", "Cake", "Tiki", "Nearest" }
 
@@ -10113,22 +10070,16 @@ __VxezeHubMain = function()
 			end,
 		},
 	}
-	end)
 
-	__BananaChunk("Farming [10074]", function()
 	SettingAutoFarmSection = FarmMain.CreateSection("Method Farm")
 	BuildPanel(SettingAutoFarmSection, "Farming", FarmingPanel)
-	end)
-	__BananaChunk("Farming [10076]", function()
 	MasteryFarmSection = FarmMain.CreateSection("Mastery Farm")
 	BuildPanel(MasteryFarmSection, "Mastery Farm", MasteryPanel)
-	end)
-	__BananaChunk("Farming [10078]", function()
 	FarmingMaterialSection = FarmMain.CreateSection("Material Farm")
 	BuildPanel(FarmingMaterialSection, "Farming Material", MaterialPanel)
-
+	local startFarm
 	startFarm = ElementCollection.Farming["Start Farm"]
-
+	local tbl5, tbl6, tbl7, tbl8, GuideModule
 
 	do
 		local tbl9 = { "BartiloQuest", "Trainees", "MarineQuest", "CitizenQuest" }
@@ -11207,9 +11158,7 @@ __VxezeHubMain = function()
 			end)
 		end
 	end)
-	end)
 
-	__BananaChunk("Stack Farming [11162]", function()
 	stackFarmMain = Main.CreatePage({ Page_Name = "Stack Farming", Page_Title = "Stack Farming" })
 	BossHealthPercent = function(c)local n=c and(c:FindFirstChildOfClass("Humanoid"));if not n or n.MaxHealth<=0 then return nil;end;return math.clamp(n.Health/n.MaxHealth*100,0,100);end
 
@@ -11229,11 +11178,9 @@ __VxezeHubMain = function()
 			end
 		end)
 	end
-	end)
 
-	__BananaChunk("Stack Farming [11182]", function()
 	AutoWorldSection = stackFarmMain.CreateSection("World Unlock")
-
+	local v5
 	v5 = nil
 
 	do
@@ -11251,7 +11198,7 @@ __VxezeHubMain = function()
 		v5 = v5(tbl9, fn)
 	end
 
-
+	local n2
 
 	do
 		local v6 = nil
@@ -12997,12 +12944,8 @@ __VxezeHubMain = function()
 			end
 		end)
 	end
-	end)
 
-	__BananaChunk("Farming Other [12948]", function()
 	FarmotherMain = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
-	end)
-	__BananaChunk("Farming Other [12949]", function()
 	HiddenEventSection = FarmotherMain.CreateSection("Secret Quest")
 	StatusHiddenProgress = HiddenEventSection.CreateLabel({ Title = "Secret Quest : 0/39 Quests" })
 	StatusHiddenQuest = HiddenEventSection.CreateLabel({ Title = "Title Quest : ..." })
@@ -19059,9 +19002,7 @@ end)]])
 		local n = math.floor(arg)
 		return string.format("%02d:%02d", n // 60, n % 60)
 	end
-	end)
 
-	__BananaChunk("Farming Other [19006]", function()
 	FishingSection = FarmotherMain.CreateSection("Fishing")
 
 	FishingSection.CreateToggle({ Title = "Change Size Reel", Desc = nil, Default = Settings["Change Size Reel"] or false }, function(arg)
@@ -19650,18 +19591,16 @@ end)]])
 			SaveSettings("Auto Accept Quest Fishing", arg)
 		end)
 	end
-	end)
 
-	__BananaChunk("Farming Other [19595]", function()
 	QuestDragonSection = FarmotherMain.CreateSection("Quest Dojo Trainer / Dragon Hunter")
 
 	QuestDojoTrainer = function()
 		return game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RF/InteractDragonQuest"):InvokeServer(unpack({ { NPC = "Dojo Trainer", Command = "RequestQuest" } }))
 	end
 
-
+	local tbl9
 	tbl9 = { "PirateBrigade", "PirateGrandBrigade" }
-
+	local tbl10
 	tbl10 = { "Fish Crew Member", "Shark" }
 
 	DetectQuestSeaDragon = function()
@@ -19752,7 +19691,7 @@ end)]])
 		end
 	end
 
-
+	local roughSea
 	roughSea = 0
 
 	DecectPartRoughSea = function()
@@ -20708,8 +20647,6 @@ end)]])
 			end)
 		end
 	end
-	end)
-	__BananaChunk("Farming Other [20650]", function()
 	RaidLawSection = FarmotherMain.CreateSection("Raid Law")
 
 	do
@@ -20772,9 +20709,7 @@ end)]])
 		v6 = createToggle
 		v6 = v6(tbl11, fn)
 	end
-	end)
 
-	__BananaChunk("Farming Other [20713]", function()
 	FarmObservationSection = FarmotherMain.CreateSection("Quest Observation")
 
 	do
@@ -21115,9 +21050,7 @@ end)]])
 		v6 = createToggle
 		v6 = v6(tbl11, fn)
 	end
-	end)
 
-	__BananaChunk("Farming Other [21054]", function()
 	AutoKillMobSection = FarmotherMain.CreateSection("Mob Farm")
 
 	TableMob = function()
@@ -21298,12 +21231,10 @@ end)]])
 
 		SaveSettings("Farm Mob", arg)
 	end)
-	end)
 
-	__BananaChunk("Farming Other [21235]", function()
 	AutoKillBossSection = FarmotherMain.CreateSection("Boss Farm")
 
-	tbl11 = {
+	local tbl11 = {
 		"Gorilla King",
 		"Bobby",
 		"The Saw",
@@ -21363,7 +21294,7 @@ end)]])
 		return tbl12
 	end
 
-	v6 = AutoKillBossSection.CreateDropdown({
+	local v6 = AutoKillBossSection.CreateDropdown({
 		Title = "Select Boss",
 		List = TableBoss(),
 		Search = true,
@@ -21506,12 +21437,8 @@ end)]])
 			VxezeNotify("Gacha", "Rolled successfully", "success")
 		end
 	end
-	end)
 
-	__BananaChunk("Fruit and Raid, Dungeon [21441]", function()
 	DFRaidMain = Main.CreatePage({ Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" })
-	end)
-	__BananaChunk("Fruit and Raid, Dungeon [21442]", function()
 	DevilFruitSection = DFRaidMain.CreateSection("Devil Fruit")
 
 	DevilFruitSection.CreateToggle({ Title = "Random Devil Fruit", Desc = nil, Default = Settings["Random Devil Fruit"] or false }, function(arg)
@@ -21540,17 +21467,19 @@ end)]])
 	}, function(arg)
 		SaveSettings("Buy Blox Fruit Sniper Shop", arg)
 	end)
-	end)
 
-	__BananaChunk("Fruit and Raid, Dungeon [21471]", function()
 	RaidsSection = DFRaidMain.CreateSection("Raids")
 	mainMinimal = next
 
 	do
 		local _okR, Raids, v7 = pcall(function() return require(game.ReplicatedStorage.Raids) end)
-		if not _okR or type(Raids) ~= "table" then
-			warn("[Banana] modulo Raids nao encontrado, usando lista padrao")
-			Raids = { { "Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Buddha", "Sand", "Phoenix", "Dough" } }
+		-- Update 31: o modulo Raids agora retorna { raids = {...}, advancedRaids = {...}, ... } (formato antigo era lista de listas)
+		if _okR and type(Raids) == "table" and type(Raids.raids) == "table" then
+			Raids = { Raids.raids, type(Raids.advancedRaids) == "table" and Raids.advancedRaids or {} }
+			v7 = nil
+		elseif not _okR or type(Raids) ~= "table" or type(next(Raids)) == "nil" or type(select(2, next(Raids))) ~= "table" then
+			warn("[Banana] modulo Raids em formato desconhecido, usando lista padrao")
+			Raids = { { "Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Magma", "Buddha", "Sand" }, { "Phoenix", "Dough" } }
 			v7 = nil
 		end
 		name = {}
@@ -21932,9 +21861,7 @@ end)]])
 	RaidsSection.CreateToggle({ Title = "Auto Awake Fruit", Desc = nil, Default = Settings["Auto Awake Fruit"] or false }, function(arg)
 		SaveSettings("Auto Awake Fruit", arg)
 	end)
-	end)
 
-	__BananaChunk("Fruit and Raid, Dungeon [21861]", function()
 	MultiRaidsSection = DFRaidMain.CreateSection("Multi Raid")
 
 	DetectNamePlayerMulti = function()
@@ -22159,7 +22086,7 @@ end)]])
 		SaveSettings("Auto Multi Raid", arg)
 	end)
 
-	FruitInfo = (function() local _ok,_v=pcall(function() return require(game:GetService("ReplicatedStorage").FruitInfo) end) if _ok and _v~=nil then return _v end warn("[Banana] modulo nao encontrado, aba mantida") return {List={}} end)()
+	local FruitInfo = (function() local _ok,_v=pcall(function() return require(game:GetService("ReplicatedStorage").FruitInfo) end) if _ok and _v~=nil then return _v end warn("[Banana] modulo nao encontrado, aba mantida") return {List={}} end)()
 
 	StoreFruit = function(arg)
 		for _, child in pairs(arg:GetChildren()) do
@@ -22222,10 +22149,8 @@ end)]])
 		return tbl12
 	end
 
+	local tbl12
 
-	end)
-
-	__BananaChunk("Sea Event [22150]", function()
 	do
 		local tbl13 = {
 			["Zone 1"] = CFrame.new(-21767.4765625, 0, 5815.41259765625),
@@ -23391,7 +23316,7 @@ end)]])
 
 	-- secao Farming pre-criada
 
-	v7 = FarmingSeaEventSection.CreateDropdown({
+	local v7 = FarmingSeaEventSection.CreateDropdown({
 		Title = "Select Friend",
 		List = DetectNamePlayer(),
 		Search = true,
@@ -24981,7 +24906,7 @@ end)]])
 		SaveSettings("Auto Change Dragonstorm With Kill Leviathan", arg)
 	end)
 
-	v8 = LevHeartSection.CreateDropdown({
+	local v8 = LevHeartSection.CreateDropdown({
 		Title = "Select Owner Boat Beast Hunter Shoot Heart",
 		List = DetectNamePlayer(),
 		Search = true,
@@ -26105,18 +26030,14 @@ end)]])
 
 		SaveSettings("Change Speed Boat", arg)
 	end)
-	end)
 
 
 	-- ===== Advanced Sea Event =====
-	__BananaChunk("Christmas Event [26032]", function()
 	AdvancedSeaEventTab = Main.CreatePage({ Page_Name = "Christmas Event", Page_Title = "Christmas Event Tab" })
-	end)
-	__BananaChunk("Christmas Event [26033]", function()
 	AdvancedSeaSection = AdvancedSeaEventTab.CreateSection("Collect")
-	AdvSeaStatus = FarmingLairSection.CreateLabel({ Title = "Status Find : aguardando" })
-	function AdvSeaSet(s) pcall(function() AdvSeaStatus:SetTitle("Status Find : " .. s) end) end
-	function AdvSeaFind(patterns)
+	local AdvSeaStatus = FarmingLairSection.CreateLabel({ Title = "Status Find : aguardando" })
+	local function AdvSeaSet(s) pcall(function() AdvSeaStatus:SetTitle("Status Find : " .. s) end) end
+	local function AdvSeaFind(patterns)
 		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		if not root then return nil end
 		local best, bestDist
@@ -26141,17 +26062,17 @@ end)]])
 
 	-- Auto Sail Boat (new method): sistema de navegacao, nao e toggle
 	-- navegacao pelo sistema do jogo: troca o que o jogador "aperta" (BoatController.Input.sample)
-	function BoatInput()
+	local function BoatInput()
 		return require(game:GetService("ReplicatedStorage").Controllers.BoatController.Input)
 	end
-	function CancelSail()
+	local function CancelSail()
 		getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
 		if getgenv().__SailOrig then
 			pcall(function() BoatInput().sample = getgenv().__SailOrig end)
 			getgenv().__SailOrig = nil
 		end
 	end
-	function SailBoatTo(boat, targetPos)
+	local function SailBoatTo(boat, targetPos)
 		if not boat then return end
 		-- ja indo para o mesmo destino: nao reinicia
 		if getgenv().__SailOrig and getgenv().__SailTarget == targetPos then return end
@@ -26187,7 +26108,7 @@ end)]])
 		end)
 	end
 	-- nova dungeon do mar: o local se chama "Sealed Cavern"
-	function FindDungeon(patterns)
+	local function FindDungeon(patterns)
 		local origin = workspace:FindFirstChild("_WorldOrigin")
 		local locations = origin and origin:FindFirstChild("Locations")
 		local cavern = locations and locations:FindFirstChild("Sealed Cavern")
@@ -26196,7 +26117,7 @@ end)]])
 		end
 		return AdvSeaFind(patterns)
 	end
-
+	local ToggleFindMysterious
 	ToggleFindMysterious = FarmingLairSection.CreateToggle({ Title = "Auto Find Dungeon", Desc = "Sails to the Sealed Cavern", Default = Settings["Auto Find Dungeon"] or false }, function(arg)
 		SaveSettings("Auto Find Dungeon", arg)
 		if not arg then CancelSail() return end
@@ -26255,7 +26176,7 @@ end)]])
 			CancelSail()
 		end)
 	end)
-	function AdvSeaToggle(title, patterns, height, section)
+	local function AdvSeaToggle(title, patterns, height, section)
 		(section or AdvancedSeaSection).CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
 			SaveSettings(title, arg)
 			if not arg then return end
@@ -26276,9 +26197,9 @@ end)]])
 	AdvSeaToggle("Auto Collect Relic", { "relic" }, 5)
 	-- ===== Lair: sequencia completa =====
 	LairSection = FarmingLairSection
-	LairStatus = LairSection.CreateLabel({ Title = "Status Lair : aguardando" })
-	function LairSetStatus(s) pcall(function() LairStatus:SetTitle("Status Lair : " .. s) end) end
-	function LairNearestMob(patterns)
+	local LairStatus = LairSection.CreateLabel({ Title = "Status Lair : aguardando" })
+	local function LairSetStatus(s) pcall(function() LairStatus:SetTitle("Status Lair : " .. s) end) end
+	local function LairNearestMob(patterns)
 		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		local enemies = workspace:FindFirstChild("Enemies")
 		if not root or not enemies then return nil end
@@ -26296,14 +26217,14 @@ end)]])
 		return best, bestDist
 	end
 	-- so inimigos da Cave Dungeon (marca colocada pelo proprio jogo); boss por ultimo
-	function IsCaveEnemy(mob)
+	local function IsCaveEnemy(mob)
 		if mob:GetAttribute("CaveEnemyId") then return true end
 		for _, part in ipairs(mob:GetChildren()) do
 			if part:IsA("BasePart") and part:GetAttribute("CaveEnemyPartId") then return true end
 		end
 		return false
 	end
-	function CaveMob()
+	local function CaveMob()
 		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		local enemies = workspace:FindFirstChild("Enemies")
 		if not root or not enemies then return nil end
@@ -26318,7 +26239,7 @@ end)]])
 		end
 		return best
 	end
-	function CaveTagged(tag)
+	local function CaveTagged(tag)
 		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		if not root then return nil end
 		local best, bestDist
@@ -26330,7 +26251,7 @@ end)]])
 		end
 		return best
 	end
-	function LairAttack(mob)
+	local function LairAttack(mob)
 		local weapon = Settings["Select Weapon"] or "Melee"
 		pcall(EquipTool, NameWeapon(weapon))
 		if weapon == "Gun" then
@@ -26382,15 +26303,13 @@ end)]])
 			end
 		end)
 	end)
-	end)
 
 
 	-- ===== Christmas Event =====
-	__BananaChunk("Christmas Event [26305]", function()
 	ChristmasSection = AdvancedSeaEventTab.CreateSection("Christmas Event")
-	XmasStatus = ChristmasSection.CreateLabel({ Title = "Status Christmas : aguardando" })
-	function XmasSet(s) pcall(function() XmasStatus:SetTitle("Status Christmas : " .. s) end) end
-	function XmasToggle(title, fn)
+	local XmasStatus = ChristmasSection.CreateLabel({ Title = "Status Christmas : aguardando" })
+	local function XmasSet(s) pcall(function() XmasStatus:SetTitle("Status Christmas : " .. s) end) end
+	local function XmasToggle(title, fn)
 		ChristmasSection.CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
 			SaveSettings(title, arg)
 			if not arg then XmasSet("desligado") return end
@@ -26402,7 +26321,7 @@ end)]])
 			end)
 		end)
 	end
-	function XmasClickDialogue()
+	local function XmasClickDialogue()
 		local gui = localPlayer:FindFirstChildOfClass("PlayerGui")
 		if not gui then return false end
 		for _, obj in ipairs(gui:GetDescendants()) do
@@ -26596,7 +26515,7 @@ end)]])
 
 
 	-- ===== Maru-style additions: Candy Shop / Lair Party / Relic / Sail =====
-	function EvClick(words)
+	local function EvClick(words)
 		local gui = localPlayer:FindFirstChildOfClass("PlayerGui")
 		if not gui then return false end
 		for _, obj in ipairs(gui:GetDescendants()) do
@@ -26619,7 +26538,7 @@ end)]])
 		end
 		return false
 	end
-	function EvToggle(section, title, fn)
+	local function EvToggle(section, title, fn)
 		section.CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
 			SaveSettings(title, arg)
 			if not arg then AdvSeaSet(title .. " desligado") return end
@@ -26631,7 +26550,7 @@ end)]])
 			end)
 		end)
 	end
-	CandySection = AdvancedSeaEventTab.CreateSection("Candy Shop / Relic")
+	local CandySection = AdvancedSeaEventTab.CreateSection("Candy Shop / Relic")
 	CandySection.CreateDropdown({ Title = "Select Candy Item", List = { "All Items", "Elf Hat", "Santa Hat", "Sleigh" }, Default = Settings["Select Candy Item"] or "All Items" }, function(arg) SaveSettings("Select Candy Item", arg) end)
 	EvToggle(CandySection, "Auto Candy Shop (All Items)", function()
 		AdvSeaSet("Candy Shop: comprando itens disponiveis")
@@ -26647,7 +26566,7 @@ end)]])
 		if relic then ToTarget(CFrame.new(relic.pos + Vector3.new(0, 3, 6))) end
 		task.wait(2)
 	end)
-	PartySection = FarmingLairSection
+	local PartySection = FarmingLairSection
 	PartySection.CreateDropdown({ Title = "Select Lair Island", List = { "All Island", "Mysterious Island" }, Default = Settings["Select Lair Island"] or "All Island" }, function(arg) SaveSettings("Select Lair Island", arg) end)
 	EvToggle(PartySection, "Auto Lair Dungeon (All Island)", function()
 		AdvSeaSet("Lair Dungeon: procurando mob/boss da ilha")
@@ -26665,11 +26584,7 @@ end)]])
 		if EvClick({ "start", "iniciar", "ready", "pronto", "create party", "criar" }) then AdvSeaSet("Party: iniciando") end
 		task.wait(1)
 	end)
-	end)
-	__BananaChunk("Upgrade Race [26583]", function()
 	RaceMain = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
-	end)
-	__BananaChunk("Upgrade Race [26584]", function()
 	RaceDracoSection = RaceMain.CreateSection("Race Draco")
 
 	DetectGearUp = function(arg)
@@ -26832,7 +26747,7 @@ end)]])
 		end
 	end
 
-	tbl13 = { "V2InProgress", "V3InProgress", "V2TurnInReady", "V3TurnInReady" }
+	local tbl13 = { "V2InProgress", "V3InProgress", "V2TurnInReady", "V3TurnInReady" }
 
 	AutoUpgradeRaceDraco = function()
 		if game.Players.LocalPlayer.Data.Race.Value ~= "Draco" then
@@ -27098,7 +27013,7 @@ end)]])
 		return tbl14
 	end
 
-	createLabel = RaceDracoSection.CreateLabel
+	local createLabel = RaceDracoSection.CreateLabel
 	getgenv().StatusGearDraco = createLabel({ Title = "Acient One Draco Status" })
 
 	ToggleAutoTrialDraco = RaceDracoSection.CreateToggle({ Title = "Auto Trial Draco", Desc = nil, Default = Settings["Auto Trial Draco"] or false }, function(arg)
@@ -27435,11 +27350,11 @@ end)]])
 		return v9, n
 	end
 
-
+	local flag
 	flag = false
-
+	local n3
 	n3 = 1
-
+	local tbl14
 
 	tbl14 = {
 		[273] = CFrame.new(40, 0, 0),
@@ -28195,9 +28110,7 @@ end)]])
 
 		SaveSettings("Auto Finish Train Draco Quest", arg)
 	end)
-	end)
 
-	__BananaChunk("Upgrade Race [28110]", function()
 	RaceNormalSection = RaceMain.CreateSection("Race Normal")
 
 	AutoMinkV2 = function()
@@ -29039,9 +28952,7 @@ end)]])
 
 		SaveSettings("Auto Get Ghoul", arg)
 	end)
-	end)
 
-	__BananaChunk("Upgrade Race [28952]", function()
 	RaceV4Section = RaceMain.CreateSection("Race V4")
 
 	RaceV4Section.CreateToggle({ Title = "No Frog", Desc = nil, Default = Settings["No Frog"] or false }, function(arg)
@@ -30035,7 +29946,7 @@ end)]])
 		end
 	end
 
-	attributes = nil
+	local attributes = nil
 
 	HasCooldownChanged = function(arg)
 		local attributes2 = arg:GetAttributes()
@@ -30160,12 +30071,8 @@ end)]])
 			end
 		end
 	end)
-	end)
 
-	__BananaChunk("Get and Upgrade Items [30071]", function()
 	GetItemsMain = Main.CreatePage({ Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" })
-	end)
-	__BananaChunk("Get and Upgrade Items [30072]", function()
 	GetItemsSection = GetItemsMain.CreateSection("Get Items")
 	StatusBoneLabel = GetItemsSection.CreateLabel({ Title = "Status Bone : ..." })
 	StatusLegendarySwordLabel = GetItemsSection.CreateLabel({ Title = "Status Legendary Sword : ..." })
@@ -30245,8 +30152,8 @@ end)]])
 
 	-- sets the label through the library AND directly on the TextLabel (the library SetText of these two
 	-- labels was not changing what is shown)
-	statusObjects = {}
-	function setStatus(label, text)
+	local statusObjects = {}
+	local function setStatus(label, text)
 		pcall(function()
 			label.SetText(text)
 		end)
@@ -30354,7 +30261,7 @@ end)]])
 		end
 	end
 
-	tbl15 = { "Stone", "Hydra Leader", "Kilo Admiral", "Captain Elephant", "Beautiful Pirate" }
+	local tbl15 = { "Stone", "Hydra Leader", "Kilo Admiral", "Captain Elephant", "Beautiful Pirate" }
 
 	DetectQuestRainBowHaki = function(arg)
 		if not arg then
@@ -32184,9 +32091,7 @@ Summon And Kill Rip Indra]],
 	}, function(arg)
 		SaveSettings("Auto Yoru Mini (Hop Server)", arg)
 	end)
-	end)
 
-	__BananaChunk("Get and Upgrade Items [32091]", function()
 	MasteryWeaponSection = GetItemsMain.CreateSection("Mastery Weapon")
 	BlMeleeFarmMastery = {}
 
@@ -32302,11 +32207,11 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	createLabel2 = MasteryWeaponSection.CreateLabel
+	local createLabel2 = MasteryWeaponSection.CreateLabel
 	getgenv().StatusSwordMastery = createLabel2({ Title = "Status Sword Mastery : None" })
-	createLabel3 = MasteryWeaponSection.CreateLabel
+	local createLabel3 = MasteryWeaponSection.CreateLabel
 	getgenv().StatusGunMastery = createLabel3({ Title = "Status Gun Mastery : None" })
-	createLabel4 = MasteryWeaponSection.CreateLabel
+	local createLabel4 = MasteryWeaponSection.CreateLabel
 	getgenv().StatusMeleeMastery = createLabel4({ Title = "Status Melee Mastery : None" })
 
 	MeleeInfo = {
@@ -32598,13 +32503,11 @@ Summon And Kill Rip Indra]],
 		Desc = nil,
 		Default = Settings["Auto Farm Mastery 600 Gun In Inventory"] or false,
 	}, MasteryToggleCallback("Gun", "Auto Farm Mastery 600 Gun In Inventory", "ToggleMasteryGun"))
-	end)
 
-	__BananaChunk("Get and Upgrade Items [32503]", function()
 	UpgradeWeaponSection = GetItemsMain.CreateSection("Upgrade Weapon")
-	createLabel5 = UpgradeWeaponSection.CreateLabel
+	local createLabel5 = UpgradeWeaponSection.CreateLabel
 	getgenv().StatusUpgradeSword = createLabel5({ Title = "Status Upgrade Sword : None" })
-	createLabel6 = UpgradeWeaponSection.CreateLabel
+	local createLabel6 = UpgradeWeaponSection.CreateLabel
 	getgenv().StatusUpgradeGun = createLabel6({ Title = "Status Upgrade Gun : None" })
 	UpgradeCtx = { Sword = { done = {} }, Gun = { done = {} } }
 
@@ -32918,12 +32821,8 @@ Summon And Kill Rip Indra]],
 		Desc = nil,
 		Default = Settings["Auto Upgrade Gun Inventory"] or false,
 	}, UpgradeToggleCallback("Gun", "Auto Upgrade Gun Inventory", "ToggleUpgradeGun"))
-	end)
 
-	__BananaChunk("Volcano Event [32821]", function()
 	VolcanoTab = Main.CreatePage({ Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" })
-	end)
-	__BananaChunk("Volcano Event [32822]", function()
 	SettingsVolcanoSection = VolcanoTab.CreateSection("Settings Volcano")
 
 	SettingsVolcanoSection.CreateDropdown({
@@ -32963,9 +32862,7 @@ Summon And Kill Rip Indra]],
 	}, function(arg)
 		SaveSettings("Select Method Kill Golem", arg)
 	end)
-	end)
 
-	__BananaChunk("Volcano Event [32862]", function()
 	FarmingVolcanoSection = VolcanoTab.CreateSection("Farming Volcano")
 
 	getgenv().GetItemCountByName = function(name)
@@ -34191,9 +34088,7 @@ Summon And Kill Rip Indra]],
 			end
 		end
 	end
-	end)
 
-	__BananaChunk("Volcano Event [34088]", function()
 	FullyVolcanoSection = VolcanoTab.CreateSection("Fully Volcano")
 
 	FullyVolcanoSection.CreateToggle({
@@ -34239,12 +34134,8 @@ Summon And Kill Rip Indra]],
 
 		SaveSettings("Fully Event Prehistoric Island", arg)
 	end)
-	end)
 
-	__BananaChunk("ESP [34134]", function()
 	ESPTab = Main.CreatePage({ Page_Name = "ESP", Page_Title = "ESP Tab" })
-	end)
-	__BananaChunk("ESP [34135]", function()
 	ESPSection = ESPTab.CreateSection("ESP")
 
 	EspSpawnBerry = function()
@@ -34359,7 +34250,7 @@ Summon And Kill Rip Indra]],
 		end
 	end
 
-	tbl16 = {
+	local tbl16 = {
 		["rbxassetid://15100283484"] = "Light Fruit",
 		["rbxassetid://15116730102"] = "Love Fruit",
 		["rbxassetid://15100273645"] = "Dough Fruit",
@@ -34655,8 +34546,6 @@ Summon And Kill Rip Indra]],
 	}
 
 	BuildPanel(ESPSection, "ESP", EspPanel)
-	end)
-	__BananaChunk("PVP [34545]", function()
 	PvpTab = Main.CreatePage({ Page_Name = "PVP", Page_Title = "PVP Tab" })
 
 	TeleportPlayer = function()
@@ -34678,7 +34567,7 @@ Summon And Kill Rip Indra]],
 	BananaAim.IsActive = function()
 		return (Settings["Auto Aimbot"] or Settings["Auto Aimbot Gun"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped())) and true or false
 	end
-	function aimAlive(char)
+	local function aimAlive(char)
 		if not char or not char.Parent then return nil end
 		local hrp = char:FindFirstChild("HumanoidRootPart")
 		local hum = char:FindFirstChildOfClass("Humanoid")
@@ -34941,16 +34830,12 @@ Summon And Kill Rip Indra]],
 			end,
 		},
 	}
-	end)
 
-	__BananaChunk("PVP [34830]", function()
 	SettingsAimbotSection = PvpTab.CreateSection("PVP")
 	BuildPanel(SettingsAimbotSection, "PVP", PvpPanel)
-	end)
-	__BananaChunk("PVP [34832]", function()
 	MISCPVPSection = PvpTab.CreateSection("MISC PVP")
 	BuildPanel(MISCPVPSection, "MISC PVP", MiscPvpPanel)
-	getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
+	local getTargetPosition = require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition
 
 	require(game:GetService("ReplicatedStorage").Modules.CombatUtil).GetTargetPosition = function(arg, arg2, arg3, arg4, arg5)
 		if Settings["Auto Aimbot Gun"] or Settings["Auto Aimbot"] or (Settings["Auto Aimbot Sword"] and AimbotSwordEquipped()) then
@@ -34963,12 +34848,8 @@ Summon And Kill Rip Indra]],
 
 		return getTargetPosition(arg, arg2, arg3, arg4, arg5)
 	end
-	end)
 
-	__BananaChunk("Webhook [34848]", function()
 	TabWebhook = Main.CreatePage({ Page_Name = "Webhook", Page_Title = "Webhook" })
-	end)
-	__BananaChunk("Webhook [34849]", function()
 	SectionWebhook = TabWebhook.CreateSection("Webhook")
 
 	SectionWebhook.CreateBox({
@@ -34993,7 +34874,7 @@ Summon And Kill Rip Indra]],
 		SaveSettings("Ping Discord", arg)
 	end)
 
-	function fn(arg, arg2, arg3, arg4, arg5)
+	local function fn(arg, arg2, arg3, arg4, arg5)
 		local tbl17 = {}
 		local tbl18 = {}
 		local n = arg
@@ -35574,7 +35455,7 @@ Summon And Kill Rip Indra]],
 	VxezeWebhookLogo = "https://cdn.discordapp.com/attachments/1452263532489080924/1475940850105319495/EAAB692B-49F8-4132-972F-9BF3C1195E1C.png?ex=69f10d88&is=69efbc08&hm=a64ca084d9f7eecfabdea324f89419d3f1b0a3411a55f621f55e12c2a13f7e85&"
 	VxezeWebhookInvite = "**discord.gg/9gUdqUfSxE**"
 
-	tbl17 = {
+	local tbl17 = {
 		Username = "W SCRIPT HUB",
 		AvatarURL = VxezeWebhookLogo,
 		BannerURL = VxezeWebhookLogo,
@@ -36116,12 +35997,8 @@ Summon And Kill Rip Indra]],
 	SectionWebhook.CreateToggle({ Title = "Webhook Find Mirage", Desc = nil, Default = Settings["Webhook Find Mirage"] or false }, function(arg)
 		SaveSettings("Webhook Find Mirage", arg)
 	end)
-	end)
 
-	__BananaChunk("Setting [35997]", function()
 	SettingPage = Main.CreatePage({ Page_Name = "Setting", Page_Title = "Setting Tab" })
-	end)
-	__BananaChunk("Setting [35998]", function()
 	iterator = SettingPage.CreateSection("Settings")
 
 	iterator.CreateToggle({ Title = "White Screen", Desc = nil, Default = Settings["White Screen"] or false }, function(arg)
@@ -36601,7 +36478,6 @@ Summon And Kill Rip Indra]],
 	end
 
 	getgenv().__VXEZE_LOADED = true
-	end)
 end
 
 __VxezeHubMain()

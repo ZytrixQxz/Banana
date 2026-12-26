@@ -2158,7 +2158,7 @@ __VxezeHubMain = function()
 			["Stack Farming"] = { "Farm", "Stack Farming", "layers" },
 			["Farming Other"] = { "Farm", "Farming Other", "sparkles" },
 			["Sea Event"] = { "Sea", "Sea Event", "waves" },
-			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "shield" },
+			["Fruit and Raid, Dungeon"] = { "Raid", "Fruit & Raid", "shield" },
 			["Volcano Event"] = { "Volcano", "Volcano Event", "flame" },
 			["Upgrade Race"] = { "Volcano", "Upgrade Race", "dna" },
 			["Get and Upgrade Items"] = { "Outros", "Get Items", "package" },
@@ -2180,9 +2180,9 @@ __VxezeHubMain = function()
 			["Stack Farming/Soul Reaper"] = { "Farm", "Stack Farming", "skull" },
 			["Stack Farming/Dough King"] = { "Farm", "Stack Farming", "skull" },
 			["Stack Farming/Darkbeard"] = { "Farm", "Stack Farming", "skull" },
-			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "door-open" },
-			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid And Dungeon", "door-open" },
-			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid And Dungeon", "shield" },
+			["Fruit and Raid, Dungeon/Join Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
+			["Fruit and Raid, Dungeon/Dungeon"] = { "Raid", "Fruit & Raid", "door-open" },
+			["Farming Other/Raid Law"] = { "Raid", "Fruit & Raid", "shield" },
 			["Sea Event/Boat Setting"] = { "Sea", "Sea Event", "sailboat" },
 			["Sea Event/Raise And Protect Boat"] = { "Sea", "Sea Event", "sailboat" },
 			["Sea Event/Kitsune Event"] = { "Sea", "Sea Event", "moon" },
@@ -2195,7 +2195,7 @@ __VxezeHubMain = function()
 			Outros = { "Get Items" },
 			Sea = { "Sea Event" },
 			Volcano = { "Volcano Event", "Upgrade Race", "Webhook" },
-			Raid = { "Fruit & Raid And Dungeon" },
+			Raid = { "Fruit & Raid" },
 			Shop = { "Shop" },
 			Visual = { "ESP", "PVP" },
 			Setting = { "Setting" },
@@ -21438,7 +21438,7 @@ end)]])
 		end
 	end
 
-	DFRaidMain = Main.CreatePage({ Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" })
+	DFRaidMain = Main.CreatePage({ Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit & Raid Tab" })
 	DevilFruitSection = DFRaidMain.CreateSection("Devil Fruit")
 
 	DevilFruitSection.CreateToggle({ Title = "Random Devil Fruit", Desc = nil, Default = Settings["Random Devil Fruit"] or false }, function(arg)
@@ -22163,7 +22163,6 @@ end)]])
 
 		tbl12 = { Melee = false, Sword = false, Gun = false, ["Blox Fruit"] = false }
 		SeaEventTab = Main.CreatePage({ Page_Name = "Sea Event", Page_Title = "Sea Event Tab" })
-		FarmingLairSection = SeaEventTab.CreateSection("Farming Lair")
 		SettingSeaEventSection = SeaEventTab.CreateSection("Setting")
 		FarmingSeaEventSection = SeaEventTab.CreateSection("Farming")
 		KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
@@ -22428,66 +22427,91 @@ end)]])
 			return ok and result / 1000 or 0.1
 		end
 
+		-- controle do barco compartilhado pelos eventos
+		getgenv().__BananaBoatReady = function()
+			getgenv().BananaBoatAxes = getgenv().BananaBoatAxes or { throttle = 0, steer = 0, active = false }
+			return pcall(function()
+				local BoatInput = require(game:GetService("ReplicatedStorage").Controllers.BoatController.Input)
+				assert(BoatInput.sampleAxes, "sampleAxes not found")
+				if not getgenv().__BananaBoatInputHooked then
+					getgenv().__BananaBoatInputHooked = true
+					local original = BoatInput.sampleAxes
+					BoatInput.sampleAxes = function(...)
+						local axes = getgenv().BananaBoatAxes
+						if axes and axes.active then
+							return math.clamp(axes.throttle or 0, -1, 1), math.clamp(axes.steer or 0, -1, 1)
+						end
+						return original(...)
+					end
+				end
+			end)
+		end
+		getgenv().__BananaBoatStart = function()
+			getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
+			return getgenv().__SailGen
+		end
+		getgenv().__BananaBoatStop = function(token)
+			if token and getgenv().__SailGen ~= token then return end
+			getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
+			local axes = getgenv().BananaBoatAxes
+			if axes then axes.throttle, axes.steer, axes.active = 0, 0, false end
+		end
+		getgenv().__BananaBoatSteer = function(seat, goal, speed, paused)
+			local cf = seat.CFrame
+			local flat = Vector3.new(goal.X - cf.Position.X, 0, goal.Z - cf.Position.Z)
+			local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
+			local dir = flat.Unit
+			local angle = math.deg(math.acos(math.clamp(look:Dot(dir), -1, 1)))
+			if angle ~= angle then angle = 0 end
+			if look:Cross(dir).Y < 0 then angle = -angle end
+			pcall(function()
+				seat.MaxSpeed = math.clamp(speed or 300, 0, 300)
+				NoclipBoat(seat.Parent)
+			end)
+			local axes = getgenv().BananaBoatAxes
+			axes.active = true
+			axes.throttle = paused and 0 or (math.abs(angle) > 60 and 0.3 or 1)
+			axes.steer = paused and 0 or math.clamp(-angle / 45, -1, 1)
+			return flat.Magnitude
+		end
+
 		ManageTween = function(arg, target, arg2, arg3)
 			if not arg or not arg:IsA("BasePart") or typeof(target) ~= "CFrame" then
 				return
 			end
 			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 400, 1, 400)
 			arg3 = arg3 or "TweenBoat"
-			-- o update passou o barco para o servidor: pilota pelos controles do jogo
-			local okInput, Input = pcall(function()
-				return require(game:GetService("ReplicatedStorage").Controllers.BoatController.Input)
-			end)
-			if okInput then
+			-- mesmo controle do Drive to Tiki/Hydra: Input.sampleAxes
+			if getgenv().__BananaBoatReady() then
 				local current = getgenv()[arg3]
 				if current and current.Pilot and current.PlaybackState == Enum.PlaybackState.Playing then
 					current.Target = target
 					return current
 				end
-				-- so um piloto por vez
 				for _, k in ipairs({ "TweenBoat", "TweenBoatBack", "TweenBoatToFrozen" }) do
 					if getgenv()[k] then pcall(function() getgenv()[k]:Cancel() end) end
 				end
-				getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
-				if getgenv().__SailOrig then Input.sample = getgenv().__SailOrig end
-				local gen = getgenv().__SailGen
-				getgenv().__SailOrig = Input.sample
-				getgenv().__SailTarget = nil
-				local throttle, steer, paused = 0, 0, false
-				Input.sample = function() return { throttle = throttle, steer = steer, boost = false } end
 				local pilot = { Pilot = true, Target = target, Speed = speed, TweenKey = arg3, PlaybackState = Enum.PlaybackState.Playing }
+				local paused, token = false, nil
 				local function finish(state)
 					if pilot.PlaybackState == Enum.PlaybackState.Completed or pilot.PlaybackState == Enum.PlaybackState.Cancelled then return end
 					pilot.PlaybackState = state
 					if getgenv()[arg3] == pilot then getgenv()[arg3] = nil end
-					if getgenv().__SailGen == gen and getgenv().__SailOrig then
-						getgenv().__SailGen = gen + 1
-						Input.sample = getgenv().__SailOrig
-						getgenv().__SailOrig = nil
-					end
+					getgenv().__BananaBoatStop(token)
 				end
 				pilot.Cancel = function() finish(Enum.PlaybackState.Cancelled) end
 				pilot.Destroy = pilot.Cancel
 				pilot.Pause = function() paused = true pilot.PlaybackState = Enum.PlaybackState.Paused end
 				pilot.Play = function() paused = false pilot.PlaybackState = Enum.PlaybackState.Playing end
 				getgenv()[arg3] = pilot
+				token = getgenv().__BananaBoatStart()
 				task.spawn(function()
-					local side, lastAngle, lastCheck = 1, nil, os.clock()
-					while getgenv().__SailGen == gen and arg.Parent do
+					while getgenv().__SailGen == token and arg.Parent do
 						local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
 						if not hum or hum.SeatPart ~= arg then break end
-						local cf = arg.CFrame
-						local goal = pilot.Target.Position
-						local flat = Vector3.new(goal.X - cf.Position.X, 0, goal.Z - cf.Position.Z)
-						if flat.Magnitude < 60 then finish(Enum.PlaybackState.Completed) return end
-						local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
-						local dir = flat.Unit
-						local angle = math.acos(math.clamp(look:Dot(dir), -1, 1))
-						throttle = paused and 0 or 1
-						if paused or angle < 0.12 then steer = 0 else steer = (look:Cross(dir).Y > 0 and -1 or 1) * side end
-						if os.clock() - lastCheck > 3 then
-							if lastAngle and steer ~= 0 and angle > lastAngle + 0.2 then side = -side end
-							lastAngle, lastCheck = angle, os.clock()
+						if getgenv().__BananaBoatSteer(arg, pilot.Target.Position, pilot.Speed, paused) < 60 then
+							finish(Enum.PlaybackState.Completed)
+							return
 						end
 						task.wait(0.1)
 					end
@@ -26042,558 +26066,6 @@ end)]])
 	end)
 
 
-	-- ===== Advanced Sea Event =====
-	AdvancedSeaEventTab = Main.CreatePage({ Page_Name = "Christmas Event", Page_Title = "Christmas Event Tab" })
-	AdvancedSeaSection = AdvancedSeaEventTab.CreateSection("Collect")
-	local AdvSeaStatus = FarmingLairSection.CreateLabel({ Title = "Status Find : aguardando" })
-	local function AdvSeaSet(s) pcall(function() AdvSeaStatus:SetTitle("Status Find : " .. s) end) end
-	local function AdvSeaFind(patterns)
-		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-		if not root then return nil end
-		local best, bestDist
-		local function scan(container)
-			if not container then return end
-			for _, obj in ipairs(container:GetDescendants()) do
-				local name = string.lower(obj.Name)
-				for _, pat in ipairs(patterns) do
-					if string.find(name, pat, 1, true) then
-						local pos
-						if obj:IsA("BasePart") then pos = obj.Position
-						elseif obj:IsA("Model") then local ok, cf = pcall(function() return obj:GetBoundingBox() end) if ok then pos = cf.Position end end
-						if pos then local d = (pos - root.Position).Magnitude if not bestDist or d < bestDist then best, bestDist = { obj = obj, pos = pos }, d end end
-						break
-					end
-				end
-			end
-		end
-		scan(workspace:FindFirstChild("Map")); scan(workspace:FindFirstChild("Enemies")); scan(workspace:FindFirstChild("NPCs"))
-		return best, bestDist
-	end
-
-	-- Auto Sail Boat (new method): sistema de navegacao, nao e toggle
-	-- navegacao pelo sistema do jogo: troca o que o jogador "aperta" (BoatController.Input.sample)
-	local function BoatInput()
-		return require(game:GetService("ReplicatedStorage").Controllers.BoatController.Input)
-	end
-	local function CancelSail()
-		getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
-		if getgenv().__SailOrig then
-			pcall(function() BoatInput().sample = getgenv().__SailOrig end)
-			getgenv().__SailOrig = nil
-		end
-	end
-	local function SailBoatTo(boat, targetPos)
-		if not boat then return end
-		-- ja indo para o mesmo destino: nao reinicia
-		if getgenv().__SailOrig and getgenv().__SailTarget == targetPos then return end
-		CancelSail()
-		local ok, Input = pcall(BoatInput)
-		if not ok then warn("[Banana] boat input not available: " .. tostring(Input)) return end
-		local gen = getgenv().__SailGen
-		getgenv().__SailTarget = targetPos
-		getgenv().__SailOrig = Input.sample
-		local throttle, steer = 0, 0
-		Input.sample = function() return { throttle = throttle, steer = steer, boost = false } end
-		task.spawn(function()
-			local side, lastAngle, lastCheck = 1, nil, os.clock()
-			while getgenv().__SailGen == gen and boat.Parent do
-				local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-				if not hum or not hum.Sit then break end
-				local cf = boat:GetPivot()
-				local flat = Vector3.new(targetPos.X - cf.Position.X, 0, targetPos.Z - cf.Position.Z)
-				if flat.Magnitude < 150 then break end
-				local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
-				local dir = flat.Unit
-				local angle = math.acos(math.clamp(look:Dot(dir), -1, 1))
-				throttle = 1
-				if angle < 0.12 then steer = 0 else steer = (look:Cross(dir).Y > 0 and -1 or 1) * side end
-				-- se virando o angulo so aumenta, o lado esta invertido
-				if os.clock() - lastCheck > 3 then
-					if lastAngle and steer ~= 0 and angle > lastAngle + 0.2 then side = -side end
-					lastAngle, lastCheck = angle, os.clock()
-				end
-				task.wait(0.1)
-			end
-			if getgenv().__SailGen == gen then CancelSail() end
-		end)
-	end
-	-- nova dungeon do mar: o local se chama "Sealed Cavern"
-	local function FindDungeon(patterns)
-		local origin = workspace:FindFirstChild("_WorldOrigin")
-		local locations = origin and origin:FindFirstChild("Locations")
-		local cavern = locations and locations:FindFirstChild("Sealed Cavern")
-		if cavern then
-			return { obj = cavern, pos = cavern.Position }, localPlayer:DistanceFromCharacter(cavern.Position)
-		end
-		return AdvSeaFind(patterns)
-	end
-	local ToggleFindMysterious
-	ToggleFindMysterious = FarmingLairSection.CreateToggle({ Title = "Auto Find Dungeon", Desc = "Sails to the Sealed Cavern", Default = Settings["Auto Find Dungeon"] or false }, function(arg)
-		SaveSettings("Auto Find Dungeon", arg)
-		if not arg then CancelSail() return end
-		task.spawn(function()
-			while Settings["Auto Find Dungeon"] and task.wait(0.5) do
-				pcall(function()
-					local pats = { "marine bombardier", "bombardier", "hiddenisland", "hidden island", "mysterious island", "lair island", "lair" }
-					local found, dist = FindDungeon(pats)
-					if found then
-						CancelSail()
-						AdvSeaSet("ACHOU " .. found.obj.Name .. " a " .. math.floor(dist) .. " studs")
-						pcall(VxezeNotify, "Christmas Event", "Mysterious Island encontrada: " .. found.obj.Name, "found")
-						local boat = CheckBoat()
-						local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-						if boat and hum and hum.Sit then
-							SailBoatTo(boat, found.pos)
-							local t0 = tick()
-							while Settings["Auto Find Dungeon"] and tick() - t0 < 120 and task.wait(0.5) do
-								local f2, d2 = FindDungeon(pats)
-								if not f2 or d2 < 250 then break end
-							end
-							CancelSail()
-						else
-							ToTarget(CFrame.new(found.pos + Vector3.new(0, 40, 0)))
-						end
-						SaveSettings("Auto Find Dungeon", false)
-						pcall(function() ToggleFindMysterious:SetStage(false) end)
-						return
-					end
-					local boat = CheckBoat()
-					if not boat or localPlayer:DistanceFromCharacter(boat.VehicleSeat.Position) >= 4000 then
-						local dock = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
-						if localPlayer:DistanceFromCharacter(dock.Position) > 8 then
-							AdvSeaSet("indo comprar barco"); ToTarget(dock)
-						else
-							AdvSeaSet("comprando barco")
-							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
-							task.wait(3)
-						end
-					elseif localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid") and localPlayer.Character.Humanoid.Sit then
-						pcall(NoclipBoat, boat)
-						local back = false
-						if Settings["Will Back When over 10km"] then local ok, d = pcall(DistanceFindLeviathan) if ok and d and d >= 10000 then back = true end end
-						if back then
-							AdvSeaSet("voltando (passou de 10km)")
-							SailBoatTo(boat, Vector3.new(-32975.9921875, 160, 25963.7109375))
-						else
-							AdvSeaSet("navegando, procurando ilha...")
-							SailBoatTo(boat, Vector3.new(-118834.515625, 160, -78.950584411621094))
-						end
-					else
-						CancelSail(); AdvSeaSet("indo sentar no barco"); ToTarget(boat.VehicleSeat.CFrame)
-					end
-				end)
-			end
-			CancelSail()
-		end)
-	end)
-	local function AdvSeaToggle(title, patterns, height, section)
-		(section or AdvancedSeaSection).CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
-			SaveSettings(title, arg)
-			if not arg then return end
-			task.spawn(function()
-				while Settings[title] and task.wait(0.5) do
-					local found, dist = AdvSeaFind(patterns)
-					if found then
-						AdvSeaSet(found.obj.Name .. " a " .. math.floor(dist) .. " studs")
-						if dist > 25 then pcall(ToTarget, CFrame.new(found.pos + Vector3.new(0, height or 15, 0))) end
-					else
-						AdvSeaSet("nada detectado ainda (" .. title .. ")")
-					end
-				end
-			end)
-		end)
-	end
-	AdvSeaToggle("Auto Collect Fruit Shard", { "fruitshard", "fruit shard", "shard" }, 5)
-	AdvSeaToggle("Auto Collect Relic", { "relic" }, 5)
-	-- ===== Lair: sequencia completa =====
-	LairSection = FarmingLairSection
-	local LairStatus = LairSection.CreateLabel({ Title = "Status Lair : aguardando" })
-	local function LairSetStatus(s) pcall(function() LairStatus:SetTitle("Status Lair : " .. s) end) end
-	local function LairNearestMob(patterns)
-		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local enemies = workspace:FindFirstChild("Enemies")
-		if not root or not enemies then return nil end
-		local best, bestDist
-		for _, mob in ipairs(enemies:GetChildren()) do
-			local name = string.lower(mob.Name)
-			for _, pat in ipairs(patterns) do
-				if string.find(name, pat, 1, true) and IsMobAlive(mob) then
-					local d = (mob.HumanoidRootPart.Position - root.Position).Magnitude
-					if not bestDist or d < bestDist then best, bestDist = mob, d end
-					break
-				end
-			end
-		end
-		return best, bestDist
-	end
-	-- so inimigos da Cave Dungeon (marca colocada pelo proprio jogo); boss por ultimo
-	local function IsCaveEnemy(mob)
-		if mob:GetAttribute("CaveEnemyId") then return true end
-		for _, part in ipairs(mob:GetChildren()) do
-			if part:IsA("BasePart") and part:GetAttribute("CaveEnemyPartId") then return true end
-		end
-		return false
-	end
-	local function CaveMob()
-		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local enemies = workspace:FindFirstChild("Enemies")
-		if not root or not enemies then return nil end
-		local best, bestScore
-		for _, mob in ipairs(enemies:GetChildren()) do
-			local hum = mob:FindFirstChildOfClass("Humanoid")
-			local hrp = mob:FindFirstChild("HumanoidRootPart")
-			if hum and hrp and hum.Health > 0 and IsCaveEnemy(mob) then
-				local score = (hrp.Position - root.Position).Magnitude + (mob:GetAttribute("RaidBoss") and 100000 or 0)
-				if not bestScore or score < bestScore then best, bestScore = mob, score end
-			end
-		end
-		return best
-	end
-	local function CaveTagged(tag)
-		local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-		if not root then return nil end
-		local best, bestDist
-		for _, obj in ipairs(game:GetService("CollectionService"):GetTagged(tag)) do
-			if obj:IsA("PVInstance") and obj:IsDescendantOf(workspace) then
-				local d = (obj:GetPivot().Position - root.Position).Magnitude
-				if d < 1500 and (not bestDist or d < bestDist) then best, bestDist = obj, d end
-			end
-		end
-		return best
-	end
-	local function LairAttack(mob)
-		local weapon = Settings["Select Weapon"] or "Melee"
-		pcall(EquipTool, NameWeapon(weapon))
-		if weapon == "Gun" then
-			if NameWeapon(weapon) == "Dragonstorm" then pcall(SpamGunDragonStorm, mob.HumanoidRootPart) else pcall(ShootM1, mob) end
-		else
-			pcall(ClickM1Dungeon, mob)
-		end
-		pcall(SizePart, mob)
-		if weapon == "Blox Fruit" then ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 12, 0))
-		else ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(10, 20, 0)) end
-	end
-	LairSection.CreateToggle({ Title = "Auto Lair", Desc = "Enemies > keys > door > boss", Default = Settings["Auto Lair"] or false }, function(arg)
-		SaveSettings("Auto Lair", arg)
-		if not arg then LairSetStatus("desligado") return end
-		task.spawn(function()
-			while Settings["Auto Lair"] and task.wait() do
-				local ok, err = pcall(function()
-					local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-					if not hum or hum.Health <= 0 then LairSetStatus("aguardando respawn") task.wait(1) return end
-					local mob = CaveMob()
-					if mob then
-						LairSetStatus((mob:GetAttribute("RaidBoss") and "killing boss " or "killing ") .. mob.Name)
-						LairAttack(mob)
-						return
-					end
-					-- sem inimigos: pega as chaves e leva ate a porta
-					local key = CaveTagged("CaveDungeonKey")
-					if key then
-						LairSetStatus("getting key")
-						getgenv().__CaveHasKey = os.clock()
-						ToTarget(key:GetPivot())
-						task.wait(0.3)
-						return
-					end
-					local door = CaveTagged("CaveDungeonDoor")
-					if door and getgenv().__CaveHasKey and os.clock() - getgenv().__CaveHasKey < 60 then
-						-- a area da chave fica 18 studs na frente da porta; alterna o lado se nao abrir
-						local side = (os.clock() - getgenv().__CaveHasKey) % 8 < 4 and -18 or 18
-						LairSetStatus("taking key to the door")
-						local pos = (door:GetPivot() * CFrame.new(0, 0, side)).Position
-						ToTarget(CFrame.new(pos))
-						task.wait(0.3)
-						return
-					end
-					LairSetStatus("no dungeon enemy nearby")
-					task.wait(1)
-				end)
-				if not ok then warn("[Auto Lair Error]:", err) task.wait(1) end
-			end
-		end)
-	end)
-
-
-	-- ===== Christmas Event =====
-	ChristmasSection = AdvancedSeaEventTab.CreateSection("Christmas Event")
-	local XmasStatus = ChristmasSection.CreateLabel({ Title = "Status Christmas : aguardando" })
-	local function XmasSet(s) pcall(function() XmasStatus:SetTitle("Status Christmas : " .. s) end) end
-	local function XmasToggle(title, fn)
-		ChristmasSection.CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
-			SaveSettings(title, arg)
-			if not arg then XmasSet("desligado") return end
-			task.spawn(function()
-				while Settings[title] and task.wait() do
-					local ok, err = pcall(fn)
-					if not ok then warn("[Christmas Error]:", err) task.wait(1) end
-				end
-			end)
-		end)
-	end
-	local function XmasClickDialogue()
-		local gui = localPlayer:FindFirstChildOfClass("PlayerGui")
-		if not gui then return false end
-		for _, obj in ipairs(gui:GetDescendants()) do
-			if obj:IsA("TextButton") and obj.Visible and obj.AbsoluteSize.X > 10 then
-				local txt = string.lower(obj.Text or "")
-				if string.find(txt, "sim", 1, true) or string.find(txt, "aqui", 1, true) or string.find(txt, "presente", 1, true) or string.find(txt, "entregar", 1, true) or string.find(txt, "yes", 1, true) or txt == "ok" or string.find(txt, "continuar", 1, true) or string.find(txt, "claro", 1, true) then
-					local pos = obj.AbsolutePosition + obj.AbsoluteSize / 2
-					pcall(function()
-						local vim = game:GetService("VirtualInputManager")
-						vim:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
-						task.wait(0.1)
-						vim:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
-					end)
-					if firesignal then pcall(firesignal, obj.MouseButton1Click) end
-					return true
-				end
-			end
-		end
-		return false
-	end
-	XmasToggle("Auto Secret Santa Quest", function()
-		local st = getgenv().__SecretSanta
-		if not st then st = {} getgenv().__SecretSanta = st end
-		local net = game:GetService("ReplicatedStorage").Modules.Net
-		local api = require(net)
-		local done = api:RemoteFunction("GetQuestsCompleted"):InvokeServer()
-		if st.quest and done ~= st.count then st.quest = nil end
-		if tonumber(done) and done >= 3 then XmasSet("Secret Santa: 3/3 missoes feitas") task.wait(10) return end
-		if not st.quest then
-			local folder = workspace:FindFirstChild("NPCs")
-			local npc = (folder and folder:FindFirstChild("Secret Santa")) or game:GetService("ReplicatedStorage").NPCs:FindFirstChild("Secret Santa")
-			local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-			if not npc or not root then XmasSet("Secret Santa nao encontrado, va ate ele") task.wait(2) return end
-			local pos = npc:GetPivot().Position
-			if (root.Position - pos).Magnitude > 10 then
-				XmasSet("indo ate o Secret Santa")
-				ToTarget(CFrame.new(pos + Vector3.new(0, 3, 4)), true)
-				task.wait(0.3)
-				return
-			end
-			local msg, ok, quest = api:RemoteFunction("InteractChristmasNPC"):InvokeServer()
-			if ok then
-				st.quest, st.count = quest, done
-			else
-				XmasSet("Secret Santa: " .. tostring(msg))
-				task.wait(5)
-			end
-			return
-		end
-		if st.quest == 1 then
-			local mob = LairNearestMob({ "elf" })
-			if mob then XmasSet("missao: matando elfos") LairAttack(mob) return end
-			XmasSet("missao dos elfos: va ate elfos do seu nivel")
-		elseif st.quest == 2 then
-			XmasSet("missao: destrua 5 arvores vermelhas (manual)")
-		else
-			XmasSet("missao: pegue 3 bau de Natal (manual)")
-		end
-		task.wait(2)
-	end)
-	XmasToggle("Auto Trade Stockings", function()
-		local remote = game:GetService("ReplicatedStorage").Remotes:FindFirstChild("ChristmasSanta")
-		if not remote then XmasSet("remote do Santa nao encontrado") task.wait(5) return end
-		local info = remote:InvokeServer("Status")
-		if type(info) ~= "table" or type(info.Left) ~= "number" then XmasSet("Santa: fique perto dele (" .. tostring(info) .. ")") task.wait(5) return end
-		XmasSet("Santa: " .. info.Left .. " entregas, " .. tostring(info.Owned) .. " stockings")
-		if info.Left <= 0 and (tonumber(info.Owned) or 0) >= 10 then
-			XmasSet("troca: " .. tostring(remote:InvokeServer("Restock")))
-		end
-		task.wait(10)
-	end)
-	XmasToggle("Auto Santa Deliver", function()
-		local st = getgenv().__Chimney
-		if not st then st = { skip = {} } getgenv().__Chimney = st end
-		local remote = game:GetService("ReplicatedStorage").Remotes:FindFirstChild("ChristmasEvent")
-		local char = localPlayer.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not remote or not root or not hum or hum.Health <= 0 then XmasSet("aguardando") task.wait(2) return end
-		if not st.rest then
-			st.rest = remote.OnClientEvent:Connect(function(cmd, part, untilTime)
-				if cmd == "ChimneyRest" and typeof(part) == "Instance" then st.skip[part] = tonumber(untilTime) end
-			end)
-		end
-		if st.entry then
-			if (root.Position - st.entry).Magnitude > 150 then
-				XmasSet("dentro da casa: faca a missao, continuo quando voce sair")
-				task.wait(1)
-				return
-			end
-			if root.Anchored then task.wait(0.5) return end
-			st.entry = nil
-			task.wait(1)
-		end
-		local spent = localPlayer:GetAttribute("ChristmasDeliveriesSpent")
-		if type(spent) == "number" and spent > workspace:GetServerTimeNow() then
-			XmasSet("entregas acabaram, volta em " .. math.ceil((spent - workspace:GetServerTimeNow()) / 60) .. " min")
-			task.wait(5)
-			return
-		end
-		local mouth, best = nil, math.huge
-		for _, part in ipairs(game:GetService("CollectionService"):GetTagged("ChristmasChimneyMouth")) do
-			if part:IsA("BasePart") and part:IsDescendantOf(workspace) and part:GetAttribute("Open") == true and (st.skip[part] or 0) < workspace:GetServerTimeNow() then
-				local d = (part.Position - root.Position).Magnitude
-				if d < best then mouth, best = part, d end
-			end
-		end
-		if not mouth then XmasSet("nenhuma chamine aberta por perto, va para uma ilha com casas") task.wait(3) return end
-		local top = mouth.CFrame * Vector3.new(0, -mouth.Size.Y / 2, 0)
-		local stand = (hum.RigType == Enum.HumanoidRigType.R6 and 2 or hum.HipHeight) + root.Size.Y / 2
-		local above = top + Vector3.new(0, stand + 5, 0)
-		if (root.Position - above).Magnitude > 30 then
-			XmasSet("indo para a chamine a " .. math.floor(best) .. " studs")
-			ToTarget(CFrame.new(above))
-			task.wait(0.2)
-			return
-		end
-		-- solta o personagem em cima da chamine para o jogo detectar a entrada
-		XmasSet("entrando na chamine")
-		StopTweenNow()
-		getgenv().noclip = false
-		local float = root:FindFirstChild("FloatForce")
-		if float then float:Destroy() end
-		root.CFrame = CFrame.new(above)
-		root.AssemblyLinearVelocity = Vector3.zero
-		local t = tick()
-		while tick() - t < 2.5 and not root.Anchored do task.wait(0.1) end
-		if not root.Anchored then
-			root.CFrame = CFrame.new(top + Vector3.new(0, stand + 0.5, 0))
-			remote:FireServer("ChimneyJump", mouth, workspace:GetServerTimeNow())
-			task.wait(2)
-		end
-		st.skip[mouth] = workspace:GetServerTimeNow() + 60
-		st.entry = mouth.Position
-		task.wait(3)
-	end)
-	XmasToggle("Auto Break Gift Box", function()
-		local mob = LairNearestMob({ "gift thief", "krampus thief", "elf" })
-		if mob then XmasSet("matando " .. mob.Name .. " da gift box") LairAttack(mob) return end
-		local box, d = AdvSeaFind({ "gift box", "giftbox", "christmas box", "present box" })
-		if box then
-			XmasSet("quebrando gift box a " .. math.floor(d) .. " studs")
-			local weapon = Settings["Select Weapon"] or "Melee"
-			pcall(EquipTool, NameWeapon(weapon))
-			ToTarget(CFrame.new(box.pos + Vector3.new(0, 8, 0)))
-			pcall(ClickM1Dungeon, box.obj)
-			task.wait(0.5)
-			return
-		end
-		XmasSet("nenhuma gift box detectada")
-		task.wait(1)
-	end)
-	XmasToggle("Auto Krampus", function()
-		local boss = LairNearestMob({ "krampus" })
-		if boss then XmasSet("matando Krampus") LairAttack(boss) return end
-		local portal, d = AdvSeaFind({ "krampus portal", "portal" })
-		if portal and d > 15 then
-			XmasSet("indo pro portal do Krampus a " .. math.floor(d) .. " studs")
-			ToTarget(CFrame.new(portal.pos + Vector3.new(0, 5, 0)))
-			task.wait(0.5)
-			return
-		end
-		local elf, d2 = AdvSeaFind({ "tree elf" })
-		if elf and d2 and d2 < 600 then
-			XmasSet("indo no Tree Elf (10 Stockings + 30 Ornaments) a " .. math.floor(d2) .. " studs")
-			ToTarget(CFrame.new(elf.pos + Vector3.new(0, 3, 6)))
-			XmasClickDialogue()
-			task.wait(1)
-			return
-		end
-		XmasSet("Krampus/Tree Elf nao detectado no Polo Norte")
-		task.wait(1)
-	end)
-	XmasToggle("Auto Farm Elf Candy", function()
-		local mob = LairNearestMob({ "elf" })
-		if mob then XmasSet("farmando Candy em " .. mob.Name) LairAttack(mob) return end
-		XmasSet("nenhum Elf detectado por perto")
-		task.wait(1)
-	end)
-	XmasToggle("Auto Collect Free Fruit", function()
-		local gift, d = AdvSeaFind({ "holiday gift", "free fruit", "giant present", "present" })
-		if gift then
-			XmasSet("pegando presente/fruta a " .. math.floor(d) .. " studs")
-			ToTarget(CFrame.new(gift.pos + Vector3.new(0, 3, 0)))
-			task.wait(1)
-			return
-		end
-		XmasSet("aguardando presente de hora em hora na arvore")
-		task.wait(2)
-	end)
-
-
-	-- ===== Maru-style additions: Candy Shop / Lair Party / Relic / Sail =====
-	local function EvClick(words)
-		local gui = localPlayer:FindFirstChildOfClass("PlayerGui")
-		if not gui then return false end
-		for _, obj in ipairs(gui:GetDescendants()) do
-			if (obj:IsA("TextButton") or obj:IsA("ImageButton")) and obj.Visible and obj.AbsoluteSize.X > 10 then
-				local txt = string.lower((obj:IsA("TextButton") and obj.Text or "") .. " " .. obj.Name)
-				for _, w in ipairs(words) do
-					if string.find(txt, w, 1, true) then
-						if firesignal then pcall(firesignal, obj.MouseButton1Click) end
-						local pos = obj.AbsolutePosition + obj.AbsoluteSize / 2
-						pcall(function()
-							local vim = game:GetService("VirtualInputManager")
-							vim:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
-							task.wait(0.08)
-							vim:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
-						end)
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-	local function EvToggle(section, title, fn)
-		section.CreateToggle({ Title = title, Desc = nil, Default = Settings[title] or false }, function(arg)
-			SaveSettings(title, arg)
-			if not arg then AdvSeaSet(title .. " desligado") return end
-			task.spawn(function()
-				while Settings[title] and task.wait() do
-					local ok, err = pcall(fn)
-					if not ok then warn("[Christmas Event Error]:", title, err) task.wait(1) end
-				end
-			end)
-		end)
-	end
-	local CandySection = AdvancedSeaEventTab.CreateSection("Candy Shop / Relic")
-	CandySection.CreateDropdown({ Title = "Select Candy Item", List = { "All Items", "Elf Hat", "Santa Hat", "Sleigh" }, Default = Settings["Select Candy Item"] or "All Items" }, function(arg) SaveSettings("Select Candy Item", arg) end)
-	EvToggle(CandySection, "Auto Candy Shop (All Items)", function()
-		AdvSeaSet("Candy Shop: comprando itens disponiveis")
-		if EvClick({ "buy", "comprar", "purchase" }) then task.wait(1) return end
-		local npc, d = AdvSeaFind({ "santa claws", "zioles", "candy shop", "santa shop", "christmas shop", "elf shop" })
-		if npc then ToTarget(CFrame.new(npc.pos + Vector3.new(0, 3, 6))) end
-		task.wait(2)
-	end)
-	EvToggle(CandySection, "Auto Relic / Skill Tree", function()
-		AdvSeaSet("Relic/Skill Tree: upando o que der")
-		if EvClick({ "upgrade", "unlock", "melhorar", "desbloquear" }) then task.wait(1) return end
-		local relic, d = AdvSeaFind({ "relic", "skill tree", "ancient relic" })
-		if relic then ToTarget(CFrame.new(relic.pos + Vector3.new(0, 3, 6))) end
-		task.wait(2)
-	end)
-	local PartySection = FarmingLairSection
-	PartySection.CreateDropdown({ Title = "Select Lair Island", List = { "All Island", "Mysterious Island" }, Default = Settings["Select Lair Island"] or "All Island" }, function(arg) SaveSettings("Select Lair Island", arg) end)
-	EvToggle(PartySection, "Auto Lair Dungeon (All Island)", function()
-		AdvSeaSet("Lair Dungeon: procurando mob/boss da ilha")
-		local mob = LairNearestMob({ "" })
-		if mob then LairAttack(mob) return end
-		local door, d = AdvSeaFind({ "lair", "dungeon door", "cave entrance", "golden door" })
-		if door then ToTarget(CFrame.new(door.pos + Vector3.new(0, 3, 0))) end
-		task.wait(1)
-	end)
-	EvToggle(PartySection, "Auto Accept Party", function()
-		if EvClick({ "accept", "aceitar", "join party", "entrar" }) then AdvSeaSet("Party: convite aceito") end
-		task.wait(1)
-	end)
-	EvToggle(PartySection, "Auto Start Party", function()
-		if EvClick({ "start", "iniciar", "ready", "pronto", "create party", "criar" }) then AdvSeaSet("Party: iniciando") end
-		task.wait(1)
-	end)
 	RaceMain = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
 	RaceDracoSection = RaceMain.CreateSection("Race Draco")
 

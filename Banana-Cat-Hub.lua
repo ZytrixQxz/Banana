@@ -22506,15 +22506,64 @@ end)]])
 				getgenv()[arg3] = pilot
 				token = getgenv().__BananaBoatStart()
 				task.spawn(function()
-					while getgenv().__SailGen == token and arg.Parent do
-						local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-						if not hum or hum.SeatPart ~= arg then break end
-						if getgenv().__BananaBoatSteer(arg, pilot.Target.Position, pilot.Speed, paused) < 60 then
-							finish(Enum.PlaybackState.Completed)
-							return
-						end
-						task.wait(0.1)
+					-- method 1 = game boat input, 2 = W/A/D keys + seat, 3 = push the seat directly
+					local method = getgenv().__BananaBoatMethod or 1
+					local lastPos, lastCheck = arg.Position, tick()
+					local vim = game:GetService("VirtualInputManager")
+					local held = {}
+					local function key(name, down)
+						if (held[name] or false) == down then return end
+						held[name] = down
+						pcall(function() vim:SendKeyEvent(down, Enum.KeyCode[name], false, game) end)
 					end
+					local function release() key("W", false) key("A", false) key("D", false) end
+					local ok, err = pcall(function()
+						while getgenv().__SailGen == token and arg.Parent do
+							local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+							if not hum or hum.SeatPart ~= arg then break end
+							local goal = pilot.Target.Position
+							if getgenv().__BananaBoatSteer(arg, goal, pilot.Speed, paused) < 60 then
+								getgenv().__BananaBoatMethod = method
+								release()
+								finish(Enum.PlaybackState.Completed)
+								return
+							end
+							local axes = getgenv().BananaBoatAxes
+							if method == 2 then
+								pcall(function() arg.ThrottleFloat, arg.SteerFloat = axes.throttle, axes.steer end)
+								key("W", axes.throttle > 0)
+								key("A", axes.steer < -0.25)
+								key("D", axes.steer > 0.25)
+							elseif method == 3 and not paused then
+								local flat = Vector3.new(goal.X - arg.Position.X, 0, goal.Z - arg.Position.Z)
+								local look = Vector3.new(arg.CFrame.LookVector.X, 0, arg.CFrame.LookVector.Z).Unit
+								local turn = math.atan2(look:Cross(flat.Unit).Y, look:Dot(flat.Unit))
+								local velocity = flat.Unit * math.min(pilot.Speed, 250)
+								arg.AssemblyLinearVelocity = Vector3.new(velocity.X, arg.AssemblyLinearVelocity.Y, velocity.Z)
+								arg.AssemblyAngularVelocity = Vector3.new(0, turn * 1.5, 0)
+							end
+							if paused then
+								lastPos, lastCheck = arg.Position, tick()
+							elseif tick() - lastCheck >= 3 then
+								if (arg.Position - lastPos).Magnitude < 8 then
+									if method < 3 then
+										method += 1
+										release()
+										VxezeNotify("Boat", "Boat not moving, trying method " .. method, "warning", { Key = "boatMethod" .. method })
+									else
+										method = 1
+										VxezeNotify("Boat", "No method moved the boat", "error", { Key = "boatStuck", Repeat = 20 })
+									end
+								else
+									getgenv().__BananaBoatMethod = method
+								end
+								lastPos, lastCheck = arg.Position, tick()
+							end
+							task.wait(method == 3 and 0 or 0.1)
+						end
+					end)
+					release()
+					if not ok then warn("[Banana boat] " .. tostring(err)) end
 					finish(Enum.PlaybackState.Cancelled)
 				end)
 				return pilot

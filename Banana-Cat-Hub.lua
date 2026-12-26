@@ -24788,6 +24788,31 @@ end)]])
 			Vector3.new(5201.9844, 27.7811, 1589.3344),
 		}
 
+		-- Controle novo do barco: Input.sampleAxes do BoatController
+		getgenv().BananaBoatAxes = getgenv().BananaBoatAxes or { throttle = 0, steer = 0, active = false }
+		pcall(function()
+			local BoatInput = require(game:GetService("ReplicatedStorage").Controllers.BoatController.Input)
+			if BoatInput and not getgenv().__BananaBoatInputHooked then
+				getgenv().__BananaBoatInputHooked = true
+				local origSampleAxes = BoatInput.sampleAxes
+				BoatInput.sampleAxes = function(...)
+					local axes = getgenv().BananaBoatAxes
+					if axes and axes.active then
+						return math.clamp(axes.throttle or 0, -1, 1), math.clamp(axes.steer or 0, -1, 1)
+					end
+					return origSampleAxes(...)
+				end
+			end
+		end)
+		local function SetBoatAxes(throttle, steer)
+			local axes = getgenv().BananaBoatAxes
+			axes.throttle, axes.steer, axes.active = throttle, steer, true
+		end
+		local function ClearBoatAxes()
+			local axes = getgenv().BananaBoatAxes
+			axes.throttle, axes.steer, axes.active = 0, 0, false
+		end
+
 		DriveBoatRoute = function(route, flagKey)
 			getgenv().DriveToken = (getgenv().DriveToken or 0) + 1
 			local token = getgenv().DriveToken
@@ -24826,29 +24851,14 @@ end)]])
 						end)
 						local aim = Vector3.new(target.X, pos.Y, target.Z)
 						local angle = GetSteeringAngleTo(boat, aim)
-						if angle ~= angle or math.abs(angle) > 5 then
-							pcall(FaceModelTowards, boat, aim)
-							pcall(function()
-								seat.ThrottleFloat = 0
-								seat.Throttle = 0
-							end)
-						else
-							pcall(function()
-								seat.ThrottleFloat = 1
-								seat.Throttle = 1
-							end)
-						end
+						if angle ~= angle then angle = 0 end
+						local steer = math.clamp(-angle / 45, -1, 1)
+						local throttle = math.abs(angle) > 60 and 0.3 or 1
+						SetBoatAxes(throttle, steer)
 					end
 				end
 			end
-			local boat = CheckBoatFind()
-			if boat then
-				pcall(function()
-					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
-					seat.ThrottleFloat = 0
-					seat.Throttle = 0
-				end)
-			end
+			ClearBoatAxes()
 		end
 
 		DriveBoatToTiki = function()

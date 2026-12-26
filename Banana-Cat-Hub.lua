@@ -8366,7 +8366,20 @@ __VxezeHubMain = function()
 		local Mouse = require(game:GetService("ReplicatedStorage").Mouse)
 		local CombatUtil = require(game:GetService("ReplicatedStorage").Modules.CombatUtil)
 		local Net = require(game:GetService("ReplicatedStorage").Modules.Net)
-		local reRegisterAttack = game:GetService("ReplicatedStorage").Modules.Net:WaitForChild("RE/RegisterAttack")
+		local __rawRegAtk = game:GetService("ReplicatedStorage").Modules.Net:WaitForChild("RE/RegisterAttack")
+		local __wrapRegAtk
+		local reRegisterAttack = {}
+		function reRegisterAttack:FireServer(...)
+			if not __wrapRegAtk then
+				local ok, w = pcall(function() return Net:RemoteEvent("RegisterAttack") end)
+				if ok and w and type(w.FireServer) == "function" then __wrapRegAtk = w end
+			end
+			if __wrapRegAtk then
+				local ok = pcall(__wrapRegAtk.FireServer, __wrapRegAtk, ...)
+				if ok then return end
+			end
+			return __rawRegAtk:FireServer(...)
+		end
 		local RegisterHit = Net:RemoteEvent("RegisterHit", true)
 		GetPartsWithinRadius = function(c,n,L)local U={};for w,w in pairs(c:GetChildren())do if w:IsA("BasePart")and(w.Position-n).Magnitude<=L then table.insert(U,w);end;end;return U;end
 		GetHittableTargets = function(c)local n={};for L,L in pairs(game:GetService("Workspace"):WaitForChild("Enemies"):GetChildren())do table.insert(n,L);end;if c then for c,c in pairs(game:GetService("Workspace"):WaitForChild("Characters"):GetChildren())do table.insert(n,c);end;end;return n;end
@@ -8650,7 +8663,15 @@ __VxezeHubMain = function()
 		WeaponLocked = function()if WeaponLock.name and tick()<WeaponLock.expires then return WeaponLock.name;end;WeaponLock.name=nil;return nil;end
 
 		local ok, result = pcall(function()
-			return debug.getupvalue(require(ReplicatedStorage.Controllers.CombatController).Attack, 9)
+			local __atk = require(ReplicatedStorage.Controllers.CombatController).Attack
+				local __v = debug.getupvalue(__atk, 9)
+				if type(__v) == "function" then return __v end
+				for __i = 1, 40 do
+					local __ok, __u = pcall(debug.getupvalue, __atk, __i)
+					if not __ok then break end
+					if type(__u) == "function" then return __u end
+				end
+				return __v
 		end)
 
 		getgenv().DumpDragonstormUpvalues = function()
@@ -13047,7 +13068,14 @@ __VxezeHubMain = function()
 				return require(ReplicatedStorage.DialoguesList)
 			end,
 			RegisterAttack = function()
-				return ReplicatedStorage.Modules.Net:WaitForChild("RE/RegisterAttack")
+				local raw = ReplicatedStorage.Modules.Net:WaitForChild("RE/RegisterAttack")
+				return {
+					FireServer = function(_, ...)
+						local ok, w = pcall(function() return require(ReplicatedStorage.Modules.Net):RemoteEvent("RegisterAttack") end)
+						if ok and w and pcall(w.FireServer, w, ...) then return end
+						return raw:FireServer(...)
+					end,
+				}
 			end,
 			RegisterHit = function()
 				return require(ReplicatedStorage.Modules.Net):RemoteEvent("RegisterHit", true)
@@ -19865,7 +19893,7 @@ end)]])
 						getgenv().RoughSea = roughSea
 						local n3 = CFrame.new(-32975.9921875, v9.WorldPivot.Y, 25963.7109375) * CFrame.new(0, v9.WorldPivot.Y, 0 + RoughSea)
 
-						if not localPlayer.Character.Humanoid.Sit then
+						if not getgenv().BananaIsSeated() then
 							ToTarget(v9.VehicleSeat.CFrame)
 						else
 							ManageTween(v9.VehicleSeat, n3, 350, "TweenBoat")
@@ -19991,7 +20019,7 @@ end)]])
 						getgenv().RoughSea = roughSea
 						local n3 = CFrame.new(-32975.9921875, v8.WorldPivot.Y, 25963.7109375) * CFrame.new(0, v8.WorldPivot.Y, 0 + RoughSea)
 
-						if not localPlayer.Character.Humanoid.Sit then
+						if not getgenv().BananaIsSeated() then
 							ToTarget(v8.VehicleSeat.CFrame)
 						else
 							ManageTween(v8.VehicleSeat, n3, 350, "TweenBoat")
@@ -20033,7 +20061,7 @@ end)]])
 						getgenv().RoughSea = roughSea
 						local n3 = CFrame.new(-32975.9921875, v8.WorldPivot.Y, 25963.7109375) * CFrame.new(0, v8.WorldPivot.Y, 0 + RoughSea)
 
-						if not localPlayer.Character.Humanoid.Sit then
+						if not getgenv().BananaIsSeated() then
 							ToTarget(v8.VehicleSeat.CFrame)
 						else
 							ManageTween(v8.VehicleSeat, n3, 350, "TweenBoat")
@@ -22163,6 +22191,250 @@ end)]])
 
 		tbl12 = { Melee = false, Sword = false, Gun = false, ["Blox Fruit"] = false }
 		SeaEventTab = Main.CreatePage({ Page_Name = "Sea Event", Page_Title = "Sea Event Tab" })
+		-- ===== Sea Dungeon (Cave Dungeon / Sealed Cavern) =====
+		do
+			local section = SeaEventTab.CreateSection("Sea Dungeon")
+			local findStatus = section.CreateLabel({ Title = "Status Find : off" })
+			local dungeonStatus
+			local function set(label, name, text) pcall(function() label:SetTitle(name .. " : " .. text) end) end
+			local function myRoot() return localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") end
+			local findToken, runToken, boatToken, keyTime = 0, 0, nil, nil
+			local function stopBoat()
+				if boatToken and getgenv().__BananaBoatStop then getgenv().__BananaBoatStop(boatToken) end
+				boatToken = nil
+			end
+			section.CreateToggle({ Title = "Auto Find Dungeon", Desc = "Goes to the Sealed Cavern (sit in your boat to sail)", Default = Settings["Auto Find Dungeon"] or false }, function(arg)
+				SaveSettings("Auto Find Dungeon", arg)
+				findToken = findToken + 1
+				local my = findToken
+				if not arg then stopBoat() set(findStatus, "Status Find", "off") return end
+				task.spawn(function()
+					while findToken == my and task.wait(0.2) do
+						local ok, err = pcall(function()
+							local root = myRoot()
+							local origin = workspace:FindFirstChild("_WorldOrigin")
+							local places = origin and origin:FindFirstChild("Locations")
+							local cave = places and places:FindFirstChild("Sealed Cavern")
+							if not root or not cave then set(findStatus, "Status Find", "Sealed Cavern not found") return end
+							local dist = (cave.Position - root.Position).Magnitude
+							if dist < 200 then stopBoat() set(findStatus, "Status Find", "arrived") return end
+							set(findStatus, "Status Find", "going " .. math.floor(dist))
+							local seat = getgenv().BananaSeatPart(localPlayer.Character:FindFirstChildOfClass("Humanoid"))
+							if seat and seat.Name == "VehicleSeat" and getgenv().__BananaBoatReady and getgenv().__BananaBoatReady() then
+								if not boatToken or getgenv().__SailGen ~= boatToken then boatToken = getgenv().__BananaBoatStart() end
+								getgenv().__BananaBoatSteer(seat, cave.Position, 300, false)
+							else
+								stopBoat()
+								ToTarget(cave.CFrame * CFrame.new(0, 60, 0))
+							end
+						end)
+						if not ok then warn("[Auto Find Dungeon] " .. tostring(err)) task.wait(2) end
+					end
+				end)
+			end)
+
+			-- so inimigos da dungeon (marca do proprio jogo); boss por ultimo
+			local function isCave(mob)
+				if mob:GetAttribute("CaveEnemyId") then return true end
+				for _, part in ipairs(mob:GetChildren()) do
+					if part:IsA("BasePart") and part:GetAttribute("CaveEnemyPartId") then return true end
+				end
+				return false
+			end
+			local function caveMob(root)
+				local enemies = workspace:FindFirstChild("Enemies")
+				local best, bestScore
+				for _, mob in ipairs(enemies and enemies:GetChildren() or {}) do
+					local hum = mob:FindFirstChildOfClass("Humanoid")
+					local hrp = mob:FindFirstChild("HumanoidRootPart")
+					if hum and hrp and hum.Health > 0 and isCave(mob) then
+						local score = (hrp.Position - root.Position).Magnitude + (mob:GetAttribute("RaidBoss") and 100000 or 0)
+						if not bestScore or score < bestScore then best, bestScore = mob, score end
+					end
+				end
+				return best
+			end
+			-- entrada (nomes vindos de CaveEntryController e DungeonRift)
+			local enterStatus = section.CreateLabel({ Title = "Status Enter : off" })
+			local enterToken, gateView, gateConn = 0, nil, nil
+			local function nearestEntrance(root)
+				local best, bestDist
+				for _, tag in ipairs({ "CaveGate", "DungeonRift" }) do
+					for _, obj in ipairs(game:GetService("CollectionService"):GetTagged(tag)) do
+						if obj:IsA("PVInstance") and obj:IsDescendantOf(workspace) then
+							local d = (obj:GetPivot().Position - root.Position).Magnitude
+							if d < 3000 and (not bestDist or d < bestDist) then best, bestDist = obj, d end
+						end
+					end
+				end
+				return best, bestDist
+			end
+			section.CreateToggle({ Title = "Auto Enter Dungeon", Desc = "Walks to the gate or rift and enters", Default = Settings["Auto Enter Dungeon"] or false }, function(arg)
+				SaveSettings("Auto Enter Dungeon", arg)
+				enterToken = enterToken + 1
+				local my = enterToken
+				if gateConn then gateConn:Disconnect() gateConn = nil end
+				gateView = nil
+				if not arg then set(enterStatus, "Status Enter", "off") return end
+				task.spawn(function()
+					local ok, remote = pcall(function()
+						return require(game:GetService("ReplicatedStorage").Modules.Net):RemoteEvent("CaveGate")
+					end)
+					if not ok then set(enterStatus, "Status Enter", "gate remote not found") return end
+					if enterToken ~= my then return end
+					-- o servidor manda uma tabela quando voce chega no portao
+					gateConn = remote.OnClientEvent:Connect(function(view)
+						gateView = type(view) == "table" and view or nil
+					end)
+					while enterToken == my and task.wait(0.3) do
+						local okLoop, err = pcall(function()
+							local root = myRoot()
+							if not root then return end
+							if gateView and not (gateView.leaving or gateView.blocked or gateView.lock) then
+								set(enterStatus, "Status Enter", "entering")
+								gateView = nil
+								remote:FireServer("Enter")
+								task.wait(5)
+								return
+							end
+							if gateView and (gateView.blocked or gateView.lock) then
+								set(enterStatus, "Status Enter", "entrance locked")
+								return
+							end
+							local enemies = caveMob and caveMob(root)
+							if enemies then set(enterStatus, "Status Enter", "inside") return end
+							local gate, dist = nearestEntrance(root)
+							if not gate then set(enterStatus, "Status Enter", "no entrance nearby") return end
+							set(enterStatus, "Status Enter", "going to entrance " .. math.floor(dist))
+							ToTarget(gate:GetPivot())
+						end)
+						if not okLoop then warn("[Auto Enter] " .. tostring(err)) task.wait(2) end
+					end
+				end)
+			end)
+
+			dungeonStatus = section.CreateLabel({ Title = "Status Dungeon : off" })
+			local function tagged(root, tag)
+				local best, bestDist
+				for _, obj in ipairs(game:GetService("CollectionService"):GetTagged(tag)) do
+					if obj:IsA("PVInstance") and obj:IsDescendantOf(workspace) then
+						local d = (obj:GetPivot().Position - root.Position).Magnitude
+						if d < 1500 and (not bestDist or d < bestDist) then best, bestDist = obj, d end
+					end
+				end
+				return best
+			end
+			local function attack(mob)
+				local weapon = Settings["Select Weapon"] or "Melee"
+				pcall(EquipTool, NameWeapon(weapon))
+				if weapon == "Gun" then
+					if NameWeapon(weapon) == "Dragonstorm" then pcall(SpamGunDragonStorm, mob.HumanoidRootPart) else pcall(ShootM1, mob) end
+				else
+					pcall(ClickM1Dungeon, mob)
+				end
+				pcall(SizePart, mob)
+				if weapon == "Blox Fruit" then ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(-7, 12, 0))
+				else ToTarget(mob.HumanoidRootPart.CFrame * CFrame.new(10, 20, 0)) end
+			end
+			section.CreateToggle({ Title = "Auto Dungeon", Desc = "Enemies > keys > door > boss", Default = Settings["Auto Dungeon"] or false }, function(arg)
+				SaveSettings("Auto Dungeon", arg)
+				runToken = runToken + 1
+				local my = runToken
+				if not arg then set(dungeonStatus, "Status Dungeon", "off") return end
+				task.spawn(function()
+					while runToken == my and task.wait() do
+						local ok, err = pcall(function()
+							local root = myRoot()
+							local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
+							if not root or not hum or hum.Health <= 0 then task.wait(1) return end
+							local mob = caveMob(root)
+							if mob then
+								set(dungeonStatus, "Status Dungeon", (mob:GetAttribute("RaidBoss") and "boss " or "killing ") .. mob.Name)
+								attack(mob)
+								return
+							end
+							local key = tagged(root, "CaveDungeonKey")
+							if key then
+								set(dungeonStatus, "Status Dungeon", "getting key")
+								keyTime = os.clock()
+								ToTarget(key:GetPivot())
+								task.wait(0.3)
+								return
+							end
+							local door = tagged(root, "CaveDungeonDoor")
+							if door and keyTime and os.clock() - keyTime < 60 then
+								-- area da chave fica 18 studs na frente da porta; alterna o lado se nao abrir
+								local side = (os.clock() - keyTime) % 8 < 4 and -18 or 18
+								set(dungeonStatus, "Status Dungeon", "key to the door")
+								ToTarget(CFrame.new((door:GetPivot() * CFrame.new(0, 0, side)).Position))
+								task.wait(0.3)
+								return
+							end
+							set(dungeonStatus, "Status Dungeon", "waiting (enter the dungeon)")
+							task.wait(1)
+						end)
+						if not ok then warn("[Auto Dungeon] " .. tostring(err)) task.wait(2) end
+					end
+				end)
+			end)
+		end
+
+		-- ===== Relic chests (nomes vindos de Modules.RelicLoot) =====
+		do
+			local section = SeaEventTab.CreateSection("Relic")
+			local status = section.CreateLabel({ Title = "Status Relic : off" })
+			local function say(text) pcall(function() status:SetTitle("Status Relic : " .. text) end) end
+			local skip = {}
+			local function nearestChest(root)
+				local best, bestDist
+				for _, chest in ipairs(game:GetService("CollectionService"):GetTagged("RelicChest")) do
+					local id = chest:GetAttribute("RelicChestId")
+					local owner = chest:GetAttribute("RelicChestOwner")
+					local mine = owner == nil or tostring(owner) == tostring(localPlayer.UserId) or string.lower(tostring(owner)) == string.lower(localPlayer.Name)
+					if id and mine and chest:IsA("PVInstance") and chest:IsDescendantOf(workspace) and (not skip[id] or os.clock() > skip[id]) then
+						local d = (chest:GetPivot().Position - root.Position).Magnitude
+						if not bestDist or d < bestDist then best, bestDist = chest, d end
+					end
+				end
+				return best, bestDist
+			end
+			local token = 0
+			section.CreateToggle({ Title = "Auto Relic Chest", Desc = "Goes to your relic chest and takes everything", Default = Settings["Auto Relic Chest"] or false }, function(arg)
+				SaveSettings("Auto Relic Chest", arg)
+				token = token + 1
+				local my = token
+				if not arg then say("off") return end
+				task.spawn(function()
+					while token == my and task.wait(0.3) do
+						local ok, err = pcall(function()
+							local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+							if not root then return end
+							local chest, dist = nearestChest(root)
+							if not chest then say("no chest") return end
+							if dist > 8 then
+								say("going to chest " .. math.floor(dist))
+								ToTarget(chest:GetPivot())
+								return
+							end
+							local id = chest:GetAttribute("RelicChestId")
+							local remote = require(game:GetService("ReplicatedStorage").Modules.Net):RemoteFunction("RelicLoot")
+							local opened = remote:InvokeServer({ Action = "Open", Chest = id })
+							if type(opened) == "table" and opened.Relics then
+								task.wait(1)
+								remote:InvokeServer({ Action = "TakeAll", Chest = id })
+								say("relics taken")
+							else
+								say(type(opened) == "table" and tostring(opened.Message) or "could not open")
+							end
+							-- nao insiste no mesmo bau
+							skip[id] = os.clock() + 30
+							task.wait(1)
+						end)
+						if not ok then warn("[Auto Relic] " .. tostring(err)) say("error, check /console") task.wait(2) end
+					end
+				end)
+			end)
+		end
 		SettingSeaEventSection = SeaEventTab.CreateSection("Setting")
 		FarmingSeaEventSection = SeaEventTab.CreateSection("Farming")
 		KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
@@ -22433,7 +22705,6 @@ end)]])
 			if not hum then return nil end
 			local sp = hum.SeatPart
 			if sp then return sp end
-			if not hum.Sit then return nil end
 			local uid = localPlayer.UserId
 			local cached = getgenv().__BananaSeatCache
 			if cached and cached.Parent and cached:GetAttribute("ServerSeatOccupant") == uid then return cached end
@@ -22444,6 +22715,12 @@ end)]])
 				end
 			end
 			return nil
+		end
+		getgenv().BananaIsSeated = function()
+			local char = localPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not hum then return false end
+			return hum.Sit or getgenv().BananaSeatPart(hum) ~= nil
 		end
 		-- sentar no barco pelo jeito do jogo: remote ServerSeat ("Sit", assento). Com noclip o Touched nao dispara, entao pedimos direto.
 		getgenv().__BananaSeatAssistGen = (getgenv().__BananaSeatAssistGen or 0) + 1
@@ -22457,7 +22734,7 @@ end)]])
 						local char = localPlayer.Character
 						local hum = char and char:FindFirstChildOfClass("Humanoid")
 						local hrp = char and char:FindFirstChild("HumanoidRootPart")
-						if not hum or not hrp or hum.Health <= 0 or hum.Sit or hum.SeatPart then return end
+						if not hum or not hrp or hum.Health <= 0 or hum.Sit or hum.SeatPart or getgenv().BananaSeatPart(hum) then return end
 						if os.clock() - lastTry < 1.5 then return end
 						local boats = workspace:FindFirstChild("Boats")
 						if not boats then return end
@@ -22496,6 +22773,14 @@ end)]])
 				end
 			end)
 		end
+		getgenv().__BananaBoatSay = function(text)
+			local last = getgenv().__BananaBoatLast or {}
+			getgenv().__BananaBoatLast = last
+			if last[text] and os.clock() - last[text] < 3 then return end
+			last[text] = os.clock()
+			warn("[Banana Boat] " .. text)
+			pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Boat", Text = text, Duration = 4 }) end)
+		end
 		getgenv().__BananaBoatStart = function()
 			getgenv().__SailGen = (getgenv().__SailGen or 0) + 1
 			return getgenv().__SailGen
@@ -22506,21 +22791,105 @@ end)]])
 			local axes = getgenv().BananaBoatAxes
 			if axes then axes.throttle, axes.steer, axes.active = 0, 0, false end
 		end
-		getgenv().__BananaBoatSteer = function(seat, goal, speed, paused)
-			local cf = seat.CFrame
+		getgenv().__BananaBoatSteer = function(seat, goal, speed, paused, maxThrottle)
+			local boat = seat.Parent
+			local cf = (boat and boat:IsA("Model") and boat.PrimaryPart or seat).CFrame
 			local flat = Vector3.new(goal.X - cf.Position.X, 0, goal.Z - cf.Position.Z)
 			local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z).Unit
 			local dir = flat.Unit
 			local angle = math.deg(math.acos(math.clamp(look:Dot(dir), -1, 1)))
 			if angle ~= angle then angle = 0 end
 			if look:Cross(dir).Y < 0 then angle = -angle end
+			-- desvio de obstaculos (pedras, paredes, ilhas): lanca raios em leque na frente do barco
+			local avoidThrottle, avoidReverse = 1, nil
+			if Settings["Boat Avoid Obstacles"] ~= false then
+				pcall(function()
+					local rp = getgenv().__BananaRayParams
+					if not rp then
+						rp = RaycastParams.new()
+						rp.FilterType = Enum.RaycastFilterType.Exclude
+						rp.IgnoreWater = true
+						getgenv().__BananaRayParams = rp
+					end
+					local ignore = {}
+					for _, o in ipairs({ workspace:FindFirstChild("Boats"), localPlayer.Character, workspace:FindFirstChild("Enemies"), workspace:FindFirstChild("SeaBeasts"), workspace:FindFirstChild("Characters") }) do
+						if o then table.insert(ignore, o) end
+					end
+					rp.FilterDescendantsInstances = ignore
+					local origin = cf.Position + Vector3.new(0, 10, 0)
+					local LEN = 260
+					local yaws = { -80, -55, -35, -18, 0, 18, 35, 55, 80 }
+					local clear = {}
+					for i, yaw in ipairs(yaws) do
+						local d = (CFrame.Angles(0, math.rad(yaw), 0) * CFrame.new(look)).Position
+						local r = workspace:Raycast(origin, d * LEN, rp)
+						-- ignora superficies planas (agua/chao) e partes que nao colidem
+						if r and (r.Normal.Y > 0.85 or (not r.Instance.CanCollide and r.Instance.Transparency > 0.9)) then r = nil end
+						clear[i] = r and r.Distance or LEN
+					end
+					local want = math.clamp(angle, -80, 80)
+					local bi, bd = nil, math.huge
+					for i, yaw in ipairs(yaws) do
+						if clear[i] >= LEN * 0.8 and math.abs(yaw - want) < bd then bi, bd = i, math.abs(yaw - want) end
+					end
+					if not bi then
+						bi = 1
+						for i = 2, #yaws do if clear[i] > clear[bi] then bi = i end end
+					end
+					-- so desvia se o rumo desejado esta bloqueado
+					local wi, wd = 1, math.huge
+					for i, yaw in ipairs(yaws) do if math.abs(yaw - want) < wd then wi, wd = i, math.abs(yaw - want) end end
+					if clear[wi] < LEN * 0.8 and flat.Magnitude > 60 then
+						angle = yaws[bi]
+						pcall(function() getgenv().__BananaBoatSay("avoiding obstacle") end)
+					end
+					local front = math.min(clear[4], clear[5], clear[6])
+					if front < 40 then
+						avoidReverse = (clear[1] + clear[2] + clear[3] > clear[7] + clear[8] + clear[9]) and -1 or 1
+					elseif front < 90 then
+						avoidThrottle = 0.4
+					elseif front < 160 then
+						avoidThrottle = 0.7
+					end
+				end)
+			end
 			pcall(function()
 				seat.MaxSpeed = math.clamp(speed or 300, 0, 300)
 				NoclipBoat(seat.Parent)
 			end)
 			local axes = getgenv().BananaBoatAxes
 			axes.active = true
-			axes.throttle = paused and 0 or (math.abs(angle) > 60 and 0.3 or 1)
+			-- desvio: se mandou acelerar e o barco nao saiu do lugar (algo na frente), da re girando pro lado e tenta de novo pelo outro lado
+			local now = os.clock()
+			local st = getgenv().__BananaBoatStuck
+			if not st or st.seat ~= seat then
+				st = { seat = seat, pos = seat.Position, t = now, side = 1, revUntil = 0 }
+				getgenv().__BananaBoatStuck = st
+			end
+			if not paused and now < st.revUntil then
+				axes.throttle = -1
+				axes.steer = st.side * (Settings["Boat Reverse Steer Flip"] and -1 or 1)
+				st.pos, st.t = seat.Position, now
+				return flat.Magnitude
+			end
+			if not paused and avoidReverse and now >= st.revUntil then
+				-- algo muito perto na frente: da re pro lado mais livre
+				st.side = avoidReverse
+				st.revUntil = now + 1.2
+				axes.throttle = -1
+				axes.steer = st.side * (Settings["Boat Reverse Steer Flip"] and -1 or 1)
+				st.pos, st.t = seat.Position, now
+				return flat.Magnitude
+			end
+			if now - st.t >= 1.2 then
+				local moved = (seat.Position - st.pos).Magnitude
+				st.pos, st.t = seat.Position, now
+				if not paused and flat.Magnitude > 60 and moved < 4 then
+					st.side = -st.side
+					st.revUntil = now + 1.8
+				end
+			end
+			axes.throttle = paused and 0 or math.min(maxThrottle or 1, avoidThrottle, (math.abs(angle) > 60 and 0.3 or 1))
 			axes.steer = paused and 0 or math.clamp(-angle / 45, -1, 1)
 			return flat.Magnitude
 		end
@@ -22532,7 +22901,9 @@ end)]])
 			local speed = math.clamp(tonumber(Settings["Value Speed Tween Boat"]) or tonumber(arg2) or 400, 1, 400)
 			arg3 = arg3 or "TweenBoat"
 			-- mesmo controle do Drive to Tiki/Hydra: Input.sampleAxes
-			if getgenv().__BananaBoatReady() then
+			local ready, why = getgenv().__BananaBoatReady()
+			if not ready then getgenv().__BananaBoatSay("control failed: " .. tostring(why)) end
+			if ready then
 				local current = getgenv()[arg3]
 				if current and current.Pilot and current.PlaybackState == Enum.PlaybackState.Playing then
 					current.Target = target
@@ -22555,16 +22926,24 @@ end)]])
 				pilot.Play = function() paused = false pilot.PlaybackState = Enum.PlaybackState.Playing end
 				getgenv()[arg3] = pilot
 				token = getgenv().__BananaBoatStart()
+				getgenv().__BananaBoatSay("sailing")
 				task.spawn(function()
+					local start, checked = arg.Position, os.clock()
 					while getgenv().__SailGen == token and arg.Parent do
 						local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-						if not hum or getgenv().BananaSeatPart(hum) ~= arg then break end
+						if not hum or not getgenv().BananaSeatPart(hum) then getgenv().__BananaBoatSay("stopped: you are not sitting in the boat seat") break end
 						if getgenv().__BananaBoatSteer(arg, pilot.Target.Position, pilot.Speed, paused) < 60 then
+							getgenv().__BananaBoatSay("arrived")
 							finish(Enum.PlaybackState.Completed)
 							return
 						end
+						if not paused and os.clock() - checked > 5 then
+							if (arg.Position - start).Magnitude < 5 then getgenv().__BananaBoatSay("throttle sent but boat is not moving") end
+							start, checked = arg.Position, os.clock()
+						end
 						task.wait(0.1)
 					end
+					if getgenv().__SailGen ~= token then getgenv().__BananaBoatSay("stopped: another option took the boat") end
 					finish(Enum.PlaybackState.Cancelled)
 				end)
 				return pilot
@@ -22939,7 +23318,7 @@ end)]])
 					local cframe = CFrame.new(-118834.515625, v7.WorldPivot.Y, 999920.04941558838)
 
 
-					if not localPlayer.Character.Humanoid.Sit then
+					if not getgenv().BananaIsSeated() then
 						ToTarget(v7.VehicleSeat.CFrame)
 					else
 						TweenBoatToTarget(v7, cframe, 350)
@@ -22960,7 +23339,7 @@ end)]])
 					if (v7.VehicleSeat.Position - cframe.Position).Magnitude > 200 then
 						local cframe2 = CFrame.new(cframe.Position.X, v7.WorldPivot.Y, cframe.Position.Z)
 
-						if not localPlayer.Character.Humanoid.Sit then
+						if not getgenv().BananaIsSeated() then
 							ToTarget(v7.VehicleSeat.CFrame)
 						else
 							TweenBoatToTarget(v7, cframe2, 350)
@@ -22972,7 +23351,7 @@ end)]])
 
 								if tonumber(v9[1]) < tonumber(v9[2]) then
 									if localPlayer:DistanceFromCharacter(v7.PrimaryPart.Position) < 20 then
-										if not localPlayer.Character.Humanoid.Sit then
+										if not getgenv().BananaIsSeated() then
 											if localPlayer.Character:FindFirstChild("_RepairHammer") then
 												if localPlayer.Character._RepairHammer:FindFirstChild("M1UP") then
 													localPlayer.Character._RepairHammer.M1UP:Destroy()
@@ -22997,7 +23376,7 @@ end)]])
 						end
 
 						if not arg then
-							if not localPlayer.Character.Humanoid.Sit then
+							if not getgenv().BananaIsSeated() then
 								ToTarget(v7.VehicleSeat.CFrame)
 							end
 
@@ -23010,7 +23389,7 @@ end)]])
 									task.wait()
 									ToTarget(cframe2 * CFrame.new(0, 2500, 0))
 								until tick() - now >= 12
-							elseif localPlayer.Character.Humanoid.Sit then
+							elseif getgenv().BananaIsSeated() then
 								TweenBoatToTarget(v7, cframe2, 350)
 							end
 						end
@@ -23502,7 +23881,7 @@ end)]])
 									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 									wait(3)
 								end
-							elseif localPlayer.Character.Humanoid.Sit then
+							elseif getgenv().BananaIsSeated() then
 								local n4 = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
 								local cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
 								local flag2
@@ -23539,7 +23918,7 @@ end)]])
 										ManageTween(v8.VehicleSeat, n4, 350, "TweenBoat")
 									end
 
-									if not (not Settings["Auto Find Mirage"] or not localPlayer.Character.Humanoid.Sit or game:GetService("Workspace").Map:FindFirstChild("MysticIsland")) then
+									if not (not Settings["Auto Find Mirage"] or not getgenv().BananaIsSeated() or game:GetService("Workspace").Map:FindFirstChild("MysticIsland")) then
 										continue
 									end
 									break
@@ -23715,12 +24094,12 @@ end)]])
 
 			if CheckMoon() == "Full Moon" and math.floor(18 - clockTime) <= 0 then
 				if (v8.VehicleSeat.Position - n4.Position).Magnitude > 200 then
-					if not localPlayer.Character.Humanoid.Sit then
+					if not getgenv().BananaIsSeated() then
 						ToTarget(v8.VehicleSeat.CFrame)
 					else
 						ManageTween(v8.VehicleSeat, n4, 350, "TweenBoat")
 					end
-				elseif not localPlayer.Character.Humanoid.Sit then
+				elseif not getgenv().BananaIsSeated() then
 					ToTarget(v8.VehicleSeat.CFrame)
 				end
 			else
@@ -24127,7 +24506,7 @@ end)]])
 			if Settings["Auto Destroy IDK"] and getgenv().DesIdk2 then
 				ToTarget(getgenv().OldBoat.VehicleSeat.CFrame)
 
-				if localPlayer.Character.Humanoid.Sit then
+				if getgenv().BananaIsSeated() then
 					getgenv().DesIdk2 = false
 				end
 
@@ -24174,12 +24553,12 @@ end)]])
 						VxezeNotify("Use Leader's Boat", "Select a Boat Leader first.", "warning", { Key = "leaderBoatNone", Repeat = 10 })
 					elseif not lb then
 						VxezeNotify("Use Leader's Boat", "Waiting for " .. leader .. "'s boat...", "info", { Key = "leaderBoatWait", Repeat = 8 })
-					elseif not localPlayer.Character.Humanoid.Sit then
+					elseif not getgenv().BananaIsSeated() then
 						VxezeNotify("Use Leader's Boat", "Boarding " .. leader .. "'s boat...", "info", { Key = "leaderBoatBoard", Repeat = 8 })
 						ToTarget(lb.VehicleSeat.CFrame)
 					end
 				elseif v11 and Settings["Auto Buy Boat Beast Hunter"] then
-					if not localPlayer.Character.Humanoid.Sit then
+					if not getgenv().BananaIsSeated() then
 						ToTarget(v11.VehicleSeat.CFrame)
 					end
 				end
@@ -24407,9 +24786,9 @@ end)]])
 							end
 							local v11 = CheckBoatMulti()
 
-							if v11 and not localPlayer.Character.Humanoid.Sit then
+							if v11 and not getgenv().BananaIsSeated() then
 								ToTarget(v11.Seat.CFrame)
-							elseif localPlayer.Character.Humanoid.Sit and localPlayer.Character:FindFirstChild("HumanoidRootPart") and localPlayer.Character:FindFirstChild("HumanoidRootPart"):FindFirstChild("FloatForce") then
+							elseif getgenv().BananaIsSeated() and localPlayer.Character:FindFirstChild("HumanoidRootPart") and localPlayer.Character:FindFirstChild("HumanoidRootPart"):FindFirstChild("FloatForce") then
 								TweenManager.CancelCurrent()
 							end
 						end)
@@ -24901,34 +25280,47 @@ end)]])
 				if boat and boat.PrimaryPart then
 					local seat = boat:FindFirstChild("VehicleSeat") or boat.PrimaryPart
 					local pos = boat.PrimaryPart.Position
+					local flatPos = Vector3.new(pos.X, 0, pos.Z)
+					local function flatOf(v) return Vector3.new(v.X, 0, v.Z) end
 					if not index then
+						-- ponto mais perto; se ja passou dele (entre ele e o proximo), comeca no proximo
 						local best = math.huge
 						for i, point in ipairs(route) do
-							local d = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(point.X, 0, point.Z)).Magnitude
+							local d = (flatPos - flatOf(point)).Magnitude
 							if d < best then
 								best, index = d, i
 							end
 						end
+						if index < #route then
+							local a, b = flatOf(route[index]), flatOf(route[index + 1])
+							if (flatPos - b).Magnitude < (a - b).Magnitude then
+								index = index + 1
+							end
+						end
 					end
 					local target = route[index]
-					local flatDist = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(target.X, 0, target.Z)).Magnitude
-					if flatDist <= 50 then
+					local flatDist = (flatPos - flatOf(target)).Magnitude
+					local isLast = index == #route
+					-- chegou: raio maior nos pontos do meio (nao da volta), menor no ultimo; ou ja passou do ponto
+					local passed = false
+					if index > 1 and not isLast then
+						local segDir = (flatOf(target) - flatOf(route[index - 1]))
+						if segDir.Magnitude > 1 then
+							passed = (flatPos - flatOf(target)):Dot(segDir.Unit) > 0 and flatDist < 250
+						end
+					end
+					if flatDist <= (isLast and 50 or 90) or passed then
 						if index < #route then
 							index = index + 1
 						else
 							arrived = true
 						end
 					else
-						pcall(function()
-							seat.MaxSpeed = math.clamp(tonumber(Settings["Speed Boat Auto Drive"]) or 300, 0, 300)
-							NoclipBoat(boat)
-						end)
-						local aim = Vector3.new(target.X, pos.Y, target.Z)
-						local angle = GetSteeringAngleTo(boat, aim)
-						if angle ~= angle then angle = 0 end
-						local steer = math.clamp(-angle / 45, -1, 1)
-						local throttle = math.abs(angle) > 60 and 0.3 or 1
-						SetBoatAxes(throttle, steer)
+						-- reduz a aceleracao perto do ponto e nos ultimos pontos (entrada estreita da cachoeira/ilha)
+						local cap = 1
+						if flatDist < 200 then cap = 0.7 end
+						if index >= #route - 4 then cap = math.min(cap, 0.7) end
+						getgenv().__BananaBoatSteer(seat, Vector3.new(target.X, pos.Y, target.Z), tonumber(Settings["Speed Boat Auto Drive"]) or 300, false, cap)
 					end
 				end
 			end
@@ -26416,7 +26808,7 @@ end)]])
 						getgenv().RoughSea = roughSea
 						local n = CFrame.new(-32975.9921875, v9.WorldPivot.Y, 25963.7109375) * CFrame.new(0, v9.WorldPivot.Y, 0 + RoughSea)
 
-						if not localPlayer.Character.Humanoid.Sit then
+						if not getgenv().BananaIsSeated() then
 							ToTarget(v9.VehicleSeat.CFrame)
 						else
 							ManageTween(v9.VehicleSeat, n, 350, "TweenBoat")
@@ -27239,7 +27631,7 @@ end)]])
 									game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 									wait(3)
 								end
-							elseif localPlayer.Character.Humanoid.Sit then
+							elseif getgenv().BananaIsSeated() then
 								task.spawn(function()
 									NoclipBoat(v9)
 								end)
@@ -27746,7 +28138,7 @@ end)]])
 
 				if (v10.VehicleSeat.Position - cframe.Position).Magnitude > 50 then
 					v10.VehicleSeat.CFrame = cframe
-				elseif not localPlayer.Character.Humanoid.Sit then
+				elseif not getgenv().BananaIsSeated() then
 					ToTarget(v10.VehicleSeat.CFrame)
 				end
 			end
@@ -32711,7 +33103,7 @@ Summon And Kill Rip Indra]],
 			local boat = Settings["Auto Find Prehistoric Island"] and CheckBoat()
 			local seat = boat and boat:FindFirstChild("VehicleSeat")
 			local hum = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
-			if not seat or not hum or not hum.Sit then
+			if not seat or not hum or not getgenv().BananaIsSeated() then
 				getgenv().__VolcDodgeY = nil
 				cur = nil
 				if not Settings["Auto Find Prehistoric Island"] then
@@ -32767,7 +33159,7 @@ Summon And Kill Rip Indra]],
 					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 					wait(3)
 				end
-			elseif localPlayer.Character.Humanoid.Sit then
+			elseif getgenv().BananaIsSeated() then
 				VolcDodgeStart()
 				local n = CFrame.new(-118834.515625, 160, -78.950584411621094) * CFrame.new(0, 0, 99999999)
 				local cframe = CFrame.new(-32975.9921875, 160, 25963.7109375)
@@ -32805,7 +33197,7 @@ Summon And Kill Rip Indra]],
 						ManageTween(v9.VehicleSeat, n, 350, "TweenBoat")
 					end
 
-					if not (not Settings["Auto Find Prehistoric Island"] or not localPlayer.Character.Humanoid.Sit or game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")) then
+					if not (not Settings["Auto Find Prehistoric Island"] or not getgenv().BananaIsSeated() or game:GetService("Workspace").Map:FindFirstChild("PrehistoricIsland")) then
 						continue
 					end
 					break
@@ -33381,7 +33773,7 @@ Summon And Kill Rip Indra]],
 							game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", "PirateBrigade")
 							wait(3)
 						end
-					elseif localPlayer.Character.Humanoid.Sit then
+					elseif getgenv().BananaIsSeated() then
 						task.spawn(function()
 							NoclipBoat(v9)
 						end)

@@ -22409,6 +22409,59 @@ end)]])
 			end)
 		end
 		SettingSeaEventSection = SeaEventTab.CreateSection("Setting")
+		-- botao de relatorio: erros + scripts das partes que mais quebram (nao inclui a key)
+		do
+			local busy = false
+			local words = { "boat", "cave", "dungeon", "relic", "leviathan", "volcano", "seaevent", "sea event", "raid" }
+			SettingSeaEventSection.CreateButton({ Title = "Save Bug Report (file)" }, function()
+				if busy then return end
+				busy = true
+				task.spawn(function()
+					local function note(text)
+						pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Bug Report", Text = text, Duration = 8 }) end)
+					end
+					local ok, err = pcall(function()
+						if not writefile then note("Your executor cannot save files") return end
+						note("Collecting, wait up to 1 minute")
+						local out = { "=== ERRORS ===" }
+						for _, e in ipairs(game:GetService("LogService"):GetLogHistory()) do
+							if e.messageType == Enum.MessageType.MessageError or e.messageType == Enum.MessageType.MessageWarning then
+								table.insert(out, (string.sub(e.message, 1, 300):gsub("BANANA%-[%w%-]+", "BANANA-***")))
+							end
+						end
+						local size, part, count = 0, 1, 0
+						local function flush()
+							writefile("BananaReport_" .. part .. ".txt", table.concat(out, "\n"))
+							part, out, size = part + 1, {}, 0
+						end
+						for _, obj in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+							if obj:IsA("ModuleScript") then
+								local path = obj:GetFullName()
+								local low, match = string.lower(path), false
+								for _, w in ipairs(words) do
+									if string.find(low, w, 1, true) then match = true break end
+								end
+								if match and not string.find(low, "effect", 1, true) and not string.find(low, "react.", 1, true) then
+									local source = "(no decompiler)"
+									if decompile then
+										local good, result = pcall(decompile, obj)
+										source = good and result or "(decompile failed)"
+									end
+									table.insert(out, "\n=== " .. path .. " ===\n" .. source)
+									size, count = size + #source, count + 1
+									if size > 400000 then flush() end
+									task.wait()
+								end
+							end
+						end
+						if #out > 0 then flush() end
+						note("Saved " .. (part - 1) .. " file(s), " .. count .. " scripts: BananaReport_1.txt in workspace")
+					end)
+					if not ok then warn("[Bug Report] " .. tostring(err)) note("Failed, check /console") end
+					busy = false
+				end)
+			end)
+		end
 		FarmingSeaEventSection = SeaEventTab.CreateSection("Farming")
 		KitsuneEventSection = SeaEventTab.CreateSection("Kitsune Event")
 		LeviathanEventSection = SeaEventTab.CreateSection("Leviathan Config")

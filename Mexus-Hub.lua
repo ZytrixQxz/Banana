@@ -11,9 +11,10 @@ end
 
 local function runLoader()
 LPH_ATTRIBUTES(VM(NONE))
--- Owner 2026-12-26: this getgenv().id only gets the picture below. It stays on the screen and nothing is loaded.
-local holdId, userId = "1571001512401043466", getgenv().id
-local hold = false
+-- Mexus: trava por Key em vez de ID. Key errada ou ausente = imagem fica na tela e nada carrega.
+local FIXED_KEY = "MEXUS2026"
+local inputKey = tostring(getgenv().script_key or getgenv().Key or "")
+local hold = inputKey ~= FIXED_KEY
 -- MARU_SPLASH_BEGIN: centre-screen image on run, removed 10 s after run (owner 2026-12-14)
 task.spawn(function()
     local startedAt = tick()

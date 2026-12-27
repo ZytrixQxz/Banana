@@ -19,7 +19,7 @@ task.spawn(function()
     local startedAt = tick()
     pcall(function()
         if type(getcustomasset) ~= "function" or type(writefile) ~= "function" then return end
-        local path = "MaruHub/splash_80eea8a237488703.png"
+        local path = "MaruHub/splash_mexus_S455ZFmn.png"
         if not (type(isfile) == "function" and isfile(path)) then
             local req = (type(request) == "function" and request)
                 or (type(http_request) == "function" and http_request)
@@ -27,7 +27,7 @@ task.spawn(function()
                 or (type(http) == "table" and type(http.request) == "function" and http.request)
                 or (type(fluxus) == "table" and type(fluxus.request) == "function" and fluxus.request)
             if type(req) ~= "function" then return end
-            local res = req({ Url = "https://img.extrap.top/q/80eea8a237488703", Method = "GET" })
+            local res = req({ Url = "https://i.ibb.co/S455ZFmn/file-0000000010c8920e8e4248ed78b81b26-converted.png", Method = "GET" })
             if type(res) ~= "table" or res.StatusCode ~= 200 or type(res.Body) ~= "string" or #res.Body < 100 then return end
             if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder("MaruHub") then makefolder("MaruHub") end
             writefile(path, res.Body)

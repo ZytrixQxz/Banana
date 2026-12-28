@@ -93983,7 +93983,17 @@ Crypto_CFrame_8888 = function(__up)
                                                     if not __up[9][1] then
                                                     end
                                                 end
-                                                if game.PlaceId ~= 122478697296975 then
+                                                -- [FIX] antes: so movia se PlaceId == 122478697296975 (nenhum mar).
+                                                -- Agora o caminho especial (Race V4 / Submerged) so entra
+                                                -- quando o jogador esta preso nessas areas e o alvo esta fora.
+                                                local _trialPos = Vector3.new(28609.392578125, 14896.533203125, 106.4216537475586)
+                                                local _subPos = Vector3.new(11538.599609375, -2154.7021484375, 9827.3125)
+                                                local _inTrial = game.PlaceId == getgenv().CheckPlaceId
+                                                    and (_trialPos - r16.Position).Magnitude <= 3000
+                                                    and (arg1.Position - _trialPos).Magnitude > 3000
+                                                local _inSub = (_subPos - r16.Position).Magnitude <= 3000
+                                                    and (arg1.Position - _subPos).Magnitude > 3000
+                                                if _inTrial or _inSub then
                                                     _pc9 = 15201247
                                                 else
                                                     _pc9 = 15201032
@@ -94022,33 +94032,23 @@ Crypto_CFrame_8888 = function(__up)
                                                     r7 = __up[1][1]
                                                     r4 = bit32.bor(r4 + 3669637483, 0)
                                                     if not r7.caveCollisionCharacter then
-                                                        r105[62] = r117
-                                                        r31 = 86
-                                                        r6 = r16.Position
-                                                        if r15 ~= 117 then
-                                                            r9 = r7(r26)
-                                                            Stopped = r6
-                                                            return r31(r0, r56)
-                                                        end
-                                                        if -100 < r6 then
-                                                            r6 = __up[7][1](r23)
-                                                            if not r6 then
+                                                        -- [FIX] bloco original acessava r105[62], r15 e r7(r26) (nil).
+                                                        -- Intencao: se caiu no void, levanta 20 studs.
+                                                        if r16.Position.Y < -100 then
+                                                            if not __up[7][1](r23) then
                                                                 return
                                                             end
-                                                            if r6.Character ~= r21 then
+                                                            if __up[1][1].localPlayer.Character ~= r21 then
                                                                 return
                                                             end
-                                                            r12 = r16.CFrame
-                                                            r6 = CFrame.new(0, 20, 0)
-                                                            r16.CFrame = r12 * r6
+                                                            r16.CFrame = r16.CFrame * CFrame.new(0, 20, 0)
                                                         end
                                                     end
-                                                    r6 = CFrame.new
-                                                    r6()
-                                                    if arg3 then
-                                                        r12 = r1
-                                                    else
+                                                    -- [FIX] r12 = destino de recuo por vida baixa (Teleport Y)
+                                                    if __up[9][1] then
                                                         r12 = arg1
+                                                    else
+                                                        r12 = nil
                                                     end
                                                     r11 = not arg3
                                                     if not (r27 > 0) then
@@ -94094,7 +94094,7 @@ Crypto_CFrame_8888 = function(__up)
                                                     if __up[1][1].localPlayer.Character ~= r21 then
                                                         return
                                                     else
-                                                        __up[10][1](r16, r8, 170, r1, r11, r12)
+                                                        __up[10][1](r16, r8, 170, 3, r11, r12) -- [FIX] r1 era nil, tolerancia e 3 igual ao outro ramo
                                                         return
                                                     end
                                                 elseif _pc11 == 4200127 then
@@ -94156,56 +94156,27 @@ Crypto_CFrame_8888 = function(__up)
                                         elseif _pc9 == 15201264 then
                                             return
                                         elseif _pc9 == 15200428 then
-                                            r6 = game.PlaceId
-                                            r7 = getgenv
-                                            r30 = r65(table.unpack(r14, 1, r14.n))
-                                            if r6 ~= r7.CheckPlaceId then
-                                                _G[( nil)] = "DistanceFromCharacter"
-                                                return
-                                            elseif (r6 - Vector3.new(11538.599609375, -2154.7021484375, 9827.3125)).Magnitude <= 3000 then
-                                                r6 = (Vector3.new(11538.599609375, -2154.7021484375, 9827.3125) - r16.Position).Magnitude
-                                                if 3000 < r6 then
-                                                    arg4 = r6(-16269.4082, 23.9799957, 1371.66235, -0.999388933, 0, -0.0349550731, 0, 1, 0, 0.0349550731, 0, -0.999388933)
-                                                    r6 = __up[7][1](r23)
-                                                    if r6 then
-                                                        if __up[1][1].localPlayer.Character ~= r21 then
-                                                            return
-                                                        else
-                                                            __up[10][1](r16, arg4, 170, 8)
-                                                            if (arg4.Position - r16.Position).Magnitude < 8 then
-                                                                r7 = (game:GetService("ReplicatedStorage").Modules.Net):FindFirstChild("RF/SubmarineWorkerSpeak")
-                                                                r6 = r7.InvokeServer
-                                                                r9 = {}
-                                                                r11 = unpack
-                                                                r9[1] = "TravelToSubmergedIsland"
-                                                                r9 = table.pack(r11(r9))
-                                                                r6(r7, table.unpack(r9, 1, r9.n))
-                                                                r45 = game
-                                                                r44 = r45:GetService("ReplicatedStorage")
-                                                                r7 = r44.Remotes.CommF_
-                                                                r6 = r7.InvokeServer
-                                                                r9 = {}
-                                                                r12 = unpack
-                                                                r9[1] = "SetLastSpawnPoint"
-                                                                r9[2] = "SubmergedIsland"
-                                                                r9 = table.pack(r12(r9))
-                                                                r6(r7, table.unpack(r9, 1, r9.n))
-                                                                r6 = TweenManager.CancelCurrent
-                                                                r6()
-                                                                return
-                                                            else
-                                                                return
-                                                            end
-                                                        end
-                                                    else
-                                                        return
-                                                    end
-                                                else
-                                                    return "tostring", table.unpack(r0, 1, r0.n)
-                                                end
-                                            else
+                                            -- [FIX] ramo Submerged original estava corrompido
+                                            -- (r65/r14 nil, r6 chamado como funcao). Mesma intencao:
+                                            -- vai ate o portal, usa TravelToSubmergedIsland e salva spawn.
+                                            local _portal = CFrame.new(-16269.4082, 23.9799957, 1371.66235, -0.999388933, 0, -0.0349550731, 0, 1, 0, 0.0349550731, 0, -0.999388933)
+                                            if not __up[7][1](r23) then
                                                 return
                                             end
+                                            if __up[1][1].localPlayer.Character ~= r21 then
+                                                return
+                                            end
+                                            __up[10][1](r16, _portal, 170, 8)
+                                            if (_portal.Position - r16.Position).Magnitude < 8 then
+                                                local _net = game:GetService("ReplicatedStorage").Modules.Net
+                                                local _remote = _net:FindFirstChild("RF/SubmarineWorkerSpeak")
+                                                if _remote then
+                                                    _remote:InvokeServer("TravelToSubmergedIsland")
+                                                end
+                                                game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetLastSpawnPoint", "SubmergedIsland")
+                                                TweenManager.CancelCurrent()
+                                            end
+                                            return
                                         elseif _pc9 == 4201542 then
                                             return
                                         end

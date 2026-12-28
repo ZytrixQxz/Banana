@@ -88717,6 +88717,8 @@ end
 Loader_Retry_372 = function(__up)
     return function()
         local r2, r3, r4, r9, r11
+        -- let the hub finish loading before the Christmas workers start (avoids the freeze at the end of the load)
+        task.wait(2)
         while true do
             r2 = __up[1][1]()
             if not r2 then
@@ -88750,7 +88752,8 @@ Loader_Retry_372 = function(__up)
                 else
                     r9 = 2
                 end
-                r2(r9)
+                -- never loop faster than 0.25s: each pass scans NPCs / gifts / gacha
+                r2(math.max(tonumber(r9) or 0.32, 0.25))
             end
         end
     end

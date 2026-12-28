@@ -143,6 +143,57 @@ end
 	if not preOk then showKeyUI() end
 end
 
+-- ===== DIAGNOSTICO (mostra erros na tela; pode apagar depois) =====
+task.spawn(function()
+	local SG = game:GetService("StarterGui")
+	local seen, n = {}, 0
+	local function note(t)
+		t = tostring(t):sub(1, 170)
+		if seen[t] or n >= 14 then return end
+		seen[t] = true; n = n + 1
+		warn("[Diag] " .. t)
+		pcall(function() SG:SetCore("SendNotification", {Title = "Diag " .. n, Text = t, Duration = 12}) end)
+	end
+	getgenv().__DiagNote = note
+	pcall(function()
+		game:GetService("LogService").MessageOut:Connect(function(msg, typ)
+			if typ == Enum.MessageType.MessageError and not msg:find("Failed to load", 1, true) and not msg:find("PBR", 1, true) then note("ERRO: " .. msg) end
+		end)
+	end)
+	local t0 = tick()
+	repeat task.wait(1) until type(toTarget) == "function" or tick() - t0 > 90
+	if type(toTarget) ~= "function" then
+		note("toTarget NAO foi criado: o hub parou de carregar antes do fim")
+		return
+	end
+	note("toTarget criado OK")
+	local orig = toTarget
+	local calls, lastDist, lastRet = 0, -1, nil
+	toTarget = function(...)
+		calls = calls + 1
+		local cf = ...
+		pcall(function()
+			local hrp = game.Players.LocalPlayer.Character.HumanoidRootPart
+			lastDist = (hrp.Position - cf.Position).Magnitude
+		end)
+		local r = table.pack(pcall(orig, ...))
+		if not r[1] then note("toTarget falhou: " .. tostring(r[2])) return end
+		lastRet = r[2]
+		return table.unpack(r, 2, r.n)
+	end
+	task.spawn(function()
+		local prev = 0
+		for i = 1, 6 do
+			task.wait(15)
+			if calls == 0 then
+				note("toTarget: 0 chamadas ate agora (nenhuma funcao chamou)")
+			elseif calls ~= prev then
+				note("toTarget: " .. calls .. " chamadas | dist " .. math.floor(lastDist) .. " | retorno " .. tostring(lastRet))
+			end
+			prev = calls
+		end
+	end)
+end)
 
 
 -- ===== Funcoes do Teddy Hub (Blox Fruits) na interface do Banana =====
@@ -68102,7 +68153,6 @@ finishLoading = function(__up)
                     while true do
                         r8 = __up[1][1].spawnSettingWorker
                         r8(r4, r5)
-                        task.wait()
                         local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
                         _tfor_var[1] = _tv1
                         if not (_tfor_var[1] ~= nil) then break end
@@ -89558,6 +89608,13 @@ Helper_Auto_Store_Box_11355 = function(__up)
     end
 end
 
+Helper_Auto_Festive_Gacha_11356 = function(__up)
+    return function(arg1)
+        SaveSettings("Auto Festive Gacha", arg1)
+        __up[1][1]()
+    end
+end
+
 Loader_Button_11773 = function(__up)
     return function(arg1, arg2, arg3, arg4, arg5)
         local r4, r5, r6, r8, r10, r12, r18, r19, r20, r21, r22, r23, r24, r25, r26
@@ -90222,34 +90279,15 @@ Crypto_Chrismas_Event_8761 = function(__up)
             Desc = "Tự động cất hộp quà / trái ác quỷ",
             Default = Settings[_R[27]] == true,
         }, Helper_Auto_Store_Box_11355({ { _R[17] } }))
+        _C[13][1] = _R[5].CreateLabel
+        _C[14][1] = { Title = "Festive Gacha | Off" }
+        _C[33][1] = _C[13][1](_C[14][1])
+        _R[5].CreateToggle({
+            Title = _R[28],
+            Desc = "Tự động quay Festive Gacha khi đến lượt",
+            Default = Settings[_R[28]] == true,
+        }, Helper_Auto_Festive_Gacha_11356({ { _R[17] } }))
         _R[17]()
-        _R[161] = {}
-        _R[160] = _R[5].CreateLabel
-        _R[161].Title = "Festive Gacha | Off"
-        _C[33][1] = _R[160](_R[161])
-        do
-            local festiveKey = _R[28]
-            local festiveRefresh = _R[17]
-            local festiveReady = false
-            task.delay(5, function() festiveReady = true end)
-            _R[5].CreateToggle({
-                Title = "Auto Roll Festive Gacha",
-                Desc = "Rola o Festive Gacha automaticamente quando liberar",
-                Default = false,
-            }, function(arg)
-                if not festiveReady then return end
-                SaveSettings(festiveKey, arg)
-                task.spawn(festiveRefresh)
-            end)
-            Settings[festiveKey] = false
-        end
-        _R[164] = getgenv().__TeddyStopFestiveGachaWorker
-        _R[163] = type(_R[164])
-        if not (_R[163] ~= "function") then
-            _R[163] = pcall
-            _R[164] = getgenv().__TeddyStopFestiveGachaWorker
-            _R[163](_R[164])
-        end
     end
 end
 
@@ -130700,7 +130738,6 @@ Main = function(...)
     _R[92].eliteStep = { Stage = "Waiting for Elite" }
     _R[152] = Crypto_Auto_Elite_Hunter_10682({ { _R[125] }, { _R[92] }, { _R[104] }, { fn_5422({ _C[150], _C[149], { _R[92] } }) }, { _R[106] }, { _R[147] }, { _R[131] }, _C[148], { _R[9] }, _C[149], _C[150] })
     print("[Banana Cat Hub] Loading 00_bootstrap.lua (6%)")
-    task.wait()
     _C[6][1] = {}
     Settings = _C[6][1]
     _C[47][1] = game
@@ -130799,9 +130836,9 @@ Main = function(...)
     Settings = _C[6][1]
     -- RESET GERAL (uma vez): apaga a config salva antiga, como primeira execucao.
     -- Depois disso salva normalmente o que voce configurar. Pra resetar de novo,
-    -- apaga o arquivo Banana Cat Hub/reset-geral-v3.txt no executor.
+    -- apaga o arquivo Banana Cat Hub/reset-geral-v1.txt no executor.
     do
-        local marker = FolderName .. "/reset-geral-v3.txt"
+        local marker = FolderName .. "/reset-geral-v1.txt"
         local jaResetou = false
         pcall(function() jaResetou = isfile and isfile(marker) end)
         if not jaResetou then
@@ -131212,20 +131249,17 @@ Main = function(...)
     _C[12] = { _C[12][1] }
     _C[13] = { _C[13][1] }
     print("[Banana Cat Hub] Loading 01_shop.lua (12%)")
-    task.wait()
     _C[6][1] = (Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" }).CreateSection)("Info").CreateButton
     _C[7][1] = { Title = "Copy Discord | Banana Cat Hub" }
     _C[8][1] = Helper_https_discord_gg_Nnmzr26_5465({ { _R[92] } })
     _C[12][1] = bit32.bor(528605947, _R[2])
     _C[6][1](_C[7][1], _C[8][1])
     _C[6][1] = Main.CreatePage({ Page_Name = "Shop", Page_Title = "Shop" })
-    task.wait()
     PageShop = _C[6][1]
     _C[6][1] = _R[92].uiLibrary.Options
     _C[7][1] = getgenv()
     _C[7][1].Options = _C[6][1]
     _C[6][1] = PageShop.CreateSection("Misc Shop")
-    task.wait()
     SectionShopMisc = _C[6][1]
     _C[6][1] = fn_5066
     Remote = _C[6][1]
@@ -131495,7 +131529,6 @@ Main = function(...)
     _C[49][1](bit32.bxor(_R[2], 356608416), _C[51][1], _C[52][1], _C[53][1], _C[54][1])
     _C[7] = { _C[7][1] }
     _C[6][1] = PageShop.CreateSection("Abilities Shop")
-    task.wait()
     SectionShopAbilities = _C[6][1]
     _C[6][1] = SectionShopAbilities.CreateButton
     _R[2] = bit32.bxor(_R[2], 1)
@@ -131516,7 +131549,6 @@ Main = function(...)
     _C[6][1](_C[7][1], _C[8][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 02_status_server.lua (18%)")
-    task.wait()
     localPlayer = localPlayer or game.Players.LocalPlayer
     Place_Id = Place_Id or {}
     Place_Id.sea1 = Place_Id.sea1 or function() local p=game.PlaceId return p==2753915549 or p==85211729168715 end
@@ -131526,9 +131558,6 @@ Main = function(...)
     VxezeNotify = VxezeNotify or function(t,x) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification",{Title=tostring(t),Text=tostring(x),Duration=5}) end) end
     -- ===== Status And Server (trocado pelo do toTarget.lua) =====
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
-	task.wait()
-	getgenv().__BananaStatusGen = (getgenv().__BananaStatusGen or 0) + 1
-	local __statusGen = getgenv().__BananaStatusGen
 	ExecutorName = "Unknown"
 
 	pcall(function()
@@ -131537,7 +131566,6 @@ Main = function(...)
 	end)
 
 	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
-	task.wait()
 	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
 
 	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
@@ -131557,12 +131585,12 @@ Main = function(...)
 		local RunService = game:GetService("RunService")
 		local Stats = game:GetService("Stats")
 		-- FIX: o contador de frames nunca era incrementado, por isso o FPS ficava 0
-		RunService.Heartbeat:Connect(function()
+		RunService.RenderStepped:Connect(function()
 			n += 1
 		end)
 		local now = os.clock()
 
-		while task.wait(1) and getgenv().__BananaStatusGen == __statusGen do
+		while task.wait(1) do
 			local now2 = os.clock()
 			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
 			n = 0
@@ -131591,7 +131619,6 @@ Main = function(...)
 	end)
 
 	SectionStatus = PageStatusAndServer.CreateSection("Status")
-	task.wait()
 	StatusSea = SectionStatus.CreateLabel({ Title = "Sea : Checking..." })
 	TimerLabel = SectionStatus.CreateLabel({ Title = "Timer : ..." })
 	TimerServerLabel = SectionStatus.CreateLabel({ Title = "Server Timer : ..." })
@@ -131606,7 +131633,6 @@ Main = function(...)
 	StatusFrozenDimension = SectionStatus.CreateLabel({ Title = "Frozen Dimension : ..." })
 	StatusGear = SectionStatus.CreateLabel({ Title = "Ancient One : ..." })
 	SectionServer = PageStatusAndServer.CreateSection("Server")
-	task.wait()
 	ServerBrowser = { list = {}, time = 0, busy = false, visited = {}, lastHop = 0, file = "Vxeze Hub/Visited.json" }
 
 	ServerRemote = function()
@@ -132546,7 +132572,7 @@ Main = function(...)
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < arg2
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
 		end
 
 		if flag then
@@ -132746,7 +132772,7 @@ Main = function(...)
 	end
 
 	task.spawn(function()
-		while task.wait(5) and getgenv().__BananaStatusGen == __statusGen do
+		while task.wait(0.5) do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then
@@ -133046,13 +133072,10 @@ Main = function(...)
     _C[15] = { _C[15][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 03_local_player.lua (24%)")
-    task.wait()
     _C[7][1] = { Page_Name = "LocalPlayer", Page_Title = "LocalPlayer" }
     _C[6][1] = Main.CreatePage(_C[7][1])
-    task.wait()
     LocalPlayerMain = _C[6][1]
     _C[6][1] = LocalPlayerMain.CreateSection("Local Player")
-    task.wait()
     SectionLocalPlayerMain = _C[6][1]
     _C[6][1] = SectionLocalPlayerMain.CreateButton
     _C[7][1] = { Title = "Stop Tween" }
@@ -134682,13 +134705,10 @@ Main = function(...)
     BringMob = _C[6][1]
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 04_farming_settings.lua (29%)")
-    task.wait()
     _C[7][1] = { Page_Name = "Setting Farm", Page_Title = "Setting Farm" }
     _C[6][1] = Main.CreatePage(_C[7][1])
-    task.wait()
     SettingFarmMain = _C[6][1]
     _C[6][1] = SettingFarmMain.CreateSection("Setting Farm")
-    task.wait()
     SettingFarmMainSection = _C[6][1]
     _C[17][1] = SettingFarmMainSection.CreateDropdown
     _C[7][1] = { Title = "Select Weapon" }
@@ -134997,10 +135017,8 @@ Main = function(...)
     end
     _C[7][1] = { Page_Name = "Hold and Select Skill", Page_Title = "Setting Hold and Select Skill" }
     _C[6][1] = Main.CreatePage(_C[7][1])
-    task.wait()
     SettingSkillMain = _C[6][1]
     _C[6][1] = SettingSkillMain.CreateSection("Select Skills")
-    task.wait()
     SelectSkillsSection = _C[6][1]
     _C[59][1] = Crypto_Select_Skills_7639({ { _R[92] } })
     _C[7][1] = 3757666090
@@ -135037,7 +135055,6 @@ Main = function(...)
     _C[60][1] = "Blox Fruit"
     _C[59][1](_C[60][1], _C[61][1], bit32.bxor(_R[2], 3870774161))
     _C[6][1] = SettingSkillMain.CreateSection("Hold Skills")
-    task.wait()
     HoldSkillsSection = _C[6][1]
     _C[58][1] = Auth_Skill_5702({ { _R[92] } })
     _C[6][1] = HoldSkillsSection.CreateToggle
@@ -135082,13 +135099,10 @@ Main = function(...)
     _C[58][1](_C[59][1], _C[60][1], _C[61][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 05_farming_core.lua (35%)")
-    task.wait()
     _C[7][1] = { Page_Name = "Farming", Page_Title = "Farming" }
     _C[6][1] = Main.CreatePage(_C[7][1])
-    task.wait()
     FarmMain = _C[6][1]
     _C[6][1] = FarmMain.CreateSection("Setting Farm")
-    task.wait()
     SettingAutoFarmSection = _C[6][1]
     _C[6][1] = SettingAutoFarmSection.CreateDropdown
     _C[7][1] = { Title = "Select Method Farm" }
@@ -135173,7 +135187,6 @@ Main = function(...)
     _C[6][1] = _C[12][1](_C[7][1], _C[8][1])
     _C[12][1] = _C[6][1]
     _C[6][1] = FarmMain.CreateSection("Mastery Farm")
-    task.wait()
     MasteryFarmSection = _C[6][1]
     _C[13][1] = MasteryFarmSection.CreateDropdown
     _C[14][1] = { Title = "Select Method Farm Mastery" }
@@ -135216,7 +135229,6 @@ Main = function(...)
     _C[8][1] = Helper_Farm_Mastery_7823({ { _R[92] } })
     _C[6][1](_C[7][1], _C[8][1])
     _C[6][1] = FarmMain.CreateSection("Farming Material")
-    task.wait()
     FarmingMaterialSection = _C[6][1]
     _C[6][1] = FarmingMaterialSection.CreateDropdown
     _C[7][1] = { Title = "Select Material" }
@@ -135503,7 +135515,6 @@ Main = function(...)
     FarmMethod = _C[6][1]
     _C[172][1] = Loader_Start_Farm_5164({ { Crypto_Start_Farm_8231({ { _R[92] }, { _R[131] } }) }, _C[155], { _R[92] }, { _R[113] } })
     print("[Banana Cat Hub] Loading 06_stack_farming.lua (41%)")
-    task.wait()
     _C[6][1] = Main.CreatePage
     _C[7][1] = {}
     _C[14][1] = 1833157376
@@ -135513,7 +135524,6 @@ Main = function(...)
     _C[6][1] = _C[6][1](_C[7][1])
     stackFarmMain = _C[6][1]
     _C[6][1] = stackFarmMain.CreateSection("Auto World")
-    task.wait()
     AutoWorldSection = _C[6][1]
     _C[7][1] = {}
     _C[49][1] = _C[7][1]
@@ -135570,7 +135580,6 @@ Main = function(...)
     _C[6][1].GetTime = nil
     NotiGetTime = true
     _C[6][1] = stackFarmMain.CreateSection("Devil Fruit")
-    task.wait()
     StackDevilFruitSection = _C[6][1]
     _C[6][1] = StackDevilFruitSection.CreateToggle
     _C[8][1] = {
@@ -135607,7 +135616,6 @@ Main = function(...)
     _C[14][1] = Helper_Teleport_To_Fruit_Hop_Se_8774
     _C[6][1](_C[8][1], _C[14][1])
     _C[6][1] = stackFarmMain.CreateSection("Event Game")
-    task.wait()
     EventGameSection = _C[6][1]
     _C[6][1] = EventGameSection.CreateToggle
     _C[8][1] = { Title = "Auto Factory", Desc = nil }
@@ -135629,7 +135637,6 @@ Main = function(...)
     _C[14][1] = Helper_Auto_Pirate_Raid_8783
     _C[6][1](_C[8][1], _C[14][1])
     _C[6][1] = stackFarmMain.CreateSection("Boss Rip Indra")
-    task.wait()
     BossRipIndraSection = _C[6][1]
     _C[6][1] = BossRipIndraSection.CreateToggle
     _C[8][1] = { Title = "Auto Elite Hunter", Desc = nil }
@@ -135680,7 +135687,6 @@ Main = function(...)
     _C[14][1] = Helper_Attack_Rip_Indra_6270
     _C[6][1](_C[8][1], _C[14][1])
     _C[6][1] = stackFarmMain.CreateSection("Boss Soul Reaper")
-    task.wait()
     BossSoulReaperSection = _C[6][1]
     _C[6][1] = BossSoulReaperSection.CreateToggle
     _C[8][1] = { Title = "Attack Soul Reaper" }
@@ -135705,7 +135711,6 @@ Main = function(...)
     _C[14][1] = Helper_Summon_Soul_Reaper_5419({ { _R[92] } })
     _C[6][1](_C[8][1], _C[14][1])
     _C[6][1] = stackFarmMain.CreateSection("Boss Dough King")
-    task.wait()
     BossDoughKingSection = _C[6][1]
     _C[6][1] = BossDoughKingSection.CreateToggle
     _C[8][1] = { Title = "Attack Dough King", Desc = nil }
@@ -135737,7 +135742,6 @@ Main = function(...)
     _C[14][1] = Helper_Attack_Dough_King_8556({ { _R[92] } })
     _C[6][1](_C[8][1], _C[14][1])
     _C[6][1] = stackFarmMain.CreateSection("Boss Darkbeard")
-    task.wait()
     BossDarkbeardSection = _C[6][1]
     _C[6][1] = BossDarkbeardSection.CreateToggle
     _C[8][1] = { Title = "Attack Darkbeard", Desc = nil }
@@ -135889,12 +135893,9 @@ Main = function(...)
     _C[14] = { _C[14][1] }
     _C[16] = { _C[16][1] }
     print("[Banana Cat Hub] Loading 07_farming_other.lua (47%)")
-    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
-    task.wait()
     FarmotherMain = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Fishing")
-    task.wait()
     FishingSection = _C[6][1]
     _C[65][1] = game
     _C[64][1] = _C[65][1].GetService
@@ -136115,12 +136116,10 @@ Main = function(...)
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub][47%] Fishing UI ready; initializing Quest Dragon")
     _C[6][1] = FarmotherMain.CreateSection("Quest Dragon")
-    task.wait()
     QuestDragonSection = _C[6][1]
     _C[6][1] = Loader_ReplicatedStorage_5282({ { _R[89] }, { _R[92] } })
     QuestDojoTrainer = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Attack All Mobs")
-    task.wait()
     AttackAllMobSection = _C[6][1]
     _C[6][1] = Helper_Workspace_2015({ { _R[92] } })
     _C[8][1] = bit32.bxor(253982666, 303596990)
@@ -136278,7 +136277,6 @@ Main = function(...)
     _C[6][1] = fn_4764({ { _R[92] } })
     DetectModelBerry = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Berry")
-    task.wait()
     BerrySection = _C[6][1]
     _C[6][1] = BerrySection.CreateToggle
     _C[8][1] = { Title = "Hop Find Berry", Desc = nil }
@@ -136302,7 +136300,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Collect_Berry_838({ { _R[141] }, { _R[125] }, { _R[92] }, { _R[131] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = FarmotherMain.CreateSection("Farm Chest")
-    task.wait()
     FarmChestSection = _C[6][1]
     _C[6][1] = FarmChestSection.CreateSlider
     _C[8][1] = {
@@ -136355,7 +136352,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Chest_3926({ { _R[141] }, { _R[125] }, { _R[92] }, { _R[131] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = FarmotherMain.CreateSection("Raid Law")
-    task.wait()
     RaidLawSection = _C[6][1]
     _C[6][1] = RaidLawSection.CreateToggle
     _C[8][1] = {}
@@ -136370,7 +136366,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Buy_Chip_and_Attack_11248({ { _R[141] }, { _R[125] }, { _R[92] }, { _R[104] }, { _R[106] }, { _R[131] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = FarmotherMain.CreateSection("Farm Observation")
-    task.wait()
     FarmObservationSection = _C[6][1]
     _C[6][1] = Auth_Marine_Commodore_2652({ { _R[92] } })
     FarmObservation = _C[6][1]
@@ -136407,7 +136402,6 @@ Main = function(...)
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub][47%] Quest Dragon and utility UI ready; initializing mob and boss selectors")
     _C[6][1] = FarmotherMain.CreateSection("Auto Kill Mob")
-    task.wait()
     AutoKillMobSection = _C[6][1]
     _C[6][1] = Crypto_ReplicatedStorage_1310({ { _R[92] } })
     TableMob = _C[6][1]
@@ -136458,7 +136452,6 @@ Main = function(...)
     _C[16][1] = Loader_Kill_Mob_9070({ { _R[141] }, { _R[125] }, { _R[92] }, { _R[131] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = FarmotherMain.CreateSection("Auto Boss")
-    task.wait()
     AutoKillBossSection = _C[6][1]
     _C[6][1] = BossRuntime
     _C[47][1] = {}
@@ -136608,9 +136601,7 @@ Main = function(...)
     end
     _C[8][1] = { Page_Name = "Hop", Page_Title = "Hop" }
     _C[6][1] = Main.CreatePage(_C[8][1])
-    task.wait()
     _C[6][1] = _C[6][1].CreateSection("Hop Server Boss")
-    task.wait()
     _C[8][1] = _C[6][1].CreateButton
     _C[16][1] = { Title = "Open Script Hop Server" }
     _C[17][1] = Http_Fn_5696
@@ -136621,13 +136612,10 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
-    task.wait()
     _C[8][1] = { Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
-    task.wait()
     DFRaidMain = _C[6][1]
     _C[6][1] = DFRaidMain.CreateSection("Devil Fruit")
-    task.wait()
     DevilFruitSection = _C[6][1]
     _C[6][1] = DevilFruitSection.CreateToggle
     _C[8][1] = { Title = "Random Devil Fruit", Desc = nil }
@@ -136689,7 +136677,6 @@ Main = function(...)
     _C[47][1] = _C[17][1]
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = DFRaidMain.CreateSection("Raids")
-    task.wait()
     RaidsSection = _C[6][1]
     _C[6][1] = RaidsSection.CreateDropdown
     _C[17][1] = { Title = "Select Raid" }
@@ -136784,7 +136771,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Awake_Fruit_1479
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = DFRaidMain.CreateSection("Multi Raid")
-    task.wait()
     MultiRaidsSection = _C[6][1]
     _C[6][1] = EnvCheck_Players_6993({ { _R[92] } })
     DetectNamePlayerMulti = _C[6][1]
@@ -136897,7 +136883,6 @@ Main = function(...)
     _C[6][1] = EnvCheck_Blox_Fruit_Sniper_Shop_4019
     BuyFruitShop = _C[6][1]
     _C[6][1] = DFRaidMain.CreateSection("Join Dungeon")
-    task.wait()
     DungeonJoinSection = _C[6][1]
     _C[6][1] = EnvCheck_Players_2809({ { _R[92] } })
     DetectNamePlayer = _C[6][1]
@@ -136975,7 +136960,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Join_Dungeon_6065({ { _R[141] }, { _R[92] }, { _R[104] }, { _R[131] }, { _R[106] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = DFRaidMain.CreateSection("Dungeon")
-    task.wait()
     DungeonSection = _C[6][1]
     _C[6][1] = DungeonSection.CreateDropdown
     _C[8][1] = { Title = "Select Weapon Dungeon" }
@@ -137278,7 +137262,6 @@ Main = function(...)
         ["Blox Fruit"] = false,
     }
     print("[Banana Cat Hub] Loading 09_sea_events.lua (59%)")
-    task.wait()
     _C[6][1] = Main.CreatePage
     _C[17][1] = {}
     _C[18][1] = bit32.band(4099551061, 3466223503)
@@ -137288,7 +137271,6 @@ Main = function(...)
     _C[6][1] = _C[6][1](_C[17][1])
     SeaEventTab = _C[6][1]
     _C[6][1] = SeaEventTab.CreateSection("Setting")
-    task.wait()
     SettingSeaEventSection = _C[6][1]
     _C[6][1] = SettingSeaEventSection.CreateDropdown
     _C[25][1] = { Title = "Select Zone" }
@@ -137885,7 +137867,6 @@ Main = function(...)
     _C[19][1] = AutoSeabeast
     _R[92].autoSeaStep = _C[19][1]
     _C[6][1] = SeaEventTab.CreateSection("Farming")
-    task.wait()
     FarmingSeaEventSection = _C[6][1]
     _C[6][1] = FarmingSeaEventSection.CreateDropdown
     _C[20][1] = { Title = "Select Friend" }
@@ -137954,7 +137935,6 @@ Main = function(...)
     _C[20][1] = _C[6][1](_C[21][1], _C[22][1])
     ToggleFindMirage = _C[20][1]
     _C[6][1] = SeaEventTab.CreateSection("Kitsune Event")
-    task.wait()
     KitsuneEventSection = _C[6][1]
     _C[20][1] = {}
     _C[24][1] = "Auto Summon Soul Ember"
@@ -138062,7 +138042,6 @@ Main = function(...)
     _C[6][1] = _R[92].refreshKitsuneWorker
     _C[6][1]()
     _C[6][1] = SeaEventTab.CreateSection("Leviathan Event")
-    task.wait()
     LeviathanEventSection = _C[6][1]
     _C[6][1] = LeviathanEventSection.CreateButton
     _C[21][1] = { Title = "Buy Spy" }
@@ -138503,7 +138482,6 @@ Main = function(...)
     _C[68][1] = "Drive Boat To Hydra"
     _C[66][1](_C[67][1], _C[68][1], DriveBoatToHydra)
     _C[6][1] = SeaEventTab.CreateSection("Boat Setting")
-    task.wait()
     BoatSettingSection = _C[6][1]
     _C[6][1] = table.find
     _C[67][1] = { Enum.Platform.IOS, Enum.Platform.Android }
@@ -138602,13 +138580,10 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 09b_dungeon_lair.lua (64%)")
-    task.wait()
     _C[8][1] = { Page_Name = "Dungeon Lair", Page_Title = "Dungeon Lair" }
     _C[6][1] = Main.CreatePage(_C[8][1])
-    task.wait()
     DungeonLairTab = _C[6][1]
     _C[6][1] = DungeonLairTab.CreateSection("Dungeon Lair")
-    task.wait()
     DungeonLairSection = _C[6][1]
     _R[69] = game
     _C[68][1] = _R[69].GetService
@@ -139219,12 +139194,9 @@ Main = function(...)
     _C[226] = { _C[226][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 10_race_upgrades.lua (65%)")
-    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
-    task.wait()
     RaceMain = _C[6][1]
     _C[6][1] = RaceMain.CreateSection("Race Draco")
-    task.wait()
     RaceDracoSection = _C[6][1]
     _C[16][1] = {}
     _C[17][1] = "Alpha"
@@ -139542,7 +139514,6 @@ Main = function(...)
     _C[20][1] = Helper_Auto_Finish_Train_Draco_10274({ { _C[70][1] }, { _R[141] }, { _R[125] }, { _R[92] }, { _R[131] }, { _R[104] }, { _R[69] }, { _C[72][1] } })
     _C[6][1](_C[8][1], _C[20][1])
     _C[6][1] = RaceMain.CreateSection("Race Normal")
-    task.wait()
     RaceNormalSection = _C[6][1]
     _C[8][1] = Helper_Auto_Upgrade_Race_V2_V3_6778({ { _R[125] }, { _R[104] } })
     _R[92].raceUpgradeCurrent = _C[8][1]
@@ -139721,7 +139692,6 @@ Main = function(...)
     _C[25] = { _C[25][1] }
     _C[28] = { _C[28][1] }
     _C[6][1] = RaceMain.CreateSection("Race V4")
-    task.wait()
     RaceV4Section = _C[6][1]
     _C[6][1] = RaceV4Section.CreateToggle
     _C[8][1] = { Title = "No Frog", Desc = nil }
@@ -139928,7 +139898,6 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = bit32.rshift(1606336243, 13)
     _C[6][1] = RaceMain.CreateSection("Kill Trial")
-    task.wait()
     KillTrialSection = _C[6][1]
     _C[6][1] = KillTrialSection.CreateDropdown
     _C[8][1] = { Title = "Select Weapon Attack Trial" }
@@ -140074,14 +140043,12 @@ Main = function(...)
     _R[92].runAutoTrialWorker = _C[8][1]
     _R[92].refreshTrialWorkers()
     print("[Banana Cat Hub] Loading 11_items.lua (71%)")
-    task.wait()
     _C[6][1] = Main.CreatePage
     _C[8][1] = { Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" }
     _C[16][1] = bit32.lshift(196085, 4)
     _C[6][1] = _C[6][1](_C[8][1])
     GetItemsMain = _C[6][1]
     _C[6][1] = GetItemsMain.CreateSection("Get Items")
-    task.wait()
     GetItemsSection = _C[6][1]
     _C[6][1] = GetItemsSection.CreateToggle
     _C[8][1] = { Title = "Auto Trade Bone", Desc = nil }
@@ -140364,7 +140331,6 @@ Main = function(...)
     _C[16][1] = Helper_Auto_Yoru_Mini_Hop_Serve_2887
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = GetItemsMain.CreateSection("Mastery Weapon")
-    task.wait()
     MasteryWeaponSection = _C[6][1]
     _C[6][1] = {}
     BlMeleeFarmMastery = _C[6][1]
@@ -140406,7 +140372,6 @@ Main = function(...)
     _C[16][1] = Helper_Start_Farm_170({ _C[169], { _C[12][1] }, { _R[170] }, { _R[92] }, { _R[100] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = GetItemsMain.CreateSection("Upgrade Weapon")
-    task.wait()
     UpgradeWeaponSection = _C[6][1]
     _C[6][1] = UpgradeWeaponSection.CreateLabel
     _C[8][1] = getgenv()
@@ -140474,13 +140439,10 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 12_volcano.lua (76%)")
-    task.wait()
     _C[8][1] = { Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
-    task.wait()
     VolcanoTab = _C[6][1]
     _C[6][1] = VolcanoTab.CreateSection("Settings Volcano")
-    task.wait()
     SettingsVolcanoSection = _C[6][1]
     _C[6][1] = SettingsVolcanoSection.CreateDropdown
     _C[8][1] = { Title = "Select Weapon Kill Golem" }
@@ -140534,7 +140496,6 @@ Main = function(...)
     _C[16][1] = Helper_Select_Method_Kill_Golem_4125
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = VolcanoTab.CreateSection("Farming Volcano")
-    task.wait()
     FarmingVolcanoSection = _C[6][1]
     _C[8][1] = "Auto Crafting Volcanic Magnet"
     _R[29] = {}
@@ -140659,7 +140620,6 @@ Main = function(...)
     _C[6][1] = Crypto_Fully_Event_Prehistoric_11636({ { _R[104] }, { _C[53][1] }, { _R[92] }, { _R[89] } })
     FullyEventVolcano = _C[6][1]
     _C[6][1] = VolcanoTab.CreateSection("Fully Volcano")
-    task.wait()
     FullyVolcanoSection = _C[6][1]
     _C[6][1] = FullyVolcanoSection.CreateToggle
     _C[16][1] = { Title = "Ignore Craft Volcanic Magnet [ Fully ]", Desc = nil }
@@ -140690,13 +140650,10 @@ Main = function(...)
     _C[6][1](_C[16][1], _C[17][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 13_esp.lua (82%)")
-    task.wait()
     _C[16][1] = { Page_Name = "ESP", Page_Title = "ESP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
-    task.wait()
     ESPTab = _C[6][1]
     _C[6][1] = ESPTab.CreateSection("ESP")
-    task.wait()
     ESPSection = _C[6][1]
     _C[57][1] = {}
     _C[59][1] = nil
@@ -140834,13 +140791,10 @@ Main = function(...)
     _C[6][1]()
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 14_pvp.lua (88%)")
-    task.wait()
     _C[16][1] = { Page_Name = "PVP", Page_Title = "PVP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
-    task.wait()
     PvpTab = _C[6][1]
     _C[6][1] = PvpTab.CreateSection("PVP")
-    task.wait()
     SettingsAimbotSection = _C[6][1]
     _C[6][1] = SettingsAimbotSection.CreateDropdown
     _C[17][1] = {}
@@ -141032,7 +140986,6 @@ Main = function(...)
     _C[21] = { _C[21][1] }
     _C[22] = { _C[22][1] }
     _C[6][1] = PvpTab.CreateSection("MISC PVP")
-    task.wait()
     MISCPVPSection = _C[6][1]
     _C[16][1] = MISCPVPSection.CreateSlider
     _C[17][1] = {}
@@ -141088,13 +141041,10 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 16_final_runtime.lua (94%)")
-    task.wait()
     _C[16][1] = { Page_Name = "Setting", Page_Title = "Setting Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
-    task.wait()
     SettingPage = _C[6][1]
     _C[6][1] = SettingPage.CreateSection("Settings")
-    task.wait()
     GUISettingSection = _C[6][1]
     _C[6][1] = "Auto Load Script"
     _C[16][1] = "https://raw.githubusercontent.com/teddyhubdev/diepvy/refs/heads/main/TeddyHub.lua"
@@ -141284,7 +141234,6 @@ Main = function(...)
     _R[224].__BF_LOADED = true
     _R[224] = print
     _R[224]("[Banana Cat Hub] Loading complete (100%)")
-    task.wait()
     return true
 end
 

@@ -143,7 +143,7 @@ end
 	if not preOk then showKeyUI() end
 end
 
--- ===== Teddy Hub (Blox Fruits) =====
+-- ===== Banana Cat Hub (Blox Fruits) =====
 __TEDDY_UI_SRC = [====[
 local cache = {}
 cache.listfunction = {}
@@ -151,37 +151,37 @@ cache.listtab = {}
 local DisableAnimation = game.Players.LocalPlayer.PlayerGui:FindFirstChild('TouchGui')
 local gg
 local IndexUIColor = {
-    ["Border Color"] = Color3.fromRGB(168, 128, 255),
+    ["Border Color"] = Color3.fromRGB(255, 230, 128),
     ["Click Effect Color"] = Color3.fromRGB(230, 230, 230),
     ["Setting Icon Color"] = Color3.fromRGB(230, 230, 230),
     ["Logo Image"] = "rbxassetid://139680899478857",
     ["Search Icon Color"] = Color3.fromRGB(255, 255, 255),
-    ["Search Icon Highlight Color"] = Color3.fromRGB(229, 204, 255),
+    ["Search Icon Highlight Color"] = Color3.fromRGB(255, 245, 204),
     ["GUI Text Color"] = Color3.fromRGB(230, 230, 230),
     ["Text Color"] = Color3.fromRGB(230, 230, 230),
     ["Placeholder Text Color"] = Color3.fromRGB(178, 178, 178),
-    ["Title Text Color"] = Color3.fromRGB(170, 85, 255),
-    ["Background Main Color"] = Color3.fromRGB(18, 18, 22),
-    ["Background 1 Color"] = Color3.fromRGB(28, 28, 34),
+    ["Title Text Color"] = Color3.fromRGB(255, 221, 85),
+    ["Background Main Color"] = Color3.fromRGB(22, 21, 18),
+    ["Background 1 Color"] = Color3.fromRGB(34, 33, 28),
     ["Background 1 Transparency"] = 0.1,
-    ["Background 2 Color"] = Color3.fromRGB(38, 38, 46),
-    ["Background 3 Color"] = Color3.fromRGB(48, 48, 56),
+    ["Background 2 Color"] = Color3.fromRGB(46, 44, 38),
+    ["Background 3 Color"] = Color3.fromRGB(56, 54, 48),
     ["Background Image"] = "",
-    ["Page Selected Color"] = Color3.fromRGB(200, 0, 255),
-    ["Section Text Color"] = Color3.fromRGB(200, 0, 255),
-    ["Section Underline Color"] = Color3.fromRGB(200, 0, 255),
-    ["Toggle Border Color"] = Color3.fromRGB(200, 0, 255),
+    ["Page Selected Color"] = Color3.fromRGB(255, 204, 0),
+    ["Section Text Color"] = Color3.fromRGB(255, 204, 0),
+    ["Section Underline Color"] = Color3.fromRGB(255, 204, 0),
+    ["Toggle Border Color"] = Color3.fromRGB(255, 204, 0),
     ["Toggle Checked Color"] = Color3.fromRGB(230, 230, 230),
     ["Toggle Desc Color"] = Color3.fromRGB(185, 185, 185),
     ["Button Color"] = Color3.fromRGB(35,35,35),
     ["Label Color"] = Color3.fromRGB(35,35,35),
     ["Dropdown Icon Color"] = Color3.fromRGB(230, 230, 230),
-    ["Dropdown Selected Color"] = Color3.fromRGB(170, 170, 255),
-    ["Dropdown Selected Check Color"] = Color3.fromRGB(160, 143, 255),
-    ["Textbox Highlight Color"] = Color3.fromRGB(170, 85, 255),
-    ["Box Highlight Color"] = Color3.fromRGB(170, 85, 255),
-    ["Slider Line Color"] = Color3.fromRGB(45, 22, 67),
-    ["Slider Highlight Color"] = Color3.fromRGB(179, 116, 255),
+    ["Dropdown Selected Color"] = Color3.fromRGB(255, 238, 170),
+    ["Dropdown Selected Check Color"] = Color3.fromRGB(255, 233, 143),
+    ["Textbox Highlight Color"] = Color3.fromRGB(255, 221, 85),
+    ["Box Highlight Color"] = Color3.fromRGB(255, 221, 85),
+    ["Slider Line Color"] = Color3.fromRGB(67, 58, 22),
+    ["Slider Highlight Color"] = Color3.fromRGB(255, 227, 116),
     ["Tween Animation 1 Speed"] = DisableAnimation and 0 or 0.25,
     ["Tween Animation 2 Speed"] = DisableAnimation and 0 or 0.5,
     ["Tween Animation 3 Speed"] = DisableAnimation and 0 or 0.1,
@@ -466,7 +466,7 @@ local libCreateNoti = function(Setting)
     local colorG = tostring(Library_Function.Getcolor(cache.UIColor['Title Text Color'])[2])
     local colorB = tostring(Library_Function.Getcolor(cache.UIColor['Title Text Color'])[3])
     local color = colorR .. ',' .. colorG .. ',' .. colorB
-    TextLabelNoti.Text = "<font color=\"rgb(" .. color .. ")\">Teddy Hub</font> "..cache.TitleNameNoti
+    TextLabelNoti.Text = "<font color=\"rgb(" .. color .. ")\">Banana Cat Hub</font> "..cache.TitleNameNoti
 
     TextLabelNoti.Name = "TextLabelNoti"
     TextLabelNoti.Parent = Topnoti
@@ -638,7 +638,7 @@ function Library.CreateMain(Setting)
     local colorG = tostring(Library_Function.Getcolor(cache.UIColor['Title Text Color'])[2])
     local colorB = tostring(Library_Function.Getcolor(cache.UIColor['Title Text Color'])[3])
     local color = colorR .. ',' .. colorG .. ',' .. colorB
-    local displayTitle = tostring(Setting.Title or "Teddy Hub"):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    local displayTitle = tostring(Setting.Title or "Banana Cat Hub"):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
     local displayDesc = Setting.Desc or Setting.Subtitle or "- Blox Fruits"
 
     MainContainer = Instance.new("ImageLabel")
@@ -1201,8 +1201,8 @@ function Library.CreateMain(Setting)
             UICorner.Parent = Section
             local sectionGradient = Instance.new("UIGradient", Section)
             sectionGradient.Color = ColorSequence.new{
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(38, 38, 46)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(48, 48, 56))
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 44, 38)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 54, 48))
             }
             sectionGradient.Rotation = 90
             sectionGradient.Transparency = NumberSequence.new{
@@ -1423,7 +1423,7 @@ function Library.CreateMain(Setting)
                 check.Name = "check"
                 check.Parent = checkbox
                 check.AnchorPoint = Vector2.new(0.5, 0.5)
-                check.BackgroundColor3 = Color3.fromRGB(200, 0, 255)
+                check.BackgroundColor3 = Color3.fromRGB(255, 204, 0)
                 check.BackgroundTransparency = 0
                 check.Position = UDim2.new(0.5, 0, 0.5, 0)
                 check.Size = UDim2.new(0,0,0,0)
@@ -1670,10 +1670,10 @@ function Library.CreateMain(Setting)
 
                 noguchi_9.Enabled = true
                 noguchi_9.Color = ColorSequence.new{
-                    ColorSequenceKeypoint.new(0.000, Color3.fromRGB(225, 60, 255)),
-                    ColorSequenceKeypoint.new(0.400, Color3.fromRGB(201, 0, 255)),
-                    ColorSequenceKeypoint.new(0.600, Color3.fromRGB(175, 0, 235)),
-                    ColorSequenceKeypoint.new(1.000, Color3.fromRGB(145, 0, 210))
+                    ColorSequenceKeypoint.new(0.000, Color3.fromRGB(255, 216, 60)),
+                    ColorSequenceKeypoint.new(0.400, Color3.fromRGB(255, 204, 0)),
+                    ColorSequenceKeypoint.new(0.600, Color3.fromRGB(235, 188, 0)),
+                    ColorSequenceKeypoint.new(1.000, Color3.fromRGB(210, 168, 0))
                 }
                 noguchi_9.Offset = Vector2.new(0, 0)
                 noguchi_9.Rotation = 90
@@ -1757,7 +1757,7 @@ function Library.CreateMain(Setting)
                 noguchi_13.Selectable = false
                 noguchi_13.Visible = true
                 noguchi_13.ImageTransparency = 0.65
-                noguchi_13.ImageColor3 = Color3.fromRGB(180, 0, 255)
+                noguchi_13.ImageColor3 = Color3.fromRGB(255, 204, 0)
                 noguchi_13.AnchorPoint = Vector2.new(0.5, 0.5)
                 noguchi_13.Image = "rbxassetid://5028857084"
                 noguchi_13.ImageRectOffset = Vector2.new(0, 0)
@@ -1973,7 +1973,7 @@ function Library.CreateMain(Setting)
                 Dropdownbg.Position = UDim2.new(0.5, 0, 0.5, 0)
                 Dropdownbg.Size = UDim2.new(1, -10, 1, 0)
                 Dropdownbg.ClipsDescendants = true
-                Dropdownbg.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+                Dropdownbg.BackgroundColor3 = Color3.fromRGB(34, 33, 28)
                 Dropdownbg.BackgroundTransparency = cache.UIColor["Background 1 Transparency"]
                 Dropdowncorner.CornerRadius = UDim.new(0, 4)
                 Dropdowncorner.Name = "Dropdowncorner"
@@ -1982,7 +1982,7 @@ function Library.CreateMain(Setting)
                 Topdrop.Name = "Background2"
                 Topdrop.Parent = Dropdownbg
                 Topdrop.Size = UDim2.new(1, 0, 0, 25)
-                Topdrop.BackgroundColor3 = Color3.fromRGB(38, 38, 46)
+                Topdrop.BackgroundColor3 = Color3.fromRGB(46, 44, 38)
                 Topdrop.BackgroundTransparency = cache.UIColor["Background 1 Transparency"]
                 UICorner.CornerRadius = UDim.new(0, 4)
                 UICorner.Parent = Topdrop
@@ -2879,7 +2879,7 @@ function Library.CreateMain(Setting)
                 BoxCor.ClipsDescendants = true
                 BoxCor.Position = UDim2.new(1, -5, 0, 40)
                 BoxCor.Size = UDim2.new(1, -10, 0, 25)
-                BoxCor.BackgroundColor3 = Color3.fromRGB(38, 38, 46)
+                BoxCor.BackgroundColor3 = Color3.fromRGB(46, 44, 38)
 
                 ButtonCorner_2.CornerRadius = UDim.new(0, 4)
                 ButtonCorner_2.Name = "ButtonCorner"
@@ -4713,7 +4713,7 @@ EnvCheck_GuitarPuzzleProgress_224 = function(__up)
                             end
                         elseif _pc4 == 15200665 then
                             r5 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Hop Full Moon",
                                 ShowTime = 5,
                             }
@@ -6359,7 +6359,7 @@ Auth_Tool_311 = function(__up)
                         end
                         r5 = {}
                         r1 = __up[2][1].uiLibrary.CreateNoti
-                        r5.Title = "Teddy Hub"
+                        r5.Title = "Banana Cat Hub"
                         r5.Desc = r3
                         r5.ShowTime = 5
                         r1(r5)
@@ -8381,7 +8381,7 @@ Http_Dark_Dagger_469 = function(__up)
             if r4 then
                 r5 = {}
                 r4 = __up[2][1].uiLibrary.CreateNoti
-                r5.Title = "Teddy Hub"
+                r5.Title = "Banana Cat Hub"
                 r5.Desc = "u haved Yoru Mini"
                 r5.ShowTime = 5
                 r4(r5)
@@ -11267,7 +11267,7 @@ EnvCheck_No_Frog_672 = function(__up)
                     r6.__TeddyNoFogLayer = r2
                     return
                 else
-                    warn("[Teddy Hub][No Frog] " .. tostring(r2))
+                    warn("[Banana Cat Hub][No Frog] " .. tostring(r2))
                     return
                 end
             end
@@ -12630,9 +12630,9 @@ Crypto_Handle_778 = function(__up)
                     ["Leopard Fruit"] = Color3.new(1, 0.6666666865348816, 0),
                     ["Dragon (East) Fruit"] = Color3.new(1, 0, 0),
                     ["Dragon (West) Fruit"] = Color3.new(1, 0.3137255012989044, 0.3137255012989044),
-                    ["Kitsune Fruit"] = Color3.new(0.7843137383460999, 0.3921568691730499, 1),
+                    ["Kitsune Fruit"] = Color3.new(1.0, 0.8784313725490196, 0.39215686274509803),
                     ["Spirit Fruit"] = Color3.new(0.47058823704719543, 0.7843137383460999, 1),
-                    ["Venom Fruit"] = Color3.new(0.7058823704719543, 0.23529411852359772, 0.7843137383460999),
+                    ["Venom Fruit"] = Color3.new(0.7843137254901961, 0.6745098039215687, 0.23529411764705882),
                     ["Dough Fruit"] = Color3.new(1, 0.8627451062202454, 0.7058823704719543),
                     ["Light Fruit"] = Color3.new(1, 1, 0.5882353186607361),
                 })[r8]
@@ -13392,7 +13392,7 @@ Helper_Auto_Collect_Berry_542 = function(__up)
         else
             r5 = {}
             r4 = __up[2][1].uiLibrary.CreateNoti
-            r5.Title = "Teddy Hub"
+            r5.Title = "Banana Cat Hub"
             r5.Desc = "Waiting Berry spawn"
             r5.ShowTime = 5
             r4(r5)
@@ -16388,7 +16388,7 @@ end
 Helper_Teddy_Hub_Cyborg_1076 = function(arg1, arg2)
     if arg1.Stage ~= arg2 then
         arg1.Stage = arg2
-        print("[Teddy Hub][Cyborg] " .. arg2)
+        print("[Banana Cat Hub][Cyborg] " .. arg2)
     end
 end
 
@@ -16988,7 +16988,7 @@ EnvCheck_Black_Screen_1214 = function(__up)
             r1 = __up[1][1].ensureBlackScreen()
             if not r1 then
                 r1 = warn
-                r1("[Teddy Hub][Black Screen] PlayerGui unavailable")
+                r1("[Banana Cat Hub][Black Screen] PlayerGui unavailable")
                 return
             end
         end
@@ -17534,10 +17534,10 @@ Crypto_Teddy_Hub_UI_layout_patc_5452 = function(__up)
                 __up[1][1] = __up[1][1]:sub(1, r32 - 1) .. arg3 .. __up[1][1]:sub(r34)
                 return 232299594, true
             else
-                return bit32.bxor(arg4, 25290147), false, "[Teddy Hub] UI layout patch marker missing: " .. arg1
+                return bit32.bxor(arg4, 25290147), false, "[Banana Cat Hub] UI layout patch marker missing: " .. arg1
             end
         else
-            return bit32.bxor(arg4, 25290147), false, "[Teddy Hub] UI layout patch marker missing: " .. arg1
+            return bit32.bxor(arg4, 25290147), false, "[Banana Cat Hub] UI layout patch marker missing: " .. arg1
         end
     end
 end
@@ -21518,7 +21518,7 @@ EnvCheck_Saber_1644 = function(__up)
             if r5 then
                 r6 = {}
                 r5 = __up[1][1].uiLibrary.CreateNoti
-                r6.Title = "Teddy Hub"
+                r6.Title = "Banana Cat Hub"
                 r6.Desc = "Completed: Saber obtained."
                 r6.ShowTime = 5
                 task.defer(r5, r6)
@@ -21902,9 +21902,9 @@ end
 
 Helper_Teddy_Hub_ui_cache_lua_3184 = function()
     local r2, r7
-    r2 = isfile("Teddy Hub/ui_cache.lua")
+    r2 = isfile("Banana Cat Hub/ui_cache.lua")
     if r2 then
-        r2 = readfile("Teddy Hub/ui_cache.lua")
+        r2 = readfile("Banana Cat Hub/ui_cache.lua")
         if r2 then
             return r2
         else
@@ -21920,13 +21920,13 @@ Helper_Teddy_Hub_5754 = function(__up)
         if not (type(isfolder) ~= "function") then
             if type(makefolder) ~= "function" then
             else
-                if isfolder("Teddy Hub") then
+                if isfolder("Banana Cat Hub") then
                 else
-                    makefolder("Teddy Hub")
+                    makefolder("Banana Cat Hub")
                 end
             end
         end
-        writefile("Teddy Hub/ui_cache.lua", __up[1][1])
+        writefile("Banana Cat Hub/ui_cache.lua", __up[1][1])
     end
 end
 
@@ -22049,7 +22049,7 @@ Crypto_empty_response_1661 = function(__up)
                     _pc = 15200224
                 end
             elseif _pc == 15200224 then
-                r2 = isfile("Teddy Hub/ui_cache.lua")
+                r2 = isfile("Banana Cat Hub/ui_cache.lua")
                 if r2 then
                     _pc = 8500232
                 else
@@ -22126,7 +22126,7 @@ Crypto_empty_response_1661 = function(__up)
             elseif _pc == 4200024 then
                 r2 = warn
                 r5 = tostring(r10)
-                r2("[Teddy Hub] Using cached UI after HTTP error: " .. r5)
+                r2("[Banana Cat Hub] Using cached UI after HTTP error: " .. r5)
                 return _C3[1]
             elseif _pc == 4200043 then
                 _pc = 4200143
@@ -26322,7 +26322,7 @@ Loader_Select_Mob_1881 = function(__up)
                 return
             end
         else
-            warn("[Teddy Hub][47%] Select Mob catalog unavailable", r3)
+            warn("[Banana Cat Hub][47%] Select Mob catalog unavailable", r3)
             return
         end
     end
@@ -30082,7 +30082,7 @@ Loader_Teddy_Hub_Load_6498 = function(__up)
         if r2 then
             return
         else
-            warn("[Teddy Hub][Load] " .. tostring(__up[2][1].Title) .. " | " .. tostring(r3))
+            warn("[Banana Cat Hub][Load] " .. tostring(__up[2][1].Title) .. " | " .. tostring(r3))
             return
         end
     end
@@ -30828,7 +30828,7 @@ Auth_ReplicatedStorage_2252 = function(__up)
                     r5 = r9
                     if not r5 then
                         r5 = print
-                        r5("[Teddy Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
+                        r5("[Banana Cat Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
                         return
                     end
                 end
@@ -30842,7 +30842,7 @@ Auth_ReplicatedStorage_2252 = function(__up)
                     r5 = r9
                     if not r5 then
                         r5 = print
-                        r5("[Teddy Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
+                        r5("[Banana Cat Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
                         return
                     end
                 end
@@ -30850,7 +30850,7 @@ Auth_ReplicatedStorage_2252 = function(__up)
                 r10 = r11:IsA("ModuleScript")
                 if not r10 then
                     r5 = print
-                    r5("[Teddy Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
+                    r5("[Banana Cat Hub][53%] Card catalog skipped: ExplorerBuffs module is unavailable")
                     return
                 end
                 r7 = pcall
@@ -30871,7 +30871,7 @@ Auth_ReplicatedStorage_2252 = function(__up)
                     if r7 then
                         r8 = "ExplorerBuffs table missing"
                     end
-                    r5("[Teddy Hub][53%] Card catalog unavailable", r8)
+                    r5("[Banana Cat Hub][53%] Card catalog unavailable", r8)
                     return
                 end
                 ExplorerBuffs = r8
@@ -31276,7 +31276,7 @@ Helper_Auto_Find_Prehistoric_Is_1659 = function(__up)
                 r3 = warn
                 r8 = tostring
                 r4 = r8(r4)
-                r3("[Teddy Hub][Prehistoric Search] " .. r4)
+                r3("[Banana Cat Hub][Prehistoric Search] " .. r4)
                 _pc = 15200061
             elseif _pc == 15200023 then
                 r3 = tick()
@@ -31476,7 +31476,7 @@ Crypto_Requires_Sea_3_2322 = function(__up)
                                         __up[1][1].releasePrehistoricExpedition(arg1)
                                         r8 = {}
                                         r2 = __up[1][1].uiLibrary.CreateNoti
-                                        r8.Title = "Teddy Hub"
+                                        r8.Title = "Banana Cat Hub"
                                         r8.Desc = "Prehistoric Island Spawned"
                                         r8.ShowTime = 5
                                         r2(r8)
@@ -33586,7 +33586,7 @@ Loader_Select_Boss_2553 = function(__up)
                 return
             end
         else
-            warn("[Teddy Hub][47%] Select Boss catalog unavailable", r3)
+            warn("[Banana Cat Hub][47%] Select Boss catalog unavailable", r3)
             return
         end
     end
@@ -34326,7 +34326,7 @@ Helper_Hop_Sever_Raid_2726 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Auto Raid Plz",
                     ShowTime = 5,
                 })
@@ -36007,7 +36007,7 @@ Crypto_Fully_Trial_Draco_3439 = function(__up)
                                     __up[8][1] = tick() + 5
                                     r2 = {}
                                     r1 = __up[2][1].uiLibrary.CreateNoti
-                                    r2.Title = "Teddy Hub"
+                                    r2.Title = "Banana Cat Hub"
                                     r2.Desc = "Not have Prehistoric Island"
                                     r2.ShowTime = 5
                                     r1(r2)
@@ -36019,7 +36019,7 @@ Crypto_Fully_Trial_Draco_3439 = function(__up)
                         else
                             r2 = {}
                             r1 = __up[2][1].uiLibrary.CreateNoti
-                            r2.Title = "Teddy Hub"
+                            r2.Title = "Banana Cat Hub"
                             r2.Desc = "Done Trial"
                             r2.ShowTime = 5
                             r1(r2)
@@ -36120,7 +36120,7 @@ Crypto_Fully_Trial_Draco_3439 = function(__up)
                                     if __up[8][1] <= r1 then
                                         __up[8][1] = tick() + 5
                                         __up[2][1].uiLibrary.CreateNoti({
-                                            Title = "Teddy Hub",
+                                            Title = "Banana Cat Hub",
                                             Desc = "Not have Prehistoric Island",
                                             ShowTime = 5,
                                         })
@@ -36131,7 +36131,7 @@ Crypto_Fully_Trial_Draco_3439 = function(__up)
                                 end
                             else
                                 __up[2][1].uiLibrary.CreateNoti({
-                                    Title = "Teddy Hub",
+                                    Title = "Banana Cat Hub",
                                     Desc = "Done Trial",
                                     ShowTime = 5,
                                 })
@@ -36185,7 +36185,7 @@ Helper_Teddy_Hub_Auto_Trial_Dra_4436 = function(__up)
                         r4 = warn
                         r9 = tostring
                         r5 = r9(r5)
-                        r4("[Teddy Hub][Auto Trial Draco] " .. r5)
+                        r4("[Banana Cat Hub][Auto Trial Draco] " .. r5)
                     end
                 end
                 _pc = 15200007
@@ -37265,7 +37265,7 @@ Http_ReplicatedStorage_3016 = function(__up)
             if r4 ~= "[You already own this item.]" then
                 if __up[2][1].localPlayer.Data.Fragments.Value < 5000 then
                     r5 = {
-                        Title = "Teddy Hub",
+                        Title = "Banana Cat Hub",
                         Desc = "Frag >= 5k",
                         ShowTime = 5,
                     }
@@ -37687,7 +37687,7 @@ Http_ReplicatedStorage_3016 = function(__up)
                 end
             else
                 r5 = {
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "[You already own this item.]",
                     ShowTime = 5,
                 }
@@ -39044,9 +39044,9 @@ Crypto_Frame_3142 = function(__up)
         _C11[1] = __up[2][1]
         r12 = __up[3][1](_C11[1]["Title Text Color"])[3]
         _C5[1] = "," .. tostring(r12)
-        r2 = "<font color=\"rgb(" .. (r2 .. "," .. r3 .. _C5[1]) .. ")\">Teddy Hub</font>"
+        r2 = "<font color=\"rgb(" .. (r2 .. "," .. r3 .. _C5[1]) .. ")\">Banana Cat Hub</font>"
         if _C6[1] ~= "" then
-            if _C6[1] ~= "Teddy Hub" then
+            if _C6[1] ~= "Banana Cat Hub" then
                 _C5[1] = " " .. _C6[1]
                 if _C5[1] then
                 else
@@ -41868,7 +41868,7 @@ EnvCheck_ReplicatedStorage_3564 = function(__up)
                             return
                         else
                             r8 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Waiting Boss Captain Elephant",
                                 ShowTime = 5,
                             }
@@ -41932,7 +41932,7 @@ isRigVulnerable = function(__up)
             r1 = tostring(r13)
             if __up[3][1] ~= r1 then
                 __up[3][1] = r1
-                warn("[Teddy Hub][Hit Check] " .. r1)
+                warn("[Banana Cat Hub][Hit Check] " .. r1)
                 return false
             else
                 return false
@@ -42375,7 +42375,7 @@ runStatusTimerWorker = function(__up)
             return
         elseif r5 ~= __up[1][1].statusTimerError then
             __up[1][1].statusTimerError = r5
-            warn("[Teddy Hub][Timer] " .. tostring(r5))
+            warn("[Banana Cat Hub][Timer] " .. tostring(r5))
             return
         else
             return
@@ -43395,7 +43395,7 @@ Helper_Auto_Get_Fully_Cyborg_3831 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Auto Get Cyborg plz",
                     ShowTime = 5,
                 })
@@ -43953,14 +43953,14 @@ Crypto_Blox_Fruit_8668 = function(__up)
         r2 = bit32.bxor(bit32.bxor(72161553, 0), 2305995882)
         r50.Red = Color3.new(1, 0.40784314274787903, 0.4627451002597809)
         r51 = {
-            ["Blox Fruit"] = Color3.new(0.40784314274787903, 0.27843138575553894, 0.5921568870544434),
-            ["Fruit Skin"] = Color3.new(0.501960813999176, 0.29019609093666077, 0.6039215922355652),
+            ["Blox Fruit"] = Color3.new(0.592156862745098, 0.5294117647058824, 0.2784313725490196),
+            ["Fruit Skin"] = Color3.new(0.6039215686274509, 0.5411764705882353, 0.2901960784313726),
             ["Fighting Style"] = Color3.new(0.1725490242242813, 0.4627451002597809, 0.4117647111415863),
             Melee = Color3.new(0.1725490242242813, 0.4627451002597809, 0.4117647111415863),
             Sword = Color3.new(0.2549019753932953, 0.3843137323856354, 0.5921568870544434),
             Gun = Color3.new(0.5607843399047852, 0.3843137323856354, 0.20392157137393951),
-            Accessory = Color3.new(0.4941176474094391, 0.29411765933036804, 0.5176470875740051),
-            Accessories = Color3.new(0.4941176474094391, 0.29411765933036804, 0.5176470875740051),
+            Accessory = Color3.new(0.5176470588235295, 0.4745098039215686, 0.29411764705882354),
+            Accessories = Color3.new(0.5176470588235295, 0.4745098039215686, 0.29411764705882354),
             Material = Color3.new(0.33725491166114807, 0.3764705955982208, 0.45490196347236633),
         }
         r17 = fn_761({ __up[1] })
@@ -45752,7 +45752,7 @@ tryOptionalModule = function(__up)
                     if not arg2 then
                         arg2 = "optional"
                     end
-                    r3("[Teddy Hub][Module] " .. r2 .. " | " .. arg2 .. " | " .. r4)
+                    r3("[Banana Cat Hub][Module] " .. r2 .. " | " .. arg2 .. " | " .. r4)
                     return false, r4
                 else
                     return false, "missing ModuleScript"
@@ -47232,7 +47232,7 @@ Crypto_Valkyrie_Helm_4357 = function(__up)
                     end
                 elseif _pc2 == 4200292 then
                     r5 = {
-                        Title = "Teddy Hub",
+                        Title = "Banana Cat Hub",
                         Desc = "Done Pull Lever",
                         ShowTime = 5,
                     }
@@ -47364,7 +47364,7 @@ Crypto_Valkyrie_Helm_4357 = function(__up)
                     end
                 elseif _pc2 == 15200452 then
                     r5 = {
-                        Title = "Teddy Hub",
+                        Title = "Banana Cat Hub",
                         Desc = "Not Valkyrie Helm or not Mirror Fractal",
                         ShowTime = 5,
                     }
@@ -47903,7 +47903,7 @@ Loader_SpawnFishOnBob_7926 = function(__up)
                     return
                 else
                     if __up[3][1]() then
-                        warn("[Teddy Hub][Fishing] " .. tostring(r3))
+                        warn("[Banana Cat Hub][Fishing] " .. tostring(r3))
                         return
                     else
                         return
@@ -48202,7 +48202,7 @@ Loader_Teddy_Hub_UI_patch_skipp_4437 = function(__up)
                 if not r3 then
                     r3 = r11
                 end
-                r1("[Teddy Hub] UI patch skipped, loading upstream UI: " .. r5(r3))
+                r1("[Banana Cat Hub] UI patch skipped, loading upstream UI: " .. r5(r3))
                 r2 = loadstring
                 r2, r3 = r2(r7)
                 r9 = r2
@@ -48244,7 +48244,7 @@ Helper_Attack_Multi_Segments_Le_4446 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Auto Attack Leviathan, plz",
                     ShowTime = 5,
                 })
@@ -48466,7 +48466,7 @@ EnvCheck_Teddy_Hub_Auto_Load_Scri_12015 = function(__up)
                     return
                 else
                     if __up[1][1]() then
-                        warn("[Teddy Hub][Auto Load Script] " .. tostring(r3))
+                        warn("[Banana Cat Hub][Auto Load Script] " .. tostring(r3))
                         return
                     else
                         return
@@ -48762,7 +48762,7 @@ Helper_Time_Hop_Server_4562 = function(arg1)
 end
 
 Helper_Teddy_Hub_NotSameServers_4569 = function()
-    readfile("Teddy Hub/NotSameServers.json")
+    readfile("Banana Cat Hub/NotSameServers.json")
 end
 
 Helper_Mesh_4570 = function(__up)
@@ -48791,7 +48791,7 @@ Helper_Teddy_Hub_4591 = function(__up)
         if arg1.Notice ~= arg2 then
             arg1.Notice = arg2
             __up[1][1].uiLibrary.CreateNoti({
-                Title = "Teddy Hub",
+                Title = "Banana Cat Hub",
                 Desc = arg2,
                 ShowTime = 5,
             })
@@ -50476,7 +50476,7 @@ Loader_ReplicatedStorage_4789 = function(__up)
             r6 = type(r9)
             if r6 ~= "table" then
                 r6 = warn
-                r6("[Teddy Hub][47%][Fishing] RarityData unavailable", r9)
+                r6("[Banana Cat Hub][47%][Fishing] RarityData unavailable", r9)
                 return
             else
                 r6 = pairs
@@ -50540,7 +50540,7 @@ Loader_ReplicatedStorage_4789 = function(__up)
             end
         else
             r6 = warn
-            r6("[Teddy Hub][47%][Fishing] RarityData unavailable", r9)
+            r6("[Banana Cat Hub][47%][Fishing] RarityData unavailable", r9)
             return
         end
     end
@@ -52012,7 +52012,7 @@ Loader_Teddy_Hub_Worker_11653 = function(__up)
                 return
             end
         end
-        warn("[Teddy Hub][Worker] " .. __up[5][1] .. " | " .. tostring(r3))
+        warn("[Banana Cat Hub][Worker] " .. __up[5][1] .. " | " .. tostring(r3))
     end
 end
 
@@ -52135,7 +52135,7 @@ EnvCheck_HornedMan_5017 = function(__up)
                         return
                     else
                         r3 = {
-                            Title = "Teddy Hub",
+                            Title = "Banana Cat Hub",
                             Desc = "Waiting Boss Spawn",
                             ShowTime = 5,
                         }
@@ -52150,7 +52150,7 @@ EnvCheck_HornedMan_5017 = function(__up)
             end
         else
             r3 = {
-                Title = "Teddy Hub",
+                Title = "Banana Cat Hub",
                 Desc = "Done Get Rainbow Haki",
                 ShowTime = 5,
             }
@@ -52736,14 +52736,14 @@ Loader_ReplicatedStorage_5054 = function(__up)
             r6 = type(r9)
             if r6 ~= "table" then
                 r6 = warn
-                r6("[Teddy Hub][47%][Fishing] BaitData unavailable", r9)
+                r6("[Banana Cat Hub][47%][Fishing] BaitData unavailable", r9)
                 return
             else
                 r7 = r9.Types
                 r6 = type(r7)
                 if r6 ~= "table" then
                     r6 = warn
-                    r6("[Teddy Hub][47%][Fishing] BaitData unavailable", r9)
+                    r6("[Banana Cat Hub][47%][Fishing] BaitData unavailable", r9)
                     return
                 else
                     r12 = {}
@@ -52789,7 +52789,7 @@ Loader_ReplicatedStorage_5054 = function(__up)
             end
         else
             r6 = warn
-            r6("[Teddy Hub][47%][Fishing] BaitData unavailable", r9)
+            r6("[Banana Cat Hub][47%][Fishing] BaitData unavailable", r9)
             return
         end
     end
@@ -53103,7 +53103,7 @@ EnvCheck_Yama_5137 = function(__up)
             if r5 then
                 r7 = {}
                 r6 = __up[1][1].uiLibrary.CreateNoti
-                r7.Title = "Teddy Hub"
+                r7.Title = "Banana Cat Hub"
                 r7.Desc = "Completed: Yama obtained."
                 r7.ShowTime = 5
                 task.defer(r6, r7)
@@ -53338,7 +53338,7 @@ Helper_Auto_Spawn_Kitsune_Islan_5140 = function(__up)
         SaveSettings("Auto Spawn Kitsune Island", arg1)
         if arg1 then
             __up[1][1].uiLibrary.CreateNoti({
-                Title = "Teddy Hub",
+                Title = "Banana Cat Hub",
                 Desc = "Turn On after Status  Full Moon|( Will Full Moon In >= 0 Minutes )",
                 ShowTime = 5,
             })
@@ -54774,7 +54774,7 @@ Helper_Kill_All_Boss_5332 = function(__up)
             else
                 r5 = {}
                 arg1 = __up[1][1].uiLibrary.CreateNoti
-                r5.Title = "Teddy Hub"
+                r5.Title = "Banana Cat Hub"
                 r5.Desc = "Turn On Kill Boss plz"
                 r5.ShowTime = 5
                 arg1(r5)
@@ -54977,7 +54977,7 @@ Helper_Summon_Soul_Reaper_5419 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Attack Soul Reaper Plz",
                     ShowTime = 5,
                 })
@@ -55283,7 +55283,7 @@ Helper_https_discord_gg_Nnmzr26_5465 = function(__up)
         end
         r2("https://discord.gg/Nnmzr26KhY")
         __up[1][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = "Discord link copied successfully!",
             ShowTime = 5,
         })
@@ -55800,7 +55800,7 @@ Auth_Teddy_Hub_Auto_Click_4087 = function(__up)
                             r2 = tostring(r3)
                             if __up[4][1].lastClickError ~= r2 then
                                 r3 = warn
-                                r3("[Teddy Hub][Auto Click] " .. r2)
+                                r3("[Banana Cat Hub][Auto Click] " .. r2)
                             end
                             __up[4][1].lastClickError = r2
                             r5 = r2
@@ -55839,7 +55839,7 @@ Auth_Teddy_Hub_Auto_Click_4087 = function(__up)
                         r2 = tostring(r3)
                         if __up[4][1].lastClickError ~= r2 then
                             r3 = warn
-                            r3("[Teddy Hub][Auto Click] " .. r2)
+                            r3("[Banana Cat Hub][Auto Click] " .. r2)
                         end
                         __up[4][1].lastClickError = r2
                         r5 = r2
@@ -58623,7 +58623,7 @@ refreshStatus = function(__up)
             if r2 then
                 return
             else
-                warn("[Teddy Hub][Status] " .. tostring(r3))
+                warn("[Banana Cat Hub][Status] " .. tostring(r3))
                 return
             end
         end
@@ -58694,7 +58694,7 @@ Helper_Auto_Get_Ghoul_4379 = function(__up)
         __up[2][1]("Auto Get Ghoul", false)
         __up[3][1](__up[1][1], "Ghoul race confirmed")
         __up[4][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = "Ghoul race acquired.",
             ShowTime = 5,
         })
@@ -59328,7 +59328,7 @@ confirmLeviathanHeart = function(__up)
                                         r3.Notified = true
                                         arg1 = {}
                                         r5 = __up[1][1].uiLibrary.CreateNoti
-                                        arg1.Title = "Teddy Hub"
+                                        arg1.Title = "Banana Cat Hub"
                                         arg1.Desc = "Successfully Fire Shoot Heart Leviathan"
                                         arg1.ShowTime = 5
                                         r5(arg1)
@@ -59709,7 +59709,7 @@ requireGameModule = function(__up)
         if r1 then
             return r2
         else
-            warn("[Teddy Hub][Load] Game module " .. arg1 .. " | " .. tostring(r2))
+            warn("[Banana Cat Hub][Load] Game module " .. arg1 .. " | " .. tostring(r2))
             return {}
         end
     end
@@ -61097,7 +61097,7 @@ Helper_Random_Devil_Fruit_6179 = function(__up)
                             end
                         elseif _pc4 == 1100047 then
                             r2 = __up[3][1].uiLibrary.CreateNoti
-                            r3 = { Title = "Teddy Hub", Desc = "Full Sword Legendary" }
+                            r3 = { Title = "Banana Cat Hub", Desc = "Full Sword Legendary" }
                             if not r11 then
                                 _pc4 = 4200043
                             else
@@ -61601,7 +61601,7 @@ Helper_Teddy_Hub_6221 = function(__up)
         arg1.Notice = arg2
         arg1.NextNoticeAt = r1 + 5
         __up[1][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = arg2,
             ShowTime = 5,
         })
@@ -62141,7 +62141,7 @@ EnvCheck_NPCs_6279 = function(__up)
                                 r33 = NameMaterials[r10]
                                 if not r33 then
                                     r4 = {
-                                        Title = "Teddy Hub",
+                                        Title = "Banana Cat Hub",
                                         Desc = "Not Support Material" .. r10 .. "Sorry",
                                         ShowTime = 5,
                                     }
@@ -67081,7 +67081,7 @@ settingChanged = function(__up)
                     r6 = warn
                     r10 = tostring(arg1)
                     r13 = tostring(r14)
-                    r6("[Teddy Hub][Setting] " .. r10 .. " | " .. r13)
+                    r6("[Banana Cat Hub][Setting] " .. r10 .. " | " .. r13)
                     local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
                     _tfor_var[1] = _tv1
                     if _tfor_var[1] ~= nil then
@@ -68037,7 +68037,7 @@ Crypto_Tool_6815 = function(__up)
                                     end
                                     r7.WarnAt = os.clock() + 5
                                     r3 = warn
-                                    r4 = "[Teddy Hub][Fast Attack] " .. r7.LastError
+                                    r4 = "[Banana Cat Hub][Fast Attack] " .. r7.LastError
                                     r3(r4)
                                     return r10
                                 end
@@ -69607,7 +69607,7 @@ end
 Helper_Teddy_Hub_2099 = function(__up)
     return function()
         __up[1][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = __up[2][1],
             ShowTime = 5,
         })
@@ -71004,7 +71004,7 @@ EnvCheck_Fn_7295 = function(__up)
 end
 
 Helper_Teddy_Hub_Jobid_json_7301 = function()
-    readfile("Teddy Hub/Jobid.json")
+    readfile("Banana Cat Hub/Jobid.json")
 end
 
 Helper_RaceEnergy_7326 = function(__up)
@@ -71655,7 +71655,7 @@ Loader_ReplicatedStorage_7496 = function(__up)
             r2 = type(r10)
             if r2 ~= "table" then
                 r2 = warn
-                r2("[Teddy Hub][53%] Raid catalog unavailable", r10)
+                r2("[Banana Cat Hub][53%] Raid catalog unavailable", r10)
                 return
             else
                 r11 = {}
@@ -71748,7 +71748,7 @@ Loader_ReplicatedStorage_7496 = function(__up)
             end
         else
             r2 = warn
-            r2("[Teddy Hub][53%] Raid catalog unavailable", r10)
+            r2("[Banana Cat Hub][53%] Raid catalog unavailable", r10)
             return
         end
     end
@@ -73343,7 +73343,7 @@ Crypto_volcanic_magnet_7683 = function(__up)
                             __up[6][1].NextNotice = r9 + 5
                             r3 = {}
                             r2 = __up[3][1].uiLibrary.CreateNoti
-                            r3.Title = "Teddy Hub"
+                            r3.Title = "Banana Cat Hub"
                             r3.Desc = "Already have Volcanic Magnet"
                             r3.ShowTime = 5
                             r2(r3)
@@ -74362,7 +74362,7 @@ end
 
 Http_Teddy_Hub_Jobid_json_2579 = function(__up)
     return function()
-        writefile("Teddy Hub/Jobid.json", game:GetService("HttpService"):JSONEncode(__up[1][1]))
+        writefile("Banana Cat Hub/Jobid.json", game:GetService("HttpService"):JSONEncode(__up[1][1]))
     end
 end
 
@@ -74455,7 +74455,7 @@ Crypto_Time_Hop_Server_7761 = function(__up)
                     end
                 end
                 _C3[1] = r8 .. "s [Hop Server]<Color=/>"
-                r12(493769893, "<Color=Red>Teddy Hub : Wait " .. _C3[1])
+                r12(493769893, "<Color=Red>Banana Cat Hub : Wait " .. _C3[1])
                 _pc = 8500024
             elseif _pc == 1100119 then
                 r18 = Http_Teddy_Hub_Jobid_json_2579({ __up[5] })
@@ -74483,7 +74483,7 @@ Crypto_Time_Hop_Server_7761 = function(__up)
                 if not r2 then
                     return false
                 end
-                r12(493769893, "<Color=Red>Teddy Hub : Hop Server<Color=/>")
+                r12(493769893, "<Color=Red>Banana Cat Hub : Hop Server<Color=/>")
                 r24 = game:GetService("ReplicatedStorage")
                 r26 = r24
                 r25 = r26:FindFirstChild("__ServerBrowser")
@@ -75556,7 +75556,7 @@ Helper_Farm_Mastery_7823 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Start Farm Plz",
                     ShowTime = 5,
                 })
@@ -76464,7 +76464,7 @@ Helper_Farm_Material_7972 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Start Farm Plz",
                     ShowTime = 5,
                 })
@@ -77567,7 +77567,7 @@ EnvCheck_Tushita_8072 = function(__up)
             if r7 then
                 r8 = {}
                 r7 = __up[1][1].uiLibrary.CreateNoti
-                r8.Title = "Teddy Hub"
+                r8.Title = "Banana Cat Hub"
                 r8.Desc = "Completed: Tushita obtained."
                 r8.ShowTime = 5
                 task.defer(r7, r8)
@@ -77686,7 +77686,7 @@ EnvCheck_Tushita_8072 = function(__up)
                             return
                         else
                             r7 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Rip Indra Dont Spawn",
                                 ShowTime = 5,
                             }
@@ -80708,7 +80708,7 @@ Loader_Teddy_Hub_Buy_Spy_8461 = function(__up)
             if r2 then
                 return
             else
-                warn("[Teddy Hub][Buy Spy] " .. tostring(r3))
+                warn("[Banana Cat Hub][Buy Spy] " .. tostring(r3))
                 return
             end
         else
@@ -81450,7 +81450,7 @@ Helper_Attack_Dough_King_8556 = function(__up)
             if Settings["Attack Dough King"] then
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Attack Dough King Plz",
                     ShowTime = 5,
                 })
@@ -81737,7 +81737,7 @@ Helper_Auto_Get_Cyborg_4816 = function(__up)
                             r4 = print
                             r7 = tostring
                             r5 = r7(r5)
-                            r4("[Teddy Hub][Cyborg] " .. r5)
+                            r4("[Banana Cat Hub][Cyborg] " .. r5)
                         end
                     end
                 end
@@ -82126,7 +82126,7 @@ Helper_Shark_Anchor_8699 = function(__up)
         r4 = CheckItemInventory("Shark Anchor")
         if r4 then
             r5 = {
-                Title = "Teddy Hub",
+                Title = "Banana Cat Hub",
                 Desc = "Done Shark Anchor",
                 ShowTime = 5,
             }
@@ -96829,7 +96829,7 @@ Http_Teddy_Hub_9140 = function(__up)
     return function()
         setclipboard(tabletostring(__up[1][1]:JSONDecode(readfile(FolderName .. "/" .. SaveFileName))))
         __up[2][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = "Successfully Copy Config",
             ShowTime = 5,
         })
@@ -96886,7 +96886,7 @@ Crypto_lacking_capability_9141 = function(__up)
                                 __up[2][1] = true
                                 if not arg4 then
                                     r5 = warn
-                                    r5("[Teddy Hub] Virtual keyboard input is unavailable on this client. Use the required keys manually.")
+                                    r5("[Banana Cat Hub] Virtual keyboard input is unavailable on this client. Use the required keys manually.")
                                     return false
                                 end
                             end
@@ -98741,7 +98741,7 @@ Helper_Summon_Dough_King_9259 = function(__up)
         if arg1 then
             if not (Settings["Attack Dough King"]) then
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Attack Dough King Plz",
                     ShowTime = 5,
                 })
@@ -98907,7 +98907,7 @@ EnvCheck_Dojo_Trainer_9307 = function(__up)
                                             arg1.Notice = "Unsupported Dojo belt quest"
                                             r7 = {}
                                             r3 = __up[6][1].uiLibrary.CreateNoti
-                                            r7.Title = "Teddy Hub"
+                                            r7.Title = "Banana Cat Hub"
                                             r7.Desc = "Unsupported Dojo belt quest"
                                             r7.ShowTime = 5
                                             r3(r7)
@@ -98986,7 +98986,7 @@ EnvCheck_Dojo_Trainer_9307 = function(__up)
                                             arg1.Notice = r2
                                             r10 = {}
                                             r7 = __up[6][1].uiLibrary.CreateNoti
-                                            r10.Title = "Teddy Hub"
+                                            r10.Title = "Banana Cat Hub"
                                             r10.Desc = r2
                                             r10.ShowTime = 5
                                             r7(r10)
@@ -102263,7 +102263,7 @@ EnvCheck_Raid_Castle_9584 = function(__up)
                         end
                         if not (r2["Hop Raid Castle [ Delay 20s Hop Because check Raids Castle ]"]) then
                             r3 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Waint Raid Castle",
                                 ShowTime = 5,
                             }
@@ -102273,7 +102273,7 @@ EnvCheck_Raid_Castle_9584 = function(__up)
                             return
                         end
                         r3 = {
-                            Title = "Teddy Hub",
+                            Title = "Banana Cat Hub",
                             Desc = "Waiting 20s for check raid castle if dont have will Server",
                             ShowTime = 5,
                         }
@@ -102702,7 +102702,7 @@ Crypto_Workspace_10545 = function(__up)
                     r4.TweenBoat:Cancel()
                 end
                 r5 = {
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Mirage Island Spawned",
                     ShowTime = 5,
                 }
@@ -103053,7 +103053,7 @@ EnvCheck_Cursed_Dual_Katana_9705 = function(__up)
             if r8 then
                 r9 = {}
                 r8 = __up[1][1].uiLibrary.CreateNoti
-                r9.Title = "Teddy Hub"
+                r9.Title = "Banana Cat Hub"
                 r9.Desc = "Completed: Cursed Dual Katana obtained."
                 r9.ShowTime = 5
                 task.defer(r8, r9)
@@ -103227,7 +103227,7 @@ EnvCheck_Cursed_Dual_Katana_9705 = function(__up)
                             _pc4 = 1100263
                         elseif _pc4 == 4200846 then
                             r8 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Mastery >= 350",
                                 ShowTime = 5,
                             }
@@ -103237,7 +103237,7 @@ EnvCheck_Cursed_Dual_Katana_9705 = function(__up)
                             return
                         elseif _pc4 == 4200874 then
                             r9 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Get Tushita and Yama",
                                 ShowTime = 5,
                             }
@@ -104459,7 +104459,7 @@ Auth_Auto_Elite_Hunter_2019 = function(__up)
                     _pc2 = 1100905
                 elseif _pc2 == 1100875 then
                     r10 = {
-                        Title = "Teddy Hub",
+                        Title = "Banana Cat Hub",
                         Desc = "Waiting Elite Hunter",
                         ShowTime = 5,
                     }
@@ -105899,7 +105899,7 @@ Http_Teddy_Hub_9804 = function(__up)
         end
         r3("loadstring(game:HttpGet(\"https://raw.githubusercontent.com/teddyhubdev/diepvy/refs/heads/main/HopBoss.lua\"))()")
         __up[1][1].uiLibrary.CreateNoti({
-            Title = "Teddy Hub",
+            Title = "Banana Cat Hub",
             Desc = "Copied successfully!",
             ShowTime = 5,
         })
@@ -111423,7 +111423,7 @@ Helper_Farm_Observation_10120 = function(__up)
             if Settings["Farm Observation"] then
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Farm Observation plz",
                     ShowTime = 5,
                 })
@@ -112108,7 +112108,7 @@ Http_HttpService_2825 = function()
     local r7, r8
     r7 = game:GetService("HttpService")
     r8 = {}
-    writefile("Teddy Hub/Jobid.json", r7:JSONEncode(r8))
+    writefile("Banana Cat Hub/Jobid.json", r7:JSONEncode(r8))
 end
 
 Http_HttpService_10264 = function(__up)
@@ -112125,7 +112125,7 @@ Http_HttpService_10264 = function(__up)
         r11 = {}
         r4 = game:GetService("HttpService")
         r2 = r4.JSONDecode
-        r5 = table.pack(readfile("Teddy Hub/Jobid.json"))
+        r5 = table.pack(readfile("Banana Cat Hub/Jobid.json"))
         r3, r4 = r2(r4, table.unpack(r5, 1, r5.n))
         _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(__up[2][1].nextEntry, r3, r4)
         _tfor_var[1] = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
@@ -115466,7 +115466,7 @@ Helper_Summon_Darkbeard_10620 = function(__up)
                 return
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Attack Darkbeard Plz",
                     ShowTime = 5,
                 })
@@ -118514,7 +118514,7 @@ EnvCheck_Workspace_10885 = function(__up)
                             end
                         elseif _pc4 == 1100036 then
                             r3 = {
-                                Title = "Teddy Hub",
+                                Title = "Banana Cat Hub",
                                 Desc = "Hop Server Find Cake Queen\"",
                                 ShowTime = 5,
                             }
@@ -118525,7 +118525,7 @@ EnvCheck_Workspace_10885 = function(__up)
                         elseif _pc4 == 1100063 then
                             r3 = {}
                             r2 = __up[2][1].uiLibrary.CreateNoti
-                            r3.Title = "Teddy Hub"
+                            r3.Title = "Banana Cat Hub"
                             r3.Desc = "Wating Cake Queen\""
                             r3.ShowTime = 5
                             r2(r3)
@@ -118634,7 +118634,7 @@ end
 
 Http_Teddy_Hub_NotSameServers_4819 = function(__up)
     return function()
-        writefile("Teddy Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(__up[1][1]))
+        writefile("Banana Cat Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(__up[1][1]))
         wait()
         ;(game:GetService("ReplicatedStorage").__ServerBrowser):InvokeServer("teleport", __up[2][1])
         ;(getgenv().limit_type)("clearAll")
@@ -118644,7 +118644,7 @@ end
 Helper_Teddy_Hub_NotSameServers_12225 = function(__up)
     return function()
         local r2
-        delfile("Teddy Hub/NotSameServers.json")
+        delfile("Banana Cat Hub/NotSameServers.json")
         r2 = {}
         __up[1][1] = r2
         table.insert(__up[1][1], __up[2][1])
@@ -118836,7 +118836,7 @@ end
 
 Http_HttpService_9160 = function(__up)
     return function()
-        __up[1][1] = game:GetService("HttpService"):JSONDecode(readfile("Teddy Hub/NotSameServers.json"))
+        __up[1][1] = game:GetService("HttpService"):JSONDecode(readfile("Banana Cat Hub/NotSameServers.json"))
     end
 end
 
@@ -118852,7 +118852,7 @@ Helper_ReplicatedStorage_10087 = function()
             if type(r6.new) ~= "function" then
                 return
             else
-                r6.new("<Color=Red>Teddy Hub : Hop Server<Color=/>"):Display()
+                r6.new("<Color=Red>Banana Cat Hub : Hop Server<Color=/>"):Display()
                 return
             end
         end
@@ -118877,7 +118877,7 @@ Http_r13_os_date_10920 = function(__up)
         r13 = os.date("!*t").hour
         if not __up[1][1].protectedCall(Http_HttpService_9160({ _C9 })) then
             table.insert(_C9[1], r13)
-            writefile("Teddy Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(_C9[1]))
+            writefile("Banana Cat Hub/NotSameServers.json", game:GetService("HttpService"):JSONEncode(_C9[1]))
         end
         task.spawn(__up[2][1](Loader_Fn_2049({ { r6 }, __up[1], __up[3], { Crypto_https_games_roblox_com_v_1285({ _C11, { r7 }, __up[1], _C9, { r13 } }) } })))
     end
@@ -119523,7 +119523,7 @@ end
 Helper_Teddy_Hub_Ghoul_11025 = function(arg1, arg2)
     if arg1.Status ~= arg2 then
         arg1.Status = arg2
-        print("[Teddy Hub][Ghoul] " .. arg2)
+        print("[Banana Cat Hub][Ghoul] " .. arg2)
     end
 end
 
@@ -119671,7 +119671,7 @@ Helper_Attack_Darkbeard_11038 = function(__up)
             if Settings["Attack Darkbeard"] then
             else
                 __up[1][1].uiLibrary.CreateNoti({
-                    Title = "Teddy Hub",
+                    Title = "Banana Cat Hub",
                     Desc = "Turn On Attack Darkbeard Plz",
                     ShowTime = 5,
                 })
@@ -120893,7 +120893,7 @@ Helper_Teddy_Hub_Failed_to_read_11125 = function(__up)
             if r4 then
                 return r5
             else
-                error("[Teddy Hub] Failed to read settings after saving defaults: " .. tostring(r5), 0)
+                error("[Banana Cat Hub] Failed to read settings after saving defaults: " .. tostring(r5), 0)
                 return r5
             end
         end
@@ -122413,7 +122413,7 @@ Helper_Teddy_Hub_Fruit_catalog_11310 = function(__up)
         end
         if _pc == 8500031 then
             r5 = warn
-            r5("[Teddy Hub] Fruit catalog unavailable after retry")
+            r5("[Banana Cat Hub] Fruit catalog unavailable after retry")
             return
         elseif _pc == 8500026 then
             r7 = __up[1][1].fruitShopDropdown
@@ -124977,7 +124977,7 @@ Crypto_True_Triple_Katana_11516 = function(__up)
                 _C10[1] = bit32.band(_C11[1], 2147304239)
                 r9 = {}
                 r8 = __up[1][1].uiLibrary.CreateNoti
-                r9.Title = "Teddy Hub"
+                r9.Title = "Banana Cat Hub"
                 r9.Desc = "Completed: True Triple Katana obtained."
                 r9.ShowTime = 5
                 task.defer(r8, r9)
@@ -133307,7 +133307,7 @@ Main = function(...)
     if _C[7][1] then
         _C[7][1] = print
         _C[8][1] = _R[2] ~= 205383218
-        _C[7][1]("[Teddy Hub] Restarting: closing the previous instance")
+        _C[7][1]("[Banana Cat Hub] Restarting: closing the previous instance")
         _C[8][1] = _C[6][1].__TeddyShutdown
         _C[7][1] = type(_C[8][1])
         _C[7][1] = _C[7][1] == "function"
@@ -133801,14 +133801,14 @@ Main = function(...)
     _C[150][1] = _R[5]
     _R[92].eliteStep = { Stage = "Waiting for Elite" }
     _R[152] = Crypto_Auto_Elite_Hunter_10682({ { _R[125] }, { _R[92] }, { _R[104] }, { fn_5422({ _C[150], _C[149], { _R[92] } }) }, { _R[106] }, { _R[147] }, { _R[131] }, _C[148], { _R[9] }, _C[149], _C[150] })
-    print("[Teddy Hub] Loading 00_bootstrap.lua (6%)")
+    print("[Banana Cat Hub] Loading 00_bootstrap.lua (6%)")
     _C[6][1] = {}
     Settings = _C[6][1]
     _C[47][1] = game
     _R[46] = _C[47][1].GetService
     _C[6][1] = _R[46]
     _R[46] = _R[46](_C[47][1], "HttpService")
-    FolderName = "Teddy Hub"
+    FolderName = "Banana Cat Hub"
     SaveFileNameGame = "-BloxFruitBNNC.json"
     _C[6][1] = game.Players.LocalPlayer.Name .. SaveFileNameGame
     SaveFileName = _C[6][1]
@@ -134086,7 +134086,7 @@ Main = function(...)
             _C[13][1] = tostring
             _C[12][1] = _C[13][1](_C[12][1])
             _C[8][1] = _C[16][1] .. (" | " .. _C[12][1])
-            _C[7][1] = "[Teddy Hub][Load] Could not join team " .. _C[8][1]
+            _C[7][1] = "[Banana Cat Hub][Load] Could not join team " .. _C[8][1]
             _C[6][1](_C[7][1])
             _C[6][1] = 528605947
             _C[7][1] = 1071622111
@@ -134173,7 +134173,7 @@ Main = function(...)
     _C[52][1] = _C[6][1](_C[53][1], _C[54][1])
     _R[92].idleConnection = _C[52][1]
     _C[13][1] = "https://pastefy.app/xeldeexf/raw"
-    _C[14][1] = "Teddy Hub/ui_cache.lua"
+    _C[14][1] = "Banana Cat Hub/ui_cache.lua"
     _C[15][1] = Crypto_empty_response_1661({ { _R[92] } })
     _C[8][1] = pcall
     _C[12][1] = Loader_Teddy_Hub_UI_patch_skipp_4437({ { _C[15][1] }, { Crypto_UI_source_is_empty_1258 } })
@@ -134183,7 +134183,7 @@ Main = function(...)
     if not _C[6][1] then
         _C[6][1] = error
         _C[12][1] = tostring(_C[7][1])
-        _C[8][1] = "[Teddy Hub] Failed to load UI: " .. _C[12][1]
+        _C[8][1] = "[Banana Cat Hub] Failed to load UI: " .. _C[12][1]
         _C[6][1](_C[8][1], 0)
     end
     _C[6][1] = type(_C[7][1])
@@ -134231,18 +134231,18 @@ Main = function(...)
             end
         elseif _pc == 15201371 then
             _C[6][1] = error
-            _C[6][1]("[Teddy Hub] Remote UI returned an incompatible library", 0)
+            _C[6][1]("[Banana Cat Hub] Remote UI returned an incompatible library", 0)
             _pc = 15201066
         elseif _pc == 15202341 then
             _C[6][1] = error
-            _C[6][1]("[Teddy Hub] Remote UI returned an incompatible library", 0)
+            _C[6][1]("[Banana Cat Hub] Remote UI returned an incompatible library", 0)
             _pc = 15201066
         elseif _pc == 15201066 then
             _C[6][1] = 542685158 + 528936953
             break
         elseif _pc == 15202262 then
             _C[6][1] = error
-            _C[6][1]("[Teddy Hub] Remote UI returned an incompatible library", 0)
+            _C[6][1]("[Banana Cat Hub] Remote UI returned an incompatible library", 0)
             _R[2] = bit32.bxor(bit32.bxor(_R[2], 326899556), 326899556)
             break
         else
@@ -134253,7 +134253,7 @@ Main = function(...)
     _C[13] = { _C[13][1] }
     _C[14] = { _C[14][1] }
     _C[15] = { _C[15][1] }
-    _C[7][1] = { Title = "Teddy Hub", Desc = ": Blox Fruits" }
+    _C[7][1] = { Title = "Banana Cat Hub", Desc = ": Blox Fruits" }
     _C[6][1] = _R[92].uiLibrary.CreateMain(_C[7][1])
     Main = _C[6][1]
     _C[6][1] = fn_2112
@@ -134272,10 +134272,10 @@ Main = function(...)
     _C[7][1] = {}
     _C[12][1] = _R[92].uiLibrary.LogoImage
     _C[7][1]["Logo Image"] = _C[12][1]
-    _C[7][1]["Title Text Color"] = Color3.new(0.6666666865348816, 0.3333333432674408, 1)
+    _C[7][1]["Title Text Color"] = Color3.new(1.0, 0.8666666666666667, 0.3333333333333333)
     _C[7][1]["GUI Text Color"] = Color3.new(0.9215686321258545, 0.9215686321258545, 0.9019607901573181)
     _C[7][1]["Text Color"] = Color3.new(0.9215686321258545, 0.9215686321258545, 0.9019607901573181)
-    _C[7][1]["Background 3 Color"] = Color3.new(0.1882352977991104, 0.1882352977991104, 0.21960784494876862)
+    _C[7][1]["Background 3 Color"] = Color3.new(0.2196078431372549, 0.21176470588235294, 0.18823529411764706)
     _C[7][1]["Search Icon Color"] = Color3.new(0.9411764740943909, 0.9411764740943909, 0.9019607901573181)
     _C[7][1]["Search Icon Highlight Color"] = Color3.new(1, 0.8078431487083435, 0.10588235408067703)
     _C[7][1]["Tween Animation 1 Speed"] = _C[6][1]
@@ -134294,9 +134294,9 @@ Main = function(...)
     _C[8] = { _C[8][1] }
     _C[12] = { _C[12][1] }
     _C[13] = { _C[13][1] }
-    print("[Teddy Hub] Loading 01_shop.lua (12%)")
+    print("[Banana Cat Hub] Loading 01_shop.lua (12%)")
     _C[6][1] = (Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" }).CreateSection)("Info").CreateButton
-    _C[7][1] = { Title = "Copy Discord | Teddy Hub" }
+    _C[7][1] = { Title = "Copy Discord | Banana Cat Hub" }
     _C[8][1] = Helper_https_discord_gg_Nnmzr26_5465({ { _R[92] } })
     _C[12][1] = bit32.bor(528605947, _R[2])
     _C[6][1](_C[7][1], _C[8][1])
@@ -134594,7 +134594,7 @@ Main = function(...)
     _C[8][1] = Helper_ReplicatedStorage_11184
     _C[6][1](_C[7][1], _C[8][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 02_status_server.lua (18%)")
+    _C[6][1]("[Banana Cat Hub] Loading 02_status_server.lua (18%)")
     _C[6][1] = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
     PageStatusAndServer = _C[6][1]
     _C[6][1] = PageStatusAndServer.CreateSection("Status")
@@ -134688,7 +134688,7 @@ Main = function(...)
         _C[53][1] = _C[54][1].JSONEncode
         _C[6][1] = _C[53][1]
         _C[53][1] = table.pack(_C[53][1](_C[54][1], _R[55]))
-        _C[13][1]("Teddy Hub/Jobid.json", table.unpack(_C[53][1], 1, _C[53][1].n))
+        _C[13][1]("Banana Cat Hub/Jobid.json", table.unpack(_C[53][1], 1, _C[53][1].n))
     end
     _C[13][1] = Helper_Teddy_Hub_NotSameServers_4569
     _C[6][1] = _R[92].protectedCall(_C[13][1])
@@ -134703,7 +134703,7 @@ Main = function(...)
         _C[53][1] = _C[54][1].JSONEncode
         _C[6][1] = _C[53][1]
         _C[53][1] = table.pack(_C[53][1](_C[54][1], _R[55]))
-        _C[13][1]("Teddy Hub/NotSameServers.json", table.unpack(_C[53][1], 1, _C[53][1].n))
+        _C[13][1]("Banana Cat Hub/NotSameServers.json", table.unpack(_C[53][1], 1, _C[53][1].n))
     end
     _C[6][1] = Http_HttpService_10264({ _C[8], { _R[92] } })
     CheckJobIdServer = _C[6][1]
@@ -134965,7 +134965,7 @@ Main = function(...)
     _C[8] = { _C[8][1] }
     _C[15] = { _C[15][1] }
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 03_local_player.lua (24%)")
+    _C[6][1]("[Banana Cat Hub] Loading 03_local_player.lua (24%)")
     _C[7][1] = { Page_Name = "LocalPlayer", Page_Title = "LocalPlayer" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     LocalPlayerMain = _C[6][1]
@@ -136136,7 +136136,7 @@ Main = function(...)
     if not _C[12][1] then
         _C[6][1] = warn
         _C[12][1] = tostring(_C[13][1])
-        _C[7][1] = "[Teddy Hub][Load] RegisterHit | " .. _C[12][1]
+        _C[7][1] = "[Banana Cat Hub][Load] RegisterHit | " .. _C[12][1]
         _C[6][1](_C[7][1])
     end
     _C[6][1] = _C[8][1].CanAttack
@@ -136513,7 +136513,7 @@ Main = function(...)
     _C[6][1] = Crypto_Bring_Mob_691({ { _R[92] }, { _R[138] } })
     BringMob = _C[6][1]
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 04_farming_settings.lua (29%)")
+    _C[6][1]("[Banana Cat Hub] Loading 04_farming_settings.lua (29%)")
     _C[7][1] = { Page_Name = "Setting Farm", Page_Title = "Setting Farm" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     SettingFarmMain = _C[6][1]
@@ -136899,7 +136899,7 @@ Main = function(...)
     _C[59][1] = "Blox Fruit"
     _C[58][1](_C[59][1], _C[60][1], _C[61][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 05_farming_core.lua (35%)")
+    _C[6][1]("[Banana Cat Hub] Loading 05_farming_core.lua (35%)")
     _C[7][1] = { Page_Name = "Farming", Page_Title = "Farming" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     FarmMain = _C[6][1]
@@ -137315,7 +137315,7 @@ Main = function(...)
     _C[176][1] = bit32.bxor(_C[176][1], bit32.bor(1833157376 + 2473186023, 0))
     FarmMethod = _C[6][1]
     _C[172][1] = Loader_Start_Farm_5164({ { Crypto_Start_Farm_8231({ { _R[92] }, { _R[131] } }) }, _C[155], { _R[92] }, { _R[113] } })
-    print("[Teddy Hub] Loading 06_stack_farming.lua (41%)")
+    print("[Banana Cat Hub] Loading 06_stack_farming.lua (41%)")
     _C[6][1] = Main.CreatePage
     _C[7][1] = {}
     _C[14][1] = 1833157376
@@ -137693,7 +137693,7 @@ Main = function(...)
     _C[6] = { _C[6][1] }
     _C[14] = { _C[14][1] }
     _C[16] = { _C[16][1] }
-    print("[Teddy Hub] Loading 07_farming_other.lua (47%)")
+    print("[Banana Cat Hub] Loading 07_farming_other.lua (47%)")
     _C[6][1] = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
     FarmotherMain = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Fishing")
@@ -137915,7 +137915,7 @@ Main = function(...)
     _C[15] = { _C[15][1] }
     _C[16] = { _C[16][1] }
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub][47%] Fishing UI ready; initializing Quest Dragon")
+    _C[6][1]("[Banana Cat Hub][47%] Fishing UI ready; initializing Quest Dragon")
     _C[6][1] = FarmotherMain.CreateSection("Quest Dragon")
     QuestDragonSection = _C[6][1]
     _C[6][1] = Loader_ReplicatedStorage_5282({ { _R[89] }, { _R[92] } })
@@ -138201,7 +138201,7 @@ Main = function(...)
     _C[16][1] = Helper_Farm_Observation_10120({ { _R[92] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub][47%] Quest Dragon and utility UI ready; initializing mob and boss selectors")
+    _C[6][1]("[Banana Cat Hub][47%] Quest Dragon and utility UI ready; initializing mob and boss selectors")
     _C[6][1] = FarmotherMain.CreateSection("Auto Kill Mob")
     AutoKillMobSection = _C[6][1]
     _C[6][1] = Crypto_ReplicatedStorage_1310({ { _R[92] } })
@@ -138412,7 +138412,7 @@ Main = function(...)
     _C[16][1] = Http_Teddy_Hub_9804({ { _R[92] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
+    _C[6][1]("[Banana Cat Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
     _C[8][1] = { Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DFRaidMain = _C[6][1]
@@ -139062,7 +139062,7 @@ Main = function(...)
         Gun = false,
         ["Blox Fruit"] = false,
     }
-    print("[Teddy Hub] Loading 09_sea_events.lua (59%)")
+    print("[Banana Cat Hub] Loading 09_sea_events.lua (59%)")
     _C[6][1] = Main.CreatePage
     _C[17][1] = {}
     _C[18][1] = bit32.band(4099551061, 3466223503)
@@ -140380,7 +140380,7 @@ Main = function(...)
     _C[16][1] = Helper_Change_Speed_Boat_11098({ { _R[92] } })
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 09b_dungeon_lair.lua (64%)")
+    _C[6][1]("[Banana Cat Hub] Loading 09b_dungeon_lair.lua (64%)")
     _C[8][1] = { Page_Name = "Dungeon Lair", Page_Title = "Dungeon Lair" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DungeonLairTab = _C[6][1]
@@ -140994,7 +140994,7 @@ Main = function(...)
     _C[222] = { _C[222][1] }
     _C[226] = { _C[226][1] }
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 10_race_upgrades.lua (65%)")
+    _C[6][1]("[Banana Cat Hub] Loading 10_race_upgrades.lua (65%)")
     _C[6][1] = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
     RaceMain = _C[6][1]
     _C[6][1] = RaceMain.CreateSection("Race Draco")
@@ -141843,7 +141843,7 @@ Main = function(...)
     _C[8][1] = Helper_Auto_Trial_2392({ { _R[92] }, { _R[131] }, { _R[104] }, { _R[89] } })
     _R[92].runAutoTrialWorker = _C[8][1]
     _R[92].refreshTrialWorkers()
-    print("[Teddy Hub] Loading 11_items.lua (71%)")
+    print("[Banana Cat Hub] Loading 11_items.lua (71%)")
     _C[6][1] = Main.CreatePage
     _C[8][1] = { Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" }
     _C[16][1] = bit32.lshift(196085, 4)
@@ -142239,7 +142239,7 @@ Main = function(...)
         end
     end
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 12_volcano.lua (76%)")
+    _C[6][1]("[Banana Cat Hub] Loading 12_volcano.lua (76%)")
     _C[8][1] = { Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     VolcanoTab = _C[6][1]
@@ -142450,7 +142450,7 @@ Main = function(...)
     _C[17][1] = Helper_Fully_Event_Prehistoric_3381({ { _R[92] }, { _R[141] }, { _R[125] }, { _R[55] }, { _R[131] } })
     _C[6][1](_C[16][1], _C[17][1])
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 13_esp.lua (82%)")
+    _C[6][1]("[Banana Cat Hub] Loading 13_esp.lua (82%)")
     _C[16][1] = { Page_Name = "ESP", Page_Title = "ESP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     ESPTab = _C[6][1]
@@ -142591,7 +142591,7 @@ Main = function(...)
     _C[6][1] = _R[92].refreshEspScanWorker
     _C[6][1]()
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 14_pvp.lua (88%)")
+    _C[6][1]("[Banana Cat Hub] Loading 14_pvp.lua (88%)")
     _C[16][1] = { Page_Name = "PVP", Page_Title = "PVP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     PvpTab = _C[6][1]
@@ -142841,7 +142841,7 @@ Main = function(...)
         _R[63](_C[6][1])
     end
     _C[6][1] = print
-    _C[6][1]("[Teddy Hub] Loading 16_final_runtime.lua (94%)")
+    _C[6][1]("[Banana Cat Hub] Loading 16_final_runtime.lua (94%)")
     _C[16][1] = { Page_Name = "Setting", Page_Title = "Setting Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     SettingPage = _C[6][1]
@@ -143034,7 +143034,7 @@ Main = function(...)
     _C[226][1] = 3
     _R[224].__BF_LOADED = true
     _R[224] = print
-    _R[224]("[Teddy Hub] Loading complete (100%)")
+    _R[224]("[Banana Cat Hub] Loading complete (100%)")
     return true
 end
 

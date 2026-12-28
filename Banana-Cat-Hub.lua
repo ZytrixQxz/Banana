@@ -199,7 +199,19 @@ getgenv().Options = Library.Options
 local Library_Function = {}
 local TweenService = game:GetService('TweenService')
 local uis = game:GetService("UserInputService")
-local function bindSliderDrag(frame, button, track, minValue, maxValue, precise, setValue)
+local function bindSliderDrag(frame, button, track, minValue, maxValue, precise, stepValue, setValue)
+    -- Compatibilidade com sliders embutidos que ainda passam o callback no 7º argumento.
+    if type(stepValue) == "function" and setValue == nil then
+        setValue, stepValue = stepValue, nil
+    end
+    local step = tonumber(stepValue) or (precise and 0.1 or 1)
+    if step <= 0 then step = precise and 0.1 or 1 end
+    local function snapValue(value)
+        if value <= minValue then return minValue end
+        if value >= maxValue then return maxValue end
+        local snapped = minValue + math.floor(((value - minValue) / step) + 0.5) * step
+        return math.clamp(tonumber(string.format("%.6f", snapped)) or snapped, minValue, maxValue)
+    end
     local moved, ended, focusLost
     local function stopDragging()
         if not moved then return end
@@ -218,11 +230,7 @@ local function bindSliderDrag(frame, button, track, minValue, maxValue, precise,
             local width = track.AbsoluteSize.X
             if width <= 0 then return end
             local ratio = math.clamp((input.Position.X - track.AbsolutePosition.X) / width, 0, 1)
-            local value = minValue + (maxValue - minValue) * ratio
-            if ratio > 0 and ratio < 1 then
-                value = precise and math.round(value * 10) / 10 or math.floor(value)
-            end
-            value = math.clamp(value, minValue, maxValue)
+            local value = snapValue(minValue + (maxValue - minValue) * ratio)
             if value == lastValue then return end
             lastValue = value
             pcall(setValue, value)
@@ -1927,9 +1935,10 @@ function Library.CreateMain(Setting)
 
             function sectionFunction.CreateDropdown(Setting, Callback)
 
-                local Title = tostring(Setting.Title)
+                Setting = Setting or {}
+                local Title = tostring(Setting.Title or "")
 
-                local List = Setting.List
+                local List = type(Setting.List) == "table" and Setting.List or {}
                 local Search = Setting.Search or false
                 local Selected = Setting.Selected or false
                 local Slider = Setting.Slider or false
@@ -2258,9 +2267,13 @@ function Library.CreateMain(Setting)
                                 ):Play()
 
                                 if Callback then
-                                    Callback(i,v)
                                     ListNew[i] = v
                                     renderedValues[i] = v
+                                    if optData then
+                                        optData.value = table.clone(ListNew)
+                                        optData.list = ListNew
+                                    end
+                                    Callback(i,v)
                                 end
 
                                 if Search then
@@ -2531,6 +2544,7 @@ function Library.CreateMain(Setting)
                                 SampleItemButton.MouseButton1Click:Connect(function()
                                     Sel.Value = v
                                     updateSelection()
+                                    if optData then optData.value = v end
                                     if Search then
                                         Dropdowntitle.PlaceholderText = Title .. ": " .. v
                                     else
@@ -2600,6 +2614,7 @@ function Library.CreateMain(Setting)
 
                 end)
 
+                local optData
                 local dropdownFunction = {rf=refreshlist}
 
                 function dropdownFunction:ClearText(v)
@@ -2625,7 +2640,11 @@ function Library.CreateMain(Setting)
                     TweenService:Create(DropdownFrame,TweenInfo.new(cache.UIColor["Tween Animation 2 Speed"]),{Size = mainsize}):Play()
                     TweenService:Create(ImgDrop,TweenInfo.new(cache.UIColor["Tween Animation 2 Speed"]),{Rotation = DropCRotation}):Play()
 
-                    ListNew = List
+                    ListNew = type(List) == "table" and List or {}
+                    if optData then
+                        optData.list = ListNew
+                        optData.value = Selected and table.clone(ListNew) or (Default or ListNew[1] or "")
+                    end
                     if Search then Dropdowntitle.Text = "" end
                     refreshlist()
                     if Search then
@@ -2655,26 +2674,53 @@ function Library.CreateMain(Setting)
 
                 function dropdownFunction.SetValue(val)
                     if not Selected then
-                        Sel.Value = tostring(val)
+                        local nextValue = tostring(val or "")
+                        Sel.Value = nextValue
                         updateSelection()
                         if Search then
-                            Dropdowntitle.PlaceholderText = Title .. ": " .. tostring(val)
+                            Dropdowntitle.PlaceholderText = Title .. ": " .. nextValue
                         else
-                            Dropdowntitle.Text = Title .. ": " .. tostring(val)
+                            Dropdowntitle.Text = Title .. ": " .. nextValue
                         end
+                        if optData then optData.value = nextValue end
                         Callback(val)
+                        return true
                     end
+
+                    if type(val) ~= "table" then return false end
+                    local nextList = table.clone(ListNew)
+                    for key in pairs(nextList) do nextList[key] = false end
+                    if #val > 0 then
+                        for _, selectedName in ipairs(val) do
+                            if nextList[selectedName] ~= nil then nextList[selectedName] = true end
+                        end
+                    else
+                        for key, selected in pairs(val) do
+                            if nextList[key] ~= nil then nextList[key] = selected == true end
+                        end
+                    end
+                    ListNew = nextList
+                    if optData then
+                        optData.value = table.clone(nextList)
+                        optData.list = nextList
+                    end
+                    refreshlist()
+                    for key, selected in pairs(nextList) do Callback(key, selected) end
+                    return true
                 end
 
-                local optData = {
+                optData = {
                     name = Title,
                     type = Selected and "priority_dropdown" or "dropdown",
                     value = Default or (List and List[1]) or "",
-                    list = List,
+                    list = ListNew,
                     Page_Name = Page_Name,
                     Section_Name = Section_Name,
                     FunctionCreate = dropdownFunction
                 }
+                if Selected then
+                    optData.value = table.clone(ListNew)
+                end
                 Library.Options[Title] = optData
                 if type(getgenv().Options) == "table" then
                     getgenv().Options[Title] = optData
@@ -2821,8 +2867,9 @@ function Library.CreateMain(Setting)
 
             function sectionFunction.CreateBox(Setting, Callback)
 
-                local TitleText = tostring(Setting.Title) or ""
-                local Placeholder = tostring(Setting.Placeholder) or ""
+                Setting = Setting or {}
+                local TitleText = tostring(Setting.Title or "")
+                local Placeholder = tostring(Setting.Placeholder or "")
                 local Default = Setting.Default or false
                 local Number_Only = Setting.Number or false
                 local Callback = Callback or function() end
@@ -2923,9 +2970,11 @@ function Library.CreateMain(Setting)
                     end)
                 end
 
+                local optData
                 Boxxx.FocusLost:Connect(function()
                     TweenService:Create(Lineeeee,TweenInfo.new(cache.UIColor["Tween Animation 2 Speed"]),{BackgroundTransparency = 1}):Play()
                     if Boxxx.Text ~= '' then
+                        if optData then optData.value = Boxxx.Text end
                         Callback(Boxxx.Text)
                     end
                 end)
@@ -2938,15 +2987,19 @@ function Library.CreateMain(Setting)
                 end
 
                 function textbox_function.SetValue(Value)
+                    Value = tostring(Value or "")
+                    if Number_Only and Value ~= "" and not tonumber(Value) then return false end
                     Boxxx.Text = Value
+                    if optData then optData.value = Value end
                     Callback(Value)
+                    return true
                 end
 
                 function textbox_function.GetValue()
                     return Boxxx.Text
                 end
 
-                local optData = {
+                optData = {
                     name = TitleText,
                     type = "box",
                     value = Default or "",
@@ -2966,10 +3019,13 @@ function Library.CreateMain(Setting)
 
             local function createSlider(Setting, Callback, parent)
 
-                local TitleText = tostring(Setting.Title) or ""
+                Setting = Setting or {}
+                local TitleText = tostring(Setting.Title or "")
                 local minValue = tonumber(Setting.Min) or 0
                 local maxValue = math.max(minValue, tonumber(Setting.Max) or 100)
                 local Precise = Setting.Precise or false
+                local Step = tonumber(Setting.Step) or (Precise and 0.1 or 1)
+                if Step <= 0 then Step = Precise and 0.1 or 1 end
                 local DefaultValue = tonumber(Setting.Default) or 0
 
                 local Callback = Callback or function() end
@@ -3087,17 +3143,24 @@ function Library.CreateMain(Setting)
                 end)
 
                 local currentValue = DefaultValue
+                local optData
+                local function snapSliderValue(value)
+                    value = math.clamp(tonumber(value) or minValue, minValue, maxValue)
+                    if value <= minValue then return minValue end
+                    if value >= maxValue then return maxValue end
+                    local snapped = minValue + math.floor(((value - minValue) / Step) + 0.5) * Step
+                    return math.clamp(tonumber(string.format("%.6f", snapped)) or snapped, minValue, maxValue)
+                end
                 local callBackAndSetText = function(val)
-                    currentValue = val
-                    Sliderbox_2.Text = tostring(val)
-                    setSliderFill(Bar, val, minValue, maxValue)
-                    Callback(tonumber(val))
+                    currentValue = snapSliderValue(val)
+                    if optData then optData.value = currentValue end
+                    Sliderbox_2.Text = tostring(currentValue)
+                    setSliderFill(Bar, currentValue, minValue, maxValue)
+                    Callback(currentValue)
                 end
 
-                if DefaultValue then
-                    if DefaultValue <= minValue then DefaultValue = minValue elseif DefaultValue >= maxValue then DefaultValue = maxValue end
-                    callBackAndSetText(DefaultValue)
-                end
+                DefaultValue = snapSliderValue(DefaultValue)
+                callBackAndSetText(DefaultValue)
 
                 local function GetSliderValue(value)
                     local number = tonumber(value)
@@ -3105,9 +3168,9 @@ function Library.CreateMain(Setting)
                         Sliderbox_2.Text = tostring(currentValue)
                         return
                     end
-                    callBackAndSetText(math.clamp(number, minValue, maxValue))
+                    callBackAndSetText(snapSliderValue(number))
                 end
-                bindSliderDrag(SliderFrame, SliderButton, SliderBar, minValue, maxValue, Precise, GetSliderValue)
+                bindSliderDrag(SliderFrame, SliderButton, SliderBar, minValue, maxValue, Precise, Step, GetSliderValue)
 
                 Sliderbox_2.FocusLost:Connect(function()
                     GetSliderValue(Sliderbox_2.Text)
@@ -3123,13 +3186,13 @@ function Library.CreateMain(Setting)
                     return tonumber(Sliderbox_2.Text) or DefaultValue
                 end
 
-                local optData = {
+                optData = {
                     name = TitleText,
                     type = "slider",
                     min = minValue,
                     max = maxValue,
-                    step = Setting.Step or 1,
-                    value = DefaultValue,
+                    step = Step,
+                    value = currentValue,
                     Page_Name = Page_Name,
                     Section_Name = Section_Name,
                     FunctionCreate = slider_function
@@ -4816,8 +4879,8 @@ Crypto_start_233 = function(__up)
         r2.seaEventDebug = r4
         r1 = r1 + 496539904
         r2 = __up[1][1].seaEventDebug
-        r4 = tick()
-        r2.Step = r4
+        r4 = __up[3][1]
+        r2.Step = tick()
         r2 = __up[1][1].seaEventDebug
         r2.Stage = "start"
         if __up[2][1].Stopped then
@@ -84860,6 +84923,19 @@ Crypto_GiftBoxState_191 = function(__up)
         if __up[2][1] then
             return
         elseif arg5 then
+            -- [FIX] Validate instances used by the gift routine before indexing them.
+            if typeof(arg5) ~= "Instance" or not arg5:IsA("BasePart") then
+                return
+            end
+            if typeof(arg4) ~= "Instance" or not arg4:IsA("BasePart") then
+                return
+            end
+            if typeof(arg2) ~= "Instance" or typeof(arg3) ~= "Instance" then
+                return
+            end
+            if not arg5.Parent or not arg4.Parent or not arg2.Parent then
+                return
+            end
             r6 = arg5.Parent
             if not r6 then
                 return
@@ -88072,11 +88148,6 @@ Crypto_ChristmasKrampusFight_3978 = function(__up)
                 r45 = pcall
                 r46 = r4.InvokeServer
                 r45, r46 = r45(r46, r4, "Summon")
-                r3 = 12 >= r5
-                if not r3 then
-                    __up[9][1](arg1, r3)
-                    return
-                end
                 __up[15][1] = false
                 if r45 then
                     if not (r46 ~= "Summoned") then
@@ -103878,7 +103949,7 @@ stepVolcanoIsland = function(__up)
                                 _C20[1] = bit32.bxor(27635213, bit32.bxor(2942017214, 3156625416))
                                 r15 = r3(r16, r17)
                                 if not r15 then
-                                    (2942017214 + r1)(arg1)
+                                    __up[10][1](arg1)
                                 end
                             end
                         else

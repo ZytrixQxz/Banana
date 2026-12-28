@@ -1,3 +1,6 @@
+-- Lotus Hub + Lotus Key Hub Key System
+-- Lotus interface and features are preserved; Banana UI is not included.
+
 -- ===== Banana Key System (the key is never shown on screen) =====
 -- The server checks the key. The script only sends the SHA-256 hash of "UserId:key".
 do
@@ -77,7 +80,7 @@ end
 			preOk = true
 			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
 		else
-			lp:Kick("Banana Cat Hub: invalid key. A key only works on the Roblox account it was created for.")
+			lp:Kick("Lotus Key Hub: invalid key. A key only works on the Roblox account it was created for.")
 			while true do task.wait(1) end
 		end
 	elseif savedHash and savedHash ~= "" and remoteOk(savedHash) then
@@ -96,7 +99,7 @@ end
 	local grad = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(248,170,60)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40,34,24)), ColorSequenceKeypoint.new(1, Color3.fromRGB(248,170,60)) }) }, stroke)
 	local scale = new("UIScale", { Scale = 0.85 }, card)
 	local function lbl(t, pos, size, ts, col, bold) return new("TextLabel", { Text = t, Position = pos, Size = size, BackgroundTransparency = 1, Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium, TextSize = ts, TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Left }, card) end
-	lbl("Banana Cat Hub", UDim2.new(0,32,0,26), UDim2.new(0,400,0,32), 24, Color3.new(1,1,1), true)
+	lbl("Lotus Key Hub", UDim2.new(0,32,0,26), UDim2.new(0,400,0,32), 24, Color3.new(1,1,1), true)
 	lbl("KEY SYSTEM", UDim2.new(0,33,0,60), UDim2.new(0,300,0,20), 13, GRAY)
 	local status = lbl("Enter the key you received:", UDim2.new(0,32,0,104), UDim2.new(0,450,0,20), 14, GRAY)
 	local input = new("TextBox", { Text = "", PlaceholderText = "Paste your key here", Position = UDim2.new(0,32,0,136), Size = UDim2.new(0,456,0,48), BackgroundColor3 = Color3.fromRGB(18,19,26), BorderSizePixel = 0, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1,1,1), PlaceholderColor3 = GRAY, ClearTextOnFocus = false }, card)
@@ -128,7 +131,7 @@ end
 			pcall(function() if writefile then writefile("BananaCatHubKey.txt", h) end end)
 			finish()
 		else
-			lp:Kick("Banana Cat Hub: invalid key. A key only works on the Roblox account it was created for.")
+			lp:Kick("Lotus Key Hub: invalid key. A key only works on the Roblox account it was created for.")
 		end
 	end)
 	if savedHash and savedHash ~= "" and remoteOk(savedHash) then
@@ -143,716 +146,7 @@ end
 	if not preOk then showKeyUI() end
 end
 
--- ===== Banana Cat Hub interface =====
--- ===== Banana Verifying: game check screen (runs BEFORE the Banana Loading UI Progress) =====
--- It does not check any key/ID: it only verifies the game parameters (Blox Fruits place, character, player data,
--- remotes, world and interface). If something is wrong it shows the error and stops the hub.
-do
-	local Players = game:GetService("Players")
-	local TweenService = game:GetService("TweenService")
-	if not game:IsLoaded() then game.Loaded:Wait() end
-	local lp = Players.LocalPlayer
-	while not lp do task.wait() lp = Players.LocalPlayer end
-
-	local AMBER, RED, GREEN = Color3.fromRGB(246, 180, 80), Color3.fromRGB(240, 128, 120), Color3.fromRGB(120, 230, 160)
-	local GRAY = Color3.fromRGB(130, 135, 150)
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BananaGameCheckUI"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 2147483647
-	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
-	if not okParent or not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
-
-	local function new(class, props, parent)
-		local o = Instance.new(class)
-		for k, v in pairs(props) do o[k] = v end
-		o.Parent = parent
-		return o
-	end
-	local function round(o, r) return new("UICorner", { CornerRadius = r }, o) end
-	local function label(props, parent)
-		props.BackgroundTransparency = 1
-		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-		return new("TextLabel", props, parent)
-	end
-
-	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, gui)
-	local card = new("CanvasGroup", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400),
-		BackgroundColor3 = Color3.fromRGB(5, 6, 10), BorderSizePixel = 0,
-	}, shade)
-	round(card, UDim.new(0, 36))
-	local cardStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, card)
-	local strokeGrad = new("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(248, 170, 60)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 34, 24)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 170, 60)),
-	}) }, cardStroke)
-	local scale = new("UIScale", {}, card)
-	pcall(function()
-		local vp = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(vp.X / 700, vp.Y / 440), 0.55, 1.1)
-	end)
-
-	-- header: icon, title, subtitle, status badge
-	local icon = new("Frame", { Position = UDim2.new(0, 24, 0, 22), Size = UDim2.new(0, 56, 0, 56), BackgroundColor3 = Color3.fromRGB(240, 135, 55), BorderSizePixel = 0 }, card)
-	round(icon, UDim.new(0, 15))
-	new("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(248, 170, 60), Color3.fromRGB(236, 112, 52)) }, icon)
-	label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.new(1, 1, 1), Text = "C", TextXAlignment = Enum.TextXAlignment.Center }, icon)
-	local titleLbl = label({ Position = UDim2.new(0, 96, 0, 22), Size = UDim2.new(0, 400, 0, 30), Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.new(1, 1, 1), Text = "Choi Hub" }, card)
-	label({ Position = UDim2.new(0, 97, 0, 54), Size = UDim2.new(0, 300, 0, 20), Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = GRAY, Text = "GAME CHECK v5" }, card)
-	local badge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 26), Size = UDim2.new(0, 128, 0, 38), BackgroundColor3 = Color3.fromRGB(33, 28, 14), BorderSizePixel = 0 }, card)
-	round(badge, UDim.new(1, 0))
-	local badgeStroke = new("UIStroke", { Color = Color3.fromRGB(110, 86, 36), Thickness = 1.5 }, badge)
-	local badgeText = label({ Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = AMBER, Text = "LOADING", TextXAlignment = Enum.TextXAlignment.Center }, badge)
-	new("Frame", { Position = UDim2.new(0, 24, 0, 92), Size = UDim2.new(1, -48, 0, 1), BackgroundColor3 = Color3.fromRGB(34, 36, 44), BorderSizePixel = 0 }, card)
-
-	-- status line + percent + gradient bar
-	local statusLbl = label({ Position = UDim2.new(0, 24, 0, 106), Size = UDim2.new(1, -120, 0, 28), Font = Enum.Font.GothamMedium, TextSize = 19, TextColor3 = AMBER, Text = "Starting game check..." }, card)
-	local pctLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 106), Size = UDim2.new(0, 80, 0, 28), Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = AMBER, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right }, card)
-	local track = new("Frame", { Position = UDim2.new(0, 24, 0, 146), Size = UDim2.new(1, -48, 0, 9), BackgroundColor3 = Color3.fromRGB(28, 29, 36), BorderSizePixel = 0 }, card)
-	round(track, UDim.new(1, 0))
-	local fill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, track)
-	round(fill, UDim.new(1, 0))
-	new("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(240, 120, 50)),
-		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(246, 180, 80)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 112, 88)),
-	}) }, fill)
-
-	-- live activity box
-	local box = new("Frame", { Position = UDim2.new(0, 24, 0, 174), Size = UDim2.new(1, -48, 0, 172), BackgroundColor3 = Color3.fromRGB(6, 7, 12), BorderSizePixel = 0, ClipsDescendants = true }, card)
-	round(box, UDim.new(0, 18))
-	new("UIStroke", { Color = Color3.fromRGB(30, 32, 40), Thickness = 1.5 }, box)
-	label({ Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(0, 200, 0, 18), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = GRAY, Text = "LIVE ACTIVITY" }, box)
-	local list = new("Frame", { Position = UDim2.new(0, 18, 0, 36), Size = UDim2.new(1, -36, 1, -46), BackgroundTransparency = 1 }, box)
-	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6) }, list)
-
-	-- footer
-	local footDot = new("Frame", { Position = UDim2.new(0, 26, 0, 364), Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = AMBER, BorderSizePixel = 0 }, card)
-	round(footDot, UDim.new(1, 0))
-	local footLbl = label({ Position = UDim2.new(0, 48, 0, 358), Size = UDim2.new(1, -72, 0, 24), Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = GRAY, Text = "Starting game check" }, card)
-
-	-- ===== visual polish: entrada suave, borda girando, brilho no icone, pulso no ponto e brilho na barra =====
-	do
-		local baseScale = scale.Scale
-		scale.Scale = baseScale * 0.92
-		card.GroupTransparency = 1
-		pcall(function()
-			local ti = TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			TweenService:Create(scale, ti, { Scale = baseScale }):Play()
-			TweenService:Create(card, TweenInfo.new(0.4), { GroupTransparency = 0 }):Play()
-		end)
-		local iconGlow = new("UIStroke", { Color = Color3.fromRGB(248, 170, 60), Thickness = 3, Transparency = 0.5 }, icon)
-		fill.ClipsDescendants = true
-		local shine = new("Frame", { Size = UDim2.new(0.3, 0, 1, 0), Position = UDim2.new(-0.3, 0, 0, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, fill)
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }) }, shine)
-		task.spawn(function()
-			while gui.Parent do
-				strokeGrad.Rotation = (strokeGrad.Rotation + 1.6) % 360
-				task.wait(0.03)
-			end
-		end)
-		task.spawn(function()
-			local ti = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			while gui.Parent do
-				pcall(function()
-					TweenService:Create(iconGlow, ti, { Transparency = 0.05 }):Play()
-					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 16, 0, 16), Position = UDim2.new(0, 24, 0, 362) }):Play()
-				end)
-				task.wait(0.8)
-				pcall(function()
-					TweenService:Create(iconGlow, ti, { Transparency = 0.7 }):Play()
-					TweenService:Create(footDot, ti, { Size = UDim2.new(0, 10, 0, 10), Position = UDim2.new(0, 27, 0, 365) }):Play()
-				end)
-				task.wait(0.8)
-			end
-		end)
-		task.spawn(function()
-			while gui.Parent do
-				shine.Position = UDim2.new(-0.3, 0, 0, 0)
-				pcall(function() TweenService:Create(shine, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 0) }):Play() end)
-				task.wait(1.5)
-			end
-		end)
-	end
-
-	-- ===== EXTRA: particulas, glow, orbita no icone, scanner, contador suave, titulo brilhando, efeito de sucesso =====
-	local targetPct, shownPct = 0, 0
-	local gcSuccess, gcFail = function() end, function() end
-	do
-		local rng = Random.new()
-		local GREEN2 = Color3.fromRGB(90, 235, 150)
-		-- fundo escuro com gradiente
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.2) }) }, shade)
-		-- glow em volta do card (camadas suaves)
-		local glowHolder = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 640, 0, 400), BackgroundTransparency = 1, ZIndex = 0 }, shade)
-		local glowScale = new("UIScale", {}, glowHolder)
-		local glows = {}
-		for i = 1, 4 do
-			local g = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, i * 22, 1, i * 22), BackgroundColor3 = Color3.fromRGB(248, 160, 60), BackgroundTransparency = 0.5 + i * 0.1, BorderSizePixel = 0, ZIndex = 0 }, glowHolder)
-			round(g, UDim.new(0, 36 + i * 11))
-			glows[i] = g
-		end
-		-- particulas subindo
-		local function spawnParticle(initial)
-			local sz = rng:NextInteger(2, 6)
-			local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = Color3.fromRGB(rng:NextInteger(235, 255), rng:NextInteger(150, 200), rng:NextInteger(50, 100)), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, shade)
-			round(pt, UDim.new(1, 0))
-			local x = rng:NextNumber()
-			local y0 = initial and rng:NextNumber() or 1.05
-			pt.Position = UDim2.fromScale(x, y0)
-			local dur = rng:NextNumber(5, 11)
-			pcall(function()
-				TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = rng:NextNumber(0.15, 0.55) }):Play()
-				TweenService:Create(pt, TweenInfo.new(dur, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(x + rng:NextNumber(-0.08, 0.08), -0.05) }):Play()
-				task.delay(dur * 0.75, function() pcall(function() TweenService:Create(pt, TweenInfo.new(dur * 0.25), { BackgroundTransparency = 1 }):Play() end) end)
-			end)
-			task.delay(dur + 0.2, function() pt:Destroy() end)
-		end
-		for _ = 1, 26 do spawnParticle(true) end
-		task.spawn(function()
-			while gui.Parent do
-				spawnParticle(false)
-				task.wait(0.22)
-			end
-		end)
-		-- orbita girando em volta do icone
-		local orbit = new("Frame", { Position = UDim2.new(0, 14, 0, 12), Size = UDim2.new(0, 76, 0, 76), BackgroundTransparency = 1 }, card)
-		round(orbit, UDim.new(1, 0))
-		local orbitStroke = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2.5 }, orbit)
-		local orbitGrad = new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 200, 100), Color3.fromRGB(240, 120, 50)), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.2), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1) }) }, orbitStroke)
-		-- scanner na caixa de atividade
-		local scan = new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(248, 170, 60), BorderSizePixel = 0, ZIndex = 5 }, box)
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) }) }, scan)
-		task.spawn(function()
-			while gui.Parent do
-				scan.Position = UDim2.new(0, 0, 0, 0)
-				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 1, -2) }):Play() end)
-				task.wait(1.8)
-				pcall(function() TweenService:Create(scan, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = UDim2.new(0, 0, 0, 0) }):Play() end)
-				task.wait(1.8)
-			end
-		end)
-		-- titulo com brilho passando
-		local tg = new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 90)), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) }) }, titleLbl)
-		-- loop principal: gira orbita, sincroniza glow, contador suave, titulo
-		task.spawn(function()
-			local t = 0
-			while gui.Parent do
-				local dt = task.wait(0.03)
-				t += dt
-				orbitGrad.Rotation = (orbitGrad.Rotation + 7) % 360
-				glowScale.Scale = scale.Scale
-				for i, g in ipairs(glows) do
-					g.BackgroundTransparency = 0.55 + i * 0.1 + math.sin(t * 2 + i) * 0.04
-				end
-				tg.Offset = Vector2.new(math.sin(t * 1.3) * 0.8, 0)
-				shownPct = shownPct + (targetPct - shownPct) * 0.18
-				if math.abs(targetPct - shownPct) < 0.4 then shownPct = targetPct end
-				pctLbl.Text = math.floor(shownPct + 0.5) .. "%"
-			end
-		end)
-		-- efeito de sucesso: tudo vira verde + explosao de particulas
-		local function recolor(c1, c2)
-			strokeGrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c1), ColorSequenceKeypoint.new(0.5, c2), ColorSequenceKeypoint.new(1, c1) })
-			orbitGrad.Color = ColorSequence.new(c1, c1)
-			for _, g in ipairs(glows) do g.BackgroundColor3 = c1 end
-			scan.BackgroundColor3 = c1
-		end
-		gcSuccess = function()
-			recolor(GREEN2, Color3.fromRGB(20, 50, 34))
-			pcall(function() TweenService:Create(icon, TweenInfo.new(0.4), { BackgroundColor3 = Color3.fromRGB(40, 200, 120) }):Play() end)
-			for _ = 1, 36 do
-				local sz = rng:NextInteger(3, 7)
-				local pt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, sz, 0, sz), BackgroundColor3 = GREEN2, BorderSizePixel = 0, ZIndex = 6 }, shade)
-				round(pt, UDim.new(1, 0))
-				local ang, dist = rng:NextNumber(0, math.pi * 2), rng:NextNumber(120, 380)
-				pcall(function()
-					TweenService:Create(pt, TweenInfo.new(rng:NextNumber(0.7, 1.4), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, math.cos(ang) * dist, 0.5, math.sin(ang) * dist), BackgroundTransparency = 1 }):Play()
-				end)
-				task.delay(1.6, function() pt:Destroy() end)
-			end
-		end
-		gcFail = function() recolor(RED, Color3.fromRGB(60, 20, 20)) end
-	end
-
-	local rows, order = {}, 0
-	local function log(text, color)
-		order += 1
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order }, list)
-		local dot = new("Frame", { Position = UDim2.new(0, 0, 0.5, -5), Size = UDim2.new(0, 10, 0, 10), BackgroundColor3 = color, BorderSizePixel = 0 }, row)
-		round(dot, UDim.new(1, 0))
-		label({ Position = UDim2.new(0, 22, 0, 0), Size = UDim2.new(1, -22, 1, 0), Font = Enum.Font.Code, TextSize = 14, TextColor3 = color, Text = text }, row)
-		rows[#rows + 1] = row
-		while #rows > 5 do table.remove(rows, 1):Destroy() end
-	end
-	local function setPct(v)
-		targetPct = v
-		pcall(function() TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play() end)
-	end
-	local function setState(color, status, badgeLabel, foot)
-		statusLbl.Text, statusLbl.TextColor3, pctLbl.TextColor3 = status, color, color
-		badgeText.Text, badgeText.TextColor3, badgeStroke.Color = badgeLabel, color, color
-		footDot.BackgroundColor3, footLbl.Text = color, foot
-	end
-
-	-- game parameters (no key / ID / whitelist check)
-	local PLACES = {
-		[2753915549] = "Sea 1", [85211729168715] = "Sea 1",
-		[4442272183] = "Sea 2", [79091703265657] = "Sea 2",
-		[7449423635] = "Sea 3", [100117331123089] = "Sea 3",
-	}
-	local function waitFor(fn, timeout)
-		local t0 = os.clock()
-		repeat
-			local ok, r = pcall(fn)
-			if ok and r then return r end
-			task.wait(0.2)
-		until os.clock() - t0 >= timeout
-		return nil
-	end
-	local checks = {
-		{ "Scanning executor", function()
-			if type(getgenv) == "function" and type(loadstring) == "function" then return true, "Executor ready" end
-			return false, "Executor not supported (getgenv / loadstring missing)"
-		end },
-		{ "Detecting Blox Fruits", function()
-			local sea = PLACES[game.PlaceId]
-			if sea then return true, "Blox Fruits detected (" .. sea .. ")" end
-			return false, "Unsupported game. Choi Hub only works in Blox Fruits."
-		end },
-		{ "Loading character", function()
-			local ok = waitFor(function() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end, 30)
-			if ok then return true, "Character ready" end
-			return false, "Character not found"
-		end },
-		{ "Reading player data", function()
-			local lvl = waitFor(function() return lp:FindFirstChild("Data") and lp.Data:FindFirstChild("Level") end, 30)
-			if lvl then return true, "Player data loaded (Level " .. tostring(lvl.Value) .. ")" end
-			return false, "Player data not found"
-		end },
-		{ "Connecting to remotes", function()
-			local ok = waitFor(function()
-				local r = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
-				return r and r:FindFirstChild("CommF_")
-			end, 20)
-			if ok then return true, "Remotes connected" end
-			return false, "Game remotes not found"
-		end },
-		{ "Scanning world", function()
-			local ok = waitFor(function() return workspace:FindFirstChild("_WorldOrigin") and workspace:FindFirstChild("Map") end, 20)
-			if ok then return true, "World ready" end
-			return false, "World not loaded"
-		end },
-		{ "Preparing interface", function()
-			local ok = waitFor(function() return lp:FindFirstChild("PlayerGui") and lp.PlayerGui:FindFirstChild("Main") end, 30)
-			if ok then return true, "Interface ready" end
-			return false, "Game interface not found"
-		end },
-	}
-
-	log("Game check v5 starting...", AMBER)
-	setPct(10)
-	task.wait(0.6)
-	local failed
-	for i, c in ipairs(checks) do
-		setState(AMBER, c[1] .. "...", "LOADING", c[1])
-		local ok, msg = c[2]()
-		if not ok then failed = msg break end
-		log(msg, AMBER)
-		setPct(10 + math.floor(90 * i / #checks))
-		task.wait(0.55)
-	end
-
-	if failed then
-		log(failed, RED)
-		setState(RED, failed, "FAILED", "Game check failed")
-		gcFail()
-		task.wait(5)
-		pcall(function() gui:Destroy() end)
-		warn("[Choi Hub] " .. failed)
-		return -- stops the hub (the game does not match)
-	end
-
-	setPct(100)
-	setState(AMBER, "All set. Starting Choi Hub...", "READY", "Everything is ready")
-	log("Starting Choi Hub Loading...", AMBER)
-	task.wait(2.3)
-	pcall(function()
-		TweenService:Create(card, TweenInfo.new(0.35), { GroupTransparency = 1 }):Play()
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = scale.Scale * 1.12 }):Play()
-		TweenService:Create(shade, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-	end)
-	task.wait(0.4)
-	pcall(function() gui:Destroy() end)
-end
-
-getgenv().LoadScript = true
-local t = game.Players.LocalPlayer
-getgenv().getupvalue = debug.getupvalue
-getgenv().getupvalues = debug.getupvalues
-wOrigin = game.workspace._WorldOrigin
-CommF = game.ReplicatedStorage.Remotes.CommF_
-vu = game:GetService("VirtualUser")
-game:GetService("Players").LocalPlayer.Idled:connect(function()
-	vu:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-	wait(1)
-	vu:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-end)
-
--- ===== Banana Loading UI Progress (loading bar) =====
-do
-	local Players = game:GetService("Players")
-	local TweenService = game:GetService("TweenService")
-	pcall(function() if getgenv().BananaLoader and getgenv().BananaLoader.Destroy then getgenv().BananaLoader.Destroy() end end)
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "BananaLoadingUI"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 2147483647
-	local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
-	if not okParent or not gui.Parent then
-		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	end
-	local box = Instance.new("Frame")
-	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, 0, 0, 22)
-	box.Size = UDim2.new(0, 440, 0, 78)
-	box.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	box.BackgroundTransparency = 0.05
-	box.BorderSizePixel = 0
-	box.Parent = gui
-	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 26)
-	local scale = Instance.new("UIScale", box)
-	pcall(function()
-		local cam = workspace.CurrentCamera
-		if cam and cam.ViewportSize.X < 900 then scale.Scale = 0.8 end
-	end)
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.Position = UDim2.new(0, 28, 0, 12)
-	title.Size = UDim2.new(1, -150, 0, 28)
-	title.Font = Enum.Font.GothamMedium
-	title.TextSize = 18
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.Text = "Banana Loading UI Progress"
-	title.Parent = box
-	local pct = Instance.new("TextLabel")
-	pct.BackgroundTransparency = 1
-	pct.AnchorPoint = Vector2.new(1, 0)
-	pct.Position = UDim2.new(1, -28, 0, 12)
-	pct.Size = UDim2.new(0, 110, 0, 28)
-	pct.Font = Enum.Font.GothamMedium
-	pct.TextSize = 18
-	pct.TextXAlignment = Enum.TextXAlignment.Right
-	pct.TextColor3 = Color3.fromRGB(190, 190, 190)
-	pct.Text = "0%"
-	pct.Parent = box
-	local track = Instance.new("Frame")
-	track.Position = UDim2.new(0, 28, 0, 50)
-	track.Size = UDim2.new(1, -56, 0, 8)
-	track.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
-	track.BorderSizePixel = 0
-	track.Parent = box
-	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.new(0, 0, 1, 0)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	fill.BorderSizePixel = 0
-	fill.Parent = track
-	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-
-	local L = { value = 0, done = false, steps = 0, expected = 27, lastChange = os.clock(), hidden = {}, conns = {} }
-	getgenv().BananaLoader = L
-
-	function L.Set(v)
-		if L.done then return end
-		v = math.clamp(math.floor(v), 0, 99)
-		if v <= L.value then return end
-		L.value = v
-		L.lastChange = os.clock()
-		pcall(function()
-			pct.Text = v .. "%"
-			TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.new(v / 100, 0, 1, 0) }):Play()
-		end)
-	end
-	function L.Step()
-		L.steps += 1
-		L.Set(10 + 85 * math.min(L.steps / L.expected, 1))
-	end
-	-- hide the ScreenGuis created by the library while it loads
-	function L.HideGuis(list)
-		for _, g in ipairs(list) do
-			if g and g.Parent and g ~= gui and g:IsA("ScreenGui") then
-				L.hidden[g] = g.Enabled
-				pcall(function() g.Enabled = false end)
-			end
-		end
-	end
-	function L.Destroy()
-		L.done = true
-		for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
-		L.conns = {}
-		pcall(function() gui:Destroy() end)
-		for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
-		L.hidden = {}
-	end
-	function L.Done()
-		if L.done then return end
-		L.done = true
-		L.value = 100
-		pcall(function()
-			pct.Text = "100%"
-			TweenService:Create(fill, TweenInfo.new(0.3), { Size = UDim2.new(1, 0, 1, 0) }):Play()
-		end)
-		task.delay(0.45, function()
-			-- full bar: shows "Ready" and only then releases the script interface
-			pcall(function()
-				pct.Text = "Ready"
-				pct.TextColor3 = Color3.fromRGB(120, 255, 140)
-			end)
-			task.wait(0.5)
-			for _, c in ipairs(L.conns or {}) do pcall(function() c:Disconnect() end) end
-			L.conns = {}
-			for g, was in pairs(L.hidden) do pcall(function() if g.Parent then g.Enabled = was end end) end
-			L.hidden = {}
-			pcall(function()
-				TweenService:Create(box, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-				for _, o in ipairs(box:GetDescendants()) do
-					if o:IsA("TextLabel") then TweenService:Create(o, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
-					elseif o:IsA("Frame") then TweenService:Create(o, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play() end
-				end
-			end)
-			task.wait(0.4)
-			pcall(function() gui:Destroy() end)
-			L.closed = true
-		end)
-	end
-	-- safety lock: only releases the UI if loading stays stuck for too long (2 min)
-	task.spawn(function()
-		while not L.done do
-			task.wait(1)
-			if os.clock() - L.lastChange > 120 then L.Done() end
-		end
-	end)
-	L.Set(3)
-end
--- The loading screen runs on its own first (7s, up to 100%); only then does the Banana interface load
-do
-	local L = getgenv().BananaLoader
-	if L then
-		local steps = 40
-		for i = 1, steps do
-			task.wait(7 / steps)
-			L.Set(3 + 96 * i / steps)
-		end
-		L.Done()
-		local t0 = os.clock()
-		repeat task.wait(0.1) until L.closed or os.clock() - t0 > 6
-		getgenv().BananaLoader = nil
-	end
-end
-__bcBefore = {}
-pcall(function()
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		for _, c in ipairs(root:GetChildren()) do __bcBefore[c] = true end
-	end
-end)
-local A =
-	loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
--- ===== Notifications: EVERYTHING is shown as the Hub's own native notification ("Banana Cat Hub : ...") =====
--- Notifications that used another title (Secret Quest, Hidden Event, Auto Trade Bone, Kitsune, strings sent to
--- Main.CreateNoti, the game's red top messages...) are converted: same title, same style, the old title goes
--- at the start of the text. The same message is not repeated within 8 seconds.
--- The library's automatic toggle toasts ("u haved ...") stay hidden; put  getgenv().BananaShowAllNoti = true
--- before executing the script to see them too.
--- The Hub's own notification: the game's native message "Banana Cat Hub : <text>" (red text, same one used by Hop Server)
-local __nativeNoti
-function BananaNativeNoti(text)
-	text = tostring(text):gsub("<[^>]+>", "")
-	local ok = pcall(function()
-		__nativeNoti = __nativeNoti or require(game:GetService("ReplicatedStorage"):WaitForChild("Notification", 5))
-		__nativeNoti.new("<Color=Red>Banana Cat Hub : " .. text .. "<Color=/>"):Display()
-	end)
-	return ok
-end
--- [FIX] wrapper removido: A.CreateNoti volta a usar as notificações originais do Hub (biblioteca)
--- Helper for messages that used the game's own red notification: now shown as the Hub's notification
-function BananaHubNoti(text, dur)
-	text = tostring(text):gsub("<[^>]+>", ""):gsub("^%s*Banana Cat Hub%s*:%s*", "")
-	pcall(function() A.CreateNoti({ Title = "Banana Cat Hub", Desc = text, ShowTime = dur or 4 }) end)
-end
--- Original Banana behavior: notification while the hub loads (shown when the script is executed)
-pcall(function()
-	A.CreateNoti({ Title = "Banana Cat Hub", Desc = "Loading... the menu will appear when ready.", ShowTime = 6 })
-end)
-Main = A.CreateMain({ Title = "Banana Cat Hub", Desc = "- V1 Blox Fruit" })
--- Main.CreateNoti (strings or tables with another title) is also converted to the Hub's notification
-pcall(function()
-	if type(Main.CreateNoti) == "function" and not Main.__BananaNotiWrapped then
-		Main.__BananaNotiWrapped = true
-		Main.CreateNoti = function(cfg, dur) return A.CreateNoti(cfg, dur) end
-	end
-end)
-pcall(function()
-	local L = getgenv().BananaLoader
-	L.Set(10)
-	local fresh = {}
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		for _, c in ipairs(root:GetChildren()) do
-			if not __bcBefore[c] and c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" then table.insert(fresh, c) end
-		end
-	end
-	L.HideGuis(fresh)
-	for _, root in ipairs({ (gethui and gethui()) or game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") }) do
-		table.insert(L.conns, root.ChildAdded:Connect(function(c)
-			if L.done then return end
-			if c:IsA("ScreenGui") and c.Name ~= "BananaLoadingUI" and not __bcBefore[c] then
-				L.HideGuis({ c })
-			end
-		end))
-	end
-	local origCreatePage = Main.CreatePage
-	Main.CreatePage = function(...)
-		local page = origCreatePage(...)
-		pcall(L.Step)
-		return page
-	end
-end)
-
-getgenv().__BananaLib = A
-
--- ============================================================
--- BANANA UI + LOTUS FEATURES COMPATIBILITY LAYER
--- The Banana library remains the visual layer. Lotus supplies the pages/features.
--- ============================================================
-do
-    local __LotusUserInput = game:GetService("UserInputService")
-    local __LotusBindConnections = getgenv().__BANANA_LOTUS_BINDS or {}
-    getgenv().__BANANA_LOTUS_BINDS = __LotusBindConnections
-
-    -- Capture only ScreenGuis created by the Banana UI bootstrap.
-    local __LotusBananaGuis = {}
-    local __LotusSeenGuis = {}
-    local __LotusRoots = {
-        (gethui and gethui()) or game:GetService("CoreGui"),
-        game:GetService("CoreGui"),
-        game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-    }
-    for _, __root in ipairs(__LotusRoots) do
-        if __root then
-            for _, __child in ipairs(__root:GetChildren()) do
-                if __child:IsA("ScreenGui") and not (__bcBefore and __bcBefore[__child])
-                    and __child.Name ~= "BananaLoadingUI" and __child.Name ~= "BananaCatLoading"
-                    and not __LotusSeenGuis[__child] then
-                    __LotusSeenGuis[__child] = true
-                    table.insert(__LotusBananaGuis, __child)
-                end
-            end
-        end
-    end
-
-    local __LotusGuiVisible = true
-    local function __LotusToggleBananaGui()
-        __LotusGuiVisible = not __LotusGuiVisible
-        local changed = false
-        for _, __gui in ipairs(__LotusBananaGuis) do
-            if __gui and __gui.Parent then
-                pcall(function() __gui.Enabled = __LotusGuiVisible end)
-                changed = true
-            end
-        end
-        if not changed then
-            pcall(function()
-                if Main and type(Main.Toggle) == "function" then
-                    Main:Toggle()
-                    changed = true
-                elseif Main and type(Main.SetVisible) == "function" then
-                    Main:SetVisible(__LotusGuiVisible)
-                    changed = true
-                end
-            end)
-        end
-        if not changed then
-            pcall(function()
-                A.CreateNoti({Title = "Banana Cat Hub", Desc = "Não encontrei a janela para alternar a visibilidade.", ShowTime = 4})
-            end)
-        end
-    end
-
-    local __LotusOriginalCreatePage = Main.CreatePage
-    Main.CreatePage = function(...)
-        local __page = __LotusOriginalCreatePage(...)
-        if type(__page) == "table" and type(__page.CreateSection) == "function"
-            and not __page.__BananaLotusBindPatched then
-            __page.__BananaLotusBindPatched = true
-            local __originalCreateSection = __page.CreateSection
-            __page.CreateSection = function(...)
-                local __section = __originalCreateSection(...)
-                if type(__section) == "table" and not __section.__BananaLotusBindAdded then
-                    __section.__BananaLotusBindAdded = true
-                    __section.CreateBind = function(info, callback)
-                        info = type(info) == "table" and info or {}
-                        local key = info.Key or Enum.KeyCode.LeftControl
-                        local waitingForKey = false
-                        local title = tostring(info.Title or "Atalho")
-                        local isGuiToggle = title == "Toggle GUI"
-
-                        local control = __section.CreateButton({
-                            Title = title .. " [" .. tostring(key.Name) .. "]",
-                            Desc = "Clique para escolher outra tecla. Pressione ESC para cancelar."
-                        }, function()
-                            waitingForKey = true
-                            pcall(function()
-                                A.CreateNoti({Title = "Banana Cat Hub", Desc = "Pressione a nova tecla para " .. title .. ".", ShowTime = 4})
-                            end)
-                        end)
-
-                        local connection = __LotusUserInput.InputBegan:Connect(function(input, gameProcessed)
-                            if gameProcessed then return end
-                            if waitingForKey then
-                                if input.KeyCode == Enum.KeyCode.Escape then
-                                    waitingForKey = false
-                                    return
-                                end
-                                if input.KeyCode ~= Enum.KeyCode.Unknown then
-                                    key = input.KeyCode
-                                    waitingForKey = false
-                                    pcall(function()
-                                        A.CreateNoti({Title = "Banana Cat Hub", Desc = title .. " definido para " .. key.Name .. ".", ShowTime = 3})
-                                    end)
-                                end
-                                return
-                            end
-                            if input.KeyCode == key then
-                                if isGuiToggle then
-                                    task.spawn(__LotusToggleBananaGui)
-                                elseif type(callback) == "function" then
-                                    task.spawn(function()
-                                        local ok, err = pcall(callback)
-                                        if not ok then warn("[Banana/Lotus] Bind error: " .. tostring(err)) end
-                                    end)
-                                end
-                            end
-                        end)
-                        table.insert(__LotusBindConnections, connection)
-                        return control
-                    end
-                end
-                return __section
-            end
-        end
-        return __page
-    end
-end
-
--- Lotus main source begins below. Its own settings/bootstrap and feature logic are retained.
-
-
+-- ===== LOTUS HUB MAIN =====
 -- deobf by kiendz novahub :https://discord.gg/NsFtNFMvBf
 local __vm_A, __vm_L, __vm_g, __vm_l, __vm_v = {}, {}, {}, {}, {}
 local function __imul32(a, b)
@@ -3392,7 +2686,7 @@ Config_Banana_Cat_Hub_623 = function(__up)
         r3(table.unpack(r2, 1, r2.n))
         r3 = {}
         r2 = __up[1][1].CreateNoti
-        r3.Title = "Banana Cat Hub"
+        r3.Title = "Lotus Key Hub"
         r3.Desc = "Successfully Copy Config"
         r3.ShowTime = 5
         r2(r3)
@@ -3856,7 +3150,7 @@ Config_Auto_Deliver_Gifts_4321 = function(__up)
                 r3 = tostring
                 r4 = r8[1]
                 r5 = table.pack(r3(r4))
-                r2("[Banana Cat Hub] Christmas room: auto", __up[4][1], table.unpack(r5, 1, r5.n))
+                r2("[Lotus Key Hub] Christmas room: auto", __up[4][1], table.unpack(r5, 1, r5.n))
                 return table.unpack(r8, 1, r8.n)
             else
                 break
@@ -3926,7 +3220,7 @@ Helper_Banana_Cat_Hub_Christmas_hou_3107 = function(__up)
             r3 = r3(arg1, ".")
             r5 = tostring
             r2 = r5(r2)
-            r7("[Banana Cat Hub] Christmas house patch failed: " .. r3 .. "." .. arg2 .. " " .. r2)
+            r7("[Lotus Key Hub] Christmas house patch failed: " .. r3 .. "." .. arg2 .. " " .. r2)
             return 275266425
         end
     end
@@ -3966,7 +3260,7 @@ Config_Skip_Gift_Cutscene_8218 = function(__up)
             if r1 then
                 if Settings["Skip Gift Cutscene"] then
                     r33 = print
-                    r33("[Banana Cat Hub] Christmas room: skipped", arg1, arg2)
+                    r33("[Lotus Key Hub] Christmas room: skipped", arg1, arg2)
                     arg3(r1)
                     return
                 else
@@ -5197,7 +4491,7 @@ ESP_Webhook_Find_Mirage_7380 = function(__up)
             end
             r5 = {}
             r3 = __up[2][1].CreateNoti
-            r5.Title = "Banana Cat Hub"
+            r5.Title = "Lotus Key Hub"
             r5.Desc = "Mirage Island Spawned"
             r5.ShowTime = 5
             r3(r5)
@@ -6214,7 +5508,7 @@ Tween_Select_Weapon_897 = function(__up)
                     end
                 end
             else
-                __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc="Rip Indra Dont Spawn",ShowTime=5})
+                __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc="Rip Indra Dont Spawn",ShowTime=5})
                 wait(5)
             end
         end
@@ -7467,7 +6761,7 @@ Tween_Select_Weapon_1156 = function(__up)
         if L then
             v=NameMaterials[L]
             if not v then
-                local r,t=__up[4][1].CreateNoti,{Title="Banana Cat Hub"}
+                local r,t=__up[4][1].CreateNoti,{Title="Lotus Key Hub"}
                 t.Desc,t.ShowTime="Not Support Material"..L.."Sorry",5
                 r(t)
                 wait(5)
@@ -7563,7 +6857,7 @@ Config_Banana_Cat_Hub_1164 = function(__up)
         if arg1 then
             r2 = {}
             r1 = __up[1][1].CreateNoti
-            r2.Title = "Banana Cat Hub"
+            r2.Title = "Lotus Key Hub"
             r2.Desc = "Turn On after Status  Full Moon|( Will Full Moon In >= 0 Minutes )"
             r2.ShowTime = 5
             r1(r2)
@@ -7810,7 +7104,7 @@ Helper_Banana_Cat_Hub_7026 = function(__up)
                 end
             elseif _pc == 24100123 then
                 r28 = string.find
-                r28 = r28(arg1, "[Banana Cat Hub]", 1, true)
+                r28 = r28(arg1, "[Lotus Key Hub]", 1, true)
                 if r28 then
                     _pc = 24100115
                 else
@@ -9774,7 +9068,7 @@ Tween_Select_Weapon_1381 = function(__up)
             return
         end
         if game:GetService("Players").LocalPlayer.Data.Race.Value=="Ghoul"or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","BuyCheck",4,true)==2 or game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Ectoplasm","Change",4,true)==1 then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Plz Turn Off",ShowTime=5})
             wait(5)
             return
         end
@@ -9865,7 +9159,7 @@ Tween_Select_Weapon_1381 = function(__up)
                 if Settings["Hop Server Get Ghoul"] then
                     SpecialHop("Cursed Captain")
                 end
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Boss Spawn",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Wating Boss Spawn",ShowTime=5})
                 wait(5)
             end
         end
@@ -10467,7 +9761,7 @@ ServerHop_Select_Weapon_1459 = function(__up)
         local g = __up[5][1]
         local r=CheckRace()
         if r==" V3" then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Done V3",ShowTime=5})
             wait(5)
             return
         end
@@ -10477,7 +9771,7 @@ ServerHop_Select_Weapon_1459 = function(__up)
         end
         if r==" V1" then
             if t.Data.Beli.Value<500000 then
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 500k",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Beli >= 500k",ShowTime=5})
                 wait(5)
                 return
             end
@@ -10568,7 +9862,7 @@ ServerHop_Select_Weapon_1459 = function(__up)
                 game.ReplicatedStorage.Remotes.CommF_:InvokeServer("Wenlocktoad","3")
                 return
             elseif P==-1 then
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Beli >= 2m",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Beli >= 2m",ShowTime=5})
                 wait(5)
                 return
             end
@@ -10607,7 +9901,7 @@ ServerHop_Select_Weapon_1459 = function(__up)
                     end
                 end
             else
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Waiting Boss Spawn",ShowTime=5})
                 wait(5)
             end
         elseif P=="Mink V2" then
@@ -14129,7 +13423,7 @@ Combat_Attack_Soul_Reaper_2020 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Attack Soul Reaper Plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -16689,7 +15983,7 @@ Tween_Auto_Crafting_Volcanic_Magne_2435 = function(__up)
         if CheckItemInventory("Volcanic Magnet") then
             if Settings["Auto Crafting Volcanic Magnet"] then
                 SaveSettings("Auto Crafting Volcanic Magnet",false)
-                __up[4][1].CreateNoti({Title="Banana Cat Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5})
+                __up[4][1].CreateNoti({Title="Lotus Key Hub",Desc="Done Craft Volcanic Magnet",ShowTime=5})
                 ToggleAutoCraftingVolcanicMagnet:SetStage(false)
             end
         else
@@ -17792,7 +17086,7 @@ Combat_Auto_Attack_Leviathan_2513 = function(__up)
             else
                 r3 = {}
                 r1 = __up[1][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Turn On Auto Attack Leviathan, plz"
                 r3.ShowTime = 5
                 r1(r3)
@@ -18193,7 +17487,7 @@ Helper_Banana_Cat_Hub_GetWaterHeigh_2579 = function(__up)
                 r3 = warn
                 r10 = tostring
                 r4 = r10(r4)
-                r3("[Banana Cat Hub] GetWaterHeightAtLocation bugged: " .. r4)
+                r3("[Lotus Key Hub] GetWaterHeightAtLocation bugged: " .. r4)
                 return 0
             end
         end
@@ -19577,7 +18871,7 @@ Runtime_FinalStageInit = function(__up)
         r19.BannerURL = "https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg"
         r19.AvatarURL = "https://images-ext-1.discordapp.net/external/9LSZu__Uvs7I0N8MWag-JmwF2iT-pHCHSe2UdixGEXQ/%3Fsize%3D4096/https/cdn.discordapp.com/avatars/1262364141968949308/a_0c5fb64e2cbb35d029d73b44576c6a60.gif"
         r19.Username = "Binini Hub"
-        r19.Title = "<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>"
+        r19.Title = "<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>"
         r19.FooterText = "Binini Hub"
         r19.FruitMinValue = 1000000
         r19.ItemMinRarity = 3
@@ -21115,7 +20409,7 @@ Raid_Auto_Raid_2846 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Auto Raid Plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -23861,7 +23155,7 @@ UI_Banana_Cat_Hub_2973 = function(arg1, arg2)
     local r2, r4, r8
     r2 = BFNotify
     r4 = {}
-    r4.Title = "Banana Cat Hub"
+    r4.Title = "Lotus Key Hub"
     r8 = getgenv
     r8 = r8()
     if r8.__BF_UiVietnamese then
@@ -41874,7 +41168,7 @@ Tween_Banana_Cat_Hub_Secret_Quest_9734 = function(__up)
                         _pc = 1600449
                     elseif _pc == 1600449 then
                         r6 = r6(r7)
-                        _C5[1] = "[Banana Cat Hub] Secret Quest reward skipped: " .. r6
+                        _C5[1] = "[Lotus Key Hub] Secret Quest reward skipped: " .. r6
                         _C4[1](_C5[1])
                         _C4[1] = __up[1][1]
                         if r16 == __up[1][1].SkippedReward then
@@ -42918,7 +42212,7 @@ Tween_Magma_9847 = function(__up)
                     elseif _pc3 == 1600142 then
                         arg2(r9 * r2)
                         r2 = 3004764523 + 3004764522
-                        r33("Banana Cat Hub", "SaveSettings")
+                        r33("Lotus Key Hub", "SaveSettings")
                         _pc3 = 1600162
                     elseif _pc3 == 1600162 then
                         r2(r4)
@@ -44049,7 +43343,7 @@ Helper_Once_10512 = function(__up)
                     r8 = r9(r3)
                     _pc2 = 19600124
                 elseif _pc2 == 19600124 then
-                    r4("[Banana Cat Hub] Secret Quest paused " .. r6 .. ": " .. r8)
+                    r4("[Lotus Key Hub] Secret Quest paused " .. r6 .. ": " .. r8)
                     r3 = arg1.Name
                     __up[2][1]("Stuck", r3)
                     r4 = arg1.Name
@@ -48904,7 +48198,7 @@ Tween_Going_to_Sea_1_11368 = function(__up)
                     r3 = warn
                     r10 = tostring
                     r10 = r10(r4)
-                    r3("[Banana Cat Hub] Secret Quest step failed: " .. r10)
+                    r3("[Lotus Key Hub] Secret Quest step failed: " .. r10)
                     if 5 <= r11 then
                         _pc2 = 1600920
                     else
@@ -49036,7 +48330,7 @@ Helper_Banana_Cat_Hub_Secret_Quest_11349 = function(__up)
                 r4 = warn
                 r12 = tostring
                 r3 = r12(r3)
-                r4("[Banana Cat Hub] Secret Quest worker failed: " .. r3)
+                r4("[Lotus Key Hub] Secret Quest worker failed: " .. r3)
                 _pc = 1600022
             elseif _pc == 19600008 then
                 if __up[11][1].Restart then
@@ -50538,7 +49832,7 @@ Combat_Attack_Darkbeard_3116 = function(__up)
             else
                 r3 = {}
                 r1 = __up[1][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Turn On Attack Darkbeard Plz"
                 r3.ShowTime = 5
                 r1(r3)
@@ -51048,7 +50342,7 @@ end
 SeaEvent_Shark_Anchor_3195 = function(__up)
     return function()
         if CheckItemInventory("Shark Anchor") then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Done Shark Anchor",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Done Shark Anchor",ShowTime=5})
             wait(5)
             return
         end
@@ -52792,7 +52086,7 @@ ServerHop_Auto_Get_Cyborg_3613 = function(__up)
         local t = __up[2][1]
         local P = __up[3][1]
         if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Check")==2 then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Plz Turn Off",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Plz Turn Off",ShowTime=5})
             wait(5)
             return
         end
@@ -52805,7 +52099,7 @@ ServerHop_Auto_Get_Cyborg_3613 = function(__up)
                 game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CyborgTrainer","Buy")
             elseif os.clock()>=t.NextNotice then
                 t.NextNotice=os.clock()+30
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Need 2500 Fragments to buy Cyborg.",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Need 2500 Fragments to buy Cyborg.",ShowTime=5})
             end
             task.wait(3)
             return
@@ -52832,7 +52126,7 @@ ServerHop_Auto_Get_Cyborg_3613 = function(__up)
                 t.Misses=t.Misses+1
                 if t.Misses>=5 then
                     if t.Misses==5 then
-                        warn("[Banana Cat Hub] Cyborg raid button did not give a known reply, retrying every 10s")
+                        warn("[Lotus Key Hub] Cyborg raid button did not give a known reply, retrying every 10s")
                     end
                     task.wait(10)
                 end
@@ -55364,7 +54658,7 @@ UI_Notify_1792 = function(__up)
                     r8 = r8(r9, "<[^>]*>", "")
                     arg1 = r8:lower()
                     r5 = print
-                    r5("[Banana Cat Hub] Cyborg raid button reply: " .. arg2)
+                    r5("[Lotus Key Hub] Cyborg raid button reply: " .. arg2)
                     r8 = arg1
                     arg2 = r8.find
                     arg2 = arg2(r8, "microchip not found", 1, true)
@@ -58226,7 +57520,7 @@ Helper_Loading_w_lua_4326 = function(__up)
             r5 = {}
             r3 = pcall
             r4 = __up[1][1].CreateNoti
-            r5.Title = "Banana Cat Hub"
+            r5.Title = "Lotus Key Hub"
             r5.Desc = "The menu did not finish loading. Please rejoin and run the script again."
             r5.ShowTime = 30
             r3(r4, r5)
@@ -60757,7 +60051,7 @@ ServerHop_Random_Devil_Fruit_6171 = function(__up)
                 else
                     _C7[1] = {}
                     r6 = __up[3][1].CreateNoti
-                    _C7[1].Title = "Banana Cat Hub"
+                    _C7[1].Title = "Lotus Key Hub"
                     _C7[1].Desc = "Full Sword Legendary"
                     _C7[1].ShowTime = 5
                     r6(_C7[1])
@@ -61327,7 +60621,7 @@ Tween_Auto_Destroy_IDK_4630 = function(__up)
                 getgenv().TweenBoatBack:Pause()
                 getgenv().TweenBoatBack:Cancel()
             end
-            __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc="Frozen Dimension Spawned",ShowTime=5})
+            __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc="Frozen Dimension Spawned",ShowTime=5})
             if getgenv().RespawnLeviathan then
                 if Settings["Webhook Find Leviathan"] then
                     getgenv().RespawnLeviathan=false
@@ -61580,7 +60874,7 @@ Fruit_Banana_Cat_Hub_4709 = function(__up)
                     __up[1][1].GachaNotified = r4
                     r11 = {}
                     r9 = __up[2][1].CreateNoti
-                    r11.Title = "Banana Cat Hub"
+                    r11.Title = "Lotus Key Hub"
                     r7 = string.format
                     r5 = math.ceil
                     r6 = table.pack(r5((r4 - r8) / 60))
@@ -64934,11 +64228,11 @@ UI_CoreGui_5014 = function()
                 r7 = warn
                 r9 = tostring
                 r9 = r9(r17)
-                _C8[1] = "[Banana Cat Hub] Show Item: inventory module failed: " .. r9
+                _C8[1] = "[Lotus Key Hub] Show Item: inventory module failed: " .. r9
                 r7(_C8[1])
                 _C8[1] = {}
                 r7 = BFNotify
-                _C8[1].Title = "Banana Cat Hub"
+                _C8[1].Title = "Lotus Key Hub"
                 _C8[1].Desc = "Inventory is not ready yet, press Show Item again."
                 _C8[1].ShowTime = 5
                 return r7(_C8[1])
@@ -65674,7 +64968,7 @@ Combat_Attack_Dough_King_5070 = function(__up)
             if not (Settings["Attack Dough King"]) then
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Attack Dough King Plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -65801,7 +65095,7 @@ Farm_Farm_Observation_5124 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Farm Observation plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -66226,7 +65520,7 @@ Tween_Select_Weapon_5194 = function(__up)
             elseif t:DistanceFromCharacter(Vector3.new(-13365,361,-8485))>10 then
                 toTarget(CFrame.new(-13365,361,-8485))
             else
-                __up[3][1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Captain Elephant",ShowTime=5})
+                __up[3][1].CreateNoti({Title="Lotus Key Hub",Desc="Waiting Boss Captain Elephant",ShowTime=5})
                 wait(5)
             end
         elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CitizenQuestProgress","Citizen")==2 then
@@ -66247,7 +65541,7 @@ Tween_Select_Weapon_5194 = function(__up)
                             if game:GetService("Workspace"):FindFirstChild(g):FindFirstChildOfClass("Tool") then
                                 firetouchinterest(t.Character.HumanoidRootPart,game:GetService("Workspace"):FindFirstChild(g):FindFirstChildOfClass("Tool").Handle,0)
                             else
-                                __up[3][1].CreateNoti({Title="Banana Cat Hub",Desc="Wating Fruit",ShowTime=5})
+                                __up[3][1].CreateNoti({Title="Lotus Key Hub",Desc="Wating Fruit",ShowTime=5})
                                 wait(3)
                             end
                         end
@@ -68323,7 +67617,7 @@ Helper_Banana_Cat_Hub_8261 = function(__up)
             end
         end
         r2 = warn
-        r2("[Banana Cat Hub] " .. __up[4][1] .. " ready")
+        r2("[Lotus Key Hub] " .. __up[4][1] .. " ready")
         return
     end
 end
@@ -68341,7 +67635,7 @@ Helper_Banana_Cat_Hub_5453 = function(arg1, arg2)
         r3 = warn
         r6 = tostring
         r6 = r6(_C2[1])
-        r3("[Banana Cat Hub] " .. arg1 .. " not ready yet, retrying: " .. r6)
+        r3("[Lotus Key Hub] " .. arg1 .. " not ready yet, retrying: " .. r6)
         r3 = task.spawn
         r4 = Helper_Banana_Cat_Hub_8261({ _C1, { arg2 }, _C2, { arg1 } })
         r3(r4)
@@ -69178,7 +68472,7 @@ Fruit_Gacha_Ready_At_5642 = function(__up)
                 RandomFruitNotified = r4
                 r10 = {}
                 r8 = __up[2][1].CreateNoti
-                r10.Title = "Banana Cat Hub"
+                r10.Title = "Lotus Key Hub"
                 r6 = string.format
                 r3 = math.ceil
                 r4 = table.pack(r3((r4 - r2) / 60))
@@ -69359,7 +68653,7 @@ Fruit_Blox_Fruit_Sniper_Shop_5716 = function(__up)
         end
         __up[2][1]()
         r2 = print
-        r2("[Banana Cat Hub] Fruit list loaded after retry")
+        r2("[Lotus Key Hub] Fruit list loaded after retry")
         if DropdownFruitSniper then
             r3 = DropdownFruitSniper
             r2 = r3.GetNewList
@@ -69959,7 +69253,7 @@ Tween_Banana_Cat_Hub_Christmas_roo_5760 = function(__up)
                                     _pc3 = 1600184
                                 end
                             elseif _pc3 == 1600029 then
-                                r10("[Banana Cat Hub] Christmas room: answered", r12, r13)
+                                r10("[Lotus Key Hub] Christmas room: answered", r12, r13)
                                 _C6[1] = r3.Reply
                                 r5 = pcall
                                 r5(_C6[1], true)
@@ -70309,7 +69603,7 @@ Tween_Banana_Cat_Hub_Christmas_roo_5760 = function(__up)
                             elseif _pc3 == 19600506 then
                                 r2 = print
                                 r4 = r8.House
-                                r2("[Banana Cat Hub] Christmas room: game closed the scene in house", r4, "- resetting to leave")
+                                r2("[Lotus Key Hub] Christmas room: game closed the scene in house", r4, "- resetting to leave")
                                 __up[1][1].Room = r41
                                 r3 = r1 + 2679586055
                                 _pc3 = 19600264
@@ -70411,7 +69705,7 @@ Tween_Banana_Cat_Hub_Christmas_roo_5760 = function(__up)
                                 return true
                             elseif _pc3 == 19600834 then
                                 r2 = print
-                                r2("[Banana Cat Hub] Christmas room: pressed the red button")
+                                r2("[Lotus Key Hub] Christmas room: pressed the red button")
                                 r4.Pressed = true
                                 return true
                             elseif _pc3 == 24100011 then
@@ -70623,7 +69917,7 @@ Helper_Banana_Cat_Hub_10448 = function(__up)
         local r2, r5, r9
         r5 = {}
         r2 = __up[1][1].CreateNoti
-        r5.Title = "Banana Cat Hub"
+        r5.Title = "Lotus Key Hub"
         r5.Desc = __up[2][1]
         r5.ShowTime = 5
         r2(r5)
@@ -70709,7 +70003,7 @@ ESP_Banana_Cat_Hub_ESP_5784 = function(arg1, arg2)
         r1 = warn
         r4 = tostring
         r4 = r4(arg2)
-        r1("[Banana Cat Hub] ESP " .. arg1 .. ": " .. r4)
+        r1("[Lotus Key Hub] ESP " .. arg1 .. ": " .. r4)
         return
     end
 end
@@ -70911,7 +70205,7 @@ Farm_Start_Farm_5814 = function(__up)
             else
                 arg1 = {}
                 r3 = __up[1][1].CreateNoti
-                arg1.Title = "Banana Cat Hub"
+                arg1.Title = "Lotus Key Hub"
                 arg1.Desc = "Turn On Start Farm Plz"
                 arg1.ShowTime = 5
                 r3(arg1)
@@ -72211,7 +71505,7 @@ Boss_Kill_Boss_5996 = function(__up)
             else
                 r3 = {}
                 r2 = __up[1][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Turn On Kill Boss plz"
                 r3.ShowTime = 5
                 r2(r3)
@@ -74275,7 +73569,7 @@ Combat_Attack_Dough_King_6195 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Attack Dough King Plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -77309,7 +76603,7 @@ ServerHop_Y_m_d_H_M_S_6439 = function()
             r2 = _tfor_var[1]
         end
     end
-    r7 = "Banana Cat Hub startup log | %s\nLast startup marker: %s\nElapsed: %.1fs | PlaceId: %s | JobId: %s | Executor: %s\n\nLoad fails:\n%s\n\nStartup timing:\n%s\n\nClient errors during startup:\n%s\n\nRecent hub output, warnings and errors, oldest first (last 60, E=error W=warn):\n%s\n\nHidden game script errors: %d"
+    r7 = "Lotus Key Hub startup log | %s\nLast startup marker: %s\nElapsed: %.1fs | PlaceId: %s | JobId: %s | Executor: %s\n\nLoad fails:\n%s\n\nStartup timing:\n%s\n\nClient errors during startup:\n%s\n\nRecent hub output, warnings and errors, oldest first (last 60, E=error W=warn):\n%s\n\nHidden game script errors: %d"
     r3 = r7
     r2 = r3.format
     r17 = r2
@@ -81271,7 +80565,7 @@ Tween_Select_Weapon_7069 = function(__up)
     return function()
         local t = __up[2][1]
         if game.ReplicatedStorage.Remotes.CommF_:InvokeServer("HornedMan")==1 then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Done Get Rainbow Haki",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Done Get Rainbow Haki",ShowTime=5})
             wait(5)
             return
         end
@@ -81302,7 +80596,7 @@ Tween_Select_Weapon_7069 = function(__up)
                     end
                 end
             else
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Waiting Boss Spawn",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Waiting Boss Spawn",ShowTime=5})
                 wait(5)
             end
         end
@@ -85252,7 +84546,7 @@ ServerHop_Hop_Find_Berry_11995 = function(__up)
         else
             r7 = {}
             r6 = __up[1][1].CreateNoti
-            r7.Title = "Banana Cat Hub"
+            r7.Title = "Lotus Key Hub"
             r7.Desc = "Waiting Berry spawn"
             r7.ShowTime = 5
             r6(r7)
@@ -88542,11 +87836,11 @@ ESP_Select_Weapon_7416 = function(__up)
         local t = __up[2][1]
         local P = __up[3][1]
         if game.Players.LocalPlayer.Data.Race.Value~="Draco" then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Change Race Draco plz",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Change Race Draco plz",ShowTime=5})
             wait(5)
             return
         elseif DetectItemPlr("Primordial Reign") then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Done V3 Draco",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Done V3 Draco",ShowTime=5})
             wait(5)
             return
         end
@@ -89889,7 +89183,7 @@ Tween_ChimneyArrive_7696 = function(__up)
                     r14 = r16
                     _pc = 19600210
                 elseif _pc == 19600210 then
-                    r9("[Banana Cat Hub] Christmas room:", arg1, r5, r13, r14)
+                    r9("[Lotus Key Hub] Christmas room:", arg1, r5, r13, r14)
                     if r16 then
                         _pc = 19600365
                     else
@@ -92075,7 +91369,7 @@ Tween_Reset_Character_Buy_Boat_7823 = function(__up)
                 getgenv().TweenBoat:Pause()
                 getgenv().TweenBoat:Cancel()
             end
-            __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc="Prehistoric Island Spawned",ShowTime=5})
+            __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc="Prehistoric Island Spawned",ShowTime=5})
             ToggleAutoFindPrehistoricIsland:SetStage(false)
             wait(5)
         end
@@ -92923,7 +92217,7 @@ Webhook_Binini_Hub_7899 = function(__up)
         r2.Username = "Binini Hub"
         r2.AvatarURL = "https://images-ext-1.discordapp.net/external/9LSZu__Uvs7I0N8MWag-JmwF2iT-pHCHSe2UdixGEXQ/%3Fsize%3D4096/https/cdn.discordapp.com/avatars/1262364141968949308/a_0c5fb64e2cbb35d029d73b44576c6a60.gif"
         r2.BannerURL = "https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg"
-        r2.Title = "Banana Hub Notification"
+        r2.Title = "Lotus Key Hub Notification"
         r2.FooterText = "Binini Hub"
         r2.Color = 16776960
         r3 = fn_614
@@ -94507,7 +93801,7 @@ Farm_Start_Farm_8269 = function(__up)
             else
                 r3 = {}
                 r1 = __up[1][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Turn On Start Farm Plz"
                 r3.ShowTime = 5
                 r1(r3)
@@ -95205,7 +94499,7 @@ Config_Time_Hop_Server_8440 = function(r, v, t)
     local function n()HopToRandomServer(nil,t)
     end
     local t=r or(Settings["Time Hop Server"]or 5)
-    require(game:GetService("ReplicatedStorage").Notification).new("<Color=Red>Banana Cat Hub : "..(getgenv().__BF_UiVietnamese and"Ch\225\187\157 "or"Wait ")..t..(getgenv().__BF_UiVietnamese and" gi\195\162y [\196\144\225\187\149i m\195\161y ch\225\187\167]"or"s [Hop Server]").."<Color=/>"):Display()
+    require(game:GetService("ReplicatedStorage").Notification).new("<Color=Red>Lotus Key Hub : "..(getgenv().__BF_UiVietnamese and"Ch\225\187\157 "or"Wait ")..t..(getgenv().__BF_UiVietnamese and" gi\195\162y [\196\144\225\187\149i m\195\161y ch\225\187\167]"or"s [Hop Server]").."<Color=/>"):Display()
     while wait(t) do
         if v and(v()) then
             return
@@ -95218,7 +94512,7 @@ Config_Time_Hop_Server_8440 = function(r, v, t)
         elseif P then
             return
         end
-        require(game:GetService("ReplicatedStorage").Notification).new("<Color=Red>Banana Cat Hub : "..(getgenv().__BF_UiVietnamese and"\196\144\225\187\149i m\195\161y ch\225\187\167"or"Hop Server").."<Color=/>"):Display()
+        require(game:GetService("ReplicatedStorage").Notification).new("<Color=Red>Lotus Key Hub : "..(getgenv().__BF_UiVietnamese and"\196\144\225\187\149i m\195\161y ch\225\187\167"or"Hop Server").."<Color=/>"):Display()
         n()
     end
 end
@@ -99124,7 +98418,7 @@ UI_Not_Show_Changelog_8919 = function()
             r4.Size = UDim2.new(1, -160, 0, 22)
             r4.BackgroundTransparency = 1
             r1 = bit32.bxor(r1, 3792014228)
-            r4.Text = "Banana Cat Hub"
+            r4.Text = "Lotus Key Hub"
             r4.Font = _C66[1]
             r4.TextSize = 20
             r4.TextColor3 = r63
@@ -100065,7 +99359,7 @@ UI_Not_Show_Changelog_8919 = function()
         r4.Size = UDim2.new(1, -160, 0, 22)
         r4.BackgroundTransparency = 1
         r1 = bit32.bxor(r1, 3792014228)
-        r4.Text = "Banana Cat Hub"
+        r4.Text = "Lotus Key Hub"
         r4.Font = _C66[1]
         r4.TextSize = 20
         r4.TextColor3 = r63
@@ -103260,7 +102554,7 @@ Fruit_Banana_Cat_Hub_Christmas_sle_9482 = function(__up)
             r1 = warn
             r5 = tostring
             r2 = r5(r2)
-            r1("[Banana Cat Hub] Christmas sleigh: " .. r2)
+            r1("[Lotus Key Hub] Christmas sleigh: " .. r2)
         end
         if 1000 < (arg2.Position - arg1.Position).Magnitude then
             r3 = os.clock
@@ -103978,7 +103272,7 @@ Race_Auto_Get_Cyborg_9596 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Turn On Auto Get Cyborg plz"
                 r2.ShowTime = 5
                 r1(r2)
@@ -104093,7 +103387,7 @@ UI_Banana_Cat_Hub_3399 = function(__up)
         local r2, r4, r8
         r4 = {}
         r2 = BFNotify
-        r4.Title = "Banana Cat Hub"
+        r4.Title = "Lotus Key Hub"
         r4.Desc = __up[1][1] .. " bugged, if you see this message, report to dev"
         r4.ShowTime = 8
         r2(r4)
@@ -104106,7 +103400,7 @@ Helper_Banana_Cat_Hub_9619 = function(arg1, arg2)
     r1 = warn
     r4 = tostring
     r4 = r4(arg2)
-    r1("[Banana Cat Hub] " .. arg1 .. " bugged: " .. r4)
+    r1("[Lotus Key Hub] " .. arg1 .. " bugged: " .. r4)
     r1 = getgenv
     r1 = r1()
     r1 = r1.__BF_FAILS
@@ -105535,7 +104829,7 @@ ServerHop_Select_Weapon_9681 = function(__up)
     return function()
         local P = __up[3][1]
         if CheckItemInventory("Dark Dagger") then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="u haved Yoru Mini",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="u haved Yoru Mini",ShowTime=5})
             return
         end
         local r=CheckNameBoss("rip_indra True Form")
@@ -106386,7 +105680,7 @@ Helper_Banana_Cat_Hub_UI_s_s_failed_4406 = function(__up)
         else
             r2 = r23[1]
             r3 = warn
-            r23 = "[Banana Cat Hub] UI %s '%s' failed: %s"
+            r23 = "[Lotus Key Hub] UI %s '%s' failed: %s"
             r22 = r23.format
             r1 = r22
             r4 = tostring
@@ -108068,7 +107362,7 @@ Tween_FrozenHeart_9851 = function(__up)
         local n = __up[4][1]
         if workspace.Map:FindFirstChild("FrozenHeart") then
             if workspace.Map.FrozenHeart.Inside:GetAttribute("Harpooned") then
-                __up[5][1].CreateNoti({Title="Banana Cat Hub",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5})
+                __up[5][1].CreateNoti({Title="Lotus Key Hub",Desc="Successfully Fire Shoot Heart Leviathan",ShowTime=5})
                 wait(5)
             else
                 local r=checkboatBeastHunter()
@@ -110501,7 +109795,7 @@ Tween_Workspace_11704 = function(__up)
             if r2.DoneTrialDraco then
                 r3 = {}
                 r2 = __up[2][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Done Trial"
                 r3.ShowTime = 5
                 r2(r3)
@@ -110541,7 +109835,7 @@ Tween_Workspace_11704 = function(__up)
                 else
                     r3 = {}
                     r2 = __up[2][1].CreateNoti
-                    r3.Title = "Banana Cat Hub"
+                    r3.Title = "Lotus Key Hub"
                     r3.Desc = "Not have Prehistoric Island"
                     r3.ShowTime = 5
                     r2(r3)
@@ -110988,7 +110282,7 @@ Helper_ChristmasSleigh_10120 = function(__up)
             elseif _pc == 19600063 then
                 r6 = {}
                 r5 = __up[2][1].CreateNoti
-                r6.Title = "Banana Cat Hub"
+                r6.Title = "Lotus Key Hub"
                 r6.Desc = "You are already at the North Pole."
                 r6.ShowTime = 5
                 r5(r6)
@@ -110999,7 +110293,7 @@ Helper_ChristmasSleigh_10120 = function(__up)
             elseif _pc == 1600033 then
                 r7 = {}
                 r6 = __up[2][1].CreateNoti
-                r7.Title = "Banana Cat Hub"
+                r7.Title = "Lotus Key Hub"
                 r7.Desc = "The Christmas event is not active."
                 r7.ShowTime = 5
                 r6(r7)
@@ -111558,7 +110852,7 @@ ESP_Select_Haki_Skins_to_Craft_2223 = function(__up)
                     elseif _pc3 == 19600256 then
                         r4 = __up[2][1].CreateNoti
                         r5 = {}
-                        r5.Title = "Banana Cat Hub"
+                        r5.Title = "Lotus Key Hub"
                         r5.Desc = "The server refused to craft " .. r35 .. "."
                         if r2 ~= 131634232 then
                             _pc3 = 19600252
@@ -111622,7 +110916,7 @@ ESP_Select_Haki_Skins_to_Craft_2223 = function(__up)
                     elseif _pc3 == 24100096 then
                         r5 = {}
                         r4 = __up[2][1].CreateNoti
-                        r5.Title = "Banana Cat Hub"
+                        r5.Title = "Lotus Key Hub"
                         r5.Desc = "Haki skin craft finished (owned or not craftable skins are skipped)."
                         r5.ShowTime = 6
                         r4(r5)
@@ -111717,7 +111011,7 @@ Helper_Banana_Cat_Hub_3708 = function(__up)
             __up[1][1].NextNotice = r4 + 10
             r2 = {}
             r1 = __up[2][1].CreateNoti
-            r2.Title = "Banana Cat Hub"
+            r2.Title = "Lotus Key Hub"
             r2.Desc = arg1
             r2.ShowTime = 5
             r1(r2)
@@ -112690,7 +111984,7 @@ Fruit_Banana_Cat_Hub_10208 = function(__up)
             else
                 r2 = {}
                 r1 = __up[1][1].CreateNoti
-                r2.Title = "Banana Cat Hub"
+                r2.Title = "Lotus Key Hub"
                 r2.Desc = "Press Save Pos Drop first"
                 r2.ShowTime = 5
                 r1(r2)
@@ -112749,7 +112043,7 @@ ServerHop_Banana_Cat_Hub_Join_JobId_st_10219 = function(__up)
                 r2 = warn
                 r9 = tostring
                 r3 = r9(r3)
-                r2("[Banana Cat Hub] Join JobId stopped: " .. r3)
+                r2("[Lotus Key Hub] Join JobId stopped: " .. r3)
                 return
             end
         end
@@ -112760,12 +112054,12 @@ ESP_Select_Weapon_10222 = function(__up)
     return function()
         local t = __up[2][1]
         if game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("soulGuitarBuy",true)=="[You already own this item.]" then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="[You already own this item.]",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="[You already own this item.]",ShowTime=5})
             task.wait(5)
             return
         end
         if t.Data.Fragments.Value<5000 then
-            __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Frag >= 5k",ShowTime=5})
+            __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Frag >= 5k",ShowTime=5})
             wait(5)
             return
         end
@@ -113042,7 +112336,7 @@ Tween_Auto_Soul_Guitar_10228 = function(__up)
                 CommF:InvokeServer("gravestoneEvent",2,true)
                 task.wait(1)
             else
-                __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc="Hop Full Moon",ShowTime=5})
+                __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc="Hop Full Moon",ShowTime=5})
                 SpecialHop("FullMoon")
             end
         end
@@ -113723,7 +113017,7 @@ Combat_Attack_Darkbeard_10327 = function(__up)
             else
                 r3 = {}
                 r2 = __up[1][1].CreateNoti
-                r3.Title = "Banana Cat Hub"
+                r3.Title = "Lotus Key Hub"
                 r3.Desc = "Turn On Attack Darkbeard Plz"
                 r3.ShowTime = 5
                 r2(r3)
@@ -114042,7 +113336,7 @@ Helper_Banana_Cat_Hub_Config_not_sa_10478 = function(__up)
             r2 = warn
             r9 = tostring
             r3 = r9(r3)
-            r2("[Banana Cat Hub] Config not saved: " .. r3)
+            r2("[Lotus Key Hub] Config not saved: " .. r3)
             return
         end
     end
@@ -114111,7 +113405,7 @@ Helper_slider_dropdown_11962 = function(r)
         if r and v then
             local t,P=pcall(function()if v.value~=nil then if r.type~="slider_dropdown"then if r.type~="priority_dropdown"then if r.FunctionCreate and r.FunctionCreate.SetValue then if r.type=="box"then r.FunctionCreate.SetValue(tostring(v.value));elseif r.type=="dropdown"then r.FunctionCreate.SetValue(v.value);elseif r.type=="slider"then r.FunctionCreate.SetValue(v.value);else r.FunctionCreate:SetValue(v.value);end;elseif r.FunctionCreate then if r.FunctionCreate.SetStage then r.FunctionCreate.SetStage(v.value);end;end;end;end;end;if r.type=="priority_dropdown"then if v.selected then if r.FunctionCreate then if r.FunctionCreate.SetValue then r.FunctionCreate.SetValue(v.selected);end;end;end;end;if r.type=="slider_dropdown"and v.values then for n,g in pairs(v.values)do if r.FunctionCreate then if r.FunctionCreate.SetSubValue then r.FunctionCreate:SetSubValue(n,g);end;end;end;end;end)
             if not(t) then
-                warn("[Banana Cat Hub] Web config '"..tostring(v.name).."' failed: "..tostring(P))
+                warn("[Lotus Key Hub] Web config '"..tostring(v.name).."' failed: "..tostring(P))
             end
         end
     end
@@ -116936,7 +116230,7 @@ ESP_Hop_Server_Trial_Or_Pull_Lev_11078 = function(__up)
         local n = __up[4][1]
         local r,g=CheckItemInventory("Valkyrie Helm"),CheckItemInventory("Mirror Fractal")
         if not r or not g then
-            local A,L,p=__up[1][1].CreateNoti,{Title="Banana Cat Hub"},r and"Mirror Fractal"or g and"Valkyrie Helm"
+            local A,L,p=__up[1][1].CreateNoti,{Title="Lotus Key Hub"},r and"Mirror Fractal"or g and"Valkyrie Helm"
             L.Desc,L.ShowTime="Missing: "..(p or"Valkyrie Helm, Mirror Fractal"),5
             A(L)
             wait(5)
@@ -116955,7 +116249,7 @@ ESP_Hop_Server_Trial_Or_Pull_Lev_11078 = function(__up)
                     fireproximityprompt(g.Lever.Prompt.ProximityPrompt,1)
                 end
             else
-                __up[1][1].CreateNoti({Title="Banana Cat Hub",Desc="Done Pull Lever",ShowTime=5})
+                __up[1][1].CreateNoti({Title="Lotus Key Hub",Desc="Done Pull Lever",ShowTime=5})
                 wait(5)
             end
         else
@@ -117352,7 +116646,7 @@ Helper_Banana_Cat_Hub_3683 = function(__up)
         local r2, r3, r4
         r2 = __up[1][1].CreateNoti
         r3 = {}
-        r3.Title = "Banana Cat Hub"
+        r3.Title = "Lotus Key Hub"
         if not (bit32.bxor(__up[2][1], 454853647) ~= 414897154) then
             r4 = bit32.bxor(__up[2][1], 2656085619)
             __up[2][1] = r4
@@ -119001,7 +118295,7 @@ ServerHop_Auto_New_World_529 = function(__up)
                             elseif _pc2 == 6500986 then
                                 _C5[1] = {}
                                 r4 = __up[4][1].CreateNoti
-                                _C5[1].Title = "Banana Cat Hub"
+                                _C5[1].Title = "Lotus Key Hub"
                                 _C5[1].Desc = "Waiting Elite Hunter"
                                 _C5[1].ShowTime = 5
                                 r4(_C5[1])
@@ -121487,7 +120781,7 @@ ServerHop_Auto_New_World_529 = function(__up)
                             elseif _pc2 == 6500986 then
                                 _C5[1] = {}
                                 r4 = __up[4][1].CreateNoti
-                                _C5[1].Title = "Banana Cat Hub"
+                                _C5[1].Title = "Lotus Key Hub"
                                 _C5[1].Desc = "Waiting Elite Hunter"
                                 _C5[1].ShowTime = 5
                                 r4(_C5[1])
@@ -123735,7 +123029,7 @@ ServerHop_Auto_New_World_529 = function(__up)
                             elseif _pc2 == 6500986 then
                                 _C5[1] = {}
                                 r4 = __up[4][1].CreateNoti
-                                _C5[1].Title = "Banana Cat Hub"
+                                _C5[1].Title = "Lotus Key Hub"
                                 _C5[1].Desc = "Waiting Elite Hunter"
                                 _C5[1].ShowTime = 5
                                 r4(_C5[1])
@@ -125180,7 +124474,7 @@ Helper_Banana_Cat_Hub_1354 = function(__up)
             r2 = warn
             r11 = tostring
             r3 = r11(r3)
-            r2("[Banana Cat Hub] " .. __up[4][1] .. " stopped: " .. r3)
+            r2("[Lotus Key Hub] " .. __up[4][1] .. " stopped: " .. r3)
             return
         end
     end
@@ -126843,7 +126137,7 @@ Tween_Auto_Finish_Train_Quest_11481 = function(__up)
         else
             if not(type(r)=="table"and r.Quest) then
                 local v=if type(r)=="table"and r.Timeout then"That's enough training for today... Come back tomorrow and we can continue."else if type(r)=="table"then if r.Completed then"Dojo training is complete."else"You are not yet one of us. Learn Dragon Talon first."else"You are not yet one of us. Learn Dragon Talon first."
-                __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc=v,ShowTime=5})
+                __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc=v,ShowTime=5})
                 wait(5)
                 return
             end
@@ -126864,7 +126158,7 @@ Tween_Auto_Finish_Train_Quest_11481 = function(__up)
                 elseif r.Quest.BeltName=="Red" then
                     getgenv().QuestTrainer={BeltName="Red",CountKillMob=0}
                 else
-                    __up[2][1].CreateNoti({Title="Banana Cat Hub",Desc="That's enough training for today... Come back tomorrow and we can continue.\10 or dont support Belt Currently",ShowTime=5})
+                    __up[2][1].CreateNoti({Title="Lotus Key Hub",Desc="That's enough training for today... Come back tomorrow and we can continue.\10 or dont support Belt Currently",ShowTime=5})
                     wait(5)
                     return
                 end
@@ -129013,10 +128307,10 @@ end
 Config_Banana_Cat_Hub_5001 = function()
     local r4, r6
     r4 = isfolder
-    r4 = r4("Banana Cat Hub")
+    r4 = r4("Lotus Key Hub")
     if not (r4) then
         r4 = makefolder
-        r4("Banana Cat Hub")
+        r4("Lotus Key Hub")
     end
     r4 = writefile
     r6 = getgenv
@@ -129385,7 +128679,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = Config_Auto_Use_Boost_6762
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 10_race_upgrades.lua (65%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 10_race_upgrades.lua (65%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Upgrade Race"
@@ -130465,7 +129759,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = Config_Webhook_Relic_9727
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 16_final_runtime.lua (100%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 16_final_runtime.lua (100%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Setting"
@@ -130788,7 +130082,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = SeaEvent_Fully_Event_Prehistoric_Isla_4508
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 13_esp.lua (82%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 13_esp.lua (82%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "ESP"
@@ -130886,7 +130180,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = ESP_ESP_Player_10894
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 14_pvp.lua (88%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 14_pvp.lua (88%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "PVP"
@@ -131054,7 +130348,7 @@ LotusHub_Main = function(...)
                                 _C[7][1].limit_type = _C[9][1]
                                 _C[7][1] = task.spawn
                                 _C[8][1] = loadstring
-                                _C[8][1] = table.pack(_C[8][1]("if not game.ReplicatedStorage:FindFirstChild(\"ReservedServer\") then\n    local bit32 = bit32\n        or bit\n        or {\n            bxor = function(a, b)\n                local r, m = 0, 1\n                while a > 0 or b > 0 do\n                    local ra, rb = a % 2, b % 2\n                    if ra ~= rb then\n                        r = r + m\n                    end\n                    a, b, m = (a - ra) / 2, (b - rb) / 2, m * 2\n                end\n                return r\n            end,\n        }\n\n\n\n    local function EQ(a, r)\n        return a == r\n    end\n\n    local function _vrf()\n    end\n\n    local function _gct()\n        _vrf()\n        local s, p1, p2, p3 = 17, {}, {}, {}\n        local _m = { [17] = 23, [23] = 41, [41] = 999 }\n\n        while true do\n            if s == 17 then\n                for i = 0, 255 do\n                    local c = (\"%c\"):format(i)\n                    p1[i] = c\n                    p2[c] = i\n                end\n                s = _m[17]\n            elseif s == 23 then\n                for i = 0, 255 do\n                    p3[i] = p1[i]\n                end\n                s = _m[23]\n            elseif s == 41 then\n                if EQ(s, 41) then\n                    return p3, p2\n                else\n                    while true do\n                    end\n                end\n            else\n                while true do\n                end\n            end\n        end\n    end\n\n    local _CT, _BT = _gct()\n\n    local _sp = (function()\n        local _xk = { 0x61, 0x9A, 0x43, 0xF1, 0x27, 0xBC, 0x58, 0x0D, 0xE7, 0x33 }\n\n        local _enc = {\n            { 0x9A, 0x71, 0x24, 0xEF, 0x38, 0x4C },\n            { 0x7D, 0xA1, 0x55, 0x92, 0xB7, 0x44, 0x18 },\n            { 0x2F, 0xC3, 0x89, 0x11, 0xD4, 0x67 },\n            { 0xA8, 0x3E, 0xD1, 0x5B },\n            { 0x44, 0xE2, 0x71, 0x9C, 0x0A, 0xD8, 0x61, 0xF4 },\n            { 0x1E, 0x7B, 0xC0, 0x35, 0x92, 0xAF, 0x4D, 0x28 },\n            { 0xF3, 0x60, 0x1A, 0x87, 0xCE, 0x39, 0x54 },\n            { 0x88, 0x2D, 0xB6, 0x41, 0xFA, 0x73, 0x19, 0xCC, 0x05 },\n        }\n\n        local function _dec(data, seed)\n            local result = \"\"\n            local state = seed or 0x53\n\n            for i = 1, #data do\n                local byte = data[i]\n                local keyIdx = ((i - 1) % #_xk) + 1\n                local key = _xk[keyIdx]\n\n                byte = bit32.bxor(byte, key)\n                byte = (byte - state + 256) % 256\n                byte = bit32.bxor(byte, (i * 23) % 256)\n                state = (state + i + key + 17) % 256\n\n                result = result .. _CT[byte]\n            end\n\n            return result\n        end\n\n        local _d = {}\n        for i = 1, #_enc do\n            _d[i] = _dec(_enc[i], (i * 0x29) % 256)\n        end\n\n        return _d\n    end)()\n\n    local function _gb(str, pos)\n        _vrf()\n        local c, s = 0, 5\n        local _states = { [5] = 7, [7] = 11, [11] = 999 }\n\n        while true do\n            if s == 5 then\n                for ch in str:gmatch(\".\") do\n                    c = c + 1\n                    if c == pos then\n                        s = _states[5]\n                        break\n                    end\n                end\n                if s ~= 7 then\n                    s = _states[11]\n                end\n            elseif s == 7 then\n                local ch = \"\"\n                local cnt = 0\n                for c2 in str:gmatch(\".\") do\n                    cnt = cnt + 1\n                    if cnt == pos then\n                        ch = c2\n                        break\n                    end\n                end\n                if EQ(_BT[ch] or 0, _BT[ch] or 0) then\n                    return _BT[ch] or 0\n                end\n            elseif s == 11 then\n                return 0\n            end\n        end\n    end\n\n    local function _tc(num)\n        if EQ(num, num) then\n            return _CT[num % 256]\n        end\n        while true do\n        end\n    end\n\n    local function _js(tbl)\n        local r, s = \"\", 3\n        local _sm = { [3] = 8, [8] = 999 }\n\n        while true do\n            if s == 3 then\n                for i = 1, #tbl do\n                    r = r .. tbl[i]\n                end\n                s = _sm[3]\n            elseif s == 8 then\n                if EQ(r, r) then\n                    return r\n                end\n            end\n        end\n    end\n\n    local function _gl(str)\n        _vrf()\n        local c = 0\n        for _ in str:gmatch(\".\") do\n            c = c + 1\n        end\n        if EQ(c, c) then\n            return c\n        end\n        return 0\n    end\n\n    local function _rp(str, pat, rep)\n        _vrf()\n        local r, pl, m = \"\", _gl(pat), true\n\n        for i = 1, pl do\n            if _gb(str, i) ~= _gb(pat, i) then\n                m = false\n                break\n            end\n        end\n\n        if m and EQ(m, true) then\n            r = rep\n            for i = pl + 1, _gl(str) do\n                local ch = \"\"\n                local cnt = 0\n                for c in str:gmatch(\".\") do\n                    cnt = cnt + 1\n                    if cnt == i then\n                        ch = c\n                        break\n                    end\n                end\n                r = r .. ch\n            end\n            return r\n        end\n\n        return str\n    end\n\n    local function _cs(...)\n        local args, r = { ... }, \"\"\n        for i = 1, #args do\n            r = r .. args[i]\n        end\n        if EQ(r, r) then\n            return r\n        end\n        return \"\"\n    end\n\n    local function _gks(key, len)\n        _vrf()\n        local ks, kl, st = {}, _gl(key), 0\n\n        for i = 1, len do\n            local kp = ((i - 1) % kl) + 1\n            local kb = _gb(key, kp)\n            st = (st + kb + i + ((i * 11) % 256)) % 256\n            ks[i] = (kb + st + (i * 17) + ((kb * 3) % 256)) % 256\n        end\n\n        if EQ(#ks, len) then\n            return ks\n        end\n        return {}\n    end\n\n    local function _mix_key_material(key, salt)\n        _vrf()\n        local rev = key:reverse()\n        local out = {}\n        local src = _cs(key, salt, rev, _tc(_gl(key) % 256), _tc(_gl(salt) % 256))\n\n        for i = 1, _gl(src) do\n            local b = _gb(src, i)\n            b = bit32.bxor(b, (i * 29) % 256)\n            b = (b + ((i * 7) % 256)) % 256\n            out[i] = _tc(b)\n        end\n\n        return _js(out)\n    end\n\n    local function _derive_stream(key, salt, len)\n        _vrf()\n        local km = _mix_key_material(key, salt)\n        return _gks(km, len)\n    end\n\n    local function _randb()\n        return math.random(0, 255)\n    end\n\n    local function _gensalt128()\n        _vrf()\n        local t = {}\n        for i = 1, 16 do\n            t[i] = _tc(_randb())\n        end\n        return _js(t)\n    end\n\n    local function _secure_round_enc(key, data, salt, round_idx)\n        _vrf()\n        local dl = _gl(data)\n        local ks = _derive_stream(_cs(key, _tc(48 + round_idx)), salt, dl)\n        local r = {}\n        local st = (_gl(key) + _gl(salt) + round_idx * 37 + 91) % 256\n\n        for i = 1, dl do\n            local db = _gb(data, i)\n            local sb = _gb(salt, ((i + round_idx - 2) % 16) + 1)\n            local kk = ks[i]\n\n            st = (st + kk + sb + i + round_idx) % 256\n\n            local enc = db\n            enc = bit32.bxor(enc, kk)\n            enc = (enc + st + sb) % 256\n            enc = bit32.bxor(enc, ((i * 31) + sb + round_idx * 9) % 256)\n            enc = (enc + ((kk * 5) % 256)) % 256\n\n            r[i] = _tc(enc)\n        end\n\n        return _js(r)\n    end\n\n    local function _secure_round_dec(key, data, salt, round_idx)\n        _vrf()\n        local dl = _gl(data)\n        local ks = _derive_stream(_cs(key, _tc(48 + round_idx)), salt, dl)\n        local r = {}\n        local st = (_gl(key) + _gl(salt) + round_idx * 37 + 91) % 256\n\n        for i = 1, dl do\n            local sb = _gb(salt, ((i + round_idx - 2) % 16) + 1)\n            local kk = ks[i]\n\n            st = (st + kk + sb + i + round_idx) % 256\n\n            local eb = _gb(data, i)\n\n            local db = eb\n            db = (db - ((kk * 5) % 256) + 256) % 256\n            db = bit32.bxor(db, ((i * 31) + sb + round_idx * 9) % 256)\n            db = (db - st - sb + 512) % 256\n            db = bit32.bxor(db, kk)\n\n            r[i] = _tc(db)\n        end\n\n        return _js(r)\n    end\n\n    local function _ae(key, data, salt, rnd)\n        _vrf()\n        rnd = rnd or 3\n        local r = data\n\n        for rd = 1, rnd do\n            r = _secure_round_enc(key, r, salt, rd)\n            if not EQ(r, r) then\n                while true do\n                end\n            end\n        end\n\n        return r\n    end\n\n    local function _ad(key, data, salt, rnd)\n        _vrf()\n        rnd = rnd or 3\n        local r = data\n\n        for rd = rnd, 1, -1 do\n            r = _secure_round_dec(key, r, salt, rd)\n            if not EQ(r, r) then\n                while true do\n                end\n            end\n        end\n\n        return r\n    end\n\n    local _b64 = (function()\n        local chs = string.char(\n            65,\n            66,\n            67,\n            68,\n            69,\n            70,\n            71,\n            72,\n            73,\n            74,\n            75,\n            76,\n            77,\n            78,\n            79,\n            80,\n            81,\n            82,\n            83,\n            84,\n            85,\n            86,\n            87,\n            88,\n            89,\n            90,\n            97,\n            98,\n            99,\n            100,\n            101,\n            102,\n            103,\n            104,\n            105,\n            106,\n            107,\n            108,\n            109,\n            110,\n            111,\n            112,\n            113,\n            114,\n            115,\n            116,\n            117,\n            118,\n            119,\n            120,\n            121,\n            122,\n            48,\n            49,\n            50,\n            51,\n            52,\n            53,\n            54,\n            55,\n            56,\n            57,\n            43,\n            47\n        )\n\n        local function enc(data)\n            _vrf()\n            local r, dl = {}, _gl(data)\n            local i = 1\n\n            while i <= dl do\n                local b1 = _gb(data, i)\n                local b2 = i + 1 <= dl and _gb(data, i + 1) or 0\n                local b3 = i + 2 <= dl and _gb(data, i + 2) or 0\n\n                local n = b1 * 65536 + b2 * 256 + b3\n\n                local c1 = (n // 262144) % 64 + 1\n                local c2 = (n // 4096) % 64 + 1\n                local c3 = (n // 64) % 64 + 1\n                local c4 = n % 64 + 1\n\n                r[#r + 1] = _gb(chs, c1)\n                r[#r + 1] = _gb(chs, c2)\n                r[#r + 1] = i + 1 <= dl and _gb(chs, c3) or 61\n                r[#r + 1] = i + 2 <= dl and _gb(chs, c4) or 61\n\n                i = i + 3\n            end\n\n            local out = {}\n            for idx = 1, #r do\n                out[idx] = _tc(r[idx])\n            end\n\n            if EQ(_js(out), _js(out)) then\n                return _js(out)\n            end\n            return \"\"\n        end\n\n        local function dec(data)\n            _vrf()\n            local r, dl = {}, _gl(data)\n            local i = 1\n\n            while i <= dl do\n                local c1 = _gb(data, i)\n                local c2 = _gb(data, i + 1)\n                local c3 = _gb(data, i + 2)\n                local c4 = _gb(data, i + 3)\n\n                local function fp(byte)\n                    if byte == 61 then\n                        return 0\n                    end\n                    for p = 1, 64 do\n                        if _gb(chs, p) == byte then\n                            return p - 1\n                        end\n                    end\n                    return 0\n                end\n\n                local n1, n2, n3, n4 = fp(c1), fp(c2), fp(c3), fp(c4)\n                local n = n1 * 262144 + n2 * 4096 + n3 * 64 + n4\n\n                r[#r + 1] = _tc((n // 65536) % 256)\n                if c3 ~= 61 then\n                    r[#r + 1] = _tc((n // 256) % 256)\n                end\n                if c4 ~= 61 then\n                    r[#r + 1] = _tc(n % 256)\n                end\n\n                i = i + 4\n            end\n\n            if EQ(_js(r), _js(r)) then\n                return _js(r)\n            end\n            return \"\"\n        end\n\n        return { encode = enc, decode = dec }\n    end)()\n\n    local function _seed_rng()\n        local seed = (os.time and os.time() or 12345)\n            + math.floor((os.clock and os.clock() or 0) * 100000)\n            + math.random(1, 999999)\n\n        math.randomseed(seed)\n        math.random()\n        math.random()\n        math.random()\n    end\n\n    _seed_rng()\n\n    local function ebgzqifrwa(plaintext)\n        _vrf()\n        local k = _cs(_sp[5], _sp[6], _sp[7], _sp[8])\n        if not EQ(k, k) then\n            while true do\n            end\n        end\n\n        local salt = _gensalt128()\n        local enc = _ae(k, plaintext, salt, 3)\n        local payload = _cs(salt, enc)\n        local b64 = _b64.encode(payload)\n\n        if EQ(b64, b64) then\n            return _cs(\"BananaCat-\", b64)\n        end\n        return \"\"\n    end\n\n    local function lebidlyjyf(encrypted)\n        _vrf()\n        local k = _cs(_sp[5], _sp[6], _sp[7], _sp[8])\n        if not EQ(k, k) then\n            while true do\n            end\n        end\n\n        local ed = _rp(encrypted, \"BananaCat-\", \"\")\n        local dc = _b64.decode(ed)\n\n        if _gl(dc) < 16 then\n            return \"\"\n        end\n\n        local salt_tbl = {}\n        local data_tbl = {}\n\n        for i = 1, 16 do\n            salt_tbl[#salt_tbl + 1] = _tc(_gb(dc, i))\n        end\n\n        for i = 17, _gl(dc) do\n            data_tbl[#data_tbl + 1] = _tc(_gb(dc, i))\n        end\n\n        local salt = _js(salt_tbl)\n        local data = _js(data_tbl)\n\n        if EQ(data, data) then\n            return _ad(k, data, salt, 3)\n        end\n        return \"\"\n    end\n\n    -- -------------------------------------------------------------------------\n    -- SUBSECTION: Server and webhook reporting\n    -- -------------------------------------------------------------------------\n    function DistanceKM()\n        local GuideModule = require(game.ReplicatedStorage:WaitForChild(\"GuideModule\"))\n        local l_l_GuideModule_0_NearestNPC_1 =\n            GuideModule:GetNearestNPC(game.Players.LocalPlayer.Character.HumanoidRootPart.Position, 2600)\n        local v1024 = l_l_GuideModule_0_NearestNPC_1[1]\n        local v1028 = math.floor(\n            (GuideModule:GetDistance(v1024) - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).magnitude\n                / 10\n        )\n        return v1028\n    end\n    local urlmirage =\n        \"https://discord.com/api/webhooks/1363243955394711724/cY0StWp1frfG351Fgj3OvrMR_8MiXRPyIIHjfVMLEAW0WO0an5fjl9wjIiYtbfnfVGc_\"\n    local urlfullmoon =\n        \"https://discord.com/api/webhooks/1355139604134756382/fvlkuqGeE4YNmsDjOujUcWrbJoS3dWH3jFAfoGuLsQ3AXbf70yjwue7QEOQXbdNavaN6\"\n    local urlprehistoric =\n        \"https://discord.com/api/webhooks/1317963773285502978/U8zxHZGNe7i0AY_GYnmc4XPnsK3rwBskd38fh3JxeDqG0BFf7l8thIZ4cbHSGQUlC1Ib\"\n    local urlmoon =\n        \"https://discord.com/api/webhooks/1116667865702080543/LaMhWpoCJG7xgEZrS8mjOsl2f0_PCdUkCKod3DQ3yPOgwkAnymMXQQ3Bahc2lLB8G0Dw\"\n    local urlboss =\n        \"https://discord.com/api/webhooks/1146760486386409524/50OYHy8tKdO4c69shM16d0ZEOxd21RmfwWd3eog_0AX1yVKkEV2_wZOrLe9Tj-LwzGQn\"\n    local urlsword =\n        \"https://discord.com/api/webhooks/1293189899809194034/P15x0UZNvWMvta131qCzHaWIVF4Gu37VhNn97EOlZt2c7TNhkFNtDXEXDzsZVEuW4Ez6\"\n    local urlhaki =\n        \"https://discord.com/api/webhooks/1293189990091587674/9BDNjHzROHMLrWFKS9OHTCqxX_UOTKYDOBR9DsOUvl3dEerwO4yeJyCEinIL6gYxqE6h\"\n    local function encodeBase64(str)\n        local b64chars = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\n        local result = \"\"\n        local padding = \"\"\n\n        local function encodeBase64(str)\n            local b64chars = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\n            local result = \"\"\n            local padding = \"\"\n\n            for i = 1, #str, 3 do\n                local n = (str:byte(i) or 0) * 65536 + (str:byte(i + 1) or 0) * 256 + (str:byte(i + 2) or 0)\n                result = result .. b64chars:sub(bit32.rshift(n, 18) + 1, bit32.rshift(n, 18) + 1)\n                result = result\n                    .. b64chars:sub(bit32.band(bit32.rshift(n, 12), 63) + 1, bit32.band(bit32.rshift(n, 12), 63) + 1)\n                if i + 1 <= #str then\n                    result = result\n                        .. b64chars:sub(bit32.band(bit32.rshift(n, 6), 63) + 1, bit32.band(bit32.rshift(n, 6), 63) + 1)\n                else\n                    padding = padding .. \"=\"\n                end\n                if i + 2 <= #str then\n                    result = result .. b64chars:sub(bit32.band(n, 63) + 1, bit32.band(n, 63) + 1)\n                else\n                    padding = padding .. \"=\"\n                end\n            end\n\n            return result .. padding\n        end\n\n        -- Function to send webhook via new endpoint\n        local function SendWebhookViaAPI(channel, embedData, proxyOptions)\n            local HttpService = game:GetService(\"HttpService\")\n\n            -- Encode embed data to JSON then base64\n            local jsonData = HttpService:JSONEncode(embedData)\n            local base64Data = encodeBase64(jsonData)\n\n            -- Prepare request body\n            local requestBody = {\n                channel = channel,\n                bodywbh = base64Data,\n                key = \"vando\", -- Your API key\n                proxy = proxyOptions or {\n                    enabled = false,\n                },\n            }\n\n            -- Send request\n            local success, response = pcall(function()\n                return ExploitReq({\n                    Url = \"https://raw.banana-hub.xyz/api/webhook/send\",\n                    Method = \"POST\",\n                    Headers = {\n                        [\"Content-Type\"] = \"application/json\",\n                    },\n                    Body = HttpService:JSONEncode(requestBody),\n                })\n            end)\n\n            if success then\n                print(\"✅ Webhook sent successfully via API\")\n                return response\n            else\n                warn(\"❌ Failed to send webhook:\", response)\n                return nil\n            end\n        end\n        getgenv().IgnoreBoss = {}\n        local TrackBosses = {\n            \"rip_indra True Form\",\n            \"Dough King\",\n            \"Darkbeard\",\n            \"Cursed Captain\",\n            \"Soul Reaper\",\n            \"Cake Queen\",\n            \"Cake Prince\",\n            \"Tyrant of the Skies\",\n        }\n        local LegendaryEnhancementColor = {\n            \"Winter Sky\",\n            \"Pure Red\",\n            \"Snow White\",\n        }\n        function IsMobAlivez(v)\n            return v\n                and v.Parent\n                and v:FindFirstChild(\"Humanoid\")\n                and v.Humanoid.Health > 0\n                and v:FindFirstChild(\"HumanoidRootPart\")\n        end\n        local APIData = \"https://raw.banana-hub.xyz/api\"\n        local function PushData(data)\n            local req = ExploitReq({\n                Url = (\"%s/data\"):format(APIData),\n                Method = \"POST\",\n                Headers = {\n                    [\"Content-Type\"] = \"application/json\",\n                    [\"Authorization\"] = getgenv().Key,\n                },\n                Body = game:GetService(\"HttpService\"):JSONEncode(data),\n            })\n            return req.StatusCode\n        end\n        function SplitMobName(v)\n            local mName = v:gsub(\" %pLv. %d+%p\", \"\")\n            if string.find(mName, \"Boss\") then\n                mName = mName:split(\" [\")[1]\n            end\n            return mName\n        end\n        function IsExist(x)\n            for i, v in ipairs(game.workspace.Enemies:GetChildren()) do\n                if IsMobAlivez(v) and v.Name == x then\n                    return true\n                end\n            end\n            for i, v in ipairs(game.ReplicatedStorage:GetChildren()) do\n                if v.Name == x and IsMobAlivez(v) then\n                    return true\n                end\n            end\n        end\n\n        function GetPirateRaid(path)\n            if path then\n                path = game.ReplicatedStorage\n            else\n                path = game.workspace.Enemies\n            end\n            for i, v in ipairs(path:GetChildren()) do\n                if\n                    v:IsA(\"Model\")\n                    and v.Name ~= \"Oni2\"\n                    and v.Name ~= \"Jack o' Lantern\"\n                    and v.Name ~= \"Pumpkin Snowman\"\n                    and not string.find(v.Name, \"Boss\")\n                    and not string.find(v.Name, \"Friend\")\n                    and not string.find(v.Name, \"Wraith\")\n                    and v.Name ~= \"rip_indra True Form\"\n                    and not v:HasTag(\"ChristmasGiftMob\")\n                    and IsMobAlivez(v)\n                    and (v.HumanoidRootPart.Position - Vector3.new(-5543, 313, -2964)).magnitude < 1000\n                then\n                    return v\n                end\n            end\n        end\n        local function GetData(name, limit)\n            local req\n            local s, e = pcall(function()\n                req = ExploitReq({\n                    Url = (\"%s/data/recent?name=%s&limit=%s\"):format(APIData, name, 100):gsub(\" \", \"%%20\"),\n                    Method = \"GET\",\n                })\n            end)\n            if e then\n                return false\n            end\n            return req.Body\n        end\n        function DetectJobidInData(x) LPH_ATTRIBUTES(PRESET(FAST));\n            local Servers = GetData(x, 700)\n            local TableServer = {}\n            for i, v in next, Servers do\n                if v and v[\"name\"] == x then\n                    table.insert(TableServer, i)\n                end\n            end\n            if #TableServer > 0 then\n                local A = {}\n                for i, v in next, Servers do\n                    if v and v[\"name\"] == x then\n                        local JobId = v[\"jobid\"]\n                        if JobId == game.JobId then\n                            return true\n                        end\n                    end\n                end\n            end\n        end\n        spawn(function()\n            local RaidCastle = false\n            while wait() do\n                pcall(function()\n                    local v = GetPirateRaid() or GetPirateRaid(true)\n                    if v and not RaidCastle then\n                        PushData({\n                            [\"name\"] = \"Raid Castle\",\n                            [\"jobid\"] = ebgzqifrwa(game.JobId),\n                            [\"Players\"] = game.Players.NumPlayers,\n                            [\"placeid\"] = game.PlaceId,\n                        })\n                        RaidCastle = true\n                        wait(300)\n                    elseif not v and RaidCastle then\n                        local SpawnRaidPirate = false\n                        local Time = tick()\n                        repeat\n                            wait()\n                            if GetPirateRaid() or GetPirateRaid(true) then\n                                SpawnRaidPirate = true\n                            end\n                        until tick() - Time >= 30 or SpawnRaidPirate\n                        if not SpawnRaidPirate then\n                            RaidCastle = false\n                        end\n                    end\n                    wait(5)\n                end)\n            end\n        end)\n\n        function sendboss(nameboss)\n            if game.Players.NumPlayers < game.Players.MaxPlayers then\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Name Boss:\",\n                                    [\"value\"] = \"```\" .. nameboss .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                if nameboss == \"rip_indra True Form\" then\n                    PushData({\n                        [\"name\"] = \"Rip Indra\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Dough King\" then\n                    PushData({\n                        [\"name\"] = \"Dough King\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Soul Reaper\" then\n                    PushData({\n                        [\"name\"] = \"Soul Reaper\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cursed Captain\" then\n                    PushData({\n                        [\"name\"] = \"Cursed Captain\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Darkbeard\" then\n                    PushData({\n                        [\"name\"] = \"Darkbeard\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cake Queen\" then\n                    PushData({\n                        [\"name\"] = \"Cake Queen\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cake Prince\" then\n                    PushData({\n                        [\"name\"] = \"Cake Prince\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Tyrant of the Skies\" then\n                    PushData({\n                        [\"name\"] = \"Tyrant of the Skies\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                end\n                if nameboss == \"rip_indra True Form\" or nameboss == \"Dough King\" or nameboss == \"Darkbeard\" then\n                    SendWebhookViaAPI(\"boss_rare_finder\", Message, {\n                        enabled = true, -- Set to true to use proxy\n                        countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                        protoType = \"http\", -- or \"socks5\"\n                    })\n                else\n                    SendWebhookViaAPI(\"boss_finder\", Message, {\n                        enabled = true, -- Set to true to use proxy\n                        countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                        protoType = \"http\", -- or \"socks5\"\n                    })\n                end\n                -- local DataCallBack = ExploitReq({\n                --     Url = urlboss,\n                --     Method = 'POST',\n                --     Headers = {\n                --         [\"Content-Type\"] = \"application/json\"\n                --     },\n                --     Body = game:GetService(\"HttpService\"):JSONEncode(Message)\n                -- })\n            end\n        end\n        function CheckBossFinder()\n            if LastChecked4 and tick() - LastChecked4 < 10 then\n                return\n            end\n            getgenv().LastChecked4 = tick()\n            for i, v in pairs(TrackBosses) do\n                if not IsExist(v) then\n                    local Index = table.find(IgnoreBoss, v)\n                    if Index then\n                        table.remove(IgnoreBoss, Index)\n                    end\n                elseif not table.find(IgnoreBoss, v) and game.Players.NumPlayers < game.Players.MaxPlayers then\n                    table.insert(IgnoreBoss, v)\n                    sendboss(v)\n                end\n            end\n        end\n        function WorldHaki()\n            if game.PlaceId == getgenv().CheckPlaceId2 then\n                return 2\n            elseif game.PlaceId == getgenv().CheckPlaceId then\n                return 3\n            end\n        end\n\n        function hakiname() LPH_ATTRIBUTES(PRESET(FAST));\n            if game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"ColorsDealer\", \"1\", true) then\n                local x = game.ReplicatedStorage.Remotes.CommF_\n                    :InvokeServer(\"ColorsDealer\", \"1\", true)\n                    :gsub(\"%d+\", \"\")\n                    :gsub(\"%s+$\", \"\")\n                if table.find(LegendaryEnhancementColor, x) then\n                    return x\n                end\n            end\n        end\n        -- Nhan san ten mau tu vong lap goi. Ban cu goi lai hakiname() hai lan o day, moi lan la\n        -- hai InvokeServer nua, va neu dealer doi mau giua hai lan hoi thi no tra nil -> phep noi\n        -- chuoi trong embed no giua chung.\n        function Sendhaki(name)\n            name = name or hakiname()\n            if name and game.Players.NumPlayers < game.Players.MaxPlayers then\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Color Name:\",\n                                    [\"value\"] = \"```\" .. name .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"World:\",\n                                    [\"value\"] = \"```\\n\" .. WorldHaki() .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                PushData({\n                    [\"name\"] = name,\n                    [\"jobid\"] = ebgzqifrwa(game.JobId),\n                    [\"Players\"] = game.Players.NumPlayers,\n                    [\"placeid\"] = game.PlaceId,\n                    [\"sea\"] = game.PlaceId == getgenv().CheckPlaceId2 and 2 or 3,\n                })\n                SendWebhookViaAPI(\"haki_legendary_finder\", Message, {\n                    enabled = true, -- Set to true to use proxy\n                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                    protoType = \"http\", -- or \"socks5\"\n                })\n            end\n        end\n\n        function Sendsword() LPH_ATTRIBUTES(PRESET(FAST));\n            if game.Players.NumPlayers < game.Players.MaxPlayers then\n                local v138 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Sword Name:\",\n                                    [\"value\"] = \"```\" .. v138 .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                PushData({\n                    [\"name\"] = v138,\n                    [\"jobid\"] = ebgzqifrwa(game.JobId),\n                    [\"Players\"] = game.Players.NumPlayers,\n                    [\"placeid\"] = game.PlaceId,\n                })\n                SendWebhookViaAPI(\"sword_legendary_finder\", Message, {\n                    enabled = true, -- Set to true to use proxy\n                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                    protoType = \"http\", -- or \"socks5\"\n                })\n            end\n        end\n\n        function namemoon()\n            if function6() >= 18 or function6() < 5 then\n                return \"Time To End ⛅\"\n            else\n                return \"Time To Night 🌙\"\n            end\n        end\n        function CheckClockTime()\n            local GameTime = \"Error\"\n            local c2 = game.Lighting.ClockTime\n            if c2 >= 18 or c2 < 5 then\n                GameTime = \"Night\"\n            else\n                GameTime = \"Day\"\n            end\n            return GameTime\n        end\n        function time() LPH_ATTRIBUTES(PRESET(FAST));\n            if namemoon() == \"Time To Night 🌙\" then\n                return math.ceil(18 - GameClock())\n            elseif namemoon() == \"Time To End ⛅\" then\n                return (5 - function6()) % 24\n            end\n        end\n\n        if game.PlaceId == getgenv().CheckPlaceId2 or game.PlaceId == getgenv().CheckPlaceId then\n            spawn(function()\n                local SentCycle\n                while wait(5) do pcall(function()\n                    local Age = workspace:GetServerTimeNow() - GetOldestLocation():GetAttribute(\"TimeIn\")\n                    local Cycle = math.floor(Age / 14400)\n                    if 14400 - Age % 14400 <= 1800 and SentCycle ~= Cycle and game.Players.NumPlayers < game.Players.MaxPlayers then\n                        SentCycle = Cycle\n                        PushData({\n                            [\"name\"] = \"Near4Hours\",\n                            [\"jobid\"] = ebgzqifrwa(game.JobId),\n                            [\"Players\"] = game.Players.NumPlayers,\n                            [\"placeid\"] = game.PlaceId,\n                            [\"sea\"] = game.PlaceId == getgenv().CheckPlaceId2 and 2 or 3,\n                        })\n                    end\n                end) end\n            end)\n        end\n\n        if game.PlaceId == getgenv().CheckPlaceId2 then\n            spawn(function()\n                local sendhaki = false\n                while wait(0.2) do pcall(function()\n                    -- hakiname() la hai InvokeServer, doc mot lan roi dung lai cho ca hai nhanh.\n                    local name = hakiname()\n                    if name and not sendhaki then\n                        sendhaki = true\n                        Sendhaki(name)\n                        wait(300)\n                    elseif not name and sendhaki then\n                        sendhaki = false\n                    end\n                    wait(20)\n                end) end\n            end)\n            spawn(function()\n                local sendsword = false\n                while wait(0.2) do pcall(function()\n                    if\n                        game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                        and not sendsword\n                    then\n                        sendsword = true\n                        Sendsword()\n                        wait(300)\n                    elseif\n                        not game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                        and sendsword\n                    then\n                        sendsword = false\n                    end\n                    wait(20)\n                end) end\n            end)\n        end\n        if game.PlaceId == getgenv().CheckPlaceId then\n            spawn(function()\n                local sendhaki = false\n                while wait(0.2) do pcall(function()\n                    local name = hakiname()\n                    if name and not sendhaki then\n                        sendhaki = true\n                        Sendhaki(name)\n                        wait(300)\n                    elseif not name and sendhaki then\n                        sendhaki = false\n                    end\n                    wait(20)\n                end) end\n            end)\n            spawn(function()\n                local sendmirage = false\n                while wait(0.2) do pcall(function()\n                    if game:GetService(\"Workspace\").Map:FindFirstChild(\"MysticIsland\") and not sendmirage then\n                        sendmirage = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = \"Status:\",\n                                                [\"value\"] = \"```🟢```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Lighting.TimeOfDay\n                                                    .. \"/ \"\n                                                    .. CheckClockTime()\n                                                    .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Distance:\",\n                                                [\"value\"] = \"```\\n\" .. tostring(DistanceKM()) .. \"m\" .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            PushData({\n                                [\"name\"] = \"Mirage\",\n                                [\"distance\"] = math.floor(((workspace.Map.MysticIsland:GetPivot().Position - Vector3.new(-16204, 9, 479)) * Vector3.new(1, 0, 1)).Magnitude / 10),\n                                [\"jobid\"] = ebgzqifrwa(game.JobId),\n                                [\"Players\"] = game.Players.NumPlayers,\n                                [\"placeid\"] = game.PlaceId,\n                            })\n                            SendWebhookViaAPI(\"mirage_log\", Message, {\n                                enabled = true, -- Set to true to use proxy\n                                countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                protoType = \"http\", -- or \"socks5\"\n                            })\n                        end\n\n                        wait(300)\n                    elseif not game:GetService(\"Workspace\").Map:FindFirstChild(\"MysticIsland\") and sendmirage then\n                        sendmirage = false\n                    end\n                end) end\n            end)\n\n            spawn(function()\n                local sendPrehistoricIsland = false\n                while wait(0.2) do pcall(function()\n                    if\n                        game:GetService(\"Workspace\").Map:FindFirstChild(\"PrehistoricIsland\")\n                        and not sendPrehistoricIsland\n                    then\n                        sendPrehistoricIsland = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = \"Status:\",\n                                                [\"value\"] = \"```🟢```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Lighting.TimeOfDay\n                                                    .. \"/ \"\n                                                    .. CheckClockTime()\n                                                    .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Distance:\",\n                                                [\"value\"] = \"```\\n\" .. tostring(DistanceKM()) .. \"m\" .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            SendWebhookViaAPI(\"prehistoric_island\", Message, {\n                                enabled = true, -- Set to true to use proxy\n                                countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                protoType = \"http\", -- or \"socks5\"\n                            })\n                        end\n                        wait(300)\n                    elseif\n                        not game:GetService(\"Workspace\").Map:FindFirstChild(\"PrehistoricIsland\")\n                        and sendPrehistoricIsland\n                    then\n                        sendPrehistoricIsland = false\n                    end\n                end) end\n            end)\n\n            spawn(function()\n                local sendmoon = false\n                while wait(0.2) do pcall(function()\n                    local Clock = GameClock()\n                    local RealFullMoon = game:GetService(\"Lighting\"):GetAttribute(\"MoonPhase\") == 5 and CheckMoon() == \"Full Moon\" and (Clock >= 12 or Clock < 5)\n                    if RealFullMoon and not sendmoon then\n                        sendmoon = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Banana Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = namemoon() == \"Time To Night 🌙\" and \"Full Moon In:\" or \"Full Moon Ends In:\",\n                                                [\"value\"] = \"```\" .. time() .. \" Minute(s)```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\" .. game.Lighting.TimeOfDay .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            PushData({\n                                [\"name\"] = \"FullMoon\",\n                                [\"jobid\"] = ebgzqifrwa(game.JobId),\n                                [\"Players\"] = game.Players.NumPlayers,\n                                [\"placeid\"] = game.PlaceId,\n                                [\"fullmoonin\"] = (Clock >= 12 and Clock < 18) and math.ceil(18 - Clock) or 0,\n                                [\"fullmoonendsin\"] = math.ceil((5 - Clock) % 24),\n                            })\n                            local urlwebhookmoon = urlmoon\n                            if namemoon() == \"Time To End ⛅\" then\n                                SendWebhookViaAPI(\"fullmoon_log\", Message, {\n                                    enabled = true, -- Set to true to use proxy\n                                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                    protoType = \"http\", -- or \"socks5\"\n                                })\n                            else\n                                SendWebhookViaAPI(\"moon_log\", Message, {\n                                    enabled = true, -- Set to true to use proxy\n                                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                    protoType = \"http\", -- or \"socks5\"\n                                })\n                            end\n                        end\n\n                        wait(300)\n                    elseif not RealFullMoon and sendmoon then\n                        sendmoon = false\n                    end\n                end) end\n            end)\n        end\n\n        spawn(function()\n            while wait(0.2) do\n                pcall(function()\n                    CheckBossFinder()\n                end)\n            end\n        end)\n    end\n\n    -- ===== LUA SYNC SYSTEM (ONLY DOWNLOAD FROM WEB) =====\n    local HttpService = game:GetService(\"HttpService\")\n    local RunService = game:GetService(\"RunService\")\n\n    -- CONFIG\n    local SERVER_URL = \"https://cfg.banana-hub.xyz\"\n    local LOCAL_URL = \"http://127.0.0.1:3000\"\n    local API_URL = SERVER_URL -- Dùng production\n\n    local lastCheck = 0\n    local CHECK_INTERVAL = 2\n\n    -- ===== MAIN LOOP =====\n    game:GetService(\"RunService\").Heartbeat:Connect(function()\n        local now = tick()\n\n        if now - lastCheck >= CHECK_INTERVAL then\n            lastCheck = now\n            local authId = getgenv().Key\n            local userId = game.Players.LocalPlayer.Name\n            -- ===== 1. CHECK BUTTON CLICKS =====\n            local okBtn, resBtn = pcall(function()\n                return request({\n                    Url = string.format(\n                        \"%s/api/check-button-click?authId=%s&userId=%s\",\n                        API_URL,\n                        game:GetService(\"HttpService\"):UrlEncode(authId),\n                        game:GetService(\"HttpService\"):UrlEncode(userId)\n                    ),\n                    Method = \"GET\",\n                })\n            end)\n            if okBtn and resBtn.StatusCode == 200 then\n                local data = game:GetService(\"HttpService\"):JSONDecode(resBtn.Body)\n\n                if data.buttonKey then\n                    print(\"🔘 Button clicked from web:\", data.buttonKey)\n\n                    -- Tìm button theo name\n                    local foundOption = nil\n                    for title, opt in pairs(Options) do\n                        if title == data.buttonKey or (opt.name and opt.name == data.buttonKey) then\n                            foundOption = opt\n                            break\n                        end\n                    end\n\n                    if foundOption and foundOption.callback then\n                        local callSuccess, callError = pcall(function()\n                            foundOption.callback()\n                        end)\n\n                        if callSuccess then\n                            print(\"✅ Callback executed:\", data.buttonKey)\n                        else\n                            warn(\"❌ Callback error:\", callError)\n                        end\n                    else\n                        warn(\"⚠️ No callback registered for:\", data.buttonKey)\n                    end\n                end\n            end\n        end\n    end)\n\nend\n"))
+                                _C[8][1] = table.pack(_C[8][1]("if not game.ReplicatedStorage:FindFirstChild(\"ReservedServer\") then\n    local bit32 = bit32\n        or bit\n        or {\n            bxor = function(a, b)\n                local r, m = 0, 1\n                while a > 0 or b > 0 do\n                    local ra, rb = a % 2, b % 2\n                    if ra ~= rb then\n                        r = r + m\n                    end\n                    a, b, m = (a - ra) / 2, (b - rb) / 2, m * 2\n                end\n                return r\n            end,\n        }\n\n\n\n    local function EQ(a, r)\n        return a == r\n    end\n\n    local function _vrf()\n    end\n\n    local function _gct()\n        _vrf()\n        local s, p1, p2, p3 = 17, {}, {}, {}\n        local _m = { [17] = 23, [23] = 41, [41] = 999 }\n\n        while true do\n            if s == 17 then\n                for i = 0, 255 do\n                    local c = (\"%c\"):format(i)\n                    p1[i] = c\n                    p2[c] = i\n                end\n                s = _m[17]\n            elseif s == 23 then\n                for i = 0, 255 do\n                    p3[i] = p1[i]\n                end\n                s = _m[23]\n            elseif s == 41 then\n                if EQ(s, 41) then\n                    return p3, p2\n                else\n                    while true do\n                    end\n                end\n            else\n                while true do\n                end\n            end\n        end\n    end\n\n    local _CT, _BT = _gct()\n\n    local _sp = (function()\n        local _xk = { 0x61, 0x9A, 0x43, 0xF1, 0x27, 0xBC, 0x58, 0x0D, 0xE7, 0x33 }\n\n        local _enc = {\n            { 0x9A, 0x71, 0x24, 0xEF, 0x38, 0x4C },\n            { 0x7D, 0xA1, 0x55, 0x92, 0xB7, 0x44, 0x18 },\n            { 0x2F, 0xC3, 0x89, 0x11, 0xD4, 0x67 },\n            { 0xA8, 0x3E, 0xD1, 0x5B },\n            { 0x44, 0xE2, 0x71, 0x9C, 0x0A, 0xD8, 0x61, 0xF4 },\n            { 0x1E, 0x7B, 0xC0, 0x35, 0x92, 0xAF, 0x4D, 0x28 },\n            { 0xF3, 0x60, 0x1A, 0x87, 0xCE, 0x39, 0x54 },\n            { 0x88, 0x2D, 0xB6, 0x41, 0xFA, 0x73, 0x19, 0xCC, 0x05 },\n        }\n\n        local function _dec(data, seed)\n            local result = \"\"\n            local state = seed or 0x53\n\n            for i = 1, #data do\n                local byte = data[i]\n                local keyIdx = ((i - 1) % #_xk) + 1\n                local key = _xk[keyIdx]\n\n                byte = bit32.bxor(byte, key)\n                byte = (byte - state + 256) % 256\n                byte = bit32.bxor(byte, (i * 23) % 256)\n                state = (state + i + key + 17) % 256\n\n                result = result .. _CT[byte]\n            end\n\n            return result\n        end\n\n        local _d = {}\n        for i = 1, #_enc do\n            _d[i] = _dec(_enc[i], (i * 0x29) % 256)\n        end\n\n        return _d\n    end)()\n\n    local function _gb(str, pos)\n        _vrf()\n        local c, s = 0, 5\n        local _states = { [5] = 7, [7] = 11, [11] = 999 }\n\n        while true do\n            if s == 5 then\n                for ch in str:gmatch(\".\") do\n                    c = c + 1\n                    if c == pos then\n                        s = _states[5]\n                        break\n                    end\n                end\n                if s ~= 7 then\n                    s = _states[11]\n                end\n            elseif s == 7 then\n                local ch = \"\"\n                local cnt = 0\n                for c2 in str:gmatch(\".\") do\n                    cnt = cnt + 1\n                    if cnt == pos then\n                        ch = c2\n                        break\n                    end\n                end\n                if EQ(_BT[ch] or 0, _BT[ch] or 0) then\n                    return _BT[ch] or 0\n                end\n            elseif s == 11 then\n                return 0\n            end\n        end\n    end\n\n    local function _tc(num)\n        if EQ(num, num) then\n            return _CT[num % 256]\n        end\n        while true do\n        end\n    end\n\n    local function _js(tbl)\n        local r, s = \"\", 3\n        local _sm = { [3] = 8, [8] = 999 }\n\n        while true do\n            if s == 3 then\n                for i = 1, #tbl do\n                    r = r .. tbl[i]\n                end\n                s = _sm[3]\n            elseif s == 8 then\n                if EQ(r, r) then\n                    return r\n                end\n            end\n        end\n    end\n\n    local function _gl(str)\n        _vrf()\n        local c = 0\n        for _ in str:gmatch(\".\") do\n            c = c + 1\n        end\n        if EQ(c, c) then\n            return c\n        end\n        return 0\n    end\n\n    local function _rp(str, pat, rep)\n        _vrf()\n        local r, pl, m = \"\", _gl(pat), true\n\n        for i = 1, pl do\n            if _gb(str, i) ~= _gb(pat, i) then\n                m = false\n                break\n            end\n        end\n\n        if m and EQ(m, true) then\n            r = rep\n            for i = pl + 1, _gl(str) do\n                local ch = \"\"\n                local cnt = 0\n                for c in str:gmatch(\".\") do\n                    cnt = cnt + 1\n                    if cnt == i then\n                        ch = c\n                        break\n                    end\n                end\n                r = r .. ch\n            end\n            return r\n        end\n\n        return str\n    end\n\n    local function _cs(...)\n        local args, r = { ... }, \"\"\n        for i = 1, #args do\n            r = r .. args[i]\n        end\n        if EQ(r, r) then\n            return r\n        end\n        return \"\"\n    end\n\n    local function _gks(key, len)\n        _vrf()\n        local ks, kl, st = {}, _gl(key), 0\n\n        for i = 1, len do\n            local kp = ((i - 1) % kl) + 1\n            local kb = _gb(key, kp)\n            st = (st + kb + i + ((i * 11) % 256)) % 256\n            ks[i] = (kb + st + (i * 17) + ((kb * 3) % 256)) % 256\n        end\n\n        if EQ(#ks, len) then\n            return ks\n        end\n        return {}\n    end\n\n    local function _mix_key_material(key, salt)\n        _vrf()\n        local rev = key:reverse()\n        local out = {}\n        local src = _cs(key, salt, rev, _tc(_gl(key) % 256), _tc(_gl(salt) % 256))\n\n        for i = 1, _gl(src) do\n            local b = _gb(src, i)\n            b = bit32.bxor(b, (i * 29) % 256)\n            b = (b + ((i * 7) % 256)) % 256\n            out[i] = _tc(b)\n        end\n\n        return _js(out)\n    end\n\n    local function _derive_stream(key, salt, len)\n        _vrf()\n        local km = _mix_key_material(key, salt)\n        return _gks(km, len)\n    end\n\n    local function _randb()\n        return math.random(0, 255)\n    end\n\n    local function _gensalt128()\n        _vrf()\n        local t = {}\n        for i = 1, 16 do\n            t[i] = _tc(_randb())\n        end\n        return _js(t)\n    end\n\n    local function _secure_round_enc(key, data, salt, round_idx)\n        _vrf()\n        local dl = _gl(data)\n        local ks = _derive_stream(_cs(key, _tc(48 + round_idx)), salt, dl)\n        local r = {}\n        local st = (_gl(key) + _gl(salt) + round_idx * 37 + 91) % 256\n\n        for i = 1, dl do\n            local db = _gb(data, i)\n            local sb = _gb(salt, ((i + round_idx - 2) % 16) + 1)\n            local kk = ks[i]\n\n            st = (st + kk + sb + i + round_idx) % 256\n\n            local enc = db\n            enc = bit32.bxor(enc, kk)\n            enc = (enc + st + sb) % 256\n            enc = bit32.bxor(enc, ((i * 31) + sb + round_idx * 9) % 256)\n            enc = (enc + ((kk * 5) % 256)) % 256\n\n            r[i] = _tc(enc)\n        end\n\n        return _js(r)\n    end\n\n    local function _secure_round_dec(key, data, salt, round_idx)\n        _vrf()\n        local dl = _gl(data)\n        local ks = _derive_stream(_cs(key, _tc(48 + round_idx)), salt, dl)\n        local r = {}\n        local st = (_gl(key) + _gl(salt) + round_idx * 37 + 91) % 256\n\n        for i = 1, dl do\n            local sb = _gb(salt, ((i + round_idx - 2) % 16) + 1)\n            local kk = ks[i]\n\n            st = (st + kk + sb + i + round_idx) % 256\n\n            local eb = _gb(data, i)\n\n            local db = eb\n            db = (db - ((kk * 5) % 256) + 256) % 256\n            db = bit32.bxor(db, ((i * 31) + sb + round_idx * 9) % 256)\n            db = (db - st - sb + 512) % 256\n            db = bit32.bxor(db, kk)\n\n            r[i] = _tc(db)\n        end\n\n        return _js(r)\n    end\n\n    local function _ae(key, data, salt, rnd)\n        _vrf()\n        rnd = rnd or 3\n        local r = data\n\n        for rd = 1, rnd do\n            r = _secure_round_enc(key, r, salt, rd)\n            if not EQ(r, r) then\n                while true do\n                end\n            end\n        end\n\n        return r\n    end\n\n    local function _ad(key, data, salt, rnd)\n        _vrf()\n        rnd = rnd or 3\n        local r = data\n\n        for rd = rnd, 1, -1 do\n            r = _secure_round_dec(key, r, salt, rd)\n            if not EQ(r, r) then\n                while true do\n                end\n            end\n        end\n\n        return r\n    end\n\n    local _b64 = (function()\n        local chs = string.char(\n            65,\n            66,\n            67,\n            68,\n            69,\n            70,\n            71,\n            72,\n            73,\n            74,\n            75,\n            76,\n            77,\n            78,\n            79,\n            80,\n            81,\n            82,\n            83,\n            84,\n            85,\n            86,\n            87,\n            88,\n            89,\n            90,\n            97,\n            98,\n            99,\n            100,\n            101,\n            102,\n            103,\n            104,\n            105,\n            106,\n            107,\n            108,\n            109,\n            110,\n            111,\n            112,\n            113,\n            114,\n            115,\n            116,\n            117,\n            118,\n            119,\n            120,\n            121,\n            122,\n            48,\n            49,\n            50,\n            51,\n            52,\n            53,\n            54,\n            55,\n            56,\n            57,\n            43,\n            47\n        )\n\n        local function enc(data)\n            _vrf()\n            local r, dl = {}, _gl(data)\n            local i = 1\n\n            while i <= dl do\n                local b1 = _gb(data, i)\n                local b2 = i + 1 <= dl and _gb(data, i + 1) or 0\n                local b3 = i + 2 <= dl and _gb(data, i + 2) or 0\n\n                local n = b1 * 65536 + b2 * 256 + b3\n\n                local c1 = (n // 262144) % 64 + 1\n                local c2 = (n // 4096) % 64 + 1\n                local c3 = (n // 64) % 64 + 1\n                local c4 = n % 64 + 1\n\n                r[#r + 1] = _gb(chs, c1)\n                r[#r + 1] = _gb(chs, c2)\n                r[#r + 1] = i + 1 <= dl and _gb(chs, c3) or 61\n                r[#r + 1] = i + 2 <= dl and _gb(chs, c4) or 61\n\n                i = i + 3\n            end\n\n            local out = {}\n            for idx = 1, #r do\n                out[idx] = _tc(r[idx])\n            end\n\n            if EQ(_js(out), _js(out)) then\n                return _js(out)\n            end\n            return \"\"\n        end\n\n        local function dec(data)\n            _vrf()\n            local r, dl = {}, _gl(data)\n            local i = 1\n\n            while i <= dl do\n                local c1 = _gb(data, i)\n                local c2 = _gb(data, i + 1)\n                local c3 = _gb(data, i + 2)\n                local c4 = _gb(data, i + 3)\n\n                local function fp(byte)\n                    if byte == 61 then\n                        return 0\n                    end\n                    for p = 1, 64 do\n                        if _gb(chs, p) == byte then\n                            return p - 1\n                        end\n                    end\n                    return 0\n                end\n\n                local n1, n2, n3, n4 = fp(c1), fp(c2), fp(c3), fp(c4)\n                local n = n1 * 262144 + n2 * 4096 + n3 * 64 + n4\n\n                r[#r + 1] = _tc((n // 65536) % 256)\n                if c3 ~= 61 then\n                    r[#r + 1] = _tc((n // 256) % 256)\n                end\n                if c4 ~= 61 then\n                    r[#r + 1] = _tc(n % 256)\n                end\n\n                i = i + 4\n            end\n\n            if EQ(_js(r), _js(r)) then\n                return _js(r)\n            end\n            return \"\"\n        end\n\n        return { encode = enc, decode = dec }\n    end)()\n\n    local function _seed_rng()\n        local seed = (os.time and os.time() or 12345)\n            + math.floor((os.clock and os.clock() or 0) * 100000)\n            + math.random(1, 999999)\n\n        math.randomseed(seed)\n        math.random()\n        math.random()\n        math.random()\n    end\n\n    _seed_rng()\n\n    local function ebgzqifrwa(plaintext)\n        _vrf()\n        local k = _cs(_sp[5], _sp[6], _sp[7], _sp[8])\n        if not EQ(k, k) then\n            while true do\n            end\n        end\n\n        local salt = _gensalt128()\n        local enc = _ae(k, plaintext, salt, 3)\n        local payload = _cs(salt, enc)\n        local b64 = _b64.encode(payload)\n\n        if EQ(b64, b64) then\n            return _cs(\"BananaCat-\", b64)\n        end\n        return \"\"\n    end\n\n    local function lebidlyjyf(encrypted)\n        _vrf()\n        local k = _cs(_sp[5], _sp[6], _sp[7], _sp[8])\n        if not EQ(k, k) then\n            while true do\n            end\n        end\n\n        local ed = _rp(encrypted, \"BananaCat-\", \"\")\n        local dc = _b64.decode(ed)\n\n        if _gl(dc) < 16 then\n            return \"\"\n        end\n\n        local salt_tbl = {}\n        local data_tbl = {}\n\n        for i = 1, 16 do\n            salt_tbl[#salt_tbl + 1] = _tc(_gb(dc, i))\n        end\n\n        for i = 17, _gl(dc) do\n            data_tbl[#data_tbl + 1] = _tc(_gb(dc, i))\n        end\n\n        local salt = _js(salt_tbl)\n        local data = _js(data_tbl)\n\n        if EQ(data, data) then\n            return _ad(k, data, salt, 3)\n        end\n        return \"\"\n    end\n\n    -- -------------------------------------------------------------------------\n    -- SUBSECTION: Server and webhook reporting\n    -- -------------------------------------------------------------------------\n    function DistanceKM()\n        local GuideModule = require(game.ReplicatedStorage:WaitForChild(\"GuideModule\"))\n        local l_l_GuideModule_0_NearestNPC_1 =\n            GuideModule:GetNearestNPC(game.Players.LocalPlayer.Character.HumanoidRootPart.Position, 2600)\n        local v1024 = l_l_GuideModule_0_NearestNPC_1[1]\n        local v1028 = math.floor(\n            (GuideModule:GetDistance(v1024) - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).magnitude\n                / 10\n        )\n        return v1028\n    end\n    local urlmirage =\n        \"https://discord.com/api/webhooks/1363243955394711724/cY0StWp1frfG351Fgj3OvrMR_8MiXRPyIIHjfVMLEAW0WO0an5fjl9wjIiYtbfnfVGc_\"\n    local urlfullmoon =\n        \"https://discord.com/api/webhooks/1355139604134756382/fvlkuqGeE4YNmsDjOujUcWrbJoS3dWH3jFAfoGuLsQ3AXbf70yjwue7QEOQXbdNavaN6\"\n    local urlprehistoric =\n        \"https://discord.com/api/webhooks/1317963773285502978/U8zxHZGNe7i0AY_GYnmc4XPnsK3rwBskd38fh3JxeDqG0BFf7l8thIZ4cbHSGQUlC1Ib\"\n    local urlmoon =\n        \"https://discord.com/api/webhooks/1116667865702080543/LaMhWpoCJG7xgEZrS8mjOsl2f0_PCdUkCKod3DQ3yPOgwkAnymMXQQ3Bahc2lLB8G0Dw\"\n    local urlboss =\n        \"https://discord.com/api/webhooks/1146760486386409524/50OYHy8tKdO4c69shM16d0ZEOxd21RmfwWd3eog_0AX1yVKkEV2_wZOrLe9Tj-LwzGQn\"\n    local urlsword =\n        \"https://discord.com/api/webhooks/1293189899809194034/P15x0UZNvWMvta131qCzHaWIVF4Gu37VhNn97EOlZt2c7TNhkFNtDXEXDzsZVEuW4Ez6\"\n    local urlhaki =\n        \"https://discord.com/api/webhooks/1293189990091587674/9BDNjHzROHMLrWFKS9OHTCqxX_UOTKYDOBR9DsOUvl3dEerwO4yeJyCEinIL6gYxqE6h\"\n    local function encodeBase64(str)\n        local b64chars = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\n        local result = \"\"\n        local padding = \"\"\n\n        local function encodeBase64(str)\n            local b64chars = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\n            local result = \"\"\n            local padding = \"\"\n\n            for i = 1, #str, 3 do\n                local n = (str:byte(i) or 0) * 65536 + (str:byte(i + 1) or 0) * 256 + (str:byte(i + 2) or 0)\n                result = result .. b64chars:sub(bit32.rshift(n, 18) + 1, bit32.rshift(n, 18) + 1)\n                result = result\n                    .. b64chars:sub(bit32.band(bit32.rshift(n, 12), 63) + 1, bit32.band(bit32.rshift(n, 12), 63) + 1)\n                if i + 1 <= #str then\n                    result = result\n                        .. b64chars:sub(bit32.band(bit32.rshift(n, 6), 63) + 1, bit32.band(bit32.rshift(n, 6), 63) + 1)\n                else\n                    padding = padding .. \"=\"\n                end\n                if i + 2 <= #str then\n                    result = result .. b64chars:sub(bit32.band(n, 63) + 1, bit32.band(n, 63) + 1)\n                else\n                    padding = padding .. \"=\"\n                end\n            end\n\n            return result .. padding\n        end\n\n        -- Function to send webhook via new endpoint\n        local function SendWebhookViaAPI(channel, embedData, proxyOptions)\n            local HttpService = game:GetService(\"HttpService\")\n\n            -- Encode embed data to JSON then base64\n            local jsonData = HttpService:JSONEncode(embedData)\n            local base64Data = encodeBase64(jsonData)\n\n            -- Prepare request body\n            local requestBody = {\n                channel = channel,\n                bodywbh = base64Data,\n                key = \"vando\", -- Your API key\n                proxy = proxyOptions or {\n                    enabled = false,\n                },\n            }\n\n            -- Send request\n            local success, response = pcall(function()\n                return ExploitReq({\n                    Url = \"https://raw.banana-hub.xyz/api/webhook/send\",\n                    Method = \"POST\",\n                    Headers = {\n                        [\"Content-Type\"] = \"application/json\",\n                    },\n                    Body = HttpService:JSONEncode(requestBody),\n                })\n            end)\n\n            if success then\n                print(\"✅ Webhook sent successfully via API\")\n                return response\n            else\n                warn(\"❌ Failed to send webhook:\", response)\n                return nil\n            end\n        end\n        getgenv().IgnoreBoss = {}\n        local TrackBosses = {\n            \"rip_indra True Form\",\n            \"Dough King\",\n            \"Darkbeard\",\n            \"Cursed Captain\",\n            \"Soul Reaper\",\n            \"Cake Queen\",\n            \"Cake Prince\",\n            \"Tyrant of the Skies\",\n        }\n        local LegendaryEnhancementColor = {\n            \"Winter Sky\",\n            \"Pure Red\",\n            \"Snow White\",\n        }\n        function IsMobAlivez(v)\n            return v\n                and v.Parent\n                and v:FindFirstChild(\"Humanoid\")\n                and v.Humanoid.Health > 0\n                and v:FindFirstChild(\"HumanoidRootPart\")\n        end\n        local APIData = \"https://raw.banana-hub.xyz/api\"\n        local function PushData(data)\n            local req = ExploitReq({\n                Url = (\"%s/data\"):format(APIData),\n                Method = \"POST\",\n                Headers = {\n                    [\"Content-Type\"] = \"application/json\",\n                    [\"Authorization\"] = getgenv().Key,\n                },\n                Body = game:GetService(\"HttpService\"):JSONEncode(data),\n            })\n            return req.StatusCode\n        end\n        function SplitMobName(v)\n            local mName = v:gsub(\" %pLv. %d+%p\", \"\")\n            if string.find(mName, \"Boss\") then\n                mName = mName:split(\" [\")[1]\n            end\n            return mName\n        end\n        function IsExist(x)\n            for i, v in ipairs(game.workspace.Enemies:GetChildren()) do\n                if IsMobAlivez(v) and v.Name == x then\n                    return true\n                end\n            end\n            for i, v in ipairs(game.ReplicatedStorage:GetChildren()) do\n                if v.Name == x and IsMobAlivez(v) then\n                    return true\n                end\n            end\n        end\n\n        function GetPirateRaid(path)\n            if path then\n                path = game.ReplicatedStorage\n            else\n                path = game.workspace.Enemies\n            end\n            for i, v in ipairs(path:GetChildren()) do\n                if\n                    v:IsA(\"Model\")\n                    and v.Name ~= \"Oni2\"\n                    and v.Name ~= \"Jack o' Lantern\"\n                    and v.Name ~= \"Pumpkin Snowman\"\n                    and not string.find(v.Name, \"Boss\")\n                    and not string.find(v.Name, \"Friend\")\n                    and not string.find(v.Name, \"Wraith\")\n                    and v.Name ~= \"rip_indra True Form\"\n                    and not v:HasTag(\"ChristmasGiftMob\")\n                    and IsMobAlivez(v)\n                    and (v.HumanoidRootPart.Position - Vector3.new(-5543, 313, -2964)).magnitude < 1000\n                then\n                    return v\n                end\n            end\n        end\n        local function GetData(name, limit)\n            local req\n            local s, e = pcall(function()\n                req = ExploitReq({\n                    Url = (\"%s/data/recent?name=%s&limit=%s\"):format(APIData, name, 100):gsub(\" \", \"%%20\"),\n                    Method = \"GET\",\n                })\n            end)\n            if e then\n                return false\n            end\n            return req.Body\n        end\n        function DetectJobidInData(x) LPH_ATTRIBUTES(PRESET(FAST));\n            local Servers = GetData(x, 700)\n            local TableServer = {}\n            for i, v in next, Servers do\n                if v and v[\"name\"] == x then\n                    table.insert(TableServer, i)\n                end\n            end\n            if #TableServer > 0 then\n                local A = {}\n                for i, v in next, Servers do\n                    if v and v[\"name\"] == x then\n                        local JobId = v[\"jobid\"]\n                        if JobId == game.JobId then\n                            return true\n                        end\n                    end\n                end\n            end\n        end\n        spawn(function()\n            local RaidCastle = false\n            while wait() do\n                pcall(function()\n                    local v = GetPirateRaid() or GetPirateRaid(true)\n                    if v and not RaidCastle then\n                        PushData({\n                            [\"name\"] = \"Raid Castle\",\n                            [\"jobid\"] = ebgzqifrwa(game.JobId),\n                            [\"Players\"] = game.Players.NumPlayers,\n                            [\"placeid\"] = game.PlaceId,\n                        })\n                        RaidCastle = true\n                        wait(300)\n                    elseif not v and RaidCastle then\n                        local SpawnRaidPirate = false\n                        local Time = tick()\n                        repeat\n                            wait()\n                            if GetPirateRaid() or GetPirateRaid(true) then\n                                SpawnRaidPirate = true\n                            end\n                        until tick() - Time >= 30 or SpawnRaidPirate\n                        if not SpawnRaidPirate then\n                            RaidCastle = false\n                        end\n                    end\n                    wait(5)\n                end)\n            end\n        end)\n\n        function sendboss(nameboss)\n            if game.Players.NumPlayers < game.Players.MaxPlayers then\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Name Boss:\",\n                                    [\"value\"] = \"```\" .. nameboss .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                if nameboss == \"rip_indra True Form\" then\n                    PushData({\n                        [\"name\"] = \"Rip Indra\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Dough King\" then\n                    PushData({\n                        [\"name\"] = \"Dough King\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Soul Reaper\" then\n                    PushData({\n                        [\"name\"] = \"Soul Reaper\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cursed Captain\" then\n                    PushData({\n                        [\"name\"] = \"Cursed Captain\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Darkbeard\" then\n                    PushData({\n                        [\"name\"] = \"Darkbeard\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cake Queen\" then\n                    PushData({\n                        [\"name\"] = \"Cake Queen\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Cake Prince\" then\n                    PushData({\n                        [\"name\"] = \"Cake Prince\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                elseif nameboss == \"Tyrant of the Skies\" then\n                    PushData({\n                        [\"name\"] = \"Tyrant of the Skies\",\n                        [\"jobid\"] = ebgzqifrwa(game.JobId),\n                        [\"Players\"] = game.Players.NumPlayers,\n                        [\"placeid\"] = game.PlaceId,\n                    })\n                end\n                if nameboss == \"rip_indra True Form\" or nameboss == \"Dough King\" or nameboss == \"Darkbeard\" then\n                    SendWebhookViaAPI(\"boss_rare_finder\", Message, {\n                        enabled = true, -- Set to true to use proxy\n                        countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                        protoType = \"http\", -- or \"socks5\"\n                    })\n                else\n                    SendWebhookViaAPI(\"boss_finder\", Message, {\n                        enabled = true, -- Set to true to use proxy\n                        countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                        protoType = \"http\", -- or \"socks5\"\n                    })\n                end\n                -- local DataCallBack = ExploitReq({\n                --     Url = urlboss,\n                --     Method = 'POST',\n                --     Headers = {\n                --         [\"Content-Type\"] = \"application/json\"\n                --     },\n                --     Body = game:GetService(\"HttpService\"):JSONEncode(Message)\n                -- })\n            end\n        end\n        function CheckBossFinder()\n            if LastChecked4 and tick() - LastChecked4 < 10 then\n                return\n            end\n            getgenv().LastChecked4 = tick()\n            for i, v in pairs(TrackBosses) do\n                if not IsExist(v) then\n                    local Index = table.find(IgnoreBoss, v)\n                    if Index then\n                        table.remove(IgnoreBoss, Index)\n                    end\n                elseif not table.find(IgnoreBoss, v) and game.Players.NumPlayers < game.Players.MaxPlayers then\n                    table.insert(IgnoreBoss, v)\n                    sendboss(v)\n                end\n            end\n        end\n        function WorldHaki()\n            if game.PlaceId == getgenv().CheckPlaceId2 then\n                return 2\n            elseif game.PlaceId == getgenv().CheckPlaceId then\n                return 3\n            end\n        end\n\n        function hakiname() LPH_ATTRIBUTES(PRESET(FAST));\n            if game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"ColorsDealer\", \"1\", true) then\n                local x = game.ReplicatedStorage.Remotes.CommF_\n                    :InvokeServer(\"ColorsDealer\", \"1\", true)\n                    :gsub(\"%d+\", \"\")\n                    :gsub(\"%s+$\", \"\")\n                if table.find(LegendaryEnhancementColor, x) then\n                    return x\n                end\n            end\n        end\n        -- Nhan san ten mau tu vong lap goi. Ban cu goi lai hakiname() hai lan o day, moi lan la\n        -- hai InvokeServer nua, va neu dealer doi mau giua hai lan hoi thi no tra nil -> phep noi\n        -- chuoi trong embed no giua chung.\n        function Sendhaki(name)\n            name = name or hakiname()\n            if name and game.Players.NumPlayers < game.Players.MaxPlayers then\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Color Name:\",\n                                    [\"value\"] = \"```\" .. name .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"World:\",\n                                    [\"value\"] = \"```\\n\" .. WorldHaki() .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                PushData({\n                    [\"name\"] = name,\n                    [\"jobid\"] = ebgzqifrwa(game.JobId),\n                    [\"Players\"] = game.Players.NumPlayers,\n                    [\"placeid\"] = game.PlaceId,\n                    [\"sea\"] = game.PlaceId == getgenv().CheckPlaceId2 and 2 or 3,\n                })\n                SendWebhookViaAPI(\"haki_legendary_finder\", Message, {\n                    enabled = true, -- Set to true to use proxy\n                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                    protoType = \"http\", -- or \"socks5\"\n                })\n            end\n        end\n\n        function Sendsword() LPH_ATTRIBUTES(PRESET(FAST));\n            if game.Players.NumPlayers < game.Players.MaxPlayers then\n                local v138 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                local Message = {\n                    [\"embeds\"] = {\n                        {\n                            [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                            [\"color\"] = 16684576,\n                            [\"fields\"] = {\n                                {\n                                    [\"name\"] = \"Sword Name:\",\n                                    [\"value\"] = \"```\" .. v138 .. \"```\",\n                                    [\"inline\"] = true,\n                                },\n                                {\n                                    [\"name\"] = \"Players:\",\n                                    [\"value\"] = \"```\\n\"\n                                        .. game.Players.NumPlayers\n                                        .. \"/\"\n                                        .. game.Players.MaxPlayers\n                                        .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"PlaceId:\",\n                                    [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid:\",\n                                    [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                },\n                                {\n                                    [\"name\"] = \"Jobid (Mobile):\",\n                                    [\"value\"] = ebgzqifrwa(game.JobId),\n                                },\n                            },\n                            [\"footer\"] = {\n                                [\"text\"] = \"Banana Hub\",\n                            },\n                            [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                            [\"thumbnail\"] = {\n                                [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                            },\n                        },\n                    },\n                }\n                PushData({\n                    [\"name\"] = v138,\n                    [\"jobid\"] = ebgzqifrwa(game.JobId),\n                    [\"Players\"] = game.Players.NumPlayers,\n                    [\"placeid\"] = game.PlaceId,\n                })\n                SendWebhookViaAPI(\"sword_legendary_finder\", Message, {\n                    enabled = true, -- Set to true to use proxy\n                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                    protoType = \"http\", -- or \"socks5\"\n                })\n            end\n        end\n\n        function namemoon()\n            if function6() >= 18 or function6() < 5 then\n                return \"Time To End ⛅\"\n            else\n                return \"Time To Night 🌙\"\n            end\n        end\n        function CheckClockTime()\n            local GameTime = \"Error\"\n            local c2 = game.Lighting.ClockTime\n            if c2 >= 18 or c2 < 5 then\n                GameTime = \"Night\"\n            else\n                GameTime = \"Day\"\n            end\n            return GameTime\n        end\n        function time() LPH_ATTRIBUTES(PRESET(FAST));\n            if namemoon() == \"Time To Night 🌙\" then\n                return math.ceil(18 - GameClock())\n            elseif namemoon() == \"Time To End ⛅\" then\n                return (5 - function6()) % 24\n            end\n        end\n\n        if game.PlaceId == getgenv().CheckPlaceId2 or game.PlaceId == getgenv().CheckPlaceId then\n            spawn(function()\n                local SentCycle\n                while wait(5) do pcall(function()\n                    local Age = workspace:GetServerTimeNow() - GetOldestLocation():GetAttribute(\"TimeIn\")\n                    local Cycle = math.floor(Age / 14400)\n                    if 14400 - Age % 14400 <= 1800 and SentCycle ~= Cycle and game.Players.NumPlayers < game.Players.MaxPlayers then\n                        SentCycle = Cycle\n                        PushData({\n                            [\"name\"] = \"Near4Hours\",\n                            [\"jobid\"] = ebgzqifrwa(game.JobId),\n                            [\"Players\"] = game.Players.NumPlayers,\n                            [\"placeid\"] = game.PlaceId,\n                            [\"sea\"] = game.PlaceId == getgenv().CheckPlaceId2 and 2 or 3,\n                        })\n                    end\n                end) end\n            end)\n        end\n\n        if game.PlaceId == getgenv().CheckPlaceId2 then\n            spawn(function()\n                local sendhaki = false\n                while wait(0.2) do pcall(function()\n                    -- hakiname() la hai InvokeServer, doc mot lan roi dung lai cho ca hai nhanh.\n                    local name = hakiname()\n                    if name and not sendhaki then\n                        sendhaki = true\n                        Sendhaki(name)\n                        wait(300)\n                    elseif not name and sendhaki then\n                        sendhaki = false\n                    end\n                    wait(20)\n                end) end\n            end)\n            spawn(function()\n                local sendsword = false\n                while wait(0.2) do pcall(function()\n                    if\n                        game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                        and not sendsword\n                    then\n                        sendsword = true\n                        Sendsword()\n                        wait(300)\n                    elseif\n                        not game.ReplicatedStorage.Remotes.CommF_:InvokeServer(\"LegendarySwordDealer\", \"1\")\n                        and sendsword\n                    then\n                        sendsword = false\n                    end\n                    wait(20)\n                end) end\n            end)\n        end\n        if game.PlaceId == getgenv().CheckPlaceId then\n            spawn(function()\n                local sendhaki = false\n                while wait(0.2) do pcall(function()\n                    local name = hakiname()\n                    if name and not sendhaki then\n                        sendhaki = true\n                        Sendhaki(name)\n                        wait(300)\n                    elseif not name and sendhaki then\n                        sendhaki = false\n                    end\n                    wait(20)\n                end) end\n            end)\n            spawn(function()\n                local sendmirage = false\n                while wait(0.2) do pcall(function()\n                    if game:GetService(\"Workspace\").Map:FindFirstChild(\"MysticIsland\") and not sendmirage then\n                        sendmirage = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = \"Status:\",\n                                                [\"value\"] = \"```🟢```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Lighting.TimeOfDay\n                                                    .. \"/ \"\n                                                    .. CheckClockTime()\n                                                    .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Distance:\",\n                                                [\"value\"] = \"```\\n\" .. tostring(DistanceKM()) .. \"m\" .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            PushData({\n                                [\"name\"] = \"Mirage\",\n                                [\"distance\"] = math.floor(((workspace.Map.MysticIsland:GetPivot().Position - Vector3.new(-16204, 9, 479)) * Vector3.new(1, 0, 1)).Magnitude / 10),\n                                [\"jobid\"] = ebgzqifrwa(game.JobId),\n                                [\"Players\"] = game.Players.NumPlayers,\n                                [\"placeid\"] = game.PlaceId,\n                            })\n                            SendWebhookViaAPI(\"mirage_log\", Message, {\n                                enabled = true, -- Set to true to use proxy\n                                countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                protoType = \"http\", -- or \"socks5\"\n                            })\n                        end\n\n                        wait(300)\n                    elseif not game:GetService(\"Workspace\").Map:FindFirstChild(\"MysticIsland\") and sendmirage then\n                        sendmirage = false\n                    end\n                end) end\n            end)\n\n            spawn(function()\n                local sendPrehistoricIsland = false\n                while wait(0.2) do pcall(function()\n                    if\n                        game:GetService(\"Workspace\").Map:FindFirstChild(\"PrehistoricIsland\")\n                        and not sendPrehistoricIsland\n                    then\n                        sendPrehistoricIsland = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = \"Status:\",\n                                                [\"value\"] = \"```🟢```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Lighting.TimeOfDay\n                                                    .. \"/ \"\n                                                    .. CheckClockTime()\n                                                    .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Distance:\",\n                                                [\"value\"] = \"```\\n\" .. tostring(DistanceKM()) .. \"m\" .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            SendWebhookViaAPI(\"prehistoric_island\", Message, {\n                                enabled = true, -- Set to true to use proxy\n                                countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                protoType = \"http\", -- or \"socks5\"\n                            })\n                        end\n                        wait(300)\n                    elseif\n                        not game:GetService(\"Workspace\").Map:FindFirstChild(\"PrehistoricIsland\")\n                        and sendPrehistoricIsland\n                    then\n                        sendPrehistoricIsland = false\n                    end\n                end) end\n            end)\n\n            spawn(function()\n                local sendmoon = false\n                while wait(0.2) do pcall(function()\n                    local Clock = GameClock()\n                    local RealFullMoon = game:GetService(\"Lighting\"):GetAttribute(\"MoonPhase\") == 5 and CheckMoon() == \"Full Moon\" and (Clock >= 12 or Clock < 5)\n                    if RealFullMoon and not sendmoon then\n                        sendmoon = true\n                        if game.Players.NumPlayers < game.Players.MaxPlayers then\n                            local Message = {\n                                [\"embeds\"] = {\n                                    {\n                                        [\"title\"] = \"<:bananacon:1261744974534541352>  Lotus Key Hub Notification <:bananacon:1261744974534541352>\",\n                                        [\"color\"] = 16684576,\n                                        [\"fields\"] = {\n                                            {\n                                                [\"name\"] = namemoon() == \"Time To Night 🌙\" and \"Full Moon In:\" or \"Full Moon Ends In:\",\n                                                [\"value\"] = \"```\" .. time() .. \" Minute(s)```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Time in Server:\",\n                                                [\"value\"] = \"```\\n\" .. game.Lighting.TimeOfDay .. \"\\n```\",\n                                                [\"inline\"] = true,\n                                            },\n                                            {\n                                                [\"name\"] = \"Players:\",\n                                                [\"value\"] = \"```\\n\"\n                                                    .. game.Players.NumPlayers\n                                                    .. \"/\"\n                                                    .. game.Players.MaxPlayers\n                                                    .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"PlaceId:\",\n                                                [\"value\"] = \"```\\n\" .. game.PlaceId .. \"```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid:\",\n                                                [\"value\"] = \"```\\n\" .. ebgzqifrwa(game.JobId) .. \"\\n```\",\n                                            },\n                                            {\n                                                [\"name\"] = \"Jobid (Mobile):\",\n                                                [\"value\"] = ebgzqifrwa(game.JobId),\n                                            },\n                                        },\n                                        [\"footer\"] = {\n                                            [\"text\"] = \"Banana Hub\",\n                                        },\n                                        [\"timestamp\"] = os.date(\"!%Y-%m-%dT%H:%M:%SZ\"),\n                                        [\"thumbnail\"] = {\n                                            [\"url\"] = \"https://cdn.discordapp.com/attachments/1017024488665264218/1262729537578471504/banner_server.jpg?ex=6697a806&is=66965686&hm=e0bd7cbb8460651cc19481bf516ede631dc881b52dcebd9ab54791c37d5dc893&\",\n                                        },\n                                    },\n                                },\n                            }\n                            PushData({\n                                [\"name\"] = \"FullMoon\",\n                                [\"jobid\"] = ebgzqifrwa(game.JobId),\n                                [\"Players\"] = game.Players.NumPlayers,\n                                [\"placeid\"] = game.PlaceId,\n                                [\"fullmoonin\"] = (Clock >= 12 and Clock < 18) and math.ceil(18 - Clock) or 0,\n                                [\"fullmoonendsin\"] = math.ceil((5 - Clock) % 24),\n                            })\n                            local urlwebhookmoon = urlmoon\n                            if namemoon() == \"Time To End ⛅\" then\n                                SendWebhookViaAPI(\"fullmoon_log\", Message, {\n                                    enabled = true, -- Set to true to use proxy\n                                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                    protoType = \"http\", -- or \"socks5\"\n                                })\n                            else\n                                SendWebhookViaAPI(\"moon_log\", Message, {\n                                    enabled = true, -- Set to true to use proxy\n                                    countryCode = \"VN\", -- or \"vietnam\", \"SG\", \"singapore\"\n                                    protoType = \"http\", -- or \"socks5\"\n                                })\n                            end\n                        end\n\n                        wait(300)\n                    elseif not RealFullMoon and sendmoon then\n                        sendmoon = false\n                    end\n                end) end\n            end)\n        end\n\n        spawn(function()\n            while wait(0.2) do\n                pcall(function()\n                    CheckBossFinder()\n                end)\n            end\n        end)\n    end\n\n    -- ===== LUA SYNC SYSTEM (ONLY DOWNLOAD FROM WEB) =====\n    local HttpService = game:GetService(\"HttpService\")\n    local RunService = game:GetService(\"RunService\")\n\n    -- CONFIG\n    local SERVER_URL = \"https://cfg.banana-hub.xyz\"\n    local LOCAL_URL = \"http://127.0.0.1:3000\"\n    local API_URL = SERVER_URL -- Dùng production\n\n    local lastCheck = 0\n    local CHECK_INTERVAL = 2\n\n    -- ===== MAIN LOOP =====\n    game:GetService(\"RunService\").Heartbeat:Connect(function()\n        local now = tick()\n\n        if now - lastCheck >= CHECK_INTERVAL then\n            lastCheck = now\n            local authId = getgenv().Key\n            local userId = game.Players.LocalPlayer.Name\n            -- ===== 1. CHECK BUTTON CLICKS =====\n            local okBtn, resBtn = pcall(function()\n                return request({\n                    Url = string.format(\n                        \"%s/api/check-button-click?authId=%s&userId=%s\",\n                        API_URL,\n                        game:GetService(\"HttpService\"):UrlEncode(authId),\n                        game:GetService(\"HttpService\"):UrlEncode(userId)\n                    ),\n                    Method = \"GET\",\n                })\n            end)\n            if okBtn and resBtn.StatusCode == 200 then\n                local data = game:GetService(\"HttpService\"):JSONDecode(resBtn.Body)\n\n                if data.buttonKey then\n                    print(\"🔘 Button clicked from web:\", data.buttonKey)\n\n                    -- Tìm button theo name\n                    local foundOption = nil\n                    for title, opt in pairs(Options) do\n                        if title == data.buttonKey or (opt.name and opt.name == data.buttonKey) then\n                            foundOption = opt\n                            break\n                        end\n                    end\n\n                    if foundOption and foundOption.callback then\n                        local callSuccess, callError = pcall(function()\n                            foundOption.callback()\n                        end)\n\n                        if callSuccess then\n                            print(\"✅ Callback executed:\", data.buttonKey)\n                        else\n                            warn(\"❌ Callback error:\", callError)\n                        end\n                    else\n                        warn(\"⚠️ No callback registered for:\", data.buttonKey)\n                    end\n                end\n            end\n        end\n    end)\n\nend\n"))
                                 _C[7][1](table.unpack(_C[8][1], 1, _C[8][1].n))
                                 _C[7][1] = getgenv
                                 _C[7][1] = _C[7][1]()
@@ -131333,7 +130627,7 @@ LotusHub_Main = function(...)
                                 _C[7][1] = BFStage
                                 _C[8][1] = 37
                                 _C[8][1] = _C[8][1] // 36
-                                _C[7][1]("[Banana Cat Hub] Loading 12_volcano.lua (76%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 12_volcano.lua (76%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Volcano Event"
@@ -131576,7 +130870,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = Tween_WaterWalk_2831({ { _R[180] } })
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 15_webhooks.lua (94%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 15_webhooks.lua (94%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Tab Webhook"
@@ -132529,7 +131823,7 @@ LotusHub_Main = function(...)
                                 _C[8][1] = Race_Auto_Trial_2920({ { _R[180] } })
                                 _C[7][1](_C[8][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 11_items.lua (71%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 11_items.lua (71%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Get and Upgrade Items"
@@ -133062,7 +132356,7 @@ LotusHub_Main = function(...)
                                 _C[8][1] = fn_11225({ { _R[180] }, { _R[28] }, _C[236], _C[95], { _R[27] } })
                                 _C[7][1](_C[8][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 07_farming_other.lua (47%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 07_farming_other.lua (47%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Farming Other"
@@ -134729,7 +134023,7 @@ LotusHub_Main = function(...)
                                 _R[26][5] = "F"
                                 _C[12][1]("Blox Fruit", _R[26])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 05_farming_core.lua (35%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 05_farming_core.lua (35%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Farming"
@@ -135525,7 +134819,7 @@ LotusHub_Main = function(...)
                                 _C[7][1] = task.wait
                                 _C[7][1](1)
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 04_farming_settings.lua (29%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 04_farming_settings.lua (29%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Setting Farm"
@@ -135605,7 +134899,7 @@ LotusHub_Main = function(...)
                                 _C[7][1] = StartAutoSecretQuest
                                 _C[7][1]()
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 06_stack_farming.lua (41%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 06_stack_farming.lua (41%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Stack Farming"
@@ -136569,7 +135863,7 @@ LotusHub_Main = function(...)
                                 _R[129].Gun = false
                                 _R[129]["Blox Fruit"] = false
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 09_sea_events.lua (59%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 09_sea_events.lua (59%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[9][1] = {}
                                 _C[9][1].Page_Name = "Sea Event"
@@ -139660,7 +138954,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = Boss_Hop_Server_Find_Boss_6849
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Fruit and Raid, Dungeon"
@@ -140003,11 +139297,11 @@ LotusHub_Main = function(...)
                                 _pc = 24101588
                             elseif _pc == 24100942 then
                                 _C[7][1] = warn
-                                _C[12][1] = "[Banana Cat Hub] ToolSkills missing, PlaceVersion " .. game.PlaceVersion
+                                _C[12][1] = "[Lotus Key Hub] ToolSkills missing, PlaceVersion " .. game.PlaceVersion
                                 _C[7][1](_C[12][1])
                                 _C[7][1] = BFNotify
                                 _C[12][1] = {}
-                                _C[12][1].Title = "Banana Cat Hub"
+                                _C[12][1].Title = "Lotus Key Hub"
                                 _C[12][1].Desc = "This server is outdated, auto skills will not work. Please hop server."
                                 _C[12][1].ShowTime = 10
                                 _C[7][1](_C[12][1])
@@ -140529,13 +139823,13 @@ LotusHub_Main = function(...)
                                 _C[7][1] = pcall
                                 _C[8][1] = _C[95][1].CreateNoti
                                 _C[10][1] = {}
-                                _C[10][1].Title = "Banana Cat Hub"
+                                _C[10][1].Title = "Lotus Key Hub"
                                 _C[10][1].Desc = "Loading... the menu will appear when ready."
                                 _C[10][1].ShowTime = 5
                                 _C[7][1](_C[8][1], _C[10][1])
                                 _C[9] = { _C[9][1] }
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 01_shop.lua (12%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 01_shop.lua (12%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Shop"
@@ -140630,7 +139924,7 @@ LotusHub_Main = function(...)
                                 _C[7][1]("Building the menu")
                                 _C[7][1] = _C[95][1].CreateMain
                                 _C[8][1] = {}
-                                _C[8][1].Title = "Banana Cat Hub v2"
+                                _C[8][1].Title = "Lotus Key Hub v2"
                                 _C[8][1].Desc = " V2- Blox Fruit"
                                 _C[7][1] = _C[7][1](_C[8][1])
                                 Main = _C[7][1]
@@ -141643,7 +140937,7 @@ LotusHub_Main = function(...)
                                 _C[9][1] = Farm_BuyHaki_6394
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 02_status_server.lua (18%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 02_status_server.lua (18%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "Status And Server"
@@ -141781,7 +141075,7 @@ LotusHub_Main = function(...)
                                 _C[8][1] = _C[95][1]
                                 _C[10][1] = tostring
                                 _C[10][1] = _C[10][1](_C[11][1])
-                                _C[9][1] = "[Banana Cat Hub] UI library could not be loaded: " .. _C[10][1]
+                                _C[9][1] = "[Lotus Key Hub] UI library could not be loaded: " .. _C[10][1]
                                 _C[7][1](_C[8][1], _C[9][1])
                                 _C[7][1] = fn_12016({ _C[95] })
                                 BFNotify = _C[7][1]
@@ -141893,7 +141187,7 @@ LotusHub_Main = function(...)
                                 _C[7][1] = BFStage
                                 _C[8][1] = 342682
                                 _C[8][1] = _C[8][1] // 92
-                                _C[7][1]("[Banana Cat Hub] Loading 03_local_player.lua (24%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 03_local_player.lua (24%)")
                                 _C[7][1] = Main.CreatePage
                                 _C[8][1] = {}
                                 _C[8][1].Page_Name = "LocalPlayer"
@@ -142049,7 +141343,7 @@ LotusHub_Main = function(...)
                                 _C[12][1] = 2
                                 _R[13] = warn
                                 _C[9][1] = _C[9][1](_C[10][1], _C[11][1], _C[12][1])
-                                _C[7][1] = "[Banana Cat Hub] Missing at startup: " .. _C[9][1]
+                                _C[7][1] = "[Lotus Key Hub] Missing at startup: " .. _C[9][1]
                                 _R[13](_C[7][1])
                                 _pc = 24103859
                             elseif _pc == 24104938 then
@@ -142601,7 +141895,7 @@ LotusHub_Main = function(...)
                                 _C[7][1] = Helper_Banana_Cat_Hub_5453
                                 WhenReady = _C[7][1]
                                 _C[7][1] = BFStage
-                                _C[7][1]("[Banana Cat Hub] Loading 00_bootstrap.lua (6%)")
+                                _C[7][1]("[Lotus Key Hub] Loading 00_bootstrap.lua (6%)")
                                 _C[7][1] = {}
                                 Settings = _C[7][1]
                                 _C[7][1] = game
@@ -142611,7 +141905,7 @@ LotusHub_Main = function(...)
                                 _C[97][1] = "HttpService"
                                 _C[95][1] = _C[95][1](_C[96][1], _C[97][1])
                                 HttpService = _C[95][1]
-                                FolderName = "Banana Cat Hub"
+                                FolderName = "Lotus Key Hub"
                                 SaveFileNameGame = "-BloxFruitBNNC.json"
                                 _pc = 24112298
                             elseif _pc == 24106180 then
@@ -143903,6 +143197,4 @@ LotusHub_Main = function(...)
     end
 end
 
--- o V1 marca LoadScript=true no topo; o V2 sai com "Double UI" se estiver ligado
-pcall(function() getgenv().LoadScript = nil end)
 return LotusHub_Main(...)

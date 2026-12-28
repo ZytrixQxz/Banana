@@ -90230,14 +90230,18 @@ Crypto_Chrismas_Event_8761 = function(__up)
         do
             local festiveKey = _R[28]
             local festiveRefresh = _R[17]
+            local festiveReady = false
+            task.delay(5, function() festiveReady = true end)
             _R[5].CreateToggle({
                 Title = "Auto Roll Festive Gacha",
                 Desc = "Rola o Festive Gacha automaticamente quando liberar",
-                Default = Settings[festiveKey] == true,
+                Default = false,
             }, function(arg)
+                if not festiveReady then return end
                 SaveSettings(festiveKey, arg)
                 task.spawn(festiveRefresh)
             end)
+            Settings[festiveKey] = false
         end
         _R[164] = getgenv().__TeddyStopFestiveGachaWorker
         _R[163] = type(_R[164])
@@ -130795,9 +130799,9 @@ Main = function(...)
     Settings = _C[6][1]
     -- RESET GERAL (uma vez): apaga a config salva antiga, como primeira execucao.
     -- Depois disso salva normalmente o que voce configurar. Pra resetar de novo,
-    -- apaga o arquivo Banana Cat Hub/reset-geral-v2.txt no executor.
+    -- apaga o arquivo Banana Cat Hub/reset-geral-v3.txt no executor.
     do
-        local marker = FolderName .. "/reset-geral-v2.txt"
+        local marker = FolderName .. "/reset-geral-v3.txt"
         local jaResetou = false
         pcall(function() jaResetou = isfile and isfile(marker) end)
         if not jaResetou then

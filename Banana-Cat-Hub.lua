@@ -83539,6 +83539,8 @@ fn_1923 = function(__up)
         r5 = not r3
         if r3 then
             return r5
+        elseif Settings["Auto Festive Gacha"] == true then
+            return true
         else
             r3 = __up[2][1].shuttingDown
             r5 = not r3
@@ -90275,6 +90277,14 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _R[160] = _R[5].CreateLabel
         _R[161].Title = "Festive Gacha | Off"
         _C[33][1] = _R[160](_R[161])
+        _R[5].CreateToggle({
+            Title = "Auto Roll Festive Gacha",
+            Desc = "Rola o Festive Gacha automaticamente quando liberar",
+            Default = Settings[_R[28]] == true,
+        }, function(arg)
+            SaveSettings(_R[28], arg)
+            _R[17]()
+        end)
         _R[164] = getgenv().__TeddyStopFestiveGachaWorker
         _R[163] = type(_R[164])
         if not (_R[163] ~= "function") then

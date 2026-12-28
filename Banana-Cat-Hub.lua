@@ -143,57 +143,6 @@ end
 	if not preOk then showKeyUI() end
 end
 
--- ===== DIAGNOSTICO (mostra erros na tela; pode apagar depois) =====
-task.spawn(function()
-	local SG = game:GetService("StarterGui")
-	local seen, n = {}, 0
-	local function note(t)
-		t = tostring(t):sub(1, 170)
-		if seen[t] or n >= 14 then return end
-		seen[t] = true; n = n + 1
-		warn("[Diag] " .. t)
-		pcall(function() SG:SetCore("SendNotification", {Title = "Diag " .. n, Text = t, Duration = 12}) end)
-	end
-	getgenv().__DiagNote = note
-	pcall(function()
-		game:GetService("LogService").MessageOut:Connect(function(msg, typ)
-			if typ == Enum.MessageType.MessageError and not msg:find("Failed to load", 1, true) and not msg:find("PBR", 1, true) then note("ERRO: " .. msg) end
-		end)
-	end)
-	local t0 = tick()
-	repeat task.wait(1) until type(toTarget) == "function" or tick() - t0 > 90
-	if type(toTarget) ~= "function" then
-		note("toTarget NAO foi criado: o hub parou de carregar antes do fim")
-		return
-	end
-	note("toTarget criado OK")
-	local orig = toTarget
-	local calls, lastDist, lastRet = 0, -1, nil
-	toTarget = function(...)
-		calls = calls + 1
-		local cf = ...
-		pcall(function()
-			local hrp = game.Players.LocalPlayer.Character.HumanoidRootPart
-			lastDist = (hrp.Position - cf.Position).Magnitude
-		end)
-		local r = table.pack(pcall(orig, ...))
-		if not r[1] then note("toTarget falhou: " .. tostring(r[2])) return end
-		lastRet = r[2]
-		return table.unpack(r, 2, r.n)
-	end
-	task.spawn(function()
-		local prev = 0
-		for i = 1, 6 do
-			task.wait(15)
-			if calls == 0 then
-				note("toTarget: 0 chamadas ate agora (nenhuma funcao chamou)")
-			elseif calls ~= prev then
-				note("toTarget: " .. calls .. " chamadas | dist " .. math.floor(lastDist) .. " | retorno " .. tostring(lastRet))
-			end
-			prev = calls
-		end
-	end)
-end)
 
 
 -- ===== Funcoes do Teddy Hub (Blox Fruits) na interface do Banana =====
@@ -55548,7 +55497,6 @@ refreshStatus = function(__up)
             local __t0 = os.clock()
             r2, r3 = r5(r9)
             local __dt = os.clock() - __t0
-            if __dt > 0.5 and getgenv().__DiagNote then getgenv().__DiagNote("Status demorou " .. string.format("%.1f", __dt) .. "s") end
             __up[2][1] = false
             if r2 then
                 return

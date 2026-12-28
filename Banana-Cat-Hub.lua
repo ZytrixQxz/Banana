@@ -83282,7 +83282,12 @@ Auth_BasePart_8705 = function(__up)
                 end
                 _C4[1] = not r3
                 if r3 then
-                    arg3 = _C4[1]
+                    -- [FIX] antes: arg3 = not r3, ou seja, assento do servidor
+                    -- (ServerSeatKind=Vehicle, Role=Helm) virava false e o hub
+                    -- tentava mover o barco setando CFrame, que o servidor rejeita.
+                    -- Mantem o resultado do atributo: true = dirigir pelos
+                    -- controles (acelerador/direcao), false = mover direto.
+                    arg3 = arg3
                 else
                     if not arg3 then
                         r3 = __up[10][1] ~= r59

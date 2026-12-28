@@ -131527,32 +131527,655 @@ Main = function(...)
     _C[6][1]("[Banana Cat Hub] Loading 02_status_server.lua (18%)")
     _C[6][1] = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
     PageStatusAndServer = _C[6][1]
-    _C[6][1] = PageStatusAndServer.CreateSection("Status")
-    SectionStatus = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Timer" })
-    TimerLabel = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Timer Server" })
-    TimerServerLabel = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Next Time Spawn Fist of Darkness or God's Chalice" })
-    NextTimerServerLabel = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Elite" })
-    StatusEliteHunter = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Eyes Summon Tyrant" })
-    StatusTyrant = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Summon Katakuri" })
-    StatusKatakuri = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Status SPY" })
-    Statusspy = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Mirage" })
-    StatusMirage = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Prehistoric Island" })
-    StatusPrehistoricIsland = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Frozen Dimension" })
-    StatusFrozenDimension = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Moon" })
-    StatusMoon = _C[6][1]
-    _C[6][1] = SectionStatus.CreateLabel({ Title = "Acient One Status" })
-    StatusGear = _C[6][1]
+    do
+	-- ===== Status And Server (from the reference file) =====
+	localPlayer = localPlayer or game.Players.LocalPlayer
+	Place_Id = Place_Id or {}
+	Place_Id.sea1 = Place_Id.sea1 or function() local p = game.PlaceId return p == 2753915549 or p == 85211729168715 end
+	Place_Id.sea2 = Place_Id.sea2 or function() local p = game.PlaceId return p == 4442272183 or p == 79091703265657 end
+	Place_Id.sea3 = Place_Id.sea3 or function() local p = game.PlaceId return p == 7449423635 or p == 100117331123089 end
+	VxezeReportError = VxezeReportError or function(a, b) warn("[Banana Status] " .. tostring(a) .. ": " .. tostring(b)) end
+	AreaAt = AreaAt or function() return "" end
+	VxezeNotify = VxezeNotify or function(title, text) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification", { Title = tostring(title), Text = tostring(text), Duration = 5 }) end) end
+	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
+	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
+
+
+	task.spawn(function()
+		local n = 0
+		local RunService = game:GetService("RunService")
+		local Stats = game:GetService("Stats")
+		-- FIX: o contador de frames nunca era incrementado, por isso o FPS ficava 0
+		RunService.RenderStepped:Connect(function()
+			n += 1
+		end)
+		local now = os.clock()
+
+		while task.wait(1) do
+			local now2 = os.clock()
+			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
+			n = 0
+			local value = nil
+
+			pcall(function()
+				value = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+
+			if not value then
+				pcall(function()
+					value = Stats.PerformanceStats.Ping:GetValue()
+				end)
+			end
+
+			if not value then
+				pcall(function()
+					value = localPlayer:GetNetworkPing() * 1000
+				end)
+			end
+
+			value = math.floor((value or 0) + 0.5)
+			StatusScriptLabel.SetText("Status Script : Fps " .. n2 .. " | Ping " .. value .. " ms | " .. ExecutorName)
+			now = now2
+		end
+	end)
+
+	SectionStatus = PageStatusAndServer.CreateSection("Status")
+	StatusSea = SectionStatus.CreateLabel({ Title = "Sea : Checking..." })
+	TimerLabel = SectionStatus.CreateLabel({ Title = "Timer : ..." })
+	TimerServerLabel = SectionStatus.CreateLabel({ Title = "Server Timer : ..." })
+	NextTimerServerLabel = SectionStatus.CreateLabel({ Title = "Legendary Item : ..." })
+	StatusMoon = SectionStatus.CreateLabel({ Title = "Moon : ..." })
+	StatusEliteHunter = SectionStatus.CreateLabel({ Title = "Elite Hunter : ..." })
+	StatusTyrant = SectionStatus.CreateLabel({ Title = "Tyrant Eyes : ..." })
+	StatusKatakuri = SectionStatus.CreateLabel({ Title = "Cake Prince : ..." })
+	Statusspy = SectionStatus.CreateLabel({ Title = "Leviathan : ..." })
+	StatusMirage = SectionStatus.CreateLabel({ Title = "Mirage Island : ..." })
+	StatusPrehistoricIsland = SectionStatus.CreateLabel({ Title = "Prehistoric Island : ..." })
+	StatusFrozenDimension = SectionStatus.CreateLabel({ Title = "Frozen Dimension : ..." })
+	StatusGear = SectionStatus.CreateLabel({ Title = "Ancient One : ..." })
+	-- only the new text is accepted by these labels (the old hub loop no longer overwrites them)
+	do
+		local gated = {
+			{ TimerLabel, "Timer : " }, { TimerServerLabel, "Server Timer : " }, { NextTimerServerLabel, "Legendary Item : " },
+			{ StatusEliteHunter, "Elite Hunter : " }, { StatusTyrant, "Tyrant Eyes : " }, { StatusKatakuri, "Cake Prince : " },
+			{ Statusspy, "Leviathan : " }, { StatusMirage, "Mirage Island : " }, { StatusPrehistoricIsland, "Prehistoric Island : " },
+			{ StatusFrozenDimension, "Frozen Dimension : " }, { StatusMoon, "Moon : " }, { StatusGear, "Ancient One : " },
+		}
+		for _, g in ipairs(gated) do
+			local lbl, prefix = g[1], g[2]
+			if type(lbl) == "table" and type(lbl.SetText) == "function" then
+				local real = lbl.SetText
+				lbl.SetText = function(t, ...)
+					if type(t) == "string" and t:sub(1, #prefix) == prefix then return real(t, ...) end
+				end
+			end
+		end
+	end
+	DealerReply = function(arg, kind)
+		if arg == nil or arg == false or arg == 0 then
+			return false
+		end
+		if type(arg) == "table" then
+			for _, v in pairs(arg) do
+				if type(v) == "string" and v ~= "" then arg = v break end
+			end
+			if type(arg) == "table" then return false end
+		end
+		local str2 = tostring(arg)
+		local low = str2:lower()
+		if low:find("not", 1, true) or low:find("come back", 1, true) or low:find("wait", 1, true) or low:find("closed", 1, true) or low:find("restock", 1, true) or low:find("no sword", 1, true) or low:find("no color", 1, true) or low:find("nobody", 1, true) then
+			return false
+		end
+		local str3 = str2:gsub("%d+", ""):gsub("^[%p%s]+", ""):gsub("[%p%s]+$", "")
+		if str3 == "" then
+			return false
+		end
+		if kind == "LegendarySword" and not (str3:find("Shisui", 1, true) or str3:find("Saddi", 1, true) or str3:find("Wando", 1, true)) then
+			return false
+		end
+		return { name = str3, number = str2:match("%d+") }
+	end
+
+	ReadLegendarySword = function()
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("LegendarySwordDealer", "1"), "LegendarySword")
+	end
+
+	ReadHakiColor = function()
+		return DealerReply(game.ReplicatedStorage.Remotes.CommF_:InvokeServer("ColorsDealer", "1"), "HakiColor")
+	end
+
+	DealerStatusText = function(arg, arg2)
+		if arg2 == nil then
+			return arg .. " : Checking..."
+		end
+
+		if arg2 then
+			return arg .. " : ✅ Spawned | " .. arg2.name .. (arg2.number and " | " .. arg2.number .. "s left" or "")
+		end
+		return arg .. " : ❌ Not Spawned | Waiting for the next spawn"
+	end
+
+	CheckMoon_St = function()local c=game:GetService("Lighting");local n=c:GetAttribute("MoonPhase");if n then return if n==5 then"Full Moon"else if n==4 then"Next Night"else"Bad Moon";end;n=c:FindFirstChildOfClass("Sky");c=n and(n.MoonTextureId:match("%d+$"));return if c=="9709149431"then"Full Moon"else if c=="9709149052"then"Next Night"else"Bad Moon";end
+
+	GetClockHour = function()
+		return math.floor(game.Lighting.ClockTime)
+	end
+
+	GetMoonTimeText = function()
+		local clockTime = game.Lighting.ClockTime
+		if CheckMoon_St() == "Full Moon" and clockTime <= 5 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(5 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon_St() == "Full Moon" and clockTime > 5 and clockTime < 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Fake Moon )"
+		end
+
+		if CheckMoon_St() == "Full Moon" and clockTime > 12 and clockTime < 18 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon_St() == "Full Moon" and clockTime > 18 and clockTime <= 24 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon_St() == "Next Night" and clockTime < 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon_St() == "Next Night" and clockTime > 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
+		end
+		return "Clock " .. GetClockHour() .. "h"
+	end
+
+	CheckAcientOneDracoStatus_St = function()
+		if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
+			if Place_Id.sea3() then
+				local response = game.workspace.HydraIslandClient.RemoteFunction:InvokeServer("Interacted")
+				if response == 1 or response == 2 or response == 3 or response == 4 then
+					return "Ready For Trial"
+				end
+			end
+
+			return "You have yet to achieve greatness"
+		end
+
+		local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check", 2)
+		if response == 1 then
+			return "Required Train More"
+		end
+
+		if response == 2 or response == 4 or response == 7 then
+			return "Can Buy Gear With " .. v4 .. " Fragments"
+		end
+
+		if response == 3 then
+			return "Required Train More"
+		end
+
+		if response == 5 then
+			return "You Are Done Your Race."
+		end
+
+		if response == 6 then
+			return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
+		end
+
+		if response ~= 8 then
+			if response == 0 then
+				return "Ready For Trial"
+			end
+			return "You have yet to achieve greatness"
+		end
+
+		return "Remaining " .. 10 - v3 .. " training sessions."
+	end
+
+	do
+		local function fn()
+			if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
+				return "You have yet to achieve greatness"
+			end
+			local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check")
+			if response == 1 then
+				return "Required Train More"
+			end
+
+			if response == 2 or response == 4 or response == 7 then
+				return "Can Buy Gear With " .. v4 .. " Fragments"
+			end
+
+			if response == 3 then
+				return "Required Train More"
+			end
+
+			if response == 5 then
+				return "You Are Done Your Race."
+			end
+
+			if response == 6 then
+				return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
+			end
+
+			if response ~= 8 then
+				if response == 0 then
+					return "Ready For Trial"
+				end
+				return "You have yet to achieve greatness"
+			end
+
+			return "Remaining " .. 10 - v3 .. " training sessions."
+		end
+
+		local v3 = nil
+		local n = 0
+
+		CheckAcientOneStatus_St = function()
+			if v3 and tick() - n < 1 then
+				return v3
+			end
+			v3 = fn()
+			n = tick()
+			return v3
+		end
+
+		ResetRaceStatus_St = function()
+			v3 = nil
+		end
+	end
+
+	CheckGoTrain_St = function()
+		local v3 = CheckAcientOneStatus_St()
+		if string.find(v3, "Upgrades completed") or v3 == "Required Train More" or string.find(v3, "training sessions.") or string.find(v3, "Can Buy Gear") then
+			return true
+		end
+	end
+
+	CheckClockTime_St = function()
+		local clockTime = game.Lighting.ClockTime
+		local str2
+
+		if clockTime >= 18 or clockTime < 5 then
+			str2 = "Night"
+		else
+			str2 = "Day"
+		end
+
+		return str2
+	end
+
+	StatusCheckLeviathan_St = function()
+		if Place_Id.sea3() then
+			if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") ~= -1 then
+				if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") == 5 then
+					return "You can find leviathan now"
+				end
+				return "Buy Find leviathan"
+			end
+
+			return "I DONT KNOW"
+		end
+
+		return "..."
+	end
+
+	IsMobAlive_St = function(c)if c and c.Parent and(c:FindFirstChild("HumanoidRootPart"))and(c:FindFirstChildWhichIsA("Humanoid"))and c.Humanoid.Health>0 then return true;end;end
+	local tbl2 = { "Deandre", "Urban", "Diablo" }
+
+	DetectEliteHunter_St = function()
+		local v3 = next
+		local children, v4 = game:GetService("ReplicatedStorage"):GetChildren()
+
+		for _, v5 in v3, children, v4 do
+			if v5:IsA("Model") and table.find(tbl2, v5.Name) and IsMobAlive_St(v5) then
+				return v5
+			end
+		end
+
+		local v5 = next
+		local children2, v6 = game:GetService("Workspace").Enemies:GetChildren()
+
+		for _, v7 in v5, children2, v6 do
+			if v7:IsA("Model") and table.find(tbl2, v7.Name) and IsMobAlive_St(v7) then
+				return v7
+			end
+		end
+	end
+
+	GetOldestLocation_St = function()
+		local huge = math.huge
+		local v3 = nil
+
+		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+		for _, child in ipairs(locations and locations:GetChildren() or {}) do
+			local attribute = child:GetAttribute("TimeIn")
+
+			if attribute and attribute < huge then
+				huge = attribute
+				v3 = child
+			end
+		end
+
+		return v3
+	end
+
+	SeaInfo = { number = nil, name = "Unknown", tags = {} }
+
+	GetCurrentSea = function()
+		if SeaInfo.number then
+			return SeaInfo.number
+		end
+		local ok, result = pcall(require, game.ReplicatedStorage.Util.Realm)
+		ok = ok and result
+		local result2 = nil
+
+		if ok then
+			local ok2
+			ok2, result2 = pcall(result.getCurrentSeaAsync)
+			result2 = ok2 and result2 or nil
+
+			for _, v3 in ipairs({ "HasEliteHunters", "HasMirageIsland", "HasSeaEvents" }) do
+				local ok3, result3 = pcall(result.getIfCurrentRealmHasTagAsync, v3)
+				SeaInfo.tags[v3] = ok3 and result3 == true
+			end
+		end
+
+		result2 = result2 or game.Lighting:GetAttribute("MAP")
+		SeaInfo.number = result2 == "Sea1" and 1 or result2 == "Sea2" and 2 or result2 == "Sea3" and 3 or nil
+
+		if not SeaInfo.number then
+			SeaInfo.number = Place_Id.sea1() and 1 or Place_Id.sea2() and 2 or Place_Id.sea3() and 3 or 0
+		end
+
+		SeaInfo.name = SeaInfo.number > 0 and "Sea " .. SeaInfo.number or "Unknown"
+		return SeaInfo.number
+	end
+
+	SeaOnly = function(arg, arg2, arg3)
+		local v3 = GetCurrentSea()
+
+		for _, v4 in ipairs(arg3) do
+			if v4 == v3 then
+				return true
+			end
+		end
+
+		local tbl3 = {}
+
+		for _, v4 in ipairs(arg3) do
+			table.insert(tbl3, "Sea " .. v4)
+		end
+
+		arg.SetText(arg2 .. " : Not in " .. SeaInfo.name .. ", go to " .. table.concat(tbl3, " or "))
+		return false
+	end
+
+	SeaOnlyNone = function(arg, arg2, arg3)
+		local v3 = GetCurrentSea()
+
+		for _, v4 in ipairs(arg3) do
+			if v4 == v3 then
+				return true
+			end
+		end
+
+		arg.SetText(arg2 .. " : None")
+		return false
+	end
+
+	FormatClock = function(arg)
+		local n = math.max(0, math.floor(arg))
+		return string.format("%dh %dm %ds", n // 3600, n % 3600 // 60, n % 60)
+	end
+
+	GetTyrantEyes = function()
+		local tikiOutpost = workspace.Map:FindFirstChild("TikiOutpost")
+		tikiOutpost = tikiOutpost and tikiOutpost:FindFirstChild("IslandModel")
+		if not tikiOutpost then
+			return 0
+		end
+
+		if not TyrantEyes or not TyrantEyes[1] or not TyrantEyes[1]:IsDescendantOf(tikiOutpost) then
+			TyrantEyes = {}
+
+			for i_ = 1, 4 do
+				local v3 = tikiOutpost:FindFirstChild("Eye" .. i_, true)
+
+				if v3 then
+					table.insert(TyrantEyes, v3)
+				end
+			end
+		end
+
+		local n = 0
+
+		for _, v3 in ipairs(TyrantEyes) do
+			if v3.Transparency == 0 then
+				n += 1
+			end
+		end
+
+		return math.min(n, 4)
+	end
+
+	StatusRemote = { busy = {}, last = {}, value = {} }
+
+	PollStatus = function(arg, arg2, arg3)
+		local flag = StatusRemote.busy[arg]
+
+		if not flag then
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
+		end
+
+		if flag then
+			return StatusRemote.value[arg]
+		end
+		StatusRemote.busy[arg] = true
+
+		task.spawn(function()
+			local ok, result = pcall(arg3)
+
+			if ok then
+				StatusRemote.value[arg] = result
+			else
+				VxezeReportError("Status " .. arg, result)
+			end
+
+			StatusRemote.last[arg] = tick()
+			StatusRemote.busy[arg] = nil
+		end)
+
+		return StatusRemote.value[arg]
+	end
+
+	ReadCakePrince = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner", true)
+		local str2 = type(response) == "string" and response or ""
+
+		if str2:find("open the portal", 1, true) then
+			local selectMethodFarm = Settings["Select Method Farm"]
+
+			if Settings["Start Farm"] and (selectMethodFarm == "Cake" or selectMethodFarm == "Farm Katakuri") then
+				game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner")
+			end
+
+			return "Portal ready"
+		end
+
+		local match = str2:gsub("<[^>]+>", ""):match("(%d+)")
+		return match and match .. " enemies left" or "Unknown"
+	end
+
+	ReadLeviathan = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("InfoLeviathan", "1")
+		if response == 5 then
+			return "Ready to hunt"
+		end
+
+		if response == -1 or response == nil then
+			return "Unknown"
+		end
+		return "Buy the hint from the Spy"
+	end
+
+	LocationLabel = function(arg)
+		if typeof(arg) == "Instance" then
+			local v3 = nil
+			local parent = arg
+			arg = v3
+
+			while parent and parent ~= workspace and not arg do
+				if parent:IsA("BasePart") then
+					arg = parent.Position
+				elseif parent:IsA("Model") then
+					arg = parent:GetPivot().Position
+				end
+
+				parent = parent.Parent
+			end
+		end
+
+		if typeof(arg) ~= "Vector3" then
+			return "Sea " .. GetCurrentSea()
+		end
+		local name_ = AreaAt(arg)
+
+		if name_ == "" then
+			local v3 = nil
+
+			for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
+				if child:IsA("BasePart") and child.Name ~= "Sea" then
+					local magnitude = (child.Position - arg).Magnitude
+
+					if not v3 or magnitude < v3 then
+						name_ = child.Name
+						v3 = magnitude
+					end
+				end
+			end
+		end
+
+		return name_ ~= "" and name_ or "Sea " .. GetCurrentSea()
+	end
+
+	ReadEliteProgress = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter", "Progress")
+		return tonumber(response)
+	end
+
+	-- FIX: UpdateStatus estava vazio, por isso nenhuma label de "Status And Server" era atualizada
+	UpdateStatus = function()
+		local function run(name_, fn)
+			local ok, err = pcall(fn)
+			if not ok then
+				VxezeReportError("Status " .. name_, err)
+			end
+		end
+
+		local sea = GetCurrentSea()
+
+		run("Sea", function()
+			StatusSea.SetText("Sea : " .. (sea > 0 and "Sea " .. sea or "Unknown"))
+		end)
+
+		run("Timer", function()
+			TimerLabel.SetText("Timer : " .. FormatClock(workspace.DistributedGameTime))
+			TimerServerLabel.SetText("Server Timer : " .. GetClockHour() .. "h | " .. CheckClockTime_St())
+		end)
+
+		run("Legendary Item", function()
+			if SeaOnlyNone(NextTimerServerLabel, "Legendary Item", { 2 }) then
+				if type(ReadLegendarySword) == "function" and type(DealerStatusText) == "function" then
+					NextTimerServerLabel.SetText(DealerStatusText("Legendary Item", PollStatus("LegendarySword", 20, ReadLegendarySword)))
+				else
+					NextTimerServerLabel.SetText("Legendary Item : Checking...")
+				end
+			end
+		end)
+
+		run("Moon", function()
+			StatusMoon.SetText("Moon : " .. CheckMoon_St() .. " | " .. GetMoonTimeText())
+		end)
+
+		run("Elite Hunter", function()
+			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
+				local boss = DetectEliteHunter_St()
+				if boss then
+					StatusEliteHunter.SetText("Elite Hunter : ✅ Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
+				else
+					StatusEliteHunter.SetText("Elite Hunter : ❌ Not Spawned")
+				end
+			end
+		end)
+
+		run("Tyrant", function()
+			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
+				local eyes = GetTyrantEyes()
+				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "✅ Ready" or "❌"))
+			end
+		end)
+
+		run("Cake Prince", function()
+			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
+				if CheckNameBoss("Cake Prince") then
+					StatusKatakuri.SetText("Cake Prince : ✅ Spawned")
+				else
+					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Leviathan", function()
+			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
+				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
+					Statusspy.SetText("Leviathan : ✅ Frozen Dimension Spawned")
+				else
+					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Mirage", function()
+			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("MysticIsland")
+				StatusMirage.SetText("Mirage Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Prehistoric", function()
+			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
+				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Frozen Dimension", function()
+			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
+				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Ancient One", function()
+			if SeaOnlyNone(StatusGear, "Ancient One", { 2, 3 }) then
+				StatusGear.SetText("Ancient One : " .. tostring(PollStatus("AncientOne", 3, CheckAcientOneStatus_St) or "Checking..."))
+			end
+		end)
+	end
+
+	task.spawn(function()
+		while task.wait(0.5) do
+			local ok, result = pcall(UpdateStatus)
+
+			if not ok then
+				VxezeReportError("Status", result)
+			end
+		end
+	end)
+
+    end
     _C[6][1] = bit32.bxor(1, 2629482089)
     _C[6][1] = PageStatusAndServer.CreateSection("Server")
     SectionServer = _C[6][1]
@@ -133005,6 +133628,65 @@ Main = function(...)
     _R[92].moveLeviathanCharacter = _C[39][1]
     _C[38][1] = Crypto_CFrame_8888({ { _R[92] }, { _R[125] }, { _R[124] }, { _R[113] }, { _R[104] }, { _R[139] }, { _R[140] }, { _C[33][1] }, _C[31], { _C[37][1] } })
     toTarget = _C[38][1]
+    do -- toTarget rewritten (simple, self-contained): tween the HumanoidRootPart to the CFrame
+        local TS = game:GetService("TweenService")
+        local RS = game:GetService("RunService")
+        local cur, curGoal, noclipUntil = nil, nil, 0
+        if not getgenv().__BananaToTargetNoclip then
+            getgenv().__BananaToTargetNoclip = RS.Stepped:Connect(function()
+                if os.clock() >= noclipUntil then return end
+                local ch = game.Players.LocalPlayer.Character
+                if not ch then return end
+                for _, p in ipairs(ch:GetDescendants()) do
+                    if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+                end
+            end)
+        end
+        getgenv().__BananaToTargetStop = function()
+            if cur then pcall(function() cur:Cancel() end) cur = nil end
+            curGoal = nil
+        end
+        toTarget = function(cf, speed)
+            if typeof(cf) ~= "CFrame" then return end
+            local tm = getgenv().TweenManager or TweenManager
+            if type(tm) == "table" and type(tm.PauseUntil) == "number" and tick() < tm.PauseUntil then return end
+            local ch = game.Players.LocalPlayer.Character
+            local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            if not hrp or not hum or hum.Health <= 0 then return end
+            if hum.Sit then
+                getgenv().__BananaToTargetStop()
+                hum.Sit = false
+                hum.Jump = true
+                return
+            end
+            local fl = hrp:FindFirstChild("FloatForce")
+            if not fl then
+                fl = Instance.new("BodyVelocity")
+                fl.Name = "FloatForce"
+                fl.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+                fl.Velocity = Vector3.zero
+                fl.Parent = hrp
+            end
+            noclipUntil = os.clock() + 0.6
+            local dist = (cf.Position - hrp.Position).Magnitude
+            if dist <= 100 then
+                getgenv().__BananaToTargetStop()
+                hrp.CFrame = cf
+                return true
+            end
+            if cur and curGoal and (curGoal.Position - cf.Position).Magnitude < 8 and cur.PlaybackState == Enum.PlaybackState.Playing then
+                return true
+            end
+            getgenv().__BananaToTargetStop()
+            local spd = type(speed) == "number" and speed or tonumber(Settings and Settings["Tween Speed"]) or 350
+            if spd < 50 then spd = 350 end
+            curGoal = cf
+            cur = TS:Create(hrp, TweenInfo.new(dist / spd, Enum.EasingStyle.Linear), { CFrame = cf })
+            cur:Play()
+            return true
+        end
+    end
     _C[8] = { _C[8][1] }
     _C[16] = { _C[16][1] }
     _C[60] = { _C[60][1] }

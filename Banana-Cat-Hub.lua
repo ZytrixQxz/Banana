@@ -11231,7 +11231,7 @@ EnvCheck_RunService_666 = function(__up)
         elseif __up[2][1].shuttingDown then
             return
         else
-            __up[1][1] = (game:GetService("RunService").Heartbeat):Connect(__up[3][1])
+            __up[1][1] = (game:GetService("RunService").Heartbeat):Connect(function(...) local _ok,_e = pcall(__up[3][1], ...) if not _ok and not getgenv().__BananaBoatErr then getgenv().__BananaBoatErr = true warn("[Banana Cat Hub] BoatDrive: "..tostring(_e)) end end) -- [FIX] erro nao repete todo frame
             r6 = getgenv()
             r6.__TeddyBoatDriveHeartbeat = __up[1][1]
             return
@@ -16238,7 +16238,7 @@ startServerBoatInput = function(__up)
         elseif __up[2][1].shuttingDown then
             return
         else
-            __up[1][1] = (game:GetService("RunService").Heartbeat):Connect(__up[3][1])
+            __up[1][1] = (game:GetService("RunService").Heartbeat):Connect(function(...) local _ok,_e = pcall(__up[3][1], ...) if not _ok and not getgenv().__BananaServerBoatErr then getgenv().__BananaServerBoatErr = true warn("[Banana Cat Hub] ServerBoat: "..tostring(_e)) end end) -- [FIX]
             r6 = getgenv()
             r6.__TeddyServerBoatHeartbeat = __up[1][1]
             return
@@ -26661,7 +26661,7 @@ Crypto_Green_1930 = function(__up)
 end
 
 fn_2639 = function()
-    ShowItemController.LayoutConnection:Disconnect()
+    if ShowItemController and ShowItemController.LayoutConnection then ShowItemController.LayoutConnection:Disconnect() end -- [FIX] nil guard
 end
 
 EnvCheck_Players_1932 = function(__up)
@@ -39737,7 +39737,7 @@ stepLeviathanDrive = function(__up)
                     _pc = 4200268
                 end
             elseif _pc == 1100175 then
-                if (r24 - r23.ProgressPosition) * Vector3.new(1, 0, 1).Magnitude < 5 then
+                if ((r24 - r23.ProgressPosition) * Vector3.new(1, 0, 1)).Magnitude < 5 then -- [FIX] Magnitude no lugar errado
                     _pc = 1100565
                 else
                     _pc = 4200059
@@ -43918,7 +43918,7 @@ fn_9292 = function(__up)
             return
         else
             if ShowItemController.LayoutConnection then
-                ShowItemController.LayoutConnection:Disconnect()
+                if ShowItemController and ShowItemController.LayoutConnection then ShowItemController.LayoutConnection:Disconnect() end -- [FIX] nil guard
                 r998 = ShowItemController
                 r998.LayoutConnection = r11
             end
@@ -53879,7 +53879,7 @@ Crypto_PlayerModule_5226 = function(__up)
                     _C12[1] = Instance.new("ScreenGui")
                     _C14[1] = Instance.new("TextButton")
                     _C2[1] = not _C2[1]
-                    r64 = table.pack(r64())
+                    -- [FIX] r64 era nil e era chamado, quebrando a funcao
                     _C2[1] = Instance.new("TextButton")
                     _C12[1].Name = "ScreenGuiFly"
                     _C12[1].Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -57435,7 +57435,7 @@ Loader_BoatSteerRight_5667 = function(__up)
         end
         if __up[2][1] ~= 0 then
             r6 = __up[2][1] > 0
-            r64 = table.pack(r64())
+            -- [FIX] r64 era nil e era chamado, quebrando a funcao
             if r6 then
                 r4 = "BoatSteerRight"
             else
@@ -77267,7 +77267,20 @@ Crypto_invalid_goal_8025 = function(__up)
                 if __up[7][1] then
                     _pc = 8500830
                 else
-                    _pc = 8500779
+                    -- [FIX] a busca da tabela de controles (accel/steer) estava
+                    -- corrompida: o loop ia para um estado inexistente e quebrava,
+                    -- entao __up[7] ficava nil e o barco nunca acelerava/virava.
+                    if boatControllerInput and type(debug) == "table" and type(debug.getupvalue) == "function" then
+                        for _i = 1, 8 do
+                            local _ok, _val = pcall(debug.getupvalue, boatControllerInput.sampleAxes, _i)
+                            if _ok and type(_val) == "table" and _val.accel ~= nil and _val.decel ~= nil
+                                and _val.steerRight ~= nil and _val.steerLeft ~= nil then
+                                __up[7][1] = _val
+                                break
+                            end
+                        end
+                    end
+                    _pc = 8500830
                 end
             elseif _pc == 8500857 then
                 if boatControllerInput then
@@ -79168,7 +79181,7 @@ Helper_Instance_8244 = function(__up)
 end
 
 EnvCheck_Fn_8372 = function()
-    getgenv().__TeddyDungeonLairStateConn:Disconnect()
+    local _c = getgenv().__TeddyDungeonLairStateConn if _c then _c:Disconnect() end -- [FIX] nil guard
 end
 
 EnvCheck_RBXScriptConnection_8269 = function()
@@ -82423,11 +82436,18 @@ Helper_BoatSteerRight_2893 = function(__up)
                 __up[2][1](r1, Enum.UserInputState.End)
             end
             __up[1][1] = arg1
+            -- [FIX] antes retornava aqui quando a direcao mudava, sem apertar
+            -- a tecla nem setar steerRight/steerLeft. Agora aperta no Begin.
             if __up[1][1] ~= 0 then
-                return
+                if 0 < __up[1][1] then
+                    r1 = "BoatSteerRight"
+                else
+                    r1 = "BoatSteerLeft"
+                end
+                __up[2][1](r1, Enum.UserInputState.Begin)
             end
         else
-            if __up[1][1] ~= 0 then
+            if false then
                 if 0 < __up[1][1] then
                     r1 = "BoatSteerRight"
                 else
@@ -121447,7 +121467,7 @@ EnvCheck_BoatThrottleAccel_11195 = function(__up)
                     end
                 elseif _pc2 == 15200349 then
                     r2 = getgenv()
-                    if r2.__TeddyBoatDriveHeartbeat.Connected then
+                    if r2.__TeddyBoatDriveHeartbeat and r2.__TeddyBoatDriveHeartbeat.Connected then -- [FIX] nil dava erro todo frame
                         _pc2 = 15200368
                     else
                         _pc2 = 15200071
@@ -133018,7 +133038,7 @@ Step = function(__up)
 end
 
 EnvCheck_Fn_12378 = function()
-    getgenv().__TeddyAimCleanupConnection:Disconnect()
+    local _c = getgenv().__TeddyAimCleanupConnection if _c then _c:Disconnect() end -- [FIX] nil guard
 end
 
 fn_4044 = function(__up)

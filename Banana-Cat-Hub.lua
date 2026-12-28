@@ -133632,6 +133632,31 @@ Main = function(...)
         local TS = game:GetService("TweenService")
         local RS = game:GetService("RunService")
         local cur, curGoal, noclipUntil = nil, nil, 0
+        -- same permission checks as the original toTarget (movement allowed only when a feature is active)
+        local origFn = toTarget
+        local up
+        pcall(function()
+            for i = 1, 12 do
+                local _, v = debug.getupvalue(origFn, i)
+                if type(v) == "table" and type(v[1]) == "table" and type(v[4]) == "table" then up = v break end
+            end
+        end)
+        local function allowed()
+            if not up then return true end
+            local ok, res = pcall(function()
+                local H = up[1][1]
+                if H.caveCollisionCharacter then return false end
+                if H.portalMoving() then return false end
+                if not up[2][1]() then return false end
+                local r = table.pack(up[3][1]())
+                if not H.dojoAllowsMovement(table.unpack(r, 1, r.n)) then return false end
+                if up[4][1].Stopped then return false end
+                if not up[5][1]() then return false end
+                return true
+            end)
+            if not ok then return true end
+            return res
+        end
         if not getgenv().__BananaToTargetNoclip then
             getgenv().__BananaToTargetNoclip = RS.Stepped:Connect(function()
                 if os.clock() >= noclipUntil then return end
@@ -133648,6 +133673,7 @@ Main = function(...)
         end
         toTarget = function(cf, speed)
             if typeof(cf) ~= "CFrame" then return end
+            if not allowed() then getgenv().__BananaToTargetStop() return end
             local tm = getgenv().TweenManager or TweenManager
             if type(tm) == "table" and type(tm.PauseUntil) == "number" and tick() < tm.PauseUntil then return end
             local ch = game.Players.LocalPlayer.Character
@@ -133679,8 +133705,8 @@ Main = function(...)
                 return true
             end
             getgenv().__BananaToTargetStop()
-            local spd = type(speed) == "number" and speed or tonumber(Settings and Settings["Tween Speed"]) or 350
-            if spd < 50 then spd = 350 end
+            local spd = type(speed) == "number" and speed or tonumber(Settings and Settings["Tween Speed"]) or 215
+            if spd < 50 then spd = 215 end
             curGoal = cf
             cur = TS:Create(hrp, TweenInfo.new(dist / spd, Enum.EasingStyle.Linear), { CFrame = cf })
             cur:Play()
@@ -134425,9 +134451,17 @@ Main = function(...)
     _C[7][1].Default = _C[12][1]
     _C[8][1] = Helper_Reset_Teleport_2096
     _C[6][1](_C[7][1], _C[8][1])
-    _C[6][1] = SettingFarmMainSection.CreateLabel
-    _C[7][1] = { Title = "Tween speed: 170" }
-    _C[6][1](_C[7][1])
+    do
+        local __ts = tonumber(Settings["Tween Speed"]) or 215
+        Settings["Tween Speed"] = __ts
+        SettingFarmMainSection.CreateSlider({ Title = "Tween Speed", Min = 100, Max = 400, Default = __ts }, function(value)
+            value = tonumber(value)
+            if value then
+                Settings["Tween Speed"] = value
+                pcall(SaveSettings)
+            end
+        end)
+    end
     _C[7][1] = { Page_Name = "Hold and Select Skill", Page_Title = "Setting Hold and Select Skill" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     SettingSkillMain = _C[6][1]

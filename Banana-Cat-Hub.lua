@@ -86104,7 +86104,8 @@ Crypto_CannonSeat_5326 = function(__up)
                     r40 = r4(r41, r42, r43)
                     r3 = __up[8][1]
                     r3(arg1, r40)
-                    r3 = r3 + 1348154871
+                    task.wait(0.1)
+                    break
                 end
             elseif _pc == 1100374 then
                 if 14 < r5 then
@@ -90242,7 +90243,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _C[13][1] = _R[5](_C[14][1], _R[15], "Tự động giao quà qua ống khói")
         _C[14][1] = "Auto Summon & Kill Krampus"
         _C[13][1] = _R[5](_C[14][1], 462213345, "Tự động triệu hồi & diệt Krampus")
-        _R[159]()
+        -- _R[159]() removed: the Christmas worker starts from the toggles, not during the load
         _R[5] = _R[17].CreateSection("Fruit Chrismas Event")
         _C[13][1] = _R[5].CreateLabel
         _C[14][1] = { Title = "Present Countdown | Loading..." }
@@ -90288,7 +90289,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
             Desc = "Tự động quay Festive Gacha khi đến lượt",
             Default = Settings[_R[28]] == true,
         }, Helper_Auto_Festive_Gacha_11356({ { _R[159] } }))
-        _R[17]()
+        -- _R[17]() removed: the Present worker starts from its toggles
     end
 end
 

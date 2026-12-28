@@ -55497,6 +55497,7 @@ refreshStatus = function(__up)
             local __t0 = os.clock()
             r2, r3 = r5(r9)
             local __dt = os.clock() - __t0
+            if __dt > 0.5 and getgenv().__DiagNote then getgenv().__DiagNote("Status demorou " .. string.format("%.1f", __dt) .. "s") end
             __up[2][1] = false
             if r2 then
                 return
@@ -90234,7 +90235,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
                 Default = Settings[festiveKey] == true,
             }, function(arg)
                 SaveSettings(festiveKey, arg)
-                festiveRefresh()
+                task.spawn(festiveRefresh)
             end)
         end
         _R[164] = getgenv().__TeddyStopFestiveGachaWorker
@@ -130694,6 +130695,7 @@ Main = function(...)
     _R[92].eliteStep = { Stage = "Waiting for Elite" }
     _R[152] = Crypto_Auto_Elite_Hunter_10682({ { _R[125] }, { _R[92] }, { _R[104] }, { fn_5422({ _C[150], _C[149], { _R[92] } }) }, { _R[106] }, { _R[147] }, { _R[131] }, _C[148], { _R[9] }, _C[149], _C[150] })
     print("[Banana Cat Hub] Loading 00_bootstrap.lua (6%)")
+    task.wait()
     _C[6][1] = {}
     Settings = _C[6][1]
     _C[47][1] = game
@@ -131205,6 +131207,7 @@ Main = function(...)
     _C[12] = { _C[12][1] }
     _C[13] = { _C[13][1] }
     print("[Banana Cat Hub] Loading 01_shop.lua (12%)")
+    task.wait()
     _C[6][1] = (Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" }).CreateSection)("Info").CreateButton
     _C[7][1] = { Title = "Copy Discord | Banana Cat Hub" }
     _C[8][1] = Helper_https_discord_gg_Nnmzr26_5465({ { _R[92] } })
@@ -131505,6 +131508,7 @@ Main = function(...)
     _C[6][1](_C[7][1], _C[8][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 02_status_server.lua (18%)")
+    task.wait()
     localPlayer = localPlayer or game.Players.LocalPlayer
     Place_Id = Place_Id or {}
     Place_Id.sea1 = Place_Id.sea1 or function() local p=game.PlaceId return p==2753915549 or p==85211729168715 end
@@ -131514,6 +131518,8 @@ Main = function(...)
     VxezeNotify = VxezeNotify or function(t,x) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification",{Title=tostring(t),Text=tostring(x),Duration=5}) end) end
     -- ===== Status And Server (trocado pelo do toTarget.lua) =====
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
+	getgenv().__BananaStatusGen = (getgenv().__BananaStatusGen or 0) + 1
+	local __statusGen = getgenv().__BananaStatusGen
 	ExecutorName = "Unknown"
 
 	pcall(function()
@@ -131546,7 +131552,7 @@ Main = function(...)
 		end)
 		local now = os.clock()
 
-		while task.wait(1) do
+		while task.wait(1) and getgenv().__BananaStatusGen == __statusGen do
 			local now2 = os.clock()
 			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
 			n = 0
@@ -132528,7 +132534,7 @@ Main = function(...)
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
+			flag = tick() - (StatusRemote.last[arg] or 0) < arg2
 		end
 
 		if flag then
@@ -132728,7 +132734,7 @@ Main = function(...)
 	end
 
 	task.spawn(function()
-		while task.wait(0.5) do
+		while task.wait(2) and getgenv().__BananaStatusGen == __statusGen do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then
@@ -133028,6 +133034,7 @@ Main = function(...)
     _C[15] = { _C[15][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 03_local_player.lua (24%)")
+    task.wait()
     _C[7][1] = { Page_Name = "LocalPlayer", Page_Title = "LocalPlayer" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     LocalPlayerMain = _C[6][1]
@@ -134661,6 +134668,7 @@ Main = function(...)
     BringMob = _C[6][1]
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 04_farming_settings.lua (29%)")
+    task.wait()
     _C[7][1] = { Page_Name = "Setting Farm", Page_Title = "Setting Farm" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     SettingFarmMain = _C[6][1]
@@ -135055,6 +135063,7 @@ Main = function(...)
     _C[58][1](_C[59][1], _C[60][1], _C[61][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 05_farming_core.lua (35%)")
+    task.wait()
     _C[7][1] = { Page_Name = "Farming", Page_Title = "Farming" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     FarmMain = _C[6][1]
@@ -135471,6 +135480,7 @@ Main = function(...)
     FarmMethod = _C[6][1]
     _C[172][1] = Loader_Start_Farm_5164({ { Crypto_Start_Farm_8231({ { _R[92] }, { _R[131] } }) }, _C[155], { _R[92] }, { _R[113] } })
     print("[Banana Cat Hub] Loading 06_stack_farming.lua (41%)")
+    task.wait()
     _C[6][1] = Main.CreatePage
     _C[7][1] = {}
     _C[14][1] = 1833157376
@@ -135849,6 +135859,7 @@ Main = function(...)
     _C[14] = { _C[14][1] }
     _C[16] = { _C[16][1] }
     print("[Banana Cat Hub] Loading 07_farming_other.lua (47%)")
+    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
     FarmotherMain = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Fishing")
@@ -136568,6 +136579,7 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DFRaidMain = _C[6][1]
@@ -137218,6 +137230,7 @@ Main = function(...)
         ["Blox Fruit"] = false,
     }
     print("[Banana Cat Hub] Loading 09_sea_events.lua (59%)")
+    task.wait()
     _C[6][1] = Main.CreatePage
     _C[17][1] = {}
     _C[18][1] = bit32.band(4099551061, 3466223503)
@@ -138536,6 +138549,7 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 09b_dungeon_lair.lua (64%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Dungeon Lair", Page_Title = "Dungeon Lair" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DungeonLairTab = _C[6][1]
@@ -139150,6 +139164,7 @@ Main = function(...)
     _C[226] = { _C[226][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 10_race_upgrades.lua (65%)")
+    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
     RaceMain = _C[6][1]
     _C[6][1] = RaceMain.CreateSection("Race Draco")
@@ -139999,6 +140014,7 @@ Main = function(...)
     _R[92].runAutoTrialWorker = _C[8][1]
     _R[92].refreshTrialWorkers()
     print("[Banana Cat Hub] Loading 11_items.lua (71%)")
+    task.wait()
     _C[6][1] = Main.CreatePage
     _C[8][1] = { Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" }
     _C[16][1] = bit32.lshift(196085, 4)
@@ -140395,6 +140411,7 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 12_volcano.lua (76%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     VolcanoTab = _C[6][1]
@@ -140606,6 +140623,7 @@ Main = function(...)
     _C[6][1](_C[16][1], _C[17][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 13_esp.lua (82%)")
+    task.wait()
     _C[16][1] = { Page_Name = "ESP", Page_Title = "ESP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     ESPTab = _C[6][1]
@@ -140747,6 +140765,7 @@ Main = function(...)
     _C[6][1]()
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 14_pvp.lua (88%)")
+    task.wait()
     _C[16][1] = { Page_Name = "PVP", Page_Title = "PVP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     PvpTab = _C[6][1]
@@ -140997,6 +141016,7 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 16_final_runtime.lua (94%)")
+    task.wait()
     _C[16][1] = { Page_Name = "Setting", Page_Title = "Setting Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     SettingPage = _C[6][1]
@@ -141190,6 +141210,7 @@ Main = function(...)
     _R[224].__BF_LOADED = true
     _R[224] = print
     _R[224]("[Banana Cat Hub] Loading complete (100%)")
+    task.wait()
     return true
 end
 

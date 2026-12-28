@@ -143903,4 +143903,25 @@ LotusHub_Main = function(...)
     end
 end
 
-return LotusHub_Main(...)
+local __bananaLotusArgs = table.pack(...)
+local __bananaLotusOk, __bananaLotusResult = xpcall(function()
+    return LotusHub_Main(table.unpack(__bananaLotusArgs, 1, __bananaLotusArgs.n))
+end, function(__bananaLotusErr)
+    local __trace = ""
+    pcall(function()
+        if debug and type(debug.traceback) == "function" then
+            __trace = debug.traceback("", 2)
+        end
+    end)
+    return tostring(__bananaLotusErr) .. "\n" .. __trace
+end)
+if not __bananaLotusOk then
+    warn("[BANANA-LOTUS INIT ERROR] " .. tostring(__bananaLotusResult))
+    pcall(function()
+        if A and type(A.CreateNoti) == "function" then
+            A.CreateNoti({Title = "Erro ao carregar Lotus", Desc = tostring(__bananaLotusResult), ShowTime = 12})
+        end
+    end)
+    return nil
+end
+return __bananaLotusResult

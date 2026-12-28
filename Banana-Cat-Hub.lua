@@ -143903,4 +143903,6 @@ LotusHub_Main = function(...)
     end
 end
 
+-- o V1 marca LoadScript=true no topo; o V2 sai com "Double UI" se estiver ligado
+pcall(function() getgenv().LoadScript = nil end)
 return LotusHub_Main(...)

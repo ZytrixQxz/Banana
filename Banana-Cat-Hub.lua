@@ -83539,8 +83539,6 @@ fn_1923 = function(__up)
         r5 = not r3
         if r3 then
             return r5
-        elseif Settings["Auto Festive Gacha"] == true then
-            return true
         else
             r3 = __up[2][1].shuttingDown
             r5 = not r3
@@ -90286,7 +90284,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
             Title = _R[28],
             Desc = "Tự động quay Festive Gacha khi đến lượt",
             Default = Settings[_R[28]] == true,
-        }, Helper_Auto_Festive_Gacha_11356({ { _R[17] } }))
+        }, Helper_Auto_Festive_Gacha_11356({ { _R[159] } }))
         _R[17]()
     end
 end
@@ -130836,9 +130834,9 @@ Main = function(...)
     Settings = _C[6][1]
     -- RESET GERAL (uma vez): apaga a config salva antiga, como primeira execucao.
     -- Depois disso salva normalmente o que voce configurar. Pra resetar de novo,
-    -- apaga o arquivo Banana Cat Hub/reset-geral-v1.txt no executor.
+    -- apaga o arquivo Banana Cat Hub/reset-geral-v4.txt no executor.
     do
-        local marker = FolderName .. "/reset-geral-v1.txt"
+        local marker = FolderName .. "/reset-geral-v4.txt"
         local jaResetou = false
         pcall(function() jaResetou = isfile and isfile(marker) end)
         if not jaResetou then

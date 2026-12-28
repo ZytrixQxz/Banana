@@ -149,14 +149,15 @@ task.spawn(function()
 	local seen, n = {}, 0
 	local function note(t)
 		t = tostring(t):sub(1, 170)
-		if seen[t] or n >= 8 then return end
+		if seen[t] or n >= 14 then return end
 		seen[t] = true; n = n + 1
 		warn("[Diag] " .. t)
 		pcall(function() SG:SetCore("SendNotification", {Title = "Diag " .. n, Text = t, Duration = 12}) end)
 	end
+	getgenv().__DiagNote = note
 	pcall(function()
 		game:GetService("LogService").MessageOut:Connect(function(msg, typ)
-			if typ == Enum.MessageType.MessageError then note("ERRO: " .. msg) end
+			if typ == Enum.MessageType.MessageError and not msg:find("Failed to load", 1, true) and not msg:find("PBR", 1, true) then note("ERRO: " .. msg) end
 		end)
 	end)
 	local t0 = tick()
@@ -167,11 +168,31 @@ task.spawn(function()
 	end
 	note("toTarget criado OK")
 	local orig = toTarget
+	local calls, lastDist, lastRet = 0, -1, nil
 	toTarget = function(...)
+		calls = calls + 1
+		local cf = ...
+		pcall(function()
+			local hrp = game.Players.LocalPlayer.Character.HumanoidRootPart
+			lastDist = (hrp.Position - cf.Position).Magnitude
+		end)
 		local r = table.pack(pcall(orig, ...))
 		if not r[1] then note("toTarget falhou: " .. tostring(r[2])) return end
+		lastRet = r[2]
 		return table.unpack(r, 2, r.n)
 	end
+	task.spawn(function()
+		local prev = 0
+		for i = 1, 6 do
+			task.wait(15)
+			if calls == 0 then
+				note("toTarget: 0 chamadas ate agora (nenhuma funcao chamou)")
+			elseif calls ~= prev then
+				note("toTarget: " .. calls .. " chamadas | dist " .. math.floor(lastDist) .. " | retorno " .. tostring(lastRet))
+			end
+			prev = calls
+		end
+	end)
 end)
 
 
@@ -39250,7 +39271,7 @@ EnvCheck_Timer_0fh_0fm_0fs_2558 = function(__up)
                     _pc = 4200042
                 end
             elseif _pc == 4200180 then
-                __up[4][1] = os.clock() + 30
+                __up[4][1] = os.clock() + 60
                 r2 = task.spawn
                 r3 = __up[3][1].refreshStatus
                 r2(r3)
@@ -39894,7 +39915,7 @@ Loader_Fn_3753 = function(__up)
             r2 = os.clock()
             r6 = os.clock()
             __up[1][1] = r2 + 5
-            __up[2][1] = r6 + 30
+            __up[2][1] = r6 + 60
             task.spawn(__up[3][1].refreshStatus)
             return
         end
@@ -55341,6 +55362,7 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
         local _for_idx, _for_lim, _for_step = {}, {}, {}
         local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
         local r2, r3, r4, r5, r7, r11, r12, r13
+        task.wait()
         r2 = DetectEliteHunter()
         if r2 then
             r2 = StatusEliteHunter.SetText
@@ -55351,6 +55373,7 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
         end
         r2 = game.PlaceId
         r3 = getgenv()
+        task.wait()
         if not (r2 ~= r3.CheckPlaceId) then
             __up[1][1] = 0
             r3 = workspace.Map
@@ -55439,10 +55462,12 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
                 end
             end
         end
+        task.wait()
         r2 = StatusTyrant.SetText
         r7 = __up[1][1]
         r5 = __up[2][1].toText(r7)
         r2("Tyrant Eyes: " .. r5 .. " Eyes")
+        task.wait()
         r12 = game.ReplicatedStorage.Remotes.CommF_
         r11 = r12:InvokeServer("CakePrinceSpawner", true)
         if not r11 then
@@ -55462,6 +55487,7 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
         end
         r3("Cake Prince: " .. r2)
         r2 = Statusspy.SetText
+        task.wait()
         r4 = StatusCheckLeviathan()
         r2("Leviathan: " .. r4)
         r13 = workspace.Map
@@ -55482,6 +55508,7 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
             r2 = StatusPrehistoricIsland.SetText
             r2("Prehistoric Island: ❌")
         end
+        task.wait()
         r13 = workspace._WorldOrigin.Locations
         r12 = r13:FindFirstChild("Frozen Dimension")
         if r12 then
@@ -55492,6 +55519,7 @@ EnvCheck_Elite_Hunter_10723 = function(__up)
             r2("Frozen Dimension: ❌")
         end
         r2 = StatusGear.SetText
+        task.wait()
         r4 = CheckAcientOneStatus()
         r2("Ancient One: " .. r4)
         r2 = getgenv()
@@ -55517,7 +55545,10 @@ refreshStatus = function(__up)
             __up[2][1] = true
             r5 = pcall
             r9 = EnvCheck_Elite_Hunter_10723({ __up[3], __up[1] })
+            local __t0 = os.clock()
             r2, r3 = r5(r9)
+            local __dt = os.clock() - __t0
+            if __dt > 0.5 and getgenv().__DiagNote then getgenv().__DiagNote("Status demorou " .. string.format("%.1f", __dt) .. "s") end
             __up[2][1] = false
             if r2 then
                 return

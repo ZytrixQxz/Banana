@@ -49064,7 +49064,7 @@ Layout = function(__up)
             end
         end
         r4 = r39("Select Owned Boat", "SailTargetBoat", "My Boat", r8, { Alias = "BoatTargets" })
-        r31 = r57("Select Weapons", "SelectWeapons", { "Melee", "Fruit", "Sword", "Gun" }, {
+        r31 = r57("Select Weapons", "SelectWeapons", { Melee = true, Fruit = true, Sword = true, Gun = true }, {
             "Melee",
             "Fruit",
             "Sword",

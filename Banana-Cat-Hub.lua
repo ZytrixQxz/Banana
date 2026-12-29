@@ -90281,14 +90281,9 @@ Crypto_Chrismas_Event_8761 = function(__up)
             Desc = "Tự động cất hộp quà / trái ác quỷ",
             Default = Settings[_R[27]] == true,
         }, Helper_Auto_Store_Box_11355({ { _R[17] } }))
-        _C[13][1] = _R[5].CreateLabel
-        _C[14][1] = { Title = "Festive Gacha | Off" }
-        _C[33][1] = _C[13][1](_C[14][1])
-        _R[5].CreateToggle({
-            Title = _R[28],
-            Desc = "Tự động quay Festive Gacha khi đến lượt",
-            Default = Settings[_R[28]] == true,
-        }, Helper_Auto_Festive_Gacha_11356({ { _R[159] } }))
+        -- Auto Festive Gacha removed from the hub (label and toggle). It stays off even if an old setting was saved as ON.
+        Settings[_R[28]] = false
+        _C[33][1] = { SetText = function() end }
         -- _R[17]() removed: the Present worker starts from its toggles
     end
 end

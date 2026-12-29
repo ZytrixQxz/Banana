@@ -14481,7 +14481,7 @@ Crypto_UI_source_is_empty_1258 = function(arg1)
             if r8 then
                 r20 = _C23[1]
                 _C23[1] = r20:gsub("UIPage:JumpTo%(firstPage%)", "selectPage(firstPage)")
-                r10 = "UIPage.TweenTime = cache.UIColor[\"Tween Animation 1 Speed\"]\n    UIPage.ScrollWheelInputEnabled = false\n    UIPage.TouchInputEnabled = false\n    UIPage.GamepadInputEnabled = false\n\n    local function selectPage(page)\n        if not page or page.Parent ~= MainPage then return end\n        if UIPage.CurrentPage ~= page then UIPage:JumpTo(page) end\n    end\n\n    local function keepPageAligned()\n        local revision = 0\n        local function verify()\n            revision += 1\n            local request = revision\n            task.delay(UIPage.TweenTime, function()\n                if revision ~= request or not MainPage.Parent or UIPage.Parent ~= MainPage then return end\n                local page = UIPage.CurrentPage\n                if not page or not page.Visible or page.Parent ~= MainPage then return end\n                if (page.AbsolutePosition - MainPage.AbsolutePosition).Magnitude < 1 then return end\n                local animated = UIPage.Animated\n                UIPage.Animated = false\n                for _, other in ipairs(MainPage:GetChildren()) do\n                    if other:IsA(\"GuiObject\") and other ~= page then\n                        other.Visible = true\n                        UIPage:JumpTo(other)\n                        break\n                    end\n                end\n                UIPage:JumpTo(page)\n                UIPage.Animated = animated\n            end)\n        end\n        UIPage.Stopped:Connect(verify)\n        UIPage:GetPropertyChangedSignal(\"CurrentPage\"):Connect(verify)\n        MainPage:GetPropertyChangedSignal(\"AbsoluteSize\"):Connect(verify)\n        MainPage:GetPropertyChangedSignal(\"AbsolutePosition\"):Connect(verify)\n        local respawn = game:GetService(\"Players\").LocalPlayer.CharacterAdded:Connect(verify)\n        MainPage.Destroying:Once(function() respawn:Disconnect() end)\n        verify()\n    end\n    keepPageAligned()\n\n    "
+                r10 = "UIPage.TweenTime = cache.UIColor[\"Tween Animation 1 Speed\"]\n    UIPage.ScrollWheelInputEnabled = false\n    UIPage.TouchInputEnabled = false\n    UIPage.GamepadInputEnabled = false\n\n    local function selectPage(page)\n        if not page or page.Parent ~= MainPage then return end\n        if UIPage.CurrentPage ~= page then UIPage:JumpTo(page) end\n    end\n\n    "
                 arg1, r8, r9 = r13("UIPage.TweenTime = cache.UIColor[\"Tween Animation 1 Speed\"]", "UIListLayout:GetPropertyChangedSignal(\"AbsoluteContentSize\")", r10, bit32.bxor(r4, 25290147))
                 if arg1 ~= 232299594 then
                     if r8 then
@@ -27030,11 +27030,14 @@ fn_10650 = function(__up)
         local r34, r37
         if type(arg2) ~= "function" then
             r37 = table.pack(table.unpack(_varargs, 1, _varargs.n))
-            return __up[1][1](arg1, arg2, table.unpack(r37, 1, r37.n))
+            r34 = __up[1][1](arg1, arg2, table.unpack(r37, 1, r37.n))
+            task.wait()
+            return r34
         else
             _C3[1] = true
             r34 = __up[1][1](arg1, Loader_Fn_8561({ _C3, { arg2 }, { arg1 } }), table.unpack(_varargs, 1, _varargs.n))
             _C3[1] = false
+            task.wait()
             return r34
         end
     end
@@ -86104,8 +86107,7 @@ Crypto_CannonSeat_5326 = function(__up)
                     r40 = r4(r41, r42, r43)
                     r3 = __up[8][1]
                     r3(arg1, r40)
-                    task.wait(0.1)
-                    break
+                    r3 = r3 + 1348154871
                 end
             elseif _pc == 1100374 then
                 if 14 < r5 then
@@ -88718,8 +88720,6 @@ end
 Loader_Retry_372 = function(__up)
     return function()
         local r2, r3, r4, r9, r11
-        -- let the hub finish loading before the Christmas workers start (avoids the freeze at the end of the load)
-        task.wait(2)
         while true do
             r2 = __up[1][1]()
             if not r2 then
@@ -88753,8 +88753,7 @@ Loader_Retry_372 = function(__up)
                 else
                     r9 = 2
                 end
-                -- never loop faster than 0.25s: each pass scans NPCs / gifts / gacha
-                r2(math.max(tonumber(r9) or 0.32, 0.25))
+                r2(r9)
             end
         end
     end
@@ -90243,7 +90242,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _C[13][1] = _R[5](_C[14][1], _R[15], "Tự động giao quà qua ống khói")
         _C[14][1] = "Auto Summon & Kill Krampus"
         _C[13][1] = _R[5](_C[14][1], 462213345, "Tự động triệu hồi & diệt Krampus")
-        -- _R[159]() removed: the Christmas worker starts from the toggles, not during the load
+        _R[159]()
         _R[5] = _R[17].CreateSection("Fruit Chrismas Event")
         _C[13][1] = _R[5].CreateLabel
         _C[14][1] = { Title = "Present Countdown | Loading..." }
@@ -90281,10 +90280,15 @@ Crypto_Chrismas_Event_8761 = function(__up)
             Desc = "Tự động cất hộp quà / trái ác quỷ",
             Default = Settings[_R[27]] == true,
         }, Helper_Auto_Store_Box_11355({ { _R[17] } }))
-        -- Auto Festive Gacha removed from the hub (label and toggle). It stays off even if an old setting was saved as ON.
-        Settings[_R[28]] = false
-        _C[33][1] = { SetText = function() end }
-        -- _R[17]() removed: the Present worker starts from its toggles
+        _C[13][1] = _R[5].CreateLabel
+        _C[14][1] = { Title = "Festive Gacha | Off" }
+        _C[33][1] = _C[13][1](_C[14][1])
+        _R[5].CreateToggle({
+            Title = _R[28],
+            Desc = "Tự động quay Festive Gacha khi đến lượt",
+            Default = Settings[_R[28]] == true,
+        }, Helper_Auto_Festive_Gacha_11356({ { _R[159] } }))
+        _R[17]()
     end
 end
 
@@ -132496,6 +132500,10 @@ Main = function(...)
 		return SeaInfo.number
 	end
 
+	SeaOnlyNone = function(arg, arg2, arg3)
+		return SeaOnly(arg, arg2, arg3)
+	end
+
 	SeaOnly = function(arg, arg2, arg3)
 		local v3 = GetCurrentSea()
 
@@ -132569,7 +132577,7 @@ Main = function(...)
 		local flag = StatusRemote.busy[arg]
 
 		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < math.min(arg2, 1.5)
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.max(arg2, 1.5)
 		end
 
 		if flag then
@@ -132769,7 +132777,7 @@ Main = function(...)
 	end
 
 	task.spawn(function()
-		while task.wait(0.5) do
+		while task.wait(2) do
 			local ok, result = pcall(UpdateStatus)
 
 			if not ok then

@@ -139849,8 +139849,6 @@ Main = function(...)
                 local steer = getgenv().__TeddyBoatDriveSteer or 0
                 pcall(function() seat.SteerFloat = steer end)
                 pcall(function() CAS:CallFunction("BoatThrottleAccel", Enum.UserInputState.Begin, nil) end)
-                holding = true
-                pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
                 -- se mesmo acelerando o barco nao sai do lugar, empurra ele pro alvo
                 local boat = seat:FindFirstAncestorOfClass("Model")
                 if boat == char then
@@ -139894,7 +139892,6 @@ Main = function(...)
                 end
             elseif holding then
                 holding = false
-                pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
                 if seat then pcall(function() seat.ThrottleFloat = 0 seat.SteerFloat = 0 end) end
             end
         end

@@ -47084,8 +47084,9 @@ Build_DynamicMax = function(__up)
     end
 end
 
+-- Luarmor remote loader removed in this development copy.
 Http_Fn_3526 = function()
-    loadstring(game:HttpGet("https://api.luarmor.net/files/v4/loaders/bfd1860670cb2070aedadd16ac61ddd9.lua"))()
+    return nil
 end
 
 fn_2627 = function(__up)
@@ -70340,163 +70341,23 @@ SubFunc = function(__up)
     end
 end
 
+-- Luarmor SDK loader removed for authorized local development builds.
 Http_Fn_5049 = function(__up)
     return function()
-        return loadstring(game:HttpGet(__up[1][1].LuarmorSdkUrl))()
+        return nil
     end
 end
 
+-- Development-only authentication stub: no Luarmor key/HWID request is made.
 Loader_v_Developer_713 = function(__up)
     return function(arg1)
-        local r1, r2, r3, r4, r6, r7, r8, r9, r25, r28
-        if __up[1][1].Version ~= "v.Developer" then
-            if __up[1][1].KeyTier then
-                r2 = __up[1][1].KeyTier
-                r3 = tostring(r2)
-                r1 = r3:lower()
-                if r1 ~= "premium" then
-                    return false, "Free keys cannot use API Server Browser. Premium key required."
-                else
-                    return true, "Premium key verified."
-                end
-            else
-                r7 = __up[2][1]()
-                if r7 ~= "" then
-                    r1 = os.clock
-                    r8 = r1()
-                    if not arg1 then
-                        if not (__up[4][1].Key ~= r7) then
-                            if r8 - __up[4][1].CheckedAt < 300 then
-                                return __up[4][1].Allowed, __up[4][1].Reason
-                            end
-                        end
-                    end
-                    r1 = tostring
-                    r2 = __up[1][1].LuarmorScriptId
-                    if not r2 then
-                        r2 = ""
-                    end
-                    r1 = r1(r2)
-                    r25 = r1:match("^%s*(.-)%s*$")
-                    if r25 then
-                        if not (r25 ~= "") then
-                            return false, "Luarmor Script ID is not configured."
-                        end
-                        if not __up[5][1] then
-                            r3 = pcall
-                            r4 = Http_Fn_5049({ __up[1] })
-                            r1, r2 = r3(r4)
-                            if not r1 then
-                                return false, "Could not load Luarmor SDK. Check your connection."
-                            end
-                            r1 = type(r2)
-                            if r1 ~= "table" then
-                                return false, "Could not load Luarmor SDK. Check your connection."
-                            end
-                            r3 = r2.check_key
-                            r1 = type(r3)
-                            if r1 ~= "function" then
-                                return false, "Could not load Luarmor SDK. Check your connection."
-                            end
-                            __up[5][1] = r2
-                        end
-                        __up[5][1].script_id = r25
-                        r1 = pcall
-                        r2 = __up[5][1].check_key
-                        r1, r2 = r1(r2, r7)
-                        if not r1 then
-                            return false, "Luarmor key check failed. Try again."
-                        end
-                        r1 = type(r2)
-                        if r1 ~= "table" then
-                            return false, "Luarmor key check failed. Try again."
-                        end
-                        if r2.code ~= "KEY_VALID" then
-                            if r2.code ~= "KEY_EXPIRED" then
-                                if r2.code ~= "KEY_HWID_LOCKED" then
-                                    if r2.code ~= "KEY_BANNED" then
-                                        if r2.code ~= "KEY_INCORRECT" then
-                                            r6 = tostring
-                                            r9 = r2.message
-                                            if not r9 then
-                                                r9 = r2.code
-                                                if not r9 then
-                                                    r9 = "unknown error"
-                                                end
-                                            end
-                                            r2 = r6(r9)
-                                            r4 = "Key check failed: " .. r2
-                                            r1 = false
-                                        else
-                                            r1 = false
-                                            r4 = "Invalid Premium key."
-                                        end
-                                    else
-                                        r1 = false
-                                        r4 = "This key is blacklisted."
-                                    end
-                                else
-                                    r1 = false
-                                    r4 = "Key is locked to another HWID. Reset HWID first."
-                                end
-                            else
-                                r1 = false
-                                r4 = "Your Premium key has expired."
-                            end
-                        else
-                            r3 = r2.data
-                            r1 = type(r3)
-                            if r1 ~= "table" then
-                                r1 = {}
-                            else
-                                r1 = r2.data
-                                if not r1 then
-                                    r1 = {}
-                                end
-                            end
-                            r4 = r1.auth_expire
-                            r3 = tonumber(r4)
-                            r1 = __up[6][1](r1.note)
-                            if r1 then
-                                r1 = false
-                                r4 = "Trial / Free keys cannot use API Server Browser. Permanent or 30-day Premium key required."
-                            else
-                                if r3 ~= r28 then
-                                    if r3 <= 0 then
-                                        r1 = true
-                                        r4 = "Permanent Premium verified."
-                                    else
-                                        if os.time() < r3 then
-                                            r1 = true
-                                            r4 = "Premium key verified."
-                                        else
-                                            r1 = false
-                                            r4 = "Your Premium key has expired."
-                                        end
-                                    end
-                                else
-                                    r1 = true
-                                    r4 = "Permanent Premium verified."
-                                end
-                            end
-                        end
-                        __up[4][1].Key = r7
-                        __up[4][1].Allowed = r1
-                        __up[4][1].Reason = r4
-                        __up[4][1].CheckedAt = r8
-                        return r1, r4
-                    else
-                        return false, "Luarmor Script ID is not configured."
-                    end
-                else
-                    return false, "No saved key found in " .. __up[3][1] .. ". Paid Premium key (Permanent or 30-day) required."
-                end
-            end
-        else
-            return true, "Developer build"
-        end
+        return true, "Developer build"
     end
 end
+
+-- Original Luarmor validation block intentionally omitted in this development copy.
+local __luarmor_validation_removed = true
+
 
 Helper_trial_1720 = function(arg1)
     local r1, r2, r4, r20, r21, r25

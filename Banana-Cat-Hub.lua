@@ -73847,6 +73847,7 @@ end
 
 Crypto_invalid_goal_8025 = function(__up)
     return function()
+        local __now=os.clock() if getgenv().__BoatDriveAt and __now-getgenv().__BoatDriveAt<0.05 then return end getgenv().__BoatDriveAt=__now
         local _for_idx, _for_lim, _for_step = {}, {}, {}
         local r2, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r20, r21
         local r22
@@ -118221,6 +118222,7 @@ end
 
 EnvCheck_BoatThrottleAccel_11195 = function(__up)
     return function()
+        local __now=os.clock() if getgenv().__BoatInputAt and __now-getgenv().__BoatInputAt<0.05 then return end getgenv().__BoatInputAt=__now
         local r2, r3, r4, r5, r6, r8, r10, r12, r14, r15, r16
         r2 = getgenv()
         r14 = r2.TweenSeaEventBoat
@@ -139851,10 +139853,8 @@ Main = function(...)
     _R[225] = EnvCheck_RunService_666({ _C[222], { _R[92] }, { _R[223] } })
     _R[92].startBoatDrive = _R[225]
     _R[224] = getgenv()
-    if _R[224].TweenSeaEventBoat then
-        _R[224] = _R[92].startBoatDrive
-        _R[224]()
-    end
+    _R[224] = _R[92].startBoatDrive
+    _R[224]()
     _R[224] = getgenv()
     _C[226][1] = fn_7095
     _R[224].limit_type = _C[226][1]

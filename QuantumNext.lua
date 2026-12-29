@@ -14678,8 +14678,11 @@ s111_fn_242 = function(__up)
     end
 end
 
-s111_fn_275 = function(__up)
+s111_fn_275 = function(__up) -- Destroy do tween (reconstruido)
     return function()
+        if __up[1][1] then
+            __up[1][1](true)
+        end
     end
 end
 
@@ -24234,8 +24237,13 @@ s112_fn_141 = function(__up)
     end
 end
 
-s112_fn_145 = function(__up)
-    return function(...)
+s112_fn_145 = function(__up) -- Attack (reconstruido): repassa pro Attack interno
+    return function(arg1, arg2, arg3, arg4, arg5)
+        local r5 = __up[1][1]
+        if arg2 ~= nil then
+            r5.Target = arg2
+        end
+        return r5.Attack(r5)
     end
 end
 
@@ -84832,7 +84840,10 @@ Loop = function(__up)
     end
 end
 
-ResetAzureEmber = function(...)
+ResetAzureEmber = function(__up) -- ResetAzureEmber (reconstruido)
+    return function()
+        __up[1][1].AzureEmberTarget = nil
+    end
 end
 
 StopAll = function(__up)
@@ -85127,7 +85138,7 @@ Features = function(__up)
         __up[5][1].Functions = r6
         r4 = FindAzureEmber({ { r2 }, __up[6], __up[7], __up[8] })
         r10.FindAzureEmber = r4
-        r10.ResetAzureEmber = ResetAzureEmber
+        r10.ResetAzureEmber = ResetAzureEmber({ { r2 } })
         r5 = Helper_AutoTeleportPrehistoric_6080({ __up[9], __up[7], __up[8], __up[6] })
         r8 = Helper_AutoDeliverChristmasGift_3514({ __up[5], __up[9], __up[8], { r10 }, { r3 }, __up[11], __up[10], { Helper_AutoVolcanicEvent_1102({ __up[10], __up[3], { r15 }, { r5 }, __up[5], __up[8], { Helper_AutoTeleportPrehistoric_199({ __up[9], __up[10], { r5 }, { r4 } }) }, { r2 }, { r1 } }) }, __up[12], { r2 }, __up[13], __up[14] })
         _C16[1] = r28

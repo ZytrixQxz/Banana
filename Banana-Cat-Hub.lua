@@ -90181,13 +90181,13 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _R[5] = Crypto_Fn_7694({ { _R[18] }, { _R[21] }, _C[45], _C[53], { _R[159] }, __up[1] })
         _C[13][1] = 0
         _C[14][1] = "Auto Break Gifts & Kill Christmas Mobs"
-        _C[13][1] = _R[5](_C[14][1], bit32.bxor(_R[3], 504064178), "Tự động đập quà & diệt quái Giáng sinh")
+        _C[13][1] = _R[5](_C[14][1], bit32.bxor(_R[3], 504064178), "Auto break gifts and kill Christmas mobs")
         _C[13][1] = 0
         _R[15] = bit32.bxor(_C[13][1], 462213345)
         _C[14][1] = "Auto Deliver Gifts via Chimney"
-        _C[13][1] = _R[5](_C[14][1], _R[15], "Tự động giao quà qua ống khói")
+        _C[13][1] = _R[5](_C[14][1], _R[15], "Auto deliver gifts through the chimney")
         _C[14][1] = "Auto Summon & Kill Krampus"
-        _C[13][1] = _R[5](_C[14][1], 462213345, "Tự động triệu hồi & diệt Krampus")
+        _C[13][1] = _R[5](_C[14][1], 462213345, "Auto summon and kill Krampus")
         _R[159]()
         _R[5] = _R[17].CreateSection("Fruit Chrismas Event")
         _C[13][1] = _R[5].CreateLabel
@@ -90213,17 +90213,17 @@ Crypto_Chrismas_Event_8761 = function(__up)
         __up[1][1].refreshPresentWorker = _R[17]
         _R[5].CreateToggle({
             Title = _R[24],
-            Desc = "Tự động nhặt hộp quà trái ác quỷ khi đếm ngược < 6 phút",
+            Desc = "Auto pick up the Devil Fruit gift box when the countdown is under 6 minutes",
             Default = Settings[_R[24]] == true,
         }, Helper_Auto_Present_Event_1782({ { _R[159] }, { _R[17] } }))
         _R[5].CreateToggle({
             Title = _R[26],
-            Desc = "Tự động mở hộp quà khi nhặt",
+            Desc = "Auto open the gift box when picked up",
             Default = Settings[_R[26]] == true,
         }, Helper_Auto_Open_Box_9422({ { _R[17] } }))
         _R[5].CreateToggle({
             Title = _R[27],
-            Desc = "Tự động cất hộp quà / trái ác quỷ",
+            Desc = "Auto store the gift box / Devil Fruit",
             Default = Settings[_R[27]] == true,
         }, Helper_Auto_Store_Box_11355({ { _R[17] } }))
         _C[13][1] = _R[5].CreateLabel
@@ -90231,7 +90231,7 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _C[33][1] = _C[13][1](_C[14][1])
         _R[5].CreateToggle({
             Title = _R[28],
-            Desc = "Tự động quay Festive Gacha khi đến lượt",
+            Desc = "Auto roll Festive Gacha when it is ready",
             Default = Settings[_R[28]] == true,
         }, Helper_Auto_Festive_Gacha_11356({ { _R[159] } }))
         _R[17]()
@@ -137191,7 +137191,7 @@ Main = function(...)
     _C[16][1] = game.PlaceId
     _C[17][1] = getgenv()
     _C[8][1].InSea3 = _C[16][1] == _C[17][1].CheckPlaceId
-    _C[8][1].WrongSeaText = "Dungeon Lair | Chỉ hoạt động ở Sea 3"
+    _C[8][1].WrongSeaText = "Dungeon Lair | Only works in Sea 3"
     _C[16][1] = {}
     _C[18][1] = "Guardian"
     _C[19][1] = "Lantern"
@@ -137666,7 +137666,7 @@ Main = function(...)
     _C[6][1] = DungeonLairSection.CreateToggle
     _C[19][1] = {
         Title = _C[8][1].BuyBoatKey,
-        Desc = "Mua thuyền và ngồi ghế lái, chờ đủ 3/3 người ngồi ghế crew rồi Auto Sea Dungeon Skills mới chạy thuyền",
+        Desc = "Buy a boat and sit in the driver seat, wait until all 3/3 crew seats are filled, then Auto Sea Dungeon Skills will drive the boat",
     }
     _C[20][1] = Settings
     _C[20][1] = _C[20][1][_C[8][1].BuyBoatKey]
@@ -137680,7 +137680,7 @@ Main = function(...)
     _C[6][1] = DungeonLairSection.CreateToggle
     _C[19][1] = {
         Title = _C[8][1].HelperKey,
-        Desc = "Tween tới và ngồi vào 1 trong 3 ghế phụ trên thuyền của tài khoản chủ đã chọn",
+        Desc = "Tween over and sit in 1 of the 3 passenger seats on the selected host account boat",
     }
     _C[20][1] = Settings
     _C[20][1] = _C[20][1][_C[8][1].HelperKey]
@@ -137694,7 +137694,7 @@ Main = function(...)
     _C[6][1] = DungeonLairSection.CreateToggle
     _C[19][1] = { Title = "Auto Dodge Skill Boss" }
     _C[18][1] = bit32.bxor(289762186, _R[2])
-    _C[19][1].Desc = "Tự động né skill"
+    _C[19][1].Desc = "Auto dodge skills"
     _C[20][1] = Settings["Auto Dodge Skill Boss"]
     if not _C[20][1] then
         _C[20][1] = false
@@ -137704,7 +137704,7 @@ Main = function(...)
     _C[18][1] = _C[6][1](_C[19][1], _C[20][1])
     _C[8][1].BossDodgeToggle = _C[18][1]
     _C[6][1] = DungeonLairSection.CreateToggle
-    _C[19][1] = { Title = "Auto Sea Dungeon Skills", Desc = "Tự Động Tìm Đảo Và Đánh Đảo" }
+    _C[19][1] = { Title = "Auto Sea Dungeon Skills", Desc = "Auto find islands and clear them" }
     _C[20][1] = Settings["Auto Sea Dungeon Skills"]
     if not _C[20][1] then
         _C[20][1] = false

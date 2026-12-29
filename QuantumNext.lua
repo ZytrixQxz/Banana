@@ -1159,6 +1159,9 @@ s029_fn_6 = function(__up)
         r2.Count = r2.Count + 1
         r8 = tostring
         arg2 = r8(arg2)
+        if r2.Message ~= arg2 then
+            warn("[QuantumNext] " .. tostring(arg1) .. " falhou: " .. arg2)
+        end
         r2.Message = arg2
     end
 end
@@ -21163,47 +21166,85 @@ end
 s111_fn_543 = function(__up)
     return function(self, target, boat)
         local state = __up[7][1]
-        local function stop()
+        if not target or not boat then
             state.Active = false
             state.ThrottleEncoded = 0
             state.SteerEncoded = 0
             state.Boost = false
+            if getgenv then getgenv().__QuantumBoatUntil = 0 end
+            return false
         end
-        if not target or not boat then stop() return false end
-        pcall(__up[6][1])
-        local seat = nil
-        pcall(function() seat = __up[2][1].GetSeat(boat) end)
-        local pivot = nil
-        pcall(function() pivot = seat and seat.CFrame or boat:GetPivot() end)
-        if not pivot then stop() return false end
         local to = target.Position
-        local dx, dz = to.X - pivot.Position.X, to.Z - pivot.Position.Z
-        local dist = math.sqrt(dx * dx + dz * dz)
         if self then
-            self.ActiveBoatRoute = { Seat = seat, Waypoint = Vector3.new(to.X, 31, to.Z), Target = Vector3.new(to.X, 31, to.Z), PosY = 31 }
+            self.ActiveBoatRoute = { Seat = nil, Waypoint = Vector3.new(to.X, 31, to.Z), Target = Vector3.new(to.X, 31, to.Z), PosY = 31 }
         end
-        if dist < 35 then stop() return true end
-        local look = pivot.LookVector
-        local lx, lz = look.X, look.Z
-        local lm = math.sqrt(lx * lx + lz * lz)
-        if lm < 0.01 then lx, lz, lm = 0, -1, 1 end
-        lx, lz = lx / lm, lz / lm
-        local nx, nz = dx / dist, dz / dist
-        local dot = lx * nx + lz * nz
-        local crossY = lz * nx - lx * nz
-        local steer = math.clamp(crossY * 2.5, -1, 1)
-        if math.abs(crossY) < 0.04 then steer = 0 end
-        local throttle = math.clamp(dot, 0, 1)
-        if throttle < 0.25 and dist > 80 then throttle = 0.25 end
-        if dist < 150 then throttle = math.min(throttle, 0.55) end
-        local encode = __up[8][1]
-        state.ThrottleEncoded = encode(throttle)
-        state.SteerEncoded = encode(steer)
-        state.Boost = dist > 500
+        local env = getgenv and getgenv() or _G
+        env.__QuantumBoatTarget = Vector3.new(to.X, 31, to.Z)
+        env.__QuantumBoat = boat
+        env.__QuantumBoatUntil = tick() + 1.5
         state.Active = true
-        if seat then
-            pcall(function() seat.ThrottleFloat = throttle end)
-            pcall(function() seat.SteerFloat = steer end)
+        state.Boost = true
+        if not env.__QuantumBoatPatched then
+            env.__QuantumBoatPatched = true
+            task.spawn(function()
+                local ok, err = pcall(function()
+                    local RS = game:GetService("ReplicatedStorage")
+                    local BoatInput = require(RS.Controllers.BoatController.Input)
+                    local BoatSim = require(RS.Modules.Boats.Sim)
+                    local origSample = BoatInput.sample
+                    BoatInput.sample = function(...)
+                        local e = getgenv and getgenv() or _G
+                        if tick() < (e.__QuantumBoatUntil or 0) and e.__QuantumBoatTarget then
+                            local steer, throttle = 0, 1
+                            pcall(function()
+                                local b = e.__QuantumBoat
+                                local root = b and (b.PrimaryPart or b:FindFirstChildWhichIsA("VehicleSeat", true))
+                                if not root then
+                                    local ok2, driven = pcall(function() return require(RS.Controllers.BoatController).getDrivenBoat() end)
+                                    if ok2 and driven then root = driven.PrimaryPart end
+                                end
+                                if root then
+                                    local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+                                    if f.Magnitude > 0.01 then
+                                        f = f.Unit
+                                        local d = Vector3.new(e.__QuantumBoatTarget.X - root.Position.X, 0, e.__QuantumBoatTarget.Z - root.Position.Z)
+                                        if d.Magnitude > 35 then
+                                            d = d.Unit
+                                            local cross = f.X * d.Z - f.Z * d.X
+                                            steer = math.clamp(cross * 2.5, -1, 1)
+                                            if math.abs(cross) < 0.04 then steer = 0 end
+                                            throttle = 1 - math.abs(steer) * 0.3
+                                        else
+                                            throttle = 0
+                                        end
+                                    end
+                                end
+                            end)
+                            return { throttle = BoatSim.encodeAxis(throttle), steer = BoatSim.encodeAxis(steer), boost = true }
+                        end
+                        return origSample(...)
+                    end
+                end)
+                if not ok then
+                    env.__QuantumBoatPatched = false
+                    warn("[QuantumNext] boat hook falhou:", err)
+                end
+            end)
+            task.spawn(function()
+                local CAS = game:GetService("ContextActionService")
+                local Players = game:GetService("Players")
+                while task.wait(0.15) do
+                    local e = getgenv and getgenv() or _G
+                    if tick() < (e.__QuantumBoatUntil or 0) then
+                        pcall(function() CAS:CallFunction("BoatThrottleAccel", Enum.UserInputState.Begin, nil) end)
+                        pcall(function()
+                            local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                            local seat = hum and hum.SeatPart
+                            if seat then seat.ThrottleFloat = 1 end
+                        end)
+                    end
+                end
+            end)
         end
         return true
     end
@@ -37515,6 +37556,118 @@ s117_fn_199 = function(__up)
         r5.GetOwnedItems = s117_fn_282({ { s117_fn_291 } })
         r5.GetOwnedFruitItems = s117_fn_341({ __up[2] })
         r5.GetMaterialCount = s117_fn_255({ { s117_fn_338 } })
+        -- [v7] funcoes que faltavam nos modulos (vindas do Free): implementacao real ou retorno seguro
+        local _missing = {
+            GetNearestPlayer = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                    if p ~= lp and p.Character then
+                        local r = p.Character:FindFirstChild("HumanoidRootPart")
+                        if r then local d = (r.Position - root.Position).Magnitude if not bd or d < bd then best, bd = p, d end end
+                    end
+                end
+                return best
+            end,
+            GetNearest = function(_, range)
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                local folder = workspace:FindFirstChild("Enemies")
+                if not root or not folder then return nil end
+                local best, bd
+                for _, m in ipairs(folder:GetChildren()) do
+                    local h = m:FindFirstChildOfClass("Humanoid")
+                    local r = m:FindFirstChild("HumanoidRootPart")
+                    if h and r and h.Health > 0 then
+                        local d = (r.Position - root.Position).Magnitude
+                        if (not range or d <= range) and (not bd or d < bd) then best, bd = m, d end
+                    end
+                end
+                return best
+            end,
+            DetectChest = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetDescendants()) do
+                    if d:IsA("BasePart") and string.find(string.lower(d.Name), "chest") then
+                        local dist = (d.Position - root.Position).Magnitude
+                        if not bd or dist < bd then best, bd = d, dist end
+                    end
+                end
+                return best
+            end,
+            GetNearestFruit = function(_, root)
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetChildren()) do
+                    if string.find(string.lower(d.Name), "fruit") then
+                        local part = d:IsA("BasePart") and d or d:FindFirstChildWhichIsA("BasePart", true)
+                        if part then local dist = (part.Position - root.Position).Magnitude if not bd or dist < bd then best, bd = d, dist end end
+                    end
+                end
+                return best
+            end,
+            Checkelites = function(self)
+                for _, name in ipairs({ "Urban", "Deandre", "Diablo" }) do
+                    local ok, found = pcall(function() return self:CheckMon(name) end)
+                    if ok and found then return name end
+                end
+                return nil
+            end,
+            DetectPirateRaid = function() return false end,
+            CheckBerries = function()
+                local ok, tagged = pcall(function() return game:GetService("CollectionService"):GetTagged("BerryBush") end)
+                if not ok or not tagged then return false end
+                for _, bush in ipairs(tagged) do
+                    for _, child in ipairs(bush:GetChildren()) do
+                        if child:IsA("Model") or child:IsA("BasePart") then return true end
+                    end
+                end
+                return false
+            end,
+            IgnoredFruit = function() return false end,
+            CheckSeaLevel = function() return 0 end,
+            GetPathFruit = function()
+                for _, child in ipairs(workspace:GetChildren()) do
+                    if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
+                        return child
+                    end
+                end
+                return nil
+            end,
+            PlatesBartilo = function()
+                local count = 0
+                pcall(function()
+                    local map = workspace:FindFirstChild("Map")
+                    local dressrosa = map and map:FindFirstChild("Dressrosa")
+                    local plates = dressrosa and dressrosa:FindFirstChild("BartiloPlates")
+                    if plates then
+                        for _, plate in ipairs(plates:GetChildren()) do
+                            if plate.Name == "Plate" and plate.BrickColor == BrickColor.new("Sand yellow") then
+                                count = count + 1
+                            end
+                        end
+                    end
+                end)
+                return count
+            end,
+            GetRaidIslands = function() return nil, nil end,
+            CheckQuestStatus = function() return nil end,
+            GetSeaEventTargets = function() return {} end,
+            GetAuraColors = function() return nil, nil, nil end,
+            HandleFishing = function() return false end,
+            TerrorDodge = function() return false end,
+            DodgeSeabeast = function() return false end,
+            HazeMobs = function() return nil end,
+            HazePosition = function() return nil end,
+            CanSummon = function() return false end,
+            CanFarm = function() return true end,
+        }
+        for _k, _v in pairs(_missing) do if type(r5[_k]) ~= "function" then r5[_k] = _v end end
         return r5
     end
 end
@@ -37527,7 +37680,143 @@ end
 
 s119_fn_3 = function(__up)
     return function(arg1)
-        return __up[1][1]("GameData")(__up[2][1])
+        local data = __up[1][1]("GameData")(__up[2][1])
+        if type(data) ~= "table" then data = {} end
+        if type(data.TyrantEyes) ~= "function" then
+            data.TyrantEyes = function()
+                local count = 0
+                pcall(function()
+                    local map = workspace:FindFirstChild("Map")
+                    local tiki = map and map:FindFirstChild("TikiOutpost")
+                    local model = tiki and tiki:FindFirstChild("IslandModel")
+                    local chunks = model and model:FindFirstChild("IslandChunks")
+                    local e = chunks and chunks:FindFirstChild("E")
+                    if e then
+                        for i = 1, 4 do
+                            local eye = e:FindFirstChild("Eye" .. i)
+                            if eye and eye.Transparency < 1 then count = count + 1 end
+                        end
+                    end
+                end)
+                return count
+            end
+        end
+
+        -- [v7] funcoes que faltavam nos modulos (vindas do Free): implementacao real ou retorno seguro
+        local _missing = {
+            GetNearestPlayer = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                    if p ~= lp and p.Character then
+                        local r = p.Character:FindFirstChild("HumanoidRootPart")
+                        if r then local d = (r.Position - root.Position).Magnitude if not bd or d < bd then best, bd = p, d end end
+                    end
+                end
+                return best
+            end,
+            GetNearest = function(_, range)
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                local folder = workspace:FindFirstChild("Enemies")
+                if not root or not folder then return nil end
+                local best, bd
+                for _, m in ipairs(folder:GetChildren()) do
+                    local h = m:FindFirstChildOfClass("Humanoid")
+                    local r = m:FindFirstChild("HumanoidRootPart")
+                    if h and r and h.Health > 0 then
+                        local d = (r.Position - root.Position).Magnitude
+                        if (not range or d <= range) and (not bd or d < bd) then best, bd = m, d end
+                    end
+                end
+                return best
+            end,
+            DetectChest = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetDescendants()) do
+                    if d:IsA("BasePart") and string.find(string.lower(d.Name), "chest") then
+                        local dist = (d.Position - root.Position).Magnitude
+                        if not bd or dist < bd then best, bd = d, dist end
+                    end
+                end
+                return best
+            end,
+            GetNearestFruit = function(_, root)
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetChildren()) do
+                    if string.find(string.lower(d.Name), "fruit") then
+                        local part = d:IsA("BasePart") and d or d:FindFirstChildWhichIsA("BasePart", true)
+                        if part then local dist = (part.Position - root.Position).Magnitude if not bd or dist < bd then best, bd = d, dist end end
+                    end
+                end
+                return best
+            end,
+            Checkelites = function(self)
+                for _, name in ipairs({ "Urban", "Deandre", "Diablo" }) do
+                    local ok, found = pcall(function() return self:CheckMon(name) end)
+                    if ok and found then return name end
+                end
+                return nil
+            end,
+            DetectPirateRaid = function() return false end,
+            CheckBerries = function()
+                local ok, tagged = pcall(function() return game:GetService("CollectionService"):GetTagged("BerryBush") end)
+                if not ok or not tagged then return false end
+                for _, bush in ipairs(tagged) do
+                    for _, child in ipairs(bush:GetChildren()) do
+                        if child:IsA("Model") or child:IsA("BasePart") then return true end
+                    end
+                end
+                return false
+            end,
+            IgnoredFruit = function() return false end,
+            CheckSeaLevel = function() return 0 end,
+            GetPathFruit = function()
+                for _, child in ipairs(workspace:GetChildren()) do
+                    if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
+                        return child
+                    end
+                end
+                return nil
+            end,
+            PlatesBartilo = function()
+                local count = 0
+                pcall(function()
+                    local map = workspace:FindFirstChild("Map")
+                    local dressrosa = map and map:FindFirstChild("Dressrosa")
+                    local plates = dressrosa and dressrosa:FindFirstChild("BartiloPlates")
+                    if plates then
+                        for _, plate in ipairs(plates:GetChildren()) do
+                            if plate.Name == "Plate" and plate.BrickColor == BrickColor.new("Sand yellow") then
+                                count = count + 1
+                            end
+                        end
+                    end
+                end)
+                return count
+            end,
+            GetRaidIslands = function() return nil, nil end,
+            CheckQuestStatus = function() return nil end,
+            GetSeaEventTargets = function() return {} end,
+            GetAuraColors = function() return nil, nil, nil end,
+            HandleFishing = function() return false end,
+            TerrorDodge = function() return false end,
+            DodgeSeabeast = function() return false end,
+            HazeMobs = function() return nil end,
+            HazePosition = function() return nil end,
+            CanSummon = function() return false end,
+            CanFarm = function() return true end,
+        }
+        for _k, _v in pairs(_missing) do if type(data[_k]) ~= "function" then data[_k] = _v end end
+        if not data.BonesList then data.BonesList = { "Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy" } end
+        if not data.TyrantList then data.TyrantList = { "Isle Champion", "Sun-kissed Warrior" } end
+        return data
     end
 end
 
@@ -70486,6 +70775,118 @@ SubFunc = function(__up)
         r14.AutoBoatSail = r4
         r14.AttackTree = AttackTree({ __up[17], __up[13], __up[2], __up[1], __up[3], __up[25], __up[8], __up[9] })
         r14.AttackWoodenTree = AttackWoodenTree({ __up[2], __up[11], __up[13], __up[3], __up[25], __up[8], __up[9] })
+        -- [v7] funcoes que faltavam nos modulos (vindas do Free): implementacao real ou retorno seguro
+        local _missing = {
+            GetNearestPlayer = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                    if p ~= lp and p.Character then
+                        local r = p.Character:FindFirstChild("HumanoidRootPart")
+                        if r then local d = (r.Position - root.Position).Magnitude if not bd or d < bd then best, bd = p, d end end
+                    end
+                end
+                return best
+            end,
+            GetNearest = function(_, range)
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                local folder = workspace:FindFirstChild("Enemies")
+                if not root or not folder then return nil end
+                local best, bd
+                for _, m in ipairs(folder:GetChildren()) do
+                    local h = m:FindFirstChildOfClass("Humanoid")
+                    local r = m:FindFirstChild("HumanoidRootPart")
+                    if h and r and h.Health > 0 then
+                        local d = (r.Position - root.Position).Magnitude
+                        if (not range or d <= range) and (not bd or d < bd) then best, bd = m, d end
+                    end
+                end
+                return best
+            end,
+            DetectChest = function()
+                local lp = game:GetService("Players").LocalPlayer
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetDescendants()) do
+                    if d:IsA("BasePart") and string.find(string.lower(d.Name), "chest") then
+                        local dist = (d.Position - root.Position).Magnitude
+                        if not bd or dist < bd then best, bd = d, dist end
+                    end
+                end
+                return best
+            end,
+            GetNearestFruit = function(_, root)
+                if not root then return nil end
+                local best, bd
+                for _, d in ipairs(workspace:GetChildren()) do
+                    if string.find(string.lower(d.Name), "fruit") then
+                        local part = d:IsA("BasePart") and d or d:FindFirstChildWhichIsA("BasePart", true)
+                        if part then local dist = (part.Position - root.Position).Magnitude if not bd or dist < bd then best, bd = d, dist end end
+                    end
+                end
+                return best
+            end,
+            Checkelites = function(self)
+                for _, name in ipairs({ "Urban", "Deandre", "Diablo" }) do
+                    local ok, found = pcall(function() return self:CheckMon(name) end)
+                    if ok and found then return name end
+                end
+                return nil
+            end,
+            DetectPirateRaid = function() return false end,
+            CheckBerries = function()
+                local ok, tagged = pcall(function() return game:GetService("CollectionService"):GetTagged("BerryBush") end)
+                if not ok or not tagged then return false end
+                for _, bush in ipairs(tagged) do
+                    for _, child in ipairs(bush:GetChildren()) do
+                        if child:IsA("Model") or child:IsA("BasePart") then return true end
+                    end
+                end
+                return false
+            end,
+            IgnoredFruit = function() return false end,
+            CheckSeaLevel = function() return 0 end,
+            GetPathFruit = function()
+                for _, child in ipairs(workspace:GetChildren()) do
+                    if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
+                        return child
+                    end
+                end
+                return nil
+            end,
+            PlatesBartilo = function()
+                local count = 0
+                pcall(function()
+                    local map = workspace:FindFirstChild("Map")
+                    local dressrosa = map and map:FindFirstChild("Dressrosa")
+                    local plates = dressrosa and dressrosa:FindFirstChild("BartiloPlates")
+                    if plates then
+                        for _, plate in ipairs(plates:GetChildren()) do
+                            if plate.Name == "Plate" and plate.BrickColor == BrickColor.new("Sand yellow") then
+                                count = count + 1
+                            end
+                        end
+                    end
+                end)
+                return count
+            end,
+            GetRaidIslands = function() return nil, nil end,
+            CheckQuestStatus = function() return nil end,
+            GetSeaEventTargets = function() return {} end,
+            GetAuraColors = function() return nil, nil, nil end,
+            HandleFishing = function() return false end,
+            TerrorDodge = function() return false end,
+            DodgeSeabeast = function() return false end,
+            HazeMobs = function() return nil end,
+            HazePosition = function() return nil end,
+            CanSummon = function() return false end,
+            CanFarm = function() return true end,
+        }
+        for _k, _v in pairs(_missing) do if type(r14[_k]) ~= "function" then r14[_k] = _v end end
         return r14
     end
 end
@@ -71880,32 +72281,25 @@ end
 
 Helper_Tyrant_of_the_Skies_705 = function(__up)
     return function()
-        local r7, r8, r9, r13
-        r7 = __up[1][1]
-        if r7:CheckMon("Tyrant of the Skies") then
-            r9 = __up[1][1]
-            r8 = r9:GetEnemies("Tyrant of the Skies")
-            if r8 then
-                r7 = __up[2][1]
-                return r7.Attack(r7, r8, r13, r13, true)
-            else
-                return
-            end
-        else
-            if 4 <= __up[3][1]:TyrantEyes() then
-                __up[2][1]:AttackTree()
-                return
-            else
-                r9 = __up[1][1]:GetEnemies(__up[4][1].TyrantList)
-                if r9 then
-                    r8 = __up[2][1]
-                    return r8.Attack(r8, r9, true, r13, true)
-                else
-                    __up[5][1]:ToPos(CFrame.new(-16257, 22, 1062))
-                    return
-                end
-            end
+        local util, sub, data = __up[1][1], __up[2][1], __up[3][1]
+        local ok, tyrant = pcall(function() return util:CheckMon("Tyrant of the Skies") end)
+        if ok and tyrant then
+            local mob = util:GetEnemies("Tyrant of the Skies")
+            if mob then return sub.Attack(sub, mob, nil, nil, true) end
+            return
         end
+        local eyes = 0
+        pcall(function() eyes = data:TyrantEyes() or 0 end)
+        if eyes >= 4 then
+            return sub:AttackTree()
+        end
+        local list = __up[4][1] and __up[4][1].TyrantList
+        if not list then list = { "Isle Champion", "Sun-kissed Warrior" } end
+        local mob = util:GetEnemies(list)
+        if mob then
+            return sub.Attack(sub, mob, true, nil, true)
+        end
+        __up[5][1]:ToPos(CFrame.new(-16257, 22, 1062))
     end
 end
 
@@ -73596,7 +73990,9 @@ Loader_Quest_4911 = function(__up)
         local r2, r3, r4, r5, r6, r7, r8, r11, r13, r14, r15, r17, r18, r19
         local r23, r24
         r2 = __up[1][1].Select
-        r17 = r2()
+        local _okSel, _sel = pcall(r2)
+        r17 = _okSel and _sel or nil
+        if not r17 then return task.wait(0.5) end
         if r17 then
             if r17[1] then
                 if r17[1] ~= "" then
@@ -73609,7 +74005,8 @@ Loader_Quest_4911 = function(__up)
                     if r18 ~= "Quest" then
                         r7 = __up[4][1]
                         r8 = r17[1]
-                        r6 = r7:PickFarmTarget(r8)
+                        local _okPick, _pick = pcall(function() return r7:PickFarmTarget(r8) end)
+                        r6 = _okPick and _pick or r8
                         r11 = r6
                         r19 = r17[2]
                     else
@@ -74315,18 +74712,17 @@ end
 
 Helper_Demonic_Soul_5797 = function(__up)
     return function()
-        local r6, r9, r14
+        local list = __up[5][1] and __up[5][1].BonesList
+        if not list then list = { "Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy" } end
         if __up[1][1].AcceptQuests then
             if __up[2][1].Matches("Demonic Soul") then
-                return __up[4][1](__up[5][1].BonesList, "Reborn Skeleton", true)
+                return __up[4][1](list, "Reborn Skeleton", true)
             else
-                r6 = __up[3][1]
-                r14 = r6.StartQuest
-                r9 = table.pack(CFrame.new(-9517, 172, 6078))
-                return r14(r6, "HauntedQuest2", 1, table.unpack(r9, 1, r9.n))
+                local r6 = __up[3][1]
+                return r6.StartQuest(r6, "HauntedQuest2", 1, CFrame.new(-9517, 172, 6078))
             end
         else
-            return __up[4][1](__up[5][1].BonesList, "Reborn Skeleton", true)
+            return __up[4][1](list, "Reborn Skeleton", true)
         end
     end
 end

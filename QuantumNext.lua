@@ -18975,7 +18975,8 @@ s111_fn_299 = function(__up)
     end
 end
 
-s111_fn_321 = function(...)
+s111_fn_321 = function(...) -- logger do tween (reconstruido)
+    print("[QuantumNext][Tween]", ...)
 end
 
 s111_fn_353 = function(arg1, x, z, y, margin) -- SafeSeaPoint (reconstruido)
@@ -19087,8 +19088,15 @@ s111_fn_761 = function(__up)
     end
 end
 
-s111_fn_765 = function(__up)
+s111_fn_765 = function(__up) -- limpa movers do root (reconstruido)
     return function()
+        local root = __up[1][1]
+        if not root then return end
+        for _, c in ipairs(root:GetChildren()) do
+            if c:IsA("BodyMover") then c:Destroy() end
+        end
+        root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
     end
 end
 
@@ -23359,8 +23367,27 @@ s112_fn_136 = function(__up)
     end
 end
 
-s112_fn_266 = function(__up)
-    return function(...)
+s112_fn_266 = function(__up) -- extrai ShootController dos upvalues do Attack (reconstruido)
+    return function()
+        local self, getup, attack = __up[1][1], __up[2][1], __up[3][1]
+        if type(getup) ~= "function" or type(attack) ~= "function" then return end
+        for i = 1, 32 do
+            local ok, v = pcall(getup, attack, i)
+            if not ok then break end
+            if type(v) == "function" then
+                local name
+                if debug and debug.info then
+                    local ok2, n = pcall(debug.info, v, "n")
+                    if ok2 then name = n end
+                end
+                if name == "shootGun" then
+                    self.ShootController = v
+                    return
+                elseif not self.ShootController then
+                    self.ShootController = v
+                end
+            end
+        end
     end
 end
 
@@ -24247,8 +24274,12 @@ s112_fn_145 = function(__up) -- Attack (reconstruido): repassa pro Attack intern
     end
 end
 
-s112_fn_212 = function(__up)
-    return function(...)
+s112_fn_212 = function(__up) -- GetWeaponData (reconstruido, padrao do Banana: CombatUtil:GetWeaponData)
+    return function()
+        local cu = __up[1][1] and __up[1][1].CombatUtils
+        if cu and cu.GetWeaponData then
+            __up[3][1] = cu:GetWeaponData(__up[2][1])
+        end
     end
 end
 
@@ -30089,8 +30120,12 @@ s112_fn_333 = function(__up)
     end
 end
 
-s112_fn_345 = function(__up)
-    return function(...)
+s112_fn_345 = function(__up) -- HitPart fire (reconstruido)
+    return function()
+        if type(__up[1][1]) == "function" and __up[2][1] then
+            __up[1][1](__up[2][1], 1, 0)
+        end
+        return __up[3][1]({ { __up[4][1] } }, __up[4][1])
     end
 end
 
@@ -61046,7 +61081,12 @@ Loops = function(__up)
     end
 end
 
-fn_1544 = function(...)
+fn_1544 = function(...) -- retorna o disparador de remote (reconstruido)
+    return function(remote, a, b)
+        if remote and remote.FireServer then
+            return remote:FireServer(a, b)
+        end
+    end
 end
 
 AutoFarm = function(arg1, arg2, ...)

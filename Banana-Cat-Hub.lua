@@ -18800,7 +18800,7 @@ end
 
 Crypto_empty_response_1661 = function(__up)
     return function()
-        return Http_https_pastefy_app_xeldee_2017()
+        do return Http_https_pastefy_app_xeldee_2017() end
         local _for_idx, _for_lim, _for_step = {}, {}, {}
         local _C3 = { nil }
         local _C6 = { nil }

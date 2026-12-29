@@ -139803,7 +139803,29 @@ Main = function(...)
     _R[224] = getgenv()
     _C[226][1] = fn_7095
     _R[224].limit_type = _C[226][1]
-    -- Piloto reserva do barco: acelera direto no assento se o input do jogo nao responder
+    -- Piloto reserva do barco: forca o throttle no Input.sample do jogo
+    task.spawn(function()
+        pcall(function()
+            local RS = game:GetService("ReplicatedStorage")
+            local BoatInput = require(RS.Controllers.BoatController.Input)
+            local BoatSim = require(RS.Modules.Boats.Sim)
+            if not BoatInput.__BananaPatched then
+                BoatInput.__BananaPatched = true
+                local origSample = BoatInput.sample
+                BoatInput.sample = function(...)
+                    local active = getgenv().TweenSeaEventBoat ~= nil
+                    if not active then
+                        pcall(function() active = Settings["Auto Sea Event"] == true or Settings["Tween Until Have Sea Event"] == true end)
+                    end
+                    if active then
+                        local steer = getgenv().__TeddyBoatDriveSteer or 0
+                        return { throttle = BoatSim.encodeAxis(1), steer = BoatSim.encodeAxis(steer), boost = true }
+                    end
+                    return origSample(...)
+                end
+            end
+        end)
+    end)
     task.spawn(function()
         local Players = game:GetService("Players")
         local VIM = game:GetService("VirtualInputManager")

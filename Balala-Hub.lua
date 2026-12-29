@@ -70464,96 +70464,10 @@ Http_HttpService_1439 = function(__up)
     end
 end
 
+-- Development-only: local key-file and script_key lookup removed.
 Auth_Quantum_Onyx_Hub_Key_jso_2069 = function(__up)
     return function()
-        local r2, r3, r4, r5, r11
-        r3 = readfile
-        r2 = type(r3)
-        local _pc = -1
-        while _pc do
-            if _pc == -1 then
-                if r2 ~= "function" then
-                    _pc = 6600077
-                else
-                    _pc = 6600054
-                end
-            elseif _pc == 6600001 then
-                r2 = pcall
-                r3 = isfile
-                r2, r3 = r2(r3, "Quantum Onyx Hub/Key.json")
-                if r2 then
-                    _pc = 6600044
-                else
-                    _pc = 6600077
-                end
-            elseif _pc == 6600007 then
-                r2 = pcall
-                r3 = readfile
-                r2, r3 = r2(r3, "Quantum Onyx Hub/Key.json")
-                r11 = r3
-                if r2 then
-                    r2 = type(r11)
-                    if not (r2 ~= "string") then
-                        if r11 ~= "" then
-                            r4 = pcall
-                            r5 = Http_HttpService_1439({ { r11 } })
-                            r2, r3 = r4(r5)
-                            r4 = r3
-                            if r2 then
-                                r2 = __up[1][1](r4)
-                                if r2 ~= "" then
-                                    return r2
-                                end
-                            end
-                            r3 = r4
-                            r2 = r3:match("^%s*(.-)%s*$")
-                            if r2 then
-                                if r2 ~= "" then
-                                    r4 = r2
-                                    r3 = r4:match("^[{%[]")
-                                    if not r3 then
-                                        return r2
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-                _pc = 6600077
-            elseif _pc == 6600044 then
-                if r3 ~= true then
-                    _pc = 6600077
-                else
-                    _pc = 6600007
-                end
-            elseif _pc == 6600054 then
-                r3 = isfile
-                r2 = type(r3)
-                if r2 ~= "function" then
-                    _pc = 6600007
-                else
-                    _pc = 6600001
-                end
-            elseif _pc == 6600077 then
-                r2 = __up[2][1].script_key
-                if not r2 then
-                    r2 = _G.script_key
-                end
-                r3 = type(r2)
-                if r3 ~= "string" then
-                    return ""
-                end
-                r5 = r2
-                r4 = r5:match("^%s*(.-)%s*$")
-                if r4 then
-                    return r4
-                else
-                    return ""
-                end
-            else
-                break
-            end
-        end
+        return "DEV"
     end
 end
 

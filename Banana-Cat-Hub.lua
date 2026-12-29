@@ -130782,9 +130782,9 @@ Main = function(...)
     Settings = _C[6][1]
     -- RESET GERAL (uma vez): apaga a config salva antiga, como primeira execucao.
     -- Depois disso salva normalmente o que voce configurar. Pra resetar de novo,
-    -- apaga o arquivo Banana Cat Hub/reset-geral-v4.txt no executor.
+    -- apaga o arquivo Banana Cat Hub/reset-geral-v5.txt no executor.
     do
-        local marker = FolderName .. "/reset-geral-v4.txt"
+        local marker = FolderName .. "/reset-geral-v5.txt"
         local jaResetou = false
         pcall(function() jaResetou = isfile and isfile(marker) end)
         if not jaResetou then

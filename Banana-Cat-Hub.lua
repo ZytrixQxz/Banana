@@ -131494,1241 +131494,6 @@ Main = function(...)
     VxezeReportError = VxezeReportError or function(a,b) warn("[Banana Status] "..tostring(a)..": "..tostring(b)) end
     VxezeNotify = VxezeNotify or function(t,x) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification",{Title=tostring(t),Text=tostring(x),Duration=5}) end) end
     -- ===== Status And Server (trocado pelo do toTarget.lua) =====
-	task.wait()
-	local __okStatus, __errStatus = pcall(function()
-	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
-	ExecutorName = "Unknown"
-
-	pcall(function()
-		local v3, v4 = identifyexecutor()
-		ExecutorName = tostring(v3) .. (v4 and v4 ~= "" and " " .. tostring(v4) or "")
-	end)
-
-	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
-	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
-
-	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
-		local str = "https://discord.gg/9gUdqUfSxE"
-		local set = setclipboard or toclipboard or Clipboard and Clipboard.set
-
-		if set then
-			pcall(set, str)
-			VxezeNotify("Discord", "Copied " .. str, "success", { Key = "copydiscord", Icon = "clipboard-check" })
-		else
-			VxezeNotify("Discord", "Your executor cannot copy, link: " .. str, "info", { Key = "copydiscord" })
-		end
-	end)
-
-		if true then return end -- status automatico desligado: nao congela ao terminar
-	task.spawn(function()
-		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
-		local n = 0
-		local RunService = game:GetService("RunService")
-		local Stats = game:GetService("Stats")
-		-- FIX: o contador de frames nunca era incrementado, por isso o FPS ficava 0
-		RunService.RenderStepped:Connect(function()
-			n += 1
-		end)
-		local now = os.clock()
-
-		while task.wait(1) do
-			local now2 = os.clock()
-			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
-			n = 0
-			local value = nil
-
-			pcall(function()
-				value = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-			end)
-
-			if not value then
-				pcall(function()
-					value = Stats.PerformanceStats.Ping:GetValue()
-				end)
-			end
-
-			if not value then
-				pcall(function()
-					value = localPlayer:GetNetworkPing() * 1000
-				end)
-			end
-
-			value = math.floor((value or 0) + 0.5)
-			StatusScriptLabel.SetText("Status Script : Fps " .. n2 .. " | Ping " .. value .. " ms | " .. ExecutorName)
-			now = now2
-		end
-	end)
-
-	SectionStatus = PageStatusAndServer.CreateSection("Status")
-	StatusSea = SectionStatus.CreateLabel({ Title = "Sea : Checking..." })
-	TimerLabel = SectionStatus.CreateLabel({ Title = "Timer : ..." })
-	TimerServerLabel = SectionStatus.CreateLabel({ Title = "Server Timer : ..." })
-	NextTimerServerLabel = SectionStatus.CreateLabel({ Title = "Legendary Item : ..." })
-	StatusMoon = SectionStatus.CreateLabel({ Title = "Moon : ..." })
-	StatusEliteHunter = SectionStatus.CreateLabel({ Title = "Elite Hunter : ..." })
-	StatusTyrant = SectionStatus.CreateLabel({ Title = "Tyrant Eyes : ..." })
-	StatusKatakuri = SectionStatus.CreateLabel({ Title = "Cake Prince : ..." })
-	Statusspy = SectionStatus.CreateLabel({ Title = "Leviathan : ..." })
-	StatusMirage = SectionStatus.CreateLabel({ Title = "Mirage Island : ..." })
-	StatusPrehistoricIsland = SectionStatus.CreateLabel({ Title = "Prehistoric Island : ..." })
-	StatusFrozenDimension = SectionStatus.CreateLabel({ Title = "Frozen Dimension : ..." })
-	StatusGear = SectionStatus.CreateLabel({ Title = "Ancient One : ..." })
-	SectionServer = PageStatusAndServer.CreateSection("Server")
-	ServerBrowser = { list = {}, time = 0, busy = false, visited = {}, lastHop = 0, file = "Vxeze Hub/Visited.json" }
-
-	ServerRemote = function()
-		local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-		local waitForChild = ReplicatedStorage.WaitForChild
-		return waitForChild(ReplicatedStorage, "__ServerBrowser")
-	end
-
-	LoadVisitedServers = function()
-		local ok, result = pcall(function()
-			return game:GetService("HttpService"):JSONDecode(readfile(ServerBrowser.file))
-		end)
-
-		if ok and type(result) == "table" then
-			local now = os.time()
-
-			for k, v3 in pairs(result) do
-				if type(v3) == "number" and now - v3 < 3600 then
-					ServerBrowser.visited[k] = v3
-				end
-			end
-		end
-	end
-
-	SaveVisitedServers = function()
-		pcall(function()
-			if not isfolder("Vxeze Hub") then
-				makefolder("Vxeze Hub")
-			end
-
-			writefile(ServerBrowser.file, game:GetService("HttpService"):JSONEncode(ServerBrowser.visited))
-		end)
-	end
-
-	FetchServers = function(arg)
-		if ServerBrowser.busy then
-			repeat
-				task.wait(0.1)
-			until not ServerBrowser.busy
-
-			return ServerBrowser.list
-		end
-
-		local flag = #ServerBrowser.list > 0
-		local flag2
-
-		if flag then
-			local time_ = ServerBrowser.time
-			flag2 = tick() - time_ < (arg or 30)
-		else
-			flag2 = flag
-		end
-
-		if flag2 then
-			return ServerBrowser.list
-		end
-		ServerBrowser.busy = true
-		local v3 = ServerRemote()
-		local tbl2 = {}
-		local n = 0
-
-		for i_ = 1, 100 do
-			task.delay(i_ / 25, function()
-				local ok, result = pcall(v3.InvokeServer, v3, i_)
-
-				if ok and type(result) == "table" then
-					for k, v4 in pairs(result) do
-						if type(k) == "string" and type(v4) == "table" then
-							tbl2[k] = v4
-						end
-					end
-				end
-
-				n += 1
-			end)
-		end
-
-		local now = tick()
-
-		while true do
-			task.wait(0.1)
-			if not (n >= 100 or tick() - now > 12) then
-				continue
-			end
-			break
-		end
-
-		local list = {}
-
-		for k, v4 in pairs(tbl2) do
-			table.insert(list, {
-				Job = k,
-				Count = tonumber(v4.Count) or 0,
-				Region = tostring(v4.Region or "Unknown"),
-				Bounty = tonumber(v4.Bounty) or 0,
-			})
-		end
-
-		local v4 = ServerBrowser
-		local v5 = ServerBrowser
-		local v6 = ServerBrowser
-		local now2 = tick()
-		v4.list = list
-		v5.time = now2
-		v6.busy = false
-		return list
-	end
-
-	GetMyRegion = function()
-		for _, v3 in ipairs(ServerBrowser.list) do
-			if v3.Job == game.JobId then
-				return v3.Region
-			end
-		end
-	end
-
-	JoinServer = function(arg, arg2)
-		if type(arg) ~= "string" or arg == "" or arg == game.JobId then
-			return false
-		end
-		ServerBrowser.visited[arg] = os.time()
-		SaveVisitedServers()
-		VxezeNotify("Server", arg2 or "Joining " .. arg:sub(1, 8), "travel")
-
-		return (pcall(function()
-			ServerRemote():InvokeServer("teleport", arg)
-		end))
-	end
-
-	PickServer = function(arg)
-		local v3 = FetchServers(30)
-		local maxPlayers = game.Players.MaxPlayers
-		local tbl2 = {}
-
-		for _, v4 in ipairs(v3) do
-			if v4.Job ~= game.JobId and not ServerBrowser.visited[v4.Job] and v4.Count > 0 and v4.Count < maxPlayers then
-				table.insert(tbl2, v4)
-			end
-		end
-
-		local wantRegion = Settings["Select Region to Hop"]
-		if type(wantRegion) == "string" and wantRegion ~= "" and wantRegion ~= "Any" then
-			local regionCodes = { Singapore = "SG", ["United States"] = "US", Brazil = "BR", Germany = "DE", India = "IN", Netherlands = "NL", Poland = "PL", ["South Africa"] = "ZA", ["Hong Kong"] = "HK", Indonesia = "ID", Greece = "GR", Qatar = "QA", Japan = "JP", Australia = "AU" }
-			local nameLower = string.lower(wantRegion)
-			local codeLower = regionCodes[wantRegion] and string.lower(regionCodes[wantRegion]) or nil
-			local matched = {}
-			for _, server in ipairs(tbl2) do
-				local regionLower = string.lower(tostring(server.Region or ""))
-				if regionLower == codeLower or string.find(regionLower, nameLower, 1, true) then
-					table.insert(matched, server)
-				end
-			end
-			if #matched > 0 then
-				tbl2 = matched
-			end
-		end
-
-		if #tbl2 == 0 then
-			return nil
-		end
-
-		if arg == "less" then
-			table.sort(tbl2, function(arg2, arg3)
-				return arg2.Count < arg3.Count
-			end)
-
-			return tbl2[math.random(1, math.min(5, #tbl2))].Job
-		end
-
-		return tbl2[math.random(1, #tbl2)].Job
-	end
-
-	HopTo = function(c,n,L)if tick()-ServerBrowser.lastHop<12 then return false;end;ServerBrowser.lastHop=tick();n=tonumber(n)or(tonumber(Settings["Time Hop Server"]))or 0;if n>0 then VxezeNotify("Server",L.." in "..n.."s","warning",{Key="hopwait"});task.wait(n);end;for n=1,3,1 do n=PickServer(c);if not n then VxezeNotify("Server","No server to hop to right now","warning",{Key="hopempty"});return false;end;JoinServer(n,L);n=tick();repeat task.wait(1);until tick()-n>15;end;return false;end
-
-	HopServer = function(arg)
-		return HopTo("random", arg, "Hopping to a new server")
-	end
-
-	HopLessAll = function(arg)
-		return HopTo("less", arg, "Hopping to a server with few players")
-	end
-
-	HopServerLess = function()
-		return HopLessAll()
-	end
-
-	CloseServerBrowser = function()
-		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
-		local gui = pg and pg:FindFirstChild("BananaServerBrowser")
-		if gui then gui:Destroy() end
-	end
-
-	OpenServerBrowser = function()
-		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
-		if not pg then return end
-		local existing = pg:FindFirstChild("BananaServerBrowser")
-		if existing then existing:Destroy() end
-
-		local TweenService = game:GetService("TweenService")
-		local UserInputService = game:GetService("UserInputService")
-		local cam = workspace.CurrentCamera
-
-		local BG, PANEL, PANEL2 = Color3.fromRGB(13, 15, 22), Color3.fromRGB(24, 28, 38), Color3.fromRGB(34, 39, 52)
-		local ACCENT = Color3.fromRGB(255, 200, 40)
-		local TEXT, MUTED = Color3.fromRGB(240, 243, 248), Color3.fromRGB(135, 144, 162)
-		local GOOD, WARN, BAD = Color3.fromRGB(86, 220, 140), Color3.fromRGB(255, 196, 70), Color3.fromRGB(255, 96, 96)
-		local DARK = Color3.fromRGB(20, 20, 20)
-		local maxPlayers = game.Players.MaxPlayers
-
-		local function make(class, props, parent)
-			local inst = Instance.new(class)
-			for k, v in pairs(props) do inst[k] = v end
-			inst.Parent = parent
-			return inst
-		end
-		local function round(inst, r) return make("UICorner", { CornerRadius = UDim.new(0, r) }, inst) end
-		local function outline(inst, t) return make("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = t or 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst) end
-		local function label(parent, props)
-			props.BackgroundTransparency = 1
-			props.TextColor3 = props.TextColor3 or TEXT
-			props.Font = props.Font or Enum.Font.Gotham
-			props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-			return make("TextLabel", props, parent)
-		end
-		local function tween(inst, props, t) TweenService:Create(inst, TweenInfo.new(t or 0.15, Enum.EasingStyle.Quad), props):Play() end
-		local function compact(n)
-			n = tonumber(n) or 0
-			if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
-			if n >= 1000 then return string.format("%.1fK", n / 1000) end
-			return tostring(math.floor(n))
-		end
-		local function loadColor(count)
-			local ratio = maxPlayers > 0 and count / maxPlayers or 0
-			if ratio < 0.5 then return GOOD end
-			if ratio < 0.85 then return WARN end
-			return BAD
-		end
-
-		local gui = make("ScreenGui", { Name = "BananaServerBrowser", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 50 }, pg)
-
-		local BASE_W, BASE_H = 380, 600
-		local frame = make("CanvasGroup", {
-			Size = UDim2.fromOffset(BASE_W, BASE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, GroupTransparency = 1,
-		}, gui)
-		round(frame, 18)
-		outline(frame, 0.86)
-		make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.12) }) }, frame)
-
-		-- fits any screen and opens with a small pop
-		local scale = make("UIScale", { Scale = 0.92 }, frame)
-		local fitScale = 1
-		local function fit()
-			local vs = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-			fitScale = math.clamp(math.min((vs.X - 24) / BASE_W, (vs.Y - 24) / BASE_H), 0.5, 1.1)
-			scale.Scale = fitScale
-		end
-		if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
-		scale.Scale = 0.92
-		tween(frame, { GroupTransparency = 0 }, 0.2)
-		TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = math.clamp(math.min((((cam and cam.ViewportSize.X) or 1280) - 24) / BASE_W, (((cam and cam.ViewportSize.Y) or 720) - 24) / BASE_H), 0.5, 1.1) }):Play()
-		task.delay(0.3, fit)
-
-		-- header (also the drag handle)
-		local header = make("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1, Active = true }, frame)
-		local strip = make("Frame", { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, frame)
-		make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 70), Color3.fromRGB(255, 110, 60)) }, strip)
-		label(header, { Size = UDim2.new(1, -90, 0, 26), Position = UDim2.fromOffset(20, 14), Text = "Server Browser", TextSize = 22, Font = Enum.Font.GothamBold })
-		local subtitle = label(header, { Size = UDim2.new(1, -90, 0, 16), Position = UDim2.fromOffset(20, 44), Text = "Loading servers...", TextSize = 12, TextColor3 = MUTED })
-		local closeBtn = make("TextButton", { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -50, 0, 14), BackgroundColor3 = PANEL, Text = "X", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, header)
-		round(closeBtn, 16)
-		closeBtn.MouseEnter:Connect(function() tween(closeBtn, { BackgroundColor3 = BAD }) end)
-		closeBtn.MouseLeave:Connect(function() tween(closeBtn, { BackgroundColor3 = PANEL }) end)
-		closeBtn.MouseButton1Click:Connect(function()
-			tween(frame, { GroupTransparency = 1 }, 0.15)
-			task.delay(0.16, function() gui:Destroy() end)
-		end)
-
-		do -- drag by the header
-			local dragging, startInput, startPos
-			header.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					dragging, startInput, startPos = true, input.Position, frame.Position
-				end
-			end)
-			UserInputService.InputChanged:Connect(function(input)
-				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-					local d = input.Position - startInput
-					frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-				end
-			end)
-			UserInputService.InputEnded:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
-			end)
-		end
-
-		-- search + sort
-		local searchBox = make("Frame", { Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 84), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
-		round(searchBox, 12)
-		outline(searchBox, 0.92)
-		local input = make("TextBox", {
-			Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Search region or job id...",
-			PlaceholderColor3 = MUTED, TextColor3 = TEXT, TextSize = 13, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
-		}, searchBox)
-
-		local sortRow = make("Frame", { Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(20, 128), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
-		round(sortRow, 12)
-		outline(sortRow, 0.92)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4) }, sortRow)
-		local sortMode = "Fewest"
-		local sortButtons = {}
-
-		-- region chips (built from the real servers)
-		local chipRow = make("ScrollingFrame", {
-			Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 170), BackgroundTransparency = 1, BorderSizePixel = 0,
-			ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
-		}, frame)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
-
-		-- list
-		local scroll = make("ScrollingFrame", {
-			Size = UDim2.new(1, -32, 1, -316), Position = UDim2.fromOffset(16, 210), BackgroundTransparency = 1, BorderSizePixel = 0,
-			ScrollBarThickness = 4, ScrollBarImageColor3 = ACCENT, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-		}, frame)
-		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, scroll)
-		local emptyLabel = label(frame, { Size = UDim2.new(1, -40, 0, 40), Position = UDim2.new(0, 20, 0, 290), Text = "Loading servers...", TextSize = 14, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Center })
-
-		-- footer
-		local footer = make("Frame", { Size = UDim2.new(1, 0, 0, 92), Position = UDim2.new(0, 0, 1, -92), BackgroundTransparency = 1 }, frame)
-		local statusLabel = label(footer, { Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(20, 6), Text = "", TextSize = 11, TextColor3 = MUTED })
-		local bestBtn = make("TextButton", { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(20, 30), BackgroundColor3 = ACCENT, Text = "Join Best Server", TextColor3 = DARK, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
-		round(bestBtn, 12)
-		local refreshBtn = make("TextButton", { Size = UDim2.fromOffset(90, 40), Position = UDim2.new(1, -110, 0, 30), BackgroundColor3 = PANEL2, Text = "Refresh", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
-		round(refreshBtn, 12)
-		outline(refreshBtn, 0.9)
-		label(footer, { Size = UDim2.new(1, -40, 0, 14), Position = UDim2.fromOffset(20, 74), Text = "Green = empty  Yellow = half  Red = almost full", TextSize = 10, TextColor3 = MUTED })
-		for _, b in ipairs({ bestBtn, refreshBtn }) do
-			local base = b.BackgroundColor3
-			b.MouseEnter:Connect(function() tween(b, { BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.12) }) end)
-			b.MouseLeave:Connect(function() tween(b, { BackgroundColor3 = base }) end)
-		end
-
-		local servers, regionFilter, query = {}, "All", ""
-		local chips = {}
-		local render, load
-
-		local function sortServers(list)
-			table.sort(list, function(a, b)
-				if sortMode == "Most" then return (a.Count or 0) > (b.Count or 0) end
-				if sortMode == "Region" then
-					if tostring(a.Region) ~= tostring(b.Region) then return tostring(a.Region) < tostring(b.Region) end
-					return (a.Count or 0) < (b.Count or 0)
-				end
-				if sortMode == "Bounty" then return (tonumber(a.Bounty) or 0) > (tonumber(b.Bounty) or 0) end
-				return (a.Count or 0) < (b.Count or 0)
-			end)
-		end
-
-		local function paintSort()
-			for name, b in pairs(sortButtons) do
-				local on = name == sortMode
-				tween(b, { BackgroundColor3 = on and ACCENT or PANEL })
-				b.TextColor3 = on and DARK or MUTED
-			end
-		end
-		for _, name in ipairs({ "Fewest", "Most", "Region", "Bounty" }) do
-			local b = make("TextButton", { Size = UDim2.new(0.25, -4, 0, 26), BackgroundColor3 = PANEL, Text = name, TextColor3 = MUTED, TextSize = 10, Font = Enum.Font.GothamBold, AutoButtonColor = false }, sortRow)
-			round(b, 8)
-			sortButtons[name] = b
-			b.MouseButton1Click:Connect(function()
-				sortMode = name
-				paintSort()
-				sortServers(servers)
-				render()
-			end)
-		end
-		paintSort()
-
-		local function paintChips()
-			for name, chip in pairs(chips) do
-				local on = name == regionFilter
-				tween(chip, { BackgroundColor3 = on and ACCENT or PANEL })
-				chip.TextColor3 = on and DARK or TEXT
-			end
-		end
-		local function buildChips()
-			for _, c in pairs(chips) do c:Destroy() end
-			chips = {}
-			local counts, order = {}, {}
-			for _, srv in ipairs(servers) do
-				local r = tostring(srv.Region)
-				if not counts[r] then counts[r] = 0 table.insert(order, r) end
-				counts[r] = counts[r] + 1
-			end
-			table.sort(order, function(a, b) return counts[a] > counts[b] end)
-			local names = { "All" }
-			for i = 1, math.min(#order, 8) do table.insert(names, order[i]) end
-			for i, name in ipairs(names) do
-				local chip = make("TextButton", { Size = UDim2.new(0, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = PANEL, Text = name, TextColor3 = TEXT, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = i }, chipRow)
-				make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, chip)
-				round(chip, 14)
-				chips[name] = chip
-				chip.MouseButton1Click:Connect(function()
-					regionFilter = name
-					paintChips()
-					render()
-				end)
-			end
-			paintChips()
-		end
-
-		local function makeCard(srv, order)
-			local isMine = srv.Job == game.JobId
-			local count = srv.Count or 0
-			local color = loadColor(count)
-			local card = make("Frame", { Size = UDim2.new(1, 0, 0, 74), BackgroundColor3 = PANEL, LayoutOrder = order, BackgroundTransparency = 1 }, scroll)
-			round(card, 14)
-			tween(card, { BackgroundTransparency = 0 }, 0.18)
-			if isMine then
-				local mine = outline(card, 0)
-				mine.Color = ACCENT
-				mine.Thickness = 1.5
-			end
-			local bar = make("Frame", { Size = UDim2.new(0, 4, 1, -24), Position = UDim2.fromOffset(9, 12), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
-			round(bar, 2)
-			label(card, { Size = UDim2.new(1, -140, 0, 22), Position = UDim2.fromOffset(24, 10), Text = tostring(srv.Region), TextSize = 15, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
-			local bounty = (tonumber(srv.Bounty) or 0) > 0 and ("  -  Bounty " .. compact(srv.Bounty)) or ""
-			label(card, { Size = UDim2.new(1, -140, 0, 16), Position = UDim2.fromOffset(24, 36), Text = "Job " .. tostring(srv.Job):sub(1, 8) .. bounty, TextSize = 11, TextColor3 = MUTED, TextTruncate = Enum.TextTruncate.AtEnd })
-			label(card, { Size = UDim2.fromOffset(90, 20), Position = UDim2.new(1, -102, 0, 8), Text = tostring(count) .. "/" .. tostring(maxPlayers), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right })
-			local track = make("Frame", { Size = UDim2.fromOffset(90, 4), Position = UDim2.new(1, -102, 0, 30), BackgroundColor3 = BG, BorderSizePixel = 0 }, card)
-			round(track, 3)
-			local fill = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, track)
-			round(fill, 3)
-			tween(fill, { Size = UDim2.new(math.clamp(count / math.max(maxPlayers, 1), 0.05, 1), 0, 1, 0) }, 0.35)
-
-			local copy = make("TextButton", { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -136, 0, 40), BackgroundColor3 = PANEL2, Text = "ID", TextColor3 = MUTED, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
-			round(copy, 10)
-			copy.MouseButton1Click:Connect(function()
-				pcall(function() setclipboard(tostring(srv.Job)) end)
-				VxezeNotify("Server Browser", "Job ID copied", "success", { Key = "sbcopy" })
-			end)
-			local join = make("TextButton", { Size = UDim2.fromOffset(88, 28), Position = UDim2.new(1, -102, 0, 40), BackgroundColor3 = isMine and PANEL2 or ACCENT, Text = isMine and "HERE" or "JOIN", TextColor3 = isMine and MUTED or DARK, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
-			round(join, 10)
-			join.MouseEnter:Connect(function() tween(card, { BackgroundColor3 = PANEL2 }) end)
-			join.MouseLeave:Connect(function() tween(card, { BackgroundColor3 = PANEL }) end)
-			join.MouseButton1Click:Connect(function()
-				if isMine then VxezeNotify("Server Browser", "You are already in this server", "info", { Key = "sbhere" }) return end
-				gui:Destroy()
-				JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(count) .. " players)")
-			end)
-		end
-
-		render = function()
-			for _, child in ipairs(scroll:GetChildren()) do
-				if child:IsA("Frame") then child:Destroy() end
-			end
-			local q = string.lower(query)
-			local shown = 0
-			for _, srv in ipairs(servers) do
-				local region = string.lower(tostring(srv.Region))
-				local okRegion = regionFilter == "All" or tostring(srv.Region) == regionFilter
-				local okQuery = q == "" or string.find(region, q, 1, true) or string.find(string.lower(tostring(srv.Job)), q, 1, true)
-				if okRegion and okQuery then
-					shown = shown + 1
-					if shown <= 80 then makeCard(srv, shown) end
-				end
-			end
-			emptyLabel.Visible = shown == 0
-			if shown == 0 then emptyLabel.Text = "No server matches this filter" end
-			statusLabel.Text = shown .. " server" .. (shown == 1 and "" or "s") .. (regionFilter ~= "All" and (" in " .. regionFilter) or "") .. " shown"
-		end
-
-		load = function()
-			subtitle.Text = "Loading servers..."
-			emptyLabel.Text = "Loading servers..."
-			emptyLabel.Visible = true
-			for _, child in ipairs(scroll:GetChildren()) do
-				if child:IsA("Frame") then child:Destroy() end
-			end
-			local ok, result = pcall(FetchServers, 30)
-			if not gui.Parent then return end
-			if ok and type(result) == "table" and #result > 0 then
-				servers = result
-				local players = 0
-				for _, srv in ipairs(servers) do players = players + (srv.Count or 0) end
-				subtitle.Text = #servers .. " servers  -  " .. players .. " players online"
-				sortServers(servers)
-				buildChips()
-				render()
-			else
-				servers = {}
-				subtitle.Text = "0 servers"
-				statusLabel.Text = ""
-				emptyLabel.Text = "Could not load servers. Press Refresh to try again."
-				emptyLabel.Visible = true
-			end
-		end
-
-		input:GetPropertyChangedSignal("Text"):Connect(function()
-			query = input.Text
-			render()
-		end)
-		refreshBtn.MouseButton1Click:Connect(function()
-			ServerBrowser.time = 0
-			task.spawn(load)
-		end)
-		bestBtn.MouseButton1Click:Connect(function()
-			local best
-			for _, srv in ipairs(servers) do
-				if srv.Job ~= game.JobId and not ServerBrowser.visited[srv.Job] and (srv.Count or 0) > 0 and (srv.Count or 0) < maxPlayers then
-					if not best or (srv.Count or 0) < (best.Count or 0) then best = srv end
-				end
-			end
-			if not best then
-				VxezeNotify("Server Browser", "No good server found, try Refresh", "warning", { Key = "sbbest" })
-				return
-			end
-			gui:Destroy()
-			JoinServer(best.Job, "Joining " .. tostring(best.Region) .. " (" .. tostring(best.Count) .. " players)")
-		end)
-		task.spawn(load)
-	end
-
-	LoadVisitedServers()
-
-	SectionServer.CreateButton({ Title = "Open Server Browser", Desc = "Every public server, sorted and searchable" }, function()
-		OpenServerBrowser()
-	end)
-
-	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
-	StatusPlaceId = SectionServer.CreateLabel({ Title = "Place Id : " .. game.PlaceId })
-	local str = ""
-
-	SectionServer.CreateBox({ Title = "Input JobId", Placeholder = "Paste a job id", Number = false, Default = nil }, function(arg)
-		str = tostring(arg or ""):gsub("%s", "")
-	end)
-
-	SectionServer.CreateToggle({
-		Title = "Spam Join",
-		Desc = "Keep trying the job id until it lets you in",
-		Default = Settings["Spam Join"] or false,
-	}, function(arg)
-		SaveSettings("Spam Join", arg)
-	end)
-
-	if not (bit32 or bit) then
-		local tbl2 = { bxor = function(arg, arg2)
-			local n = 0
-			local n2 = 1
-
-			while arg > 0 or arg2 > 0 do
-				local n3 = arg % 2
-				local n4 = arg2 % 2
-				arg = (arg - n3) / 2
-				arg2 = (arg2 - n4) / 2
-
-				if n3 ~= n4 then
-					n += n2
-				end
-
-				n2 *= 2
-			end
-
-			return n
-		end }
-	end
-
-	Realm = require(game:GetService("ReplicatedStorage").Util.Realm)
-
-	SectionServer.CreateButton({ Title = "Join JobId" }, function()
-		if str == "" then
-			VxezeNotify("Server", "Paste a job id first", "warning")
-			return
-		end
-
-		if not Settings["Spam Join"] then
-			JoinServer(str, "Joining " .. str:sub(1, 8))
-			return
-		end
-
-		task.spawn(function()
-			for i_ = 1, 60 do
-				if not Settings["Spam Join"] then
-					return
-				end
-				JoinServer(str, "Trying to join " .. str:sub(1, 8) .. " (" .. i_ .. "/60)")
-				task.wait(2)
-			end
-
-			VxezeNotify("Server", "Gave up joining that server after 60 tries", "warning")
-		end)
-	end)
-
-	SectionServer.CreateButton({ Title = "Copy JobId" }, function()
-		if setclipboard then
-			setclipboard(tostring(game.JobId))
-			VxezeNotify("Server", "Job id copied", "success")
-		end
-	end)
-
-	SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
-		VxezeNotify("Server", "Rejoining this server", "travel")
-
-		pcall(function()
-			ServerRemote():InvokeServer("teleport", game.JobId)
-		end)
-	end)
-
-	SectionServer.CreateSlider({
-		Title = "Time Hop Server",
-		Min = 0,
-		Max = 60,
-		Default = Settings["Time Hop Server"] or 5,
-		Precise = true,
-	}, function(arg)
-		SaveSettings("Time Hop Server", arg)
-	end)
-
-	SectionServer.CreateButton({ Title = "Hop Server", Desc = "Any other server you have not visited this hour" }, function()
-		task.spawn(HopServer)
-	end)
-
-	SectionServer.CreateButton({ Title = "Hop Server Less People", Desc = "One of the emptiest servers that still has players" }, function()
-		task.spawn(HopLessAll)
-	end)
-
-	CheckMoon = function()local c=game:GetService("Lighting");local n=c:GetAttribute("MoonPhase");if n then return if n==5 then"Full Moon"else if n==4 then"Next Night"else"Bad Moon";end;n=c:FindFirstChildOfClass("Sky");c=n and(n.MoonTextureId:match("%d+$"));return if c=="9709149431"then"Full Moon"else if c=="9709149052"then"Next Night"else"Bad Moon";end
-
-	GetClockHour = function()
-		return math.floor(game.Lighting.ClockTime)
-	end
-
-	GetMoonTimeText = function()
-		local clockTime = game.Lighting.ClockTime
-		if CheckMoon() == "Full Moon" and clockTime <= 5 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(5 - clockTime) .. " Minutes )"
-		end
-
-		if CheckMoon() == "Full Moon" and clockTime > 5 and clockTime < 12 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Fake Moon )"
-		end
-
-		if CheckMoon() == "Full Moon" and clockTime > 12 and clockTime < 18 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
-		end
-
-		if CheckMoon() == "Full Moon" and clockTime > 18 and clockTime <= 24 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
-		end
-
-		if CheckMoon() == "Next Night" and clockTime < 12 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
-		end
-
-		if CheckMoon() == "Next Night" and clockTime > 12 then
-			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
-		end
-		return "Clock " .. GetClockHour() .. "h"
-	end
-
-	CheckAcientOneDracoStatus = function()
-		if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
-			if Place_Id.sea3() then
-				local response = game.workspace.HydraIslandClient.RemoteFunction:InvokeServer("Interacted")
-				if response == 1 or response == 2 or response == 3 or response == 4 then
-					return "Ready For Trial"
-				end
-			end
-
-			return "You have yet to achieve greatness"
-		end
-
-		local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check", 2)
-		if response == 1 then
-			return "Required Train More"
-		end
-
-		if response == 2 or response == 4 or response == 7 then
-			return "Can Buy Gear With " .. v4 .. " Fragments"
-		end
-
-		if response == 3 then
-			return "Required Train More"
-		end
-
-		if response == 5 then
-			return "You Are Done Your Race."
-		end
-
-		if response == 6 then
-			return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
-		end
-
-		if response ~= 8 then
-			if response == 0 then
-				return "Ready For Trial"
-			end
-			return "You have yet to achieve greatness"
-		end
-
-		return "Remaining " .. 10 - v3 .. " training sessions."
-	end
-
-	do
-		local function fn()
-			if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
-				return "You have yet to achieve greatness"
-			end
-			local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check")
-			if response == 1 then
-				return "Required Train More"
-			end
-
-			if response == 2 or response == 4 or response == 7 then
-				return "Can Buy Gear With " .. v4 .. " Fragments"
-			end
-
-			if response == 3 then
-				return "Required Train More"
-			end
-
-			if response == 5 then
-				return "You Are Done Your Race."
-			end
-
-			if response == 6 then
-				return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
-			end
-
-			if response ~= 8 then
-				if response == 0 then
-					return "Ready For Trial"
-				end
-				return "You have yet to achieve greatness"
-			end
-
-			return "Remaining " .. 10 - v3 .. " training sessions."
-		end
-
-		local v3 = nil
-		local n = 0
-
-		CheckAcientOneStatus = function()
-			if v3 and tick() - n < 1 then
-				return v3
-			end
-			v3 = fn()
-			n = tick()
-			return v3
-		end
-
-		ResetRaceStatus = function()
-			v3 = nil
-		end
-	end
-
-	CheckGoTrain = function()
-		local v3 = CheckAcientOneStatus()
-		if string.find(v3, "Upgrades completed") or v3 == "Required Train More" or string.find(v3, "training sessions.") or string.find(v3, "Can Buy Gear") then
-			return true
-		end
-	end
-
-	CheckClockTime = function()
-		local clockTime = game.Lighting.ClockTime
-		local str2
-
-		if clockTime >= 18 or clockTime < 5 then
-			str2 = "Night"
-		else
-			str2 = "Day"
-		end
-
-		return str2
-	end
-
-	StatusCheckLeviathan = function()
-		if Place_Id.sea3() then
-			if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") ~= -1 then
-				if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") == 5 then
-					return "You can find leviathan now"
-				end
-				return "Buy Find leviathan"
-			end
-
-			return "I DONT KNOW"
-		end
-
-		return "..."
-	end
-
-	IsMobAlive = function(c)if c and c.Parent and(c:FindFirstChild("HumanoidRootPart"))and(c:FindFirstChildWhichIsA("Humanoid"))and c.Humanoid.Health>0 then return true;end;end
-	local tbl2 = { "Deandre", "Urban", "Diablo" }
-
-	DetectEliteHunter = function()
-		local v3 = next
-		local children, v4 = game:GetService("ReplicatedStorage"):GetChildren()
-
-		for _, v5 in v3, children, v4 do
-			if v5:IsA("Model") and table.find(tbl2, v5.Name) and IsMobAlive(v5) then
-				return v5
-			end
-		end
-
-		local v5 = next
-		local children2, v6 = game:GetService("Workspace").Enemies:GetChildren()
-
-		for _, v7 in v5, children2, v6 do
-			if v7:IsA("Model") and table.find(tbl2, v7.Name) and IsMobAlive(v7) then
-				return v7
-			end
-		end
-	end
-
-	GetOldestLocation = function()
-		local huge = math.huge
-		local v3 = nil
-
-		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
-		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
-		for _, child in ipairs(locations and locations:GetChildren() or {}) do
-			local attribute = child:GetAttribute("TimeIn")
-
-			if attribute and attribute < huge then
-				huge = attribute
-				v3 = child
-			end
-		end
-
-		return v3
-	end
-
-	SeaInfo = { number = nil, name = "Unknown", tags = {} }
-
-	GetCurrentSea = function()
-		if SeaInfo.number then
-			return SeaInfo.number
-		end
-		local ok, result = pcall(require, game.ReplicatedStorage.Util.Realm)
-		ok = ok and result
-		local result2 = nil
-
-		if ok then
-			local ok2
-			ok2, result2 = pcall(result.getCurrentSeaAsync)
-			result2 = ok2 and result2 or nil
-
-			for _, v3 in ipairs({ "HasEliteHunters", "HasMirageIsland", "HasSeaEvents" }) do
-				local ok3, result3 = pcall(result.getIfCurrentRealmHasTagAsync, v3)
-				SeaInfo.tags[v3] = ok3 and result3 == true
-			end
-		end
-
-		result2 = result2 or game.Lighting:GetAttribute("MAP")
-		SeaInfo.number = result2 == "Sea1" and 1 or result2 == "Sea2" and 2 or result2 == "Sea3" and 3 or nil
-
-		if not SeaInfo.number then
-			SeaInfo.number = Place_Id.sea1() and 1 or Place_Id.sea2() and 2 or Place_Id.sea3() and 3 or 0
-		end
-
-		SeaInfo.name = SeaInfo.number > 0 and "Sea " .. SeaInfo.number or "Unknown"
-		return SeaInfo.number
-	end
-
-	SeaOnlyNone = function(arg, arg2, arg3)
-		return SeaOnly(arg, arg2, arg3)
-	end
-
-	SeaOnly = function(arg, arg2, arg3)
-		local v3 = GetCurrentSea()
-
-		for _, v4 in ipairs(arg3) do
-			if v4 == v3 then
-				return true
-			end
-		end
-
-		local tbl3 = {}
-
-		for _, v4 in ipairs(arg3) do
-			table.insert(tbl3, "Sea " .. v4)
-		end
-
-		arg.SetText(arg2 .. " : Not in " .. SeaInfo.name .. ", go to " .. table.concat(tbl3, " or "))
-		return false
-	end
-
-	SeaOnlyNone = function(arg, arg2, arg3)
-		local v3 = GetCurrentSea()
-
-		for _, v4 in ipairs(arg3) do
-			if v4 == v3 then
-				return true
-			end
-		end
-
-		arg.SetText(arg2 .. " : None")
-		return false
-	end
-
-	FormatClock = function(arg)
-		local n = math.max(0, math.floor(arg))
-		return string.format("%dh %dm %ds", n // 3600, n % 3600 // 60, n % 60)
-	end
-
-	GetTyrantEyes = function()
-		local tikiOutpost = workspace.Map:FindFirstChild("TikiOutpost")
-		tikiOutpost = tikiOutpost and tikiOutpost:FindFirstChild("IslandModel")
-		if not tikiOutpost then
-			return 0
-		end
-
-		if not TyrantEyes or not TyrantEyes[1] or not TyrantEyes[1]:IsDescendantOf(tikiOutpost) then
-			TyrantEyes = {}
-
-			for i_ = 1, 4 do
-				local v3 = tikiOutpost:FindFirstChild("Eye" .. i_, true)
-
-				if v3 then
-					table.insert(TyrantEyes, v3)
-				end
-			end
-		end
-
-		local n = 0
-
-		for _, v3 in ipairs(TyrantEyes) do
-			if v3.Transparency == 0 then
-				n += 1
-			end
-		end
-
-		return math.min(n, 4)
-	end
-
-	StatusRemote = { busy = {}, last = {}, value = {} }
-
-	PollStatus = function(arg, arg2, arg3)
-		local flag = StatusRemote.busy[arg]
-
-		if not flag then
-			flag = tick() - (StatusRemote.last[arg] or 0) < math.max(arg2, 1.5)
-		end
-
-		if flag then
-			return StatusRemote.value[arg]
-		end
-		StatusRemote.busy[arg] = true
-
-		task.spawn(function()
-			local ok, result = pcall(arg3)
-
-			if ok then
-				StatusRemote.value[arg] = result
-			else
-				VxezeReportError("Status " .. arg, result)
-			end
-
-			StatusRemote.last[arg] = tick()
-			StatusRemote.busy[arg] = nil
-		end)
-
-		return StatusRemote.value[arg]
-	end
-
-	ReadCakePrince = function()
-		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner", true)
-		local str2 = type(response) == "string" and response or ""
-
-		if str2:find("open the portal", 1, true) then
-			local selectMethodFarm = Settings["Select Method Farm"]
-
-			if Settings["Start Farm"] and (selectMethodFarm == "Cake" or selectMethodFarm == "Farm Katakuri") then
-				game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner")
-			end
-
-			return "Portal ready"
-		end
-
-		local match = str2:gsub("<[^>]+>", ""):match("(%d+)")
-		return match and match .. " enemies left" or "Unknown"
-	end
-
-	ReadLeviathan = function()
-		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("InfoLeviathan", "1")
-		if response == 5 then
-			return "Ready to hunt"
-		end
-
-		if response == -1 or response == nil then
-			return "Unknown"
-		end
-		return "Buy the hint from the Spy"
-	end
-
-	LocationLabel = function(arg)
-		if typeof(arg) == "Instance" then
-			local v3 = nil
-			local parent = arg
-			arg = v3
-
-			while parent and parent ~= workspace and not arg do
-				if parent:IsA("BasePart") then
-					arg = parent.Position
-				elseif parent:IsA("Model") then
-					arg = parent:GetPivot().Position
-				end
-
-				parent = parent.Parent
-			end
-		end
-
-		if typeof(arg) ~= "Vector3" then
-			return "Sea " .. GetCurrentSea()
-		end
-		local name_ = AreaAt(arg)
-
-		if name_ == "" then
-			local v3 = nil
-
-			for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
-				if child:IsA("BasePart") and child.Name ~= "Sea" then
-					local magnitude = (child.Position - arg).Magnitude
-
-					if not v3 or magnitude < v3 then
-						name_ = child.Name
-						v3 = magnitude
-					end
-				end
-			end
-		end
-
-		return name_ ~= "" and name_ or "Sea " .. GetCurrentSea()
-	end
-
-	ReadEliteProgress = function()
-		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter", "Progress")
-		return tonumber(response)
-	end
-
-	-- FIX: UpdateStatus estava vazio, por isso nenhuma label de "Status And Server" era atualizada
-	UpdateStatus = function()
-		local function run(name_, fn)
-			local ok, err = pcall(fn)
-			if not ok then
-				VxezeReportError("Status " .. name_, err)
-			end
-		end
-
-		local sea = GetCurrentSea()
-
-		run("Sea", function()
-			StatusSea.SetText("Sea : " .. (sea > 0 and "Sea " .. sea or "Unknown"))
-		end)
-
-		run("Timer", function()
-			TimerLabel.SetText("Timer : " .. FormatClock(workspace.DistributedGameTime))
-			TimerServerLabel.SetText("Server Timer : " .. GetClockHour() .. "h | " .. CheckClockTime())
-		end)
-
-		run("Legendary Item", function()
-			if SeaOnlyNone(NextTimerServerLabel, "Legendary Item", { 2 }) then
-				if type(ReadLegendarySword) == "function" and type(DealerStatusText) == "function" then
-					NextTimerServerLabel.SetText(DealerStatusText("Legendary Item", PollStatus("LegendarySword", 20, ReadLegendarySword)))
-				else
-					NextTimerServerLabel.SetText("Legendary Item : Checking...")
-				end
-			end
-		end)
-
-		run("Moon", function()
-			StatusMoon.SetText("Moon : " .. CheckMoon() .. " | " .. GetMoonTimeText())
-		end)
-
-		run("Elite Hunter", function()
-			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
-				local boss = DetectEliteHunter()
-				if boss then
-					StatusEliteHunter.SetText("Elite Hunter : ✅ Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
-				else
-					StatusEliteHunter.SetText("Elite Hunter : ❌ Not Spawned")
-				end
-			end
-		end)
-
-		run("Tyrant", function()
-			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
-				local eyes = GetTyrantEyes()
-				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "✅ Ready" or "❌"))
-			end
-		end)
-
-		run("Cake Prince", function()
-			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
-				if CheckNameBoss("Cake Prince") then
-					StatusKatakuri.SetText("Cake Prince : ✅ Spawned")
-				else
-					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
-				end
-			end
-		end)
-
-		run("Leviathan", function()
-			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
-				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
-					Statusspy.SetText("Leviathan : ✅ Frozen Dimension Spawned")
-				else
-					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
-				end
-			end
-		end)
-
-		run("Mirage", function()
-			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
-				local spawned = workspace.Map:FindFirstChild("MysticIsland")
-				StatusMirage.SetText("Mirage Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
-			end
-		end)
-
-		run("Prehistoric", function()
-			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
-				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
-				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
-			end
-		end)
-
-		run("Frozen Dimension", function()
-			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
-				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
-				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
-			end
-		end)
-
-		run("Ancient One", function()
-			if SeaOnlyNone(StatusGear, "Ancient One", { 2, 3 }) then
-				StatusGear.SetText("Ancient One : " .. tostring(PollStatus("AncientOne", 3, CheckAcientOneStatus) or "Checking..."))
-			end
-		end)
-	end
-
-	task.spawn(function()
-		if true then return end -- status automatico desligado: nao congela ao terminar
-		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
-		while task.wait(2) do
-			local ok, result = pcall(UpdateStatus)
-
-			if not ok then
-				VxezeReportError("Status", result)
-			end
-		end
-	end)
-	end)
-	if not __okStatus then warn("[Banana Cat Hub] Status And Server quebrou: " .. tostring(__errStatus)) end
     _R[55] = {}
     task.wait()
     _C[7][1] = {}
@@ -132870,7 +131635,7 @@ Main = function(...)
     _R[92].runStatusTimerWorker = runStatusTimerWorker({ { _R[92] }, _C[14], _C[13], _C[20] })
     _R[92].refreshStatus = refreshStatus({ { _R[92] }, _C[19], _C[12] })
     _C[7][1] = { Title = "Refresh Status" }
-    SectionStatus.CreateButton(_C[7][1], Loader_Fn_3753({ _C[18], _C[20], { _R[92] } }))
+    if SectionStatus then SectionStatus.CreateButton(_C[7][1], Loader_Fn_3753({ _C[18], _C[20], { _R[92] } })) end
     _C[12] = { _C[12][1] }
     _C[13] = { _C[13][1] }
     _C[14] = { _C[14][1] }
@@ -141093,6 +139858,1242 @@ Main = function(...)
     _R[224] = getgenv()
     _C[226][1] = fn_7095
     _R[224].limit_type = _C[226][1]
+    -- Status And Server por ultimo, pra nao segurar o resto
+	task.wait()
+	local __okStatus, __errStatus = pcall(function()
+	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
+	ExecutorName = "Unknown"
+
+	pcall(function()
+		local v3, v4 = identifyexecutor()
+		ExecutorName = tostring(v3) .. (v4 and v4 ~= "" and " " .. tostring(v4) or "")
+	end)
+
+	SectionScriptCheck = PageStatusAndServer.CreateSection("Script Check")
+	StatusScriptLabel = SectionScriptCheck.CreateLabel({ Title = "Status Script : ..." })
+
+	SectionScriptCheck.CreateButton({ Title = "Copy Link Discord" }, function()
+		local str = "https://discord.gg/9gUdqUfSxE"
+		local set = setclipboard or toclipboard or Clipboard and Clipboard.set
+
+		if set then
+			pcall(set, str)
+			VxezeNotify("Discord", "Copied " .. str, "success", { Key = "copydiscord", Icon = "clipboard-check" })
+		else
+			VxezeNotify("Discord", "Your executor cannot copy, link: " .. str, "info", { Key = "copydiscord" })
+		end
+	end)
+
+		if true then return end -- status automatico desligado: nao congela ao terminar
+	task.spawn(function()
+		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
+		local n = 0
+		local RunService = game:GetService("RunService")
+		local Stats = game:GetService("Stats")
+		-- FIX: o contador de frames nunca era incrementado, por isso o FPS ficava 0
+		RunService.RenderStepped:Connect(function()
+			n += 1
+		end)
+		local now = os.clock()
+
+		while task.wait(1) do
+			local now2 = os.clock()
+			local n2 = math.floor(n / math.max(now2 - now, 0.001) + 0.5)
+			n = 0
+			local value = nil
+
+			pcall(function()
+				value = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+			end)
+
+			if not value then
+				pcall(function()
+					value = Stats.PerformanceStats.Ping:GetValue()
+				end)
+			end
+
+			if not value then
+				pcall(function()
+					value = localPlayer:GetNetworkPing() * 1000
+				end)
+			end
+
+			value = math.floor((value or 0) + 0.5)
+			StatusScriptLabel.SetText("Status Script : Fps " .. n2 .. " | Ping " .. value .. " ms | " .. ExecutorName)
+			now = now2
+		end
+	end)
+
+	SectionStatus = PageStatusAndServer.CreateSection("Status")
+	StatusSea = SectionStatus.CreateLabel({ Title = "Sea : Checking..." })
+	TimerLabel = SectionStatus.CreateLabel({ Title = "Timer : ..." })
+	TimerServerLabel = SectionStatus.CreateLabel({ Title = "Server Timer : ..." })
+	NextTimerServerLabel = SectionStatus.CreateLabel({ Title = "Legendary Item : ..." })
+	StatusMoon = SectionStatus.CreateLabel({ Title = "Moon : ..." })
+	StatusEliteHunter = SectionStatus.CreateLabel({ Title = "Elite Hunter : ..." })
+	StatusTyrant = SectionStatus.CreateLabel({ Title = "Tyrant Eyes : ..." })
+	StatusKatakuri = SectionStatus.CreateLabel({ Title = "Cake Prince : ..." })
+	Statusspy = SectionStatus.CreateLabel({ Title = "Leviathan : ..." })
+	StatusMirage = SectionStatus.CreateLabel({ Title = "Mirage Island : ..." })
+	StatusPrehistoricIsland = SectionStatus.CreateLabel({ Title = "Prehistoric Island : ..." })
+	StatusFrozenDimension = SectionStatus.CreateLabel({ Title = "Frozen Dimension : ..." })
+	StatusGear = SectionStatus.CreateLabel({ Title = "Ancient One : ..." })
+	SectionServer = PageStatusAndServer.CreateSection("Server")
+	ServerBrowser = { list = {}, time = 0, busy = false, visited = {}, lastHop = 0, file = "Vxeze Hub/Visited.json" }
+
+	ServerRemote = function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+		local waitForChild = ReplicatedStorage.WaitForChild
+		return waitForChild(ReplicatedStorage, "__ServerBrowser")
+	end
+
+	LoadVisitedServers = function()
+		local ok, result = pcall(function()
+			return game:GetService("HttpService"):JSONDecode(readfile(ServerBrowser.file))
+		end)
+
+		if ok and type(result) == "table" then
+			local now = os.time()
+
+			for k, v3 in pairs(result) do
+				if type(v3) == "number" and now - v3 < 3600 then
+					ServerBrowser.visited[k] = v3
+				end
+			end
+		end
+	end
+
+	SaveVisitedServers = function()
+		pcall(function()
+			if not isfolder("Vxeze Hub") then
+				makefolder("Vxeze Hub")
+			end
+
+			writefile(ServerBrowser.file, game:GetService("HttpService"):JSONEncode(ServerBrowser.visited))
+		end)
+	end
+
+	FetchServers = function(arg)
+		if ServerBrowser.busy then
+			repeat
+				task.wait(0.1)
+			until not ServerBrowser.busy
+
+			return ServerBrowser.list
+		end
+
+		local flag = #ServerBrowser.list > 0
+		local flag2
+
+		if flag then
+			local time_ = ServerBrowser.time
+			flag2 = tick() - time_ < (arg or 30)
+		else
+			flag2 = flag
+		end
+
+		if flag2 then
+			return ServerBrowser.list
+		end
+		ServerBrowser.busy = true
+		local v3 = ServerRemote()
+		local tbl2 = {}
+		local n = 0
+
+		for i_ = 1, 100 do
+			task.delay(i_ / 25, function()
+				local ok, result = pcall(v3.InvokeServer, v3, i_)
+
+				if ok and type(result) == "table" then
+					for k, v4 in pairs(result) do
+						if type(k) == "string" and type(v4) == "table" then
+							tbl2[k] = v4
+						end
+					end
+				end
+
+				n += 1
+			end)
+		end
+
+		local now = tick()
+
+		while true do
+			task.wait(0.1)
+			if not (n >= 100 or tick() - now > 12) then
+				continue
+			end
+			break
+		end
+
+		local list = {}
+
+		for k, v4 in pairs(tbl2) do
+			table.insert(list, {
+				Job = k,
+				Count = tonumber(v4.Count) or 0,
+				Region = tostring(v4.Region or "Unknown"),
+				Bounty = tonumber(v4.Bounty) or 0,
+			})
+		end
+
+		local v4 = ServerBrowser
+		local v5 = ServerBrowser
+		local v6 = ServerBrowser
+		local now2 = tick()
+		v4.list = list
+		v5.time = now2
+		v6.busy = false
+		return list
+	end
+
+	GetMyRegion = function()
+		for _, v3 in ipairs(ServerBrowser.list) do
+			if v3.Job == game.JobId then
+				return v3.Region
+			end
+		end
+	end
+
+	JoinServer = function(arg, arg2)
+		if type(arg) ~= "string" or arg == "" or arg == game.JobId then
+			return false
+		end
+		ServerBrowser.visited[arg] = os.time()
+		SaveVisitedServers()
+		VxezeNotify("Server", arg2 or "Joining " .. arg:sub(1, 8), "travel")
+
+		return (pcall(function()
+			ServerRemote():InvokeServer("teleport", arg)
+		end))
+	end
+
+	PickServer = function(arg)
+		local v3 = FetchServers(30)
+		local maxPlayers = game.Players.MaxPlayers
+		local tbl2 = {}
+
+		for _, v4 in ipairs(v3) do
+			if v4.Job ~= game.JobId and not ServerBrowser.visited[v4.Job] and v4.Count > 0 and v4.Count < maxPlayers then
+				table.insert(tbl2, v4)
+			end
+		end
+
+		local wantRegion = Settings["Select Region to Hop"]
+		if type(wantRegion) == "string" and wantRegion ~= "" and wantRegion ~= "Any" then
+			local regionCodes = { Singapore = "SG", ["United States"] = "US", Brazil = "BR", Germany = "DE", India = "IN", Netherlands = "NL", Poland = "PL", ["South Africa"] = "ZA", ["Hong Kong"] = "HK", Indonesia = "ID", Greece = "GR", Qatar = "QA", Japan = "JP", Australia = "AU" }
+			local nameLower = string.lower(wantRegion)
+			local codeLower = regionCodes[wantRegion] and string.lower(regionCodes[wantRegion]) or nil
+			local matched = {}
+			for _, server in ipairs(tbl2) do
+				local regionLower = string.lower(tostring(server.Region or ""))
+				if regionLower == codeLower or string.find(regionLower, nameLower, 1, true) then
+					table.insert(matched, server)
+				end
+			end
+			if #matched > 0 then
+				tbl2 = matched
+			end
+		end
+
+		if #tbl2 == 0 then
+			return nil
+		end
+
+		if arg == "less" then
+			table.sort(tbl2, function(arg2, arg3)
+				return arg2.Count < arg3.Count
+			end)
+
+			return tbl2[math.random(1, math.min(5, #tbl2))].Job
+		end
+
+		return tbl2[math.random(1, #tbl2)].Job
+	end
+
+	HopTo = function(c,n,L)if tick()-ServerBrowser.lastHop<12 then return false;end;ServerBrowser.lastHop=tick();n=tonumber(n)or(tonumber(Settings["Time Hop Server"]))or 0;if n>0 then VxezeNotify("Server",L.." in "..n.."s","warning",{Key="hopwait"});task.wait(n);end;for n=1,3,1 do n=PickServer(c);if not n then VxezeNotify("Server","No server to hop to right now","warning",{Key="hopempty"});return false;end;JoinServer(n,L);n=tick();repeat task.wait(1);until tick()-n>15;end;return false;end
+
+	HopServer = function(arg)
+		return HopTo("random", arg, "Hopping to a new server")
+	end
+
+	HopLessAll = function(arg)
+		return HopTo("less", arg, "Hopping to a server with few players")
+	end
+
+	HopServerLess = function()
+		return HopLessAll()
+	end
+
+	CloseServerBrowser = function()
+		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
+		local gui = pg and pg:FindFirstChild("BananaServerBrowser")
+		if gui then gui:Destroy() end
+	end
+
+	OpenServerBrowser = function()
+		local pg = localPlayer and localPlayer:FindFirstChild("PlayerGui")
+		if not pg then return end
+		local existing = pg:FindFirstChild("BananaServerBrowser")
+		if existing then existing:Destroy() end
+
+		local TweenService = game:GetService("TweenService")
+		local UserInputService = game:GetService("UserInputService")
+		local cam = workspace.CurrentCamera
+
+		local BG, PANEL, PANEL2 = Color3.fromRGB(13, 15, 22), Color3.fromRGB(24, 28, 38), Color3.fromRGB(34, 39, 52)
+		local ACCENT = Color3.fromRGB(255, 200, 40)
+		local TEXT, MUTED = Color3.fromRGB(240, 243, 248), Color3.fromRGB(135, 144, 162)
+		local GOOD, WARN, BAD = Color3.fromRGB(86, 220, 140), Color3.fromRGB(255, 196, 70), Color3.fromRGB(255, 96, 96)
+		local DARK = Color3.fromRGB(20, 20, 20)
+		local maxPlayers = game.Players.MaxPlayers
+
+		local function make(class, props, parent)
+			local inst = Instance.new(class)
+			for k, v in pairs(props) do inst[k] = v end
+			inst.Parent = parent
+			return inst
+		end
+		local function round(inst, r) return make("UICorner", { CornerRadius = UDim.new(0, r) }, inst) end
+		local function outline(inst, t) return make("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = t or 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst) end
+		local function label(parent, props)
+			props.BackgroundTransparency = 1
+			props.TextColor3 = props.TextColor3 or TEXT
+			props.Font = props.Font or Enum.Font.Gotham
+			props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+			return make("TextLabel", props, parent)
+		end
+		local function tween(inst, props, t) TweenService:Create(inst, TweenInfo.new(t or 0.15, Enum.EasingStyle.Quad), props):Play() end
+		local function compact(n)
+			n = tonumber(n) or 0
+			if n >= 1000000 then return string.format("%.1fM", n / 1000000) end
+			if n >= 1000 then return string.format("%.1fK", n / 1000) end
+			return tostring(math.floor(n))
+		end
+		local function loadColor(count)
+			local ratio = maxPlayers > 0 and count / maxPlayers or 0
+			if ratio < 0.5 then return GOOD end
+			if ratio < 0.85 then return WARN end
+			return BAD
+		end
+
+		local gui = make("ScreenGui", { Name = "BananaServerBrowser", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 50 }, pg)
+
+		local BASE_W, BASE_H = 380, 600
+		local frame = make("CanvasGroup", {
+			Size = UDim2.fromOffset(BASE_W, BASE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, GroupTransparency = 1,
+		}, gui)
+		round(frame, 18)
+		outline(frame, 0.86)
+		make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.12) }) }, frame)
+
+		-- fits any screen and opens with a small pop
+		local scale = make("UIScale", { Scale = 0.92 }, frame)
+		local fitScale = 1
+		local function fit()
+			local vs = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+			fitScale = math.clamp(math.min((vs.X - 24) / BASE_W, (vs.Y - 24) / BASE_H), 0.5, 1.1)
+			scale.Scale = fitScale
+		end
+		if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
+		scale.Scale = 0.92
+		tween(frame, { GroupTransparency = 0 }, 0.2)
+		TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = math.clamp(math.min((((cam and cam.ViewportSize.X) or 1280) - 24) / BASE_W, (((cam and cam.ViewportSize.Y) or 720) - 24) / BASE_H), 0.5, 1.1) }):Play()
+		task.delay(0.3, fit)
+
+		-- header (also the drag handle)
+		local header = make("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1, Active = true }, frame)
+		local strip = make("Frame", { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, frame)
+		make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 70), Color3.fromRGB(255, 110, 60)) }, strip)
+		label(header, { Size = UDim2.new(1, -90, 0, 26), Position = UDim2.fromOffset(20, 14), Text = "Server Browser", TextSize = 22, Font = Enum.Font.GothamBold })
+		local subtitle = label(header, { Size = UDim2.new(1, -90, 0, 16), Position = UDim2.fromOffset(20, 44), Text = "Loading servers...", TextSize = 12, TextColor3 = MUTED })
+		local closeBtn = make("TextButton", { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -50, 0, 14), BackgroundColor3 = PANEL, Text = "X", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, header)
+		round(closeBtn, 16)
+		closeBtn.MouseEnter:Connect(function() tween(closeBtn, { BackgroundColor3 = BAD }) end)
+		closeBtn.MouseLeave:Connect(function() tween(closeBtn, { BackgroundColor3 = PANEL }) end)
+		closeBtn.MouseButton1Click:Connect(function()
+			tween(frame, { GroupTransparency = 1 }, 0.15)
+			task.delay(0.16, function() gui:Destroy() end)
+		end)
+
+		do -- drag by the header
+			local dragging, startInput, startPos
+			header.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging, startInput, startPos = true, input.Position, frame.Position
+				end
+			end)
+			UserInputService.InputChanged:Connect(function(input)
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					local d = input.Position - startInput
+					frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				end
+			end)
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+			end)
+		end
+
+		-- search + sort
+		local searchBox = make("Frame", { Size = UDim2.new(1, -40, 0, 36), Position = UDim2.fromOffset(20, 84), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
+		round(searchBox, 12)
+		outline(searchBox, 0.92)
+		local input = make("TextBox", {
+			Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Search region or job id...",
+			PlaceholderColor3 = MUTED, TextColor3 = TEXT, TextSize = 13, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
+		}, searchBox)
+
+		local sortRow = make("Frame", { Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(20, 128), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, frame)
+		round(sortRow, 12)
+		outline(sortRow, 0.92)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4) }, sortRow)
+		local sortMode = "Fewest"
+		local sortButtons = {}
+
+		-- region chips (built from the real servers)
+		local chipRow = make("ScrollingFrame", {
+			Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 170), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
+
+		-- list
+		local scroll = make("ScrollingFrame", {
+			Size = UDim2.new(1, -32, 1, -316), Position = UDim2.fromOffset(16, 210), BackgroundTransparency = 1, BorderSizePixel = 0,
+			ScrollBarThickness = 4, ScrollBarImageColor3 = ACCENT, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+		}, frame)
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }, scroll)
+		local emptyLabel = label(frame, { Size = UDim2.new(1, -40, 0, 40), Position = UDim2.new(0, 20, 0, 290), Text = "Loading servers...", TextSize = 14, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Center })
+
+		-- footer
+		local footer = make("Frame", { Size = UDim2.new(1, 0, 0, 92), Position = UDim2.new(0, 0, 1, -92), BackgroundTransparency = 1 }, frame)
+		local statusLabel = label(footer, { Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(20, 6), Text = "", TextSize = 11, TextColor3 = MUTED })
+		local bestBtn = make("TextButton", { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(20, 30), BackgroundColor3 = ACCENT, Text = "Join Best Server", TextColor3 = DARK, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
+		round(bestBtn, 12)
+		local refreshBtn = make("TextButton", { Size = UDim2.fromOffset(90, 40), Position = UDim2.new(1, -110, 0, 30), BackgroundColor3 = PANEL2, Text = "Refresh", TextColor3 = TEXT, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false }, footer)
+		round(refreshBtn, 12)
+		outline(refreshBtn, 0.9)
+		label(footer, { Size = UDim2.new(1, -40, 0, 14), Position = UDim2.fromOffset(20, 74), Text = "Green = empty  Yellow = half  Red = almost full", TextSize = 10, TextColor3 = MUTED })
+		for _, b in ipairs({ bestBtn, refreshBtn }) do
+			local base = b.BackgroundColor3
+			b.MouseEnter:Connect(function() tween(b, { BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.12) }) end)
+			b.MouseLeave:Connect(function() tween(b, { BackgroundColor3 = base }) end)
+		end
+
+		local servers, regionFilter, query = {}, "All", ""
+		local chips = {}
+		local render, load
+
+		local function sortServers(list)
+			table.sort(list, function(a, b)
+				if sortMode == "Most" then return (a.Count or 0) > (b.Count or 0) end
+				if sortMode == "Region" then
+					if tostring(a.Region) ~= tostring(b.Region) then return tostring(a.Region) < tostring(b.Region) end
+					return (a.Count or 0) < (b.Count or 0)
+				end
+				if sortMode == "Bounty" then return (tonumber(a.Bounty) or 0) > (tonumber(b.Bounty) or 0) end
+				return (a.Count or 0) < (b.Count or 0)
+			end)
+		end
+
+		local function paintSort()
+			for name, b in pairs(sortButtons) do
+				local on = name == sortMode
+				tween(b, { BackgroundColor3 = on and ACCENT or PANEL })
+				b.TextColor3 = on and DARK or MUTED
+			end
+		end
+		for _, name in ipairs({ "Fewest", "Most", "Region", "Bounty" }) do
+			local b = make("TextButton", { Size = UDim2.new(0.25, -4, 0, 26), BackgroundColor3 = PANEL, Text = name, TextColor3 = MUTED, TextSize = 10, Font = Enum.Font.GothamBold, AutoButtonColor = false }, sortRow)
+			round(b, 8)
+			sortButtons[name] = b
+			b.MouseButton1Click:Connect(function()
+				sortMode = name
+				paintSort()
+				sortServers(servers)
+				render()
+			end)
+		end
+		paintSort()
+
+		local function paintChips()
+			for name, chip in pairs(chips) do
+				local on = name == regionFilter
+				tween(chip, { BackgroundColor3 = on and ACCENT or PANEL })
+				chip.TextColor3 = on and DARK or TEXT
+			end
+		end
+		local function buildChips()
+			for _, c in pairs(chips) do c:Destroy() end
+			chips = {}
+			local counts, order = {}, {}
+			for _, srv in ipairs(servers) do
+				local r = tostring(srv.Region)
+				if not counts[r] then counts[r] = 0 table.insert(order, r) end
+				counts[r] = counts[r] + 1
+			end
+			table.sort(order, function(a, b) return counts[a] > counts[b] end)
+			local names = { "All" }
+			for i = 1, math.min(#order, 8) do table.insert(names, order[i]) end
+			for i, name in ipairs(names) do
+				local chip = make("TextButton", { Size = UDim2.new(0, 0, 0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = PANEL, Text = name, TextColor3 = TEXT, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = i }, chipRow)
+				make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, chip)
+				round(chip, 14)
+				chips[name] = chip
+				chip.MouseButton1Click:Connect(function()
+					regionFilter = name
+					paintChips()
+					render()
+				end)
+			end
+			paintChips()
+		end
+
+		local function makeCard(srv, order)
+			local isMine = srv.Job == game.JobId
+			local count = srv.Count or 0
+			local color = loadColor(count)
+			local card = make("Frame", { Size = UDim2.new(1, 0, 0, 74), BackgroundColor3 = PANEL, LayoutOrder = order, BackgroundTransparency = 1 }, scroll)
+			round(card, 14)
+			tween(card, { BackgroundTransparency = 0 }, 0.18)
+			if isMine then
+				local mine = outline(card, 0)
+				mine.Color = ACCENT
+				mine.Thickness = 1.5
+			end
+			local bar = make("Frame", { Size = UDim2.new(0, 4, 1, -24), Position = UDim2.fromOffset(9, 12), BackgroundColor3 = color, BorderSizePixel = 0 }, card)
+			round(bar, 2)
+			label(card, { Size = UDim2.new(1, -140, 0, 22), Position = UDim2.fromOffset(24, 10), Text = tostring(srv.Region), TextSize = 15, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
+			local bounty = (tonumber(srv.Bounty) or 0) > 0 and ("  -  Bounty " .. compact(srv.Bounty)) or ""
+			label(card, { Size = UDim2.new(1, -140, 0, 16), Position = UDim2.fromOffset(24, 36), Text = "Job " .. tostring(srv.Job):sub(1, 8) .. bounty, TextSize = 11, TextColor3 = MUTED, TextTruncate = Enum.TextTruncate.AtEnd })
+			label(card, { Size = UDim2.fromOffset(90, 20), Position = UDim2.new(1, -102, 0, 8), Text = tostring(count) .. "/" .. tostring(maxPlayers), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right })
+			local track = make("Frame", { Size = UDim2.fromOffset(90, 4), Position = UDim2.new(1, -102, 0, 30), BackgroundColor3 = BG, BorderSizePixel = 0 }, card)
+			round(track, 3)
+			local fill = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, track)
+			round(fill, 3)
+			tween(fill, { Size = UDim2.new(math.clamp(count / math.max(maxPlayers, 1), 0.05, 1), 0, 1, 0) }, 0.35)
+
+			local copy = make("TextButton", { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -136, 0, 40), BackgroundColor3 = PANEL2, Text = "ID", TextColor3 = MUTED, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
+			round(copy, 10)
+			copy.MouseButton1Click:Connect(function()
+				pcall(function() setclipboard(tostring(srv.Job)) end)
+				VxezeNotify("Server Browser", "Job ID copied", "success", { Key = "sbcopy" })
+			end)
+			local join = make("TextButton", { Size = UDim2.fromOffset(88, 28), Position = UDim2.new(1, -102, 0, 40), BackgroundColor3 = isMine and PANEL2 or ACCENT, Text = isMine and "HERE" or "JOIN", TextColor3 = isMine and MUTED or DARK, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false }, card)
+			round(join, 10)
+			join.MouseEnter:Connect(function() tween(card, { BackgroundColor3 = PANEL2 }) end)
+			join.MouseLeave:Connect(function() tween(card, { BackgroundColor3 = PANEL }) end)
+			join.MouseButton1Click:Connect(function()
+				if isMine then VxezeNotify("Server Browser", "You are already in this server", "info", { Key = "sbhere" }) return end
+				gui:Destroy()
+				JoinServer(srv.Job, "Joining " .. tostring(srv.Region) .. " (" .. tostring(count) .. " players)")
+			end)
+		end
+
+		render = function()
+			for _, child in ipairs(scroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			local q = string.lower(query)
+			local shown = 0
+			for _, srv in ipairs(servers) do
+				local region = string.lower(tostring(srv.Region))
+				local okRegion = regionFilter == "All" or tostring(srv.Region) == regionFilter
+				local okQuery = q == "" or string.find(region, q, 1, true) or string.find(string.lower(tostring(srv.Job)), q, 1, true)
+				if okRegion and okQuery then
+					shown = shown + 1
+					if shown <= 80 then makeCard(srv, shown) end
+				end
+			end
+			emptyLabel.Visible = shown == 0
+			if shown == 0 then emptyLabel.Text = "No server matches this filter" end
+			statusLabel.Text = shown .. " server" .. (shown == 1 and "" or "s") .. (regionFilter ~= "All" and (" in " .. regionFilter) or "") .. " shown"
+		end
+
+		load = function()
+			subtitle.Text = "Loading servers..."
+			emptyLabel.Text = "Loading servers..."
+			emptyLabel.Visible = true
+			for _, child in ipairs(scroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			local ok, result = pcall(FetchServers, 30)
+			if not gui.Parent then return end
+			if ok and type(result) == "table" and #result > 0 then
+				servers = result
+				local players = 0
+				for _, srv in ipairs(servers) do players = players + (srv.Count or 0) end
+				subtitle.Text = #servers .. " servers  -  " .. players .. " players online"
+				sortServers(servers)
+				buildChips()
+				render()
+			else
+				servers = {}
+				subtitle.Text = "0 servers"
+				statusLabel.Text = ""
+				emptyLabel.Text = "Could not load servers. Press Refresh to try again."
+				emptyLabel.Visible = true
+			end
+		end
+
+		input:GetPropertyChangedSignal("Text"):Connect(function()
+			query = input.Text
+			render()
+		end)
+		refreshBtn.MouseButton1Click:Connect(function()
+			ServerBrowser.time = 0
+			task.spawn(load)
+		end)
+		bestBtn.MouseButton1Click:Connect(function()
+			local best
+			for _, srv in ipairs(servers) do
+				if srv.Job ~= game.JobId and not ServerBrowser.visited[srv.Job] and (srv.Count or 0) > 0 and (srv.Count or 0) < maxPlayers then
+					if not best or (srv.Count or 0) < (best.Count or 0) then best = srv end
+				end
+			end
+			if not best then
+				VxezeNotify("Server Browser", "No good server found, try Refresh", "warning", { Key = "sbbest" })
+				return
+			end
+			gui:Destroy()
+			JoinServer(best.Job, "Joining " .. tostring(best.Region) .. " (" .. tostring(best.Count) .. " players)")
+		end)
+		task.spawn(load)
+	end
+
+	LoadVisitedServers()
+
+	SectionServer.CreateButton({ Title = "Open Server Browser", Desc = "Every public server, sorted and searchable" }, function()
+		OpenServerBrowser()
+	end)
+
+	StatusJobId = SectionServer.CreateLabel({ Title = "Job Id : " .. game.JobId })
+	StatusPlaceId = SectionServer.CreateLabel({ Title = "Place Id : " .. game.PlaceId })
+	local str = ""
+
+	SectionServer.CreateBox({ Title = "Input JobId", Placeholder = "Paste a job id", Number = false, Default = nil }, function(arg)
+		str = tostring(arg or ""):gsub("%s", "")
+	end)
+
+	SectionServer.CreateToggle({
+		Title = "Spam Join",
+		Desc = "Keep trying the job id until it lets you in",
+		Default = Settings["Spam Join"] or false,
+	}, function(arg)
+		SaveSettings("Spam Join", arg)
+	end)
+
+	if not (bit32 or bit) then
+		local tbl2 = { bxor = function(arg, arg2)
+			local n = 0
+			local n2 = 1
+
+			while arg > 0 or arg2 > 0 do
+				local n3 = arg % 2
+				local n4 = arg2 % 2
+				arg = (arg - n3) / 2
+				arg2 = (arg2 - n4) / 2
+
+				if n3 ~= n4 then
+					n += n2
+				end
+
+				n2 *= 2
+			end
+
+			return n
+		end }
+	end
+
+	Realm = require(game:GetService("ReplicatedStorage").Util.Realm)
+
+	SectionServer.CreateButton({ Title = "Join JobId" }, function()
+		if str == "" then
+			VxezeNotify("Server", "Paste a job id first", "warning")
+			return
+		end
+
+		if not Settings["Spam Join"] then
+			JoinServer(str, "Joining " .. str:sub(1, 8))
+			return
+		end
+
+		task.spawn(function()
+			for i_ = 1, 60 do
+				if not Settings["Spam Join"] then
+					return
+				end
+				JoinServer(str, "Trying to join " .. str:sub(1, 8) .. " (" .. i_ .. "/60)")
+				task.wait(2)
+			end
+
+			VxezeNotify("Server", "Gave up joining that server after 60 tries", "warning")
+		end)
+	end)
+
+	SectionServer.CreateButton({ Title = "Copy JobId" }, function()
+		if setclipboard then
+			setclipboard(tostring(game.JobId))
+			VxezeNotify("Server", "Job id copied", "success")
+		end
+	end)
+
+	SectionServer.CreateButton({ Title = "Rejoin Server" }, function()
+		VxezeNotify("Server", "Rejoining this server", "travel")
+
+		pcall(function()
+			ServerRemote():InvokeServer("teleport", game.JobId)
+		end)
+	end)
+
+	SectionServer.CreateSlider({
+		Title = "Time Hop Server",
+		Min = 0,
+		Max = 60,
+		Default = Settings["Time Hop Server"] or 5,
+		Precise = true,
+	}, function(arg)
+		SaveSettings("Time Hop Server", arg)
+	end)
+
+	SectionServer.CreateButton({ Title = "Hop Server", Desc = "Any other server you have not visited this hour" }, function()
+		task.spawn(HopServer)
+	end)
+
+	SectionServer.CreateButton({ Title = "Hop Server Less People", Desc = "One of the emptiest servers that still has players" }, function()
+		task.spawn(HopLessAll)
+	end)
+
+	CheckMoon = function()local c=game:GetService("Lighting");local n=c:GetAttribute("MoonPhase");if n then return if n==5 then"Full Moon"else if n==4 then"Next Night"else"Bad Moon";end;n=c:FindFirstChildOfClass("Sky");c=n and(n.MoonTextureId:match("%d+$"));return if c=="9709149431"then"Full Moon"else if c=="9709149052"then"Next Night"else"Bad Moon";end
+
+	GetClockHour = function()
+		return math.floor(game.Lighting.ClockTime)
+	end
+
+	GetMoonTimeText = function()
+		local clockTime = game.Lighting.ClockTime
+		if CheckMoon() == "Full Moon" and clockTime <= 5 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(5 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon() == "Full Moon" and clockTime > 5 and clockTime < 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Fake Moon )"
+		end
+
+		if CheckMoon() == "Full Moon" and clockTime > 12 and clockTime < 18 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon() == "Full Moon" and clockTime > 18 and clockTime <= 24 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will End Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon() == "Next Night" and clockTime < 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(18 - clockTime) .. " Minutes )"
+		end
+
+		if CheckMoon() == "Next Night" and clockTime > 12 then
+			return ("Clock " .. GetClockHour() .. "h") .. " ( Will Full Moon In " .. math.floor(30 - clockTime) .. " Minutes )"
+		end
+		return "Clock " .. GetClockHour() .. "h"
+	end
+
+	CheckAcientOneDracoStatus = function()
+		if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
+			if Place_Id.sea3() then
+				local response = game.workspace.HydraIslandClient.RemoteFunction:InvokeServer("Interacted")
+				if response == 1 or response == 2 or response == 3 or response == 4 then
+					return "Ready For Trial"
+				end
+			end
+
+			return "You have yet to achieve greatness"
+		end
+
+		local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check", 2)
+		if response == 1 then
+			return "Required Train More"
+		end
+
+		if response == 2 or response == 4 or response == 7 then
+			return "Can Buy Gear With " .. v4 .. " Fragments"
+		end
+
+		if response == 3 then
+			return "Required Train More"
+		end
+
+		if response == 5 then
+			return "You Are Done Your Race."
+		end
+
+		if response == 6 then
+			return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
+		end
+
+		if response ~= 8 then
+			if response == 0 then
+				return "Ready For Trial"
+			end
+			return "You have yet to achieve greatness"
+		end
+
+		return "Remaining " .. 10 - v3 .. " training sessions."
+	end
+
+	do
+		local function fn()
+			if not game.Players.LocalPlayer.Character:FindFirstChild("RaceTransformed") then
+				return "You have yet to achieve greatness"
+			end
+			local response, v3, v4 = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("UpgradeRace", "Check")
+			if response == 1 then
+				return "Required Train More"
+			end
+
+			if response == 2 or response == 4 or response == 7 then
+				return "Can Buy Gear With " .. v4 .. " Fragments"
+			end
+
+			if response == 3 then
+				return "Required Train More"
+			end
+
+			if response == 5 then
+				return "You Are Done Your Race."
+			end
+
+			if response == 6 then
+				return "Upgrades completed: " .. v3 - 2 .. "/3, Need Trains More"
+			end
+
+			if response ~= 8 then
+				if response == 0 then
+					return "Ready For Trial"
+				end
+				return "You have yet to achieve greatness"
+			end
+
+			return "Remaining " .. 10 - v3 .. " training sessions."
+		end
+
+		local v3 = nil
+		local n = 0
+
+		CheckAcientOneStatus = function()
+			if v3 and tick() - n < 1 then
+				return v3
+			end
+			v3 = fn()
+			n = tick()
+			return v3
+		end
+
+		ResetRaceStatus = function()
+			v3 = nil
+		end
+	end
+
+	CheckGoTrain = function()
+		local v3 = CheckAcientOneStatus()
+		if string.find(v3, "Upgrades completed") or v3 == "Required Train More" or string.find(v3, "training sessions.") or string.find(v3, "Can Buy Gear") then
+			return true
+		end
+	end
+
+	CheckClockTime = function()
+		local clockTime = game.Lighting.ClockTime
+		local str2
+
+		if clockTime >= 18 or clockTime < 5 then
+			str2 = "Night"
+		else
+			str2 = "Day"
+		end
+
+		return str2
+	end
+
+	StatusCheckLeviathan = function()
+		if Place_Id.sea3() then
+			if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") ~= -1 then
+				if game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("InfoLeviathan", "1") == 5 then
+					return "You can find leviathan now"
+				end
+				return "Buy Find leviathan"
+			end
+
+			return "I DONT KNOW"
+		end
+
+		return "..."
+	end
+
+	IsMobAlive = function(c)if c and c.Parent and(c:FindFirstChild("HumanoidRootPart"))and(c:FindFirstChildWhichIsA("Humanoid"))and c.Humanoid.Health>0 then return true;end;end
+	local tbl2 = { "Deandre", "Urban", "Diablo" }
+
+	DetectEliteHunter = function()
+		local v3 = next
+		local children, v4 = game:GetService("ReplicatedStorage"):GetChildren()
+
+		for _, v5 in v3, children, v4 do
+			if v5:IsA("Model") and table.find(tbl2, v5.Name) and IsMobAlive(v5) then
+				return v5
+			end
+		end
+
+		local v5 = next
+		local children2, v6 = game:GetService("Workspace").Enemies:GetChildren()
+
+		for _, v7 in v5, children2, v6 do
+			if v7:IsA("Model") and table.find(tbl2, v7.Name) and IsMobAlive(v7) then
+				return v7
+			end
+		end
+	end
+
+	GetOldestLocation = function()
+		local huge = math.huge
+		local v3 = nil
+
+		local worldOrigin = workspace:FindFirstChild("_WorldOrigin")
+		local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+		for _, child in ipairs(locations and locations:GetChildren() or {}) do
+			local attribute = child:GetAttribute("TimeIn")
+
+			if attribute and attribute < huge then
+				huge = attribute
+				v3 = child
+			end
+		end
+
+		return v3
+	end
+
+	SeaInfo = { number = nil, name = "Unknown", tags = {} }
+
+	GetCurrentSea = function()
+		if SeaInfo.number then
+			return SeaInfo.number
+		end
+		local ok, result = pcall(require, game.ReplicatedStorage.Util.Realm)
+		ok = ok and result
+		local result2 = nil
+
+		if ok then
+			local ok2
+			ok2, result2 = pcall(result.getCurrentSeaAsync)
+			result2 = ok2 and result2 or nil
+
+			for _, v3 in ipairs({ "HasEliteHunters", "HasMirageIsland", "HasSeaEvents" }) do
+				local ok3, result3 = pcall(result.getIfCurrentRealmHasTagAsync, v3)
+				SeaInfo.tags[v3] = ok3 and result3 == true
+			end
+		end
+
+		result2 = result2 or game.Lighting:GetAttribute("MAP")
+		SeaInfo.number = result2 == "Sea1" and 1 or result2 == "Sea2" and 2 or result2 == "Sea3" and 3 or nil
+
+		if not SeaInfo.number then
+			SeaInfo.number = Place_Id.sea1() and 1 or Place_Id.sea2() and 2 or Place_Id.sea3() and 3 or 0
+		end
+
+		SeaInfo.name = SeaInfo.number > 0 and "Sea " .. SeaInfo.number or "Unknown"
+		return SeaInfo.number
+	end
+
+	SeaOnlyNone = function(arg, arg2, arg3)
+		return SeaOnly(arg, arg2, arg3)
+	end
+
+	SeaOnly = function(arg, arg2, arg3)
+		local v3 = GetCurrentSea()
+
+		for _, v4 in ipairs(arg3) do
+			if v4 == v3 then
+				return true
+			end
+		end
+
+		local tbl3 = {}
+
+		for _, v4 in ipairs(arg3) do
+			table.insert(tbl3, "Sea " .. v4)
+		end
+
+		arg.SetText(arg2 .. " : Not in " .. SeaInfo.name .. ", go to " .. table.concat(tbl3, " or "))
+		return false
+	end
+
+	SeaOnlyNone = function(arg, arg2, arg3)
+		local v3 = GetCurrentSea()
+
+		for _, v4 in ipairs(arg3) do
+			if v4 == v3 then
+				return true
+			end
+		end
+
+		arg.SetText(arg2 .. " : None")
+		return false
+	end
+
+	FormatClock = function(arg)
+		local n = math.max(0, math.floor(arg))
+		return string.format("%dh %dm %ds", n // 3600, n % 3600 // 60, n % 60)
+	end
+
+	GetTyrantEyes = function()
+		local tikiOutpost = workspace.Map:FindFirstChild("TikiOutpost")
+		tikiOutpost = tikiOutpost and tikiOutpost:FindFirstChild("IslandModel")
+		if not tikiOutpost then
+			return 0
+		end
+
+		if not TyrantEyes or not TyrantEyes[1] or not TyrantEyes[1]:IsDescendantOf(tikiOutpost) then
+			TyrantEyes = {}
+
+			for i_ = 1, 4 do
+				local v3 = tikiOutpost:FindFirstChild("Eye" .. i_, true)
+
+				if v3 then
+					table.insert(TyrantEyes, v3)
+				end
+			end
+		end
+
+		local n = 0
+
+		for _, v3 in ipairs(TyrantEyes) do
+			if v3.Transparency == 0 then
+				n += 1
+			end
+		end
+
+		return math.min(n, 4)
+	end
+
+	StatusRemote = { busy = {}, last = {}, value = {} }
+
+	PollStatus = function(arg, arg2, arg3)
+		local flag = StatusRemote.busy[arg]
+
+		if not flag then
+			flag = tick() - (StatusRemote.last[arg] or 0) < math.max(arg2, 1.5)
+		end
+
+		if flag then
+			return StatusRemote.value[arg]
+		end
+		StatusRemote.busy[arg] = true
+
+		task.spawn(function()
+			local ok, result = pcall(arg3)
+
+			if ok then
+				StatusRemote.value[arg] = result
+			else
+				VxezeReportError("Status " .. arg, result)
+			end
+
+			StatusRemote.last[arg] = tick()
+			StatusRemote.busy[arg] = nil
+		end)
+
+		return StatusRemote.value[arg]
+	end
+
+	ReadCakePrince = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner", true)
+		local str2 = type(response) == "string" and response or ""
+
+		if str2:find("open the portal", 1, true) then
+			local selectMethodFarm = Settings["Select Method Farm"]
+
+			if Settings["Start Farm"] and (selectMethodFarm == "Cake" or selectMethodFarm == "Farm Katakuri") then
+				game.ReplicatedStorage.Remotes.CommF_:InvokeServer("CakePrinceSpawner")
+			end
+
+			return "Portal ready"
+		end
+
+		local match = str2:gsub("<[^>]+>", ""):match("(%d+)")
+		return match and match .. " enemies left" or "Unknown"
+	end
+
+	ReadLeviathan = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("InfoLeviathan", "1")
+		if response == 5 then
+			return "Ready to hunt"
+		end
+
+		if response == -1 or response == nil then
+			return "Unknown"
+		end
+		return "Buy the hint from the Spy"
+	end
+
+	LocationLabel = function(arg)
+		if typeof(arg) == "Instance" then
+			local v3 = nil
+			local parent = arg
+			arg = v3
+
+			while parent and parent ~= workspace and not arg do
+				if parent:IsA("BasePart") then
+					arg = parent.Position
+				elseif parent:IsA("Model") then
+					arg = parent:GetPivot().Position
+				end
+
+				parent = parent.Parent
+			end
+		end
+
+		if typeof(arg) ~= "Vector3" then
+			return "Sea " .. GetCurrentSea()
+		end
+		local name_ = AreaAt(arg)
+
+		if name_ == "" then
+			local v3 = nil
+
+			for _, child in ipairs(workspace._WorldOrigin.Locations:GetChildren()) do
+				if child:IsA("BasePart") and child.Name ~= "Sea" then
+					local magnitude = (child.Position - arg).Magnitude
+
+					if not v3 or magnitude < v3 then
+						name_ = child.Name
+						v3 = magnitude
+					end
+				end
+			end
+		end
+
+		return name_ ~= "" and name_ or "Sea " .. GetCurrentSea()
+	end
+
+	ReadEliteProgress = function()
+		local response = game.ReplicatedStorage.Remotes.CommF_:InvokeServer("EliteHunter", "Progress")
+		return tonumber(response)
+	end
+
+	-- FIX: UpdateStatus estava vazio, por isso nenhuma label de "Status And Server" era atualizada
+	UpdateStatus = function()
+		local function run(name_, fn)
+			local ok, err = pcall(fn)
+			if not ok then
+				VxezeReportError("Status " .. name_, err)
+			end
+		end
+
+		local sea = GetCurrentSea()
+
+		run("Sea", function()
+			StatusSea.SetText("Sea : " .. (sea > 0 and "Sea " .. sea or "Unknown"))
+		end)
+
+		run("Timer", function()
+			TimerLabel.SetText("Timer : " .. FormatClock(workspace.DistributedGameTime))
+			TimerServerLabel.SetText("Server Timer : " .. GetClockHour() .. "h | " .. CheckClockTime())
+		end)
+
+		run("Legendary Item", function()
+			if SeaOnlyNone(NextTimerServerLabel, "Legendary Item", { 2 }) then
+				if type(ReadLegendarySword) == "function" and type(DealerStatusText) == "function" then
+					NextTimerServerLabel.SetText(DealerStatusText("Legendary Item", PollStatus("LegendarySword", 20, ReadLegendarySword)))
+				else
+					NextTimerServerLabel.SetText("Legendary Item : Checking...")
+				end
+			end
+		end)
+
+		run("Moon", function()
+			StatusMoon.SetText("Moon : " .. CheckMoon() .. " | " .. GetMoonTimeText())
+		end)
+
+		run("Elite Hunter", function()
+			if SeaOnlyNone(StatusEliteHunter, "Elite Hunter", { 3 }) then
+				local boss = DetectEliteHunter()
+				if boss then
+					StatusEliteHunter.SetText("Elite Hunter : ✅ Spawned | " .. boss.Name .. " | " .. LocationLabel(boss))
+				else
+					StatusEliteHunter.SetText("Elite Hunter : ❌ Not Spawned")
+				end
+			end
+		end)
+
+		run("Tyrant", function()
+			if SeaOnlyNone(StatusTyrant, "Tyrant Eyes", { 3 }) then
+				local eyes = GetTyrantEyes()
+				StatusTyrant.SetText("Tyrant Eyes : " .. eyes .. "/4 " .. (eyes >= 4 and "✅ Ready" or "❌"))
+			end
+		end)
+
+		run("Cake Prince", function()
+			if SeaOnlyNone(StatusKatakuri, "Cake Prince", { 3 }) then
+				if CheckNameBoss("Cake Prince") then
+					StatusKatakuri.SetText("Cake Prince : ✅ Spawned")
+				else
+					StatusKatakuri.SetText("Cake Prince : " .. tostring(PollStatus("CakePrince", 5, ReadCakePrince) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Leviathan", function()
+			if SeaOnlyNone(Statusspy, "Leviathan", { 3 }) then
+				if workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension") then
+					Statusspy.SetText("Leviathan : ✅ Frozen Dimension Spawned")
+				else
+					Statusspy.SetText("Leviathan : " .. tostring(PollStatus("Leviathan", 5, ReadLeviathan) or "Checking..."))
+				end
+			end
+		end)
+
+		run("Mirage", function()
+			if SeaOnlyNone(StatusMirage, "Mirage Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("MysticIsland")
+				StatusMirage.SetText("Mirage Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Prehistoric", function()
+			if SeaOnlyNone(StatusPrehistoricIsland, "Prehistoric Island", { 3 }) then
+				local spawned = workspace.Map:FindFirstChild("PrehistoricIsland") or workspace._WorldOrigin.Locations:FindFirstChild("Prehistoric Island")
+				StatusPrehistoricIsland.SetText("Prehistoric Island : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Frozen Dimension", function()
+			if SeaOnlyNone(StatusFrozenDimension, "Frozen Dimension", { 3 }) then
+				local spawned = workspace._WorldOrigin.Locations:FindFirstChild("Frozen Dimension")
+				StatusFrozenDimension.SetText("Frozen Dimension : " .. (spawned and "✅ Spawned" or "❌ Not Spawned"))
+			end
+		end)
+
+		run("Ancient One", function()
+			if SeaOnlyNone(StatusGear, "Ancient One", { 2, 3 }) then
+				StatusGear.SetText("Ancient One : " .. tostring(PollStatus("AncientOne", 3, CheckAcientOneStatus) or "Checking..."))
+			end
+		end)
+	end
+
+	task.spawn(function()
+		if true then return end -- status automatico desligado: nao congela ao terminar
+		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
+		while task.wait(2) do
+			local ok, result = pcall(UpdateStatus)
+
+			if not ok then
+				VxezeReportError("Status", result)
+			end
+		end
+	end)
+	end)
+	if not __okStatus then warn("[Banana Cat Hub] Status And Server quebrou: " .. tostring(__errStatus)) end
     _R[92].finishLoading()
     _R[224] = getgenv()
     _R[224].__TeddyLoaderThread = nil

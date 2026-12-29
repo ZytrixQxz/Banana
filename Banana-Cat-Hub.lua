@@ -27031,13 +27031,11 @@ fn_10650 = function(__up)
         if type(arg2) ~= "function" then
             r37 = table.pack(table.unpack(_varargs, 1, _varargs.n))
             r34 = __up[1][1](arg1, arg2, table.unpack(r37, 1, r37.n))
-            task.wait()
             return r34
         else
             _C3[1] = true
             r34 = __up[1][1](arg1, Loader_Fn_8561({ _C3, { arg2 }, { arg1 } }), table.unpack(_varargs, 1, _varargs.n))
             _C3[1] = false
-            task.wait()
             return r34
         end
     end

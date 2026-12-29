@@ -43952,7 +43952,6 @@ end
 
 CreateSection = function(__up)
     return function(...)
-        game:GetService("RunService").Heartbeat:Wait()
         local _varargs = table.pack(...)
         local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
         local r2, r3, r4, r5, r9, r11, r12
@@ -43986,7 +43985,6 @@ fn_4318 = function(__up)
     return function(...)
         local _varargs = table.pack(...)
         local r1
-        game:GetService("RunService").Heartbeat:Wait()
         r1 = __up[1][1](table.unpack(_varargs, 1, _varargs.n))
         r1.CreateSection = CreateSection({ { r1.CreateSection }, __up[2] })
         return r1
@@ -131162,7 +131160,7 @@ Main = function(...)
     _C[7][1] = Main.CreatePage
     _C[13][1] = fn_4318({ { _C[7][1] }, { _C[6][1] } })
     _R[998] = Main
-    _R[998].CreatePage = _C[13][1]
+    -- CreatePage original do Banana, sem embrulho
     _C[6] = { _C[6][1] }
     _C[7] = { _C[7][1] }
     _C[53][1] = game

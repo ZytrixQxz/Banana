@@ -131072,20 +131072,9 @@ Main = function(...)
     _C[54][1] = fn_3154({ { _R[92] } })
     _C[52][1] = _C[6][1](_C[53][1], _C[54][1])
     _R[92].idleConnection = _C[52][1]
-    _C[13][1] = "https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"
-    _C[14][1] = "Teddy Hub/ui_cache_banana.lua"
-    _C[15][1] = Crypto_empty_response_1661({ { _R[92] } })
-    _C[8][1] = pcall
-    _C[12][1] = Loader_Teddy_Hub_UI_patch_skipp_4437({ { _C[15][1] }, { Crypto_UI_source_is_empty_1258 } })
-    _C[6][1] = _C[8][1]
-    _C[7][1] = _C[12][1]
-    _C[6][1], _C[7][1] = _C[6][1](_C[7][1])
-    if not _C[6][1] then
-        _C[6][1] = error
-        _C[12][1] = tostring(_C[7][1])
-        _C[8][1] = "[Banana Cat Hub] Failed to load UI: " .. _C[12][1]
-        _C[6][1](_C[8][1], 0)
-    end
+    -- Interface do Banana: RAW direto, sem cache, sem patch, sem loader do Teddy
+    _C[6][1] = true
+    _C[7][1] = loadstring(game:HttpGet("https://raw.githubusercontent.com/obiiyeuem/vthangsitink/refs/heads/main/zzzz.lua"))()
     _C[6][1] = type(_C[7][1])
     local _pc
     if _C[6][1] ~= "table" then
@@ -131195,11 +131184,13 @@ Main = function(...)
     _C[12] = { _C[12][1] }
     _C[13] = { _C[13][1] }
     print("[Banana Cat Hub] Loading 01_shop.lua (12%)")
+    task.wait()
     _C[6][1] = (Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" }).CreateSection)("Info").CreateButton
     _C[7][1] = { Title = "Copy Discord | Banana Cat Hub" }
     _C[8][1] = Helper_https_discord_gg_Nnmzr26_5465({ { _R[92] } })
     _C[12][1] = bit32.bor(528605947, _R[2])
     _C[6][1](_C[7][1], _C[8][1])
+    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Shop", Page_Title = "Shop" })
     PageShop = _C[6][1]
     _C[6][1] = _R[92].uiLibrary.Options
@@ -131503,6 +131494,7 @@ Main = function(...)
     VxezeReportError = VxezeReportError or function(a,b) warn("[Banana Status] "..tostring(a)..": "..tostring(b)) end
     VxezeNotify = VxezeNotify or function(t,x) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification",{Title=tostring(t),Text=tostring(x),Duration=5}) end) end
     -- ===== Status And Server (trocado pelo do toTarget.lua) =====
+	task.wait()
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
 	ExecutorName = "Unknown"
 
@@ -132885,6 +132877,7 @@ Main = function(...)
     _C[15] = { _C[15][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 03_local_player.lua (24%)")
+    task.wait()
     _C[7][1] = { Page_Name = "LocalPlayer", Page_Title = "LocalPlayer" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     LocalPlayerMain = _C[6][1]
@@ -134518,6 +134511,7 @@ Main = function(...)
     BringMob = _C[6][1]
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 04_farming_settings.lua (29%)")
+    task.wait()
     _C[7][1] = { Page_Name = "Setting Farm", Page_Title = "Setting Farm" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     SettingFarmMain = _C[6][1]
@@ -134828,6 +134822,7 @@ Main = function(...)
             end
         end)
     end
+    task.wait()
     _C[7][1] = { Page_Name = "Hold and Select Skill", Page_Title = "Setting Hold and Select Skill" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     SettingSkillMain = _C[6][1]
@@ -134912,6 +134907,7 @@ Main = function(...)
     _C[58][1](_C[59][1], _C[60][1], _C[61][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 05_farming_core.lua (35%)")
+    task.wait()
     _C[7][1] = { Page_Name = "Farming", Page_Title = "Farming" }
     _C[6][1] = Main.CreatePage(_C[7][1])
     FarmMain = _C[6][1]
@@ -135332,6 +135328,7 @@ Main = function(...)
     _C[7][1] = {}
     _C[14][1] = 1833157376
     _C[8][1] = bit32.bor(_C[14][1], 536509303)
+    task.wait()
     _C[7][1].Page_Name = "Stack Farming"
     _C[7][1].Page_Title = "Stack Farming"
     _C[6][1] = _C[6][1](_C[7][1])
@@ -135706,6 +135703,7 @@ Main = function(...)
     _C[14] = { _C[14][1] }
     _C[16] = { _C[16][1] }
     print("[Banana Cat Hub] Loading 07_farming_other.lua (47%)")
+    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Farming Other", Page_Title = "Farming Other" })
     FarmotherMain = _C[6][1]
     _C[6][1] = FarmotherMain.CreateSection("Fishing")
@@ -136412,6 +136410,7 @@ Main = function(...)
         _C[8][1] = "[Christmas] UI unavailable in this execution context: " .. _C[16][1]
         _C[6][1](_C[8][1])
     end
+    task.wait()
     _C[8][1] = { Page_Name = "Hop", Page_Title = "Hop" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     _C[6][1] = _C[6][1].CreateSection("Hop Server Boss")
@@ -136425,6 +136424,7 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 08_fruit_raids_dungeons.lua (53%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Fruit and Raid, Dungeon", Page_Title = "Fruit and Raid and Dungeon Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DFRaidMain = _C[6][1]
@@ -137078,6 +137078,7 @@ Main = function(...)
     _C[6][1] = Main.CreatePage
     _C[17][1] = {}
     _C[18][1] = bit32.band(4099551061, 3466223503)
+    task.wait()
     _C[17][1].Page_Name = "Sea Event"
     _R[2] = bit32.bxor(_R[2], 1)
     _C[17][1].Page_Title = "Sea Event Tab"
@@ -138393,6 +138394,7 @@ Main = function(...)
     _C[6][1](_C[8][1], _C[16][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 09b_dungeon_lair.lua (64%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Dungeon Lair", Page_Title = "Dungeon Lair" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     DungeonLairTab = _C[6][1]
@@ -139007,6 +139009,7 @@ Main = function(...)
     _C[226] = { _C[226][1] }
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 10_race_upgrades.lua (65%)")
+    task.wait()
     _C[6][1] = Main.CreatePage({ Page_Name = "Upgrade Race", Page_Title = "Upgrade Race Tab" })
     RaceMain = _C[6][1]
     _C[6][1] = RaceMain.CreateSection("Race Draco")
@@ -139857,6 +139860,7 @@ Main = function(...)
     _R[92].refreshTrialWorkers()
     print("[Banana Cat Hub] Loading 11_items.lua (71%)")
     _C[6][1] = Main.CreatePage
+    task.wait()
     _C[8][1] = { Page_Name = "Get and Upgrade Items", Page_Title = "Get and Upgrade Items Tab" }
     _C[16][1] = bit32.lshift(196085, 4)
     _C[6][1] = _C[6][1](_C[8][1])
@@ -140252,6 +140256,7 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 12_volcano.lua (76%)")
+    task.wait()
     _C[8][1] = { Page_Name = "Volcano Event", Page_Title = "Volcano Event Tab" }
     _C[6][1] = Main.CreatePage(_C[8][1])
     VolcanoTab = _C[6][1]
@@ -140463,6 +140468,7 @@ Main = function(...)
     _C[6][1](_C[16][1], _C[17][1])
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 13_esp.lua (82%)")
+    task.wait()
     _C[16][1] = { Page_Name = "ESP", Page_Title = "ESP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     ESPTab = _C[6][1]
@@ -140604,6 +140610,7 @@ Main = function(...)
     _C[6][1]()
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 14_pvp.lua (88%)")
+    task.wait()
     _C[16][1] = { Page_Name = "PVP", Page_Title = "PVP Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     PvpTab = _C[6][1]
@@ -140854,6 +140861,7 @@ Main = function(...)
     end
     _C[6][1] = print
     _C[6][1]("[Banana Cat Hub] Loading 16_final_runtime.lua (94%)")
+    task.wait()
     _C[16][1] = { Page_Name = "Setting", Page_Title = "Setting Tab" }
     _C[6][1] = Main.CreatePage(_C[16][1])
     SettingPage = _C[6][1]

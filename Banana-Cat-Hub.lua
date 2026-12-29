@@ -131495,6 +131495,7 @@ Main = function(...)
     VxezeNotify = VxezeNotify or function(t,x) pcall(function() game:GetService("StarterGui"):SetCore("SendNotification",{Title=tostring(t),Text=tostring(x),Duration=5}) end) end
     -- ===== Status And Server (trocado pelo do toTarget.lua) =====
 	task.wait()
+	local __okStatus, __errStatus = pcall(function()
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
 	ExecutorName = "Unknown"
 
@@ -132726,6 +132727,8 @@ Main = function(...)
 			end
 		end
 	end)
+	end)
+	if not __okStatus then warn("[Banana Cat Hub] Status And Server quebrou: " .. tostring(__errStatus)) end
     _R[55] = {}
     task.wait()
     _C[7][1] = {}

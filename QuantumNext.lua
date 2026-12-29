@@ -6890,7 +6890,20 @@ s087_fn_23 = function(__up)
                 end
             end
             r22 = {}
-            r2 = __up[2][1].SelectSkills
+            r2 = __up[2][1].SelectWeapons
+            if type(r2) == "table" then
+                local _mapped = {}
+                for _k, _v in pairs(r2) do
+                    local _name = type(_v) == "string" and _v or _k
+                    if _name == "Fruit" then _name = "Blox Fruit" end
+                    _mapped[#_mapped + 1] = _name
+                end
+                if #_mapped > 0 then r2 = _mapped else r2 = __up[2][1].SelectSkills end
+            elseif type(r2) == "string" then
+                if r2 == "Fruit" then r2 = "Blox Fruit" end
+            else
+                r2 = __up[2][1].SelectSkills
+            end
             if r21 then
                 r22[1] = "Gun"
             else
@@ -21247,20 +21260,22 @@ s111_fn_543 = function(__up)
                                                 local origin = Vector3.new(root.Position.X, 31, root.Position.Z) + f * 45
                                                 local function clear(dir, len)
                                                     local hit = workspace:Raycast(origin, dir * len, params)
+                                                    local hit2 = workspace:Raycast(origin + Vector3.new(0, 55, 0), dir * len, params)
+                                                    if hit2 and (not hit or hit2.Distance < hit.Distance) then hit = hit2 end
                                                     if not hit then return len end
                                                     local nm = string.lower(hit.Instance.Name)
                                                     if string.find(nm, "water") or string.find(nm, "ocean") then return len end
                                                     return hit.Distance
                                                 end
-                                                local ahead = clear(f, 900)
-                                                if ahead < 900 then
+                                                local ahead = math.min(clear(f, 1700), clear((f + Vector3.new(-f.Z, 0, f.X) * 0.35).Unit, 1400), clear((f - Vector3.new(-f.Z, 0, f.X) * 0.35).Unit, 1400))
+                                                if ahead < 1700 then
                                                     local left = Vector3.new(-f.Z, 0, f.X)
-                                                    local dl = clear((f + left * 0.7).Unit, 900)
-                                                    local dr = clear((f - left * 0.7).Unit, 900)
+                                                    local dl = clear((f + left * 0.7).Unit, 1700)
+                                                    local dr = clear((f - left * 0.7).Unit, 1700)
                                                     local side = (dl >= dr) and 1 or -1
-                                                    local urgency = 1 - (ahead / 900)
-                                                    steer = math.clamp(steer + side * (0.6 + urgency), -1, 1)
-                                                    if ahead < 220 then steer = side end
+                                                    local urgency = 1 - (ahead / 1700)
+                                                    steer = side * math.clamp(0.85 + urgency, 0, 1)
+                                                    if ahead < 700 then steer = side end
                                                 end
                                             end)
                                             if math.abs(cross) < 0.04 then steer = 0 end
@@ -33457,6 +33472,40 @@ s117_fn_204 = function(__up)
                 end
             elseif _pc == 23200023 then
                 arg2 = __up[3][1].SelectWeapon
+                pcall(function()
+                    local sel = __up[3][1].SelectWeapons
+                    local list = {}
+                    if type(sel) == "table" then
+                        for k, v in pairs(sel) do
+                            local name = type(v) == "string" and v or k
+                            if name == "Fruit" then name = "Blox Fruit" end
+                            list[#list + 1] = name
+                        end
+                    elseif type(sel) == "string" then
+                        list[1] = sel == "Fruit" and "Blox Fruit" or sel
+                    end
+                    if #list == 0 then return end
+                    local root = r3 and r3:FindFirstChild("HumanoidRootPart")
+                    if not root then return end
+                    local near = false
+                    for _, fname in ipairs({ "SeaBeasts", "SeaEvents" }) do
+                        local folder = workspace:FindFirstChild(fname)
+                        if folder then
+                            for _, m in ipairs(folder:GetChildren()) do
+                                local part = m:IsA("Model") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
+                                if part and (part.Position - root.Position).Magnitude <= 800 then near = true break end
+                            end
+                        end
+                        if near then break end
+                    end
+                    if not near then return end
+                    local env = getgenv and getgenv() or _G
+                    if not env.__QuantumWeaponAt or tick() - env.__QuantumWeaponAt >= 4 then
+                        env.__QuantumWeaponAt = tick()
+                        env.__QuantumWeaponIdx = ((env.__QuantumWeaponIdx or 0) % #list) + 1
+                    end
+                    arg2 = list[env.__QuantumWeaponIdx or 1]
+                end)
                 if r3 then
                     _pc = 23200033
                 else
@@ -49013,6 +49062,12 @@ Layout = function(__up)
             end
         end
         r4 = r39("Select Owned Boat", "SailTargetBoat", "My Boat", r8, { Alias = "BoatTargets" })
+        r31 = r57("Select Weapons", "SelectWeapons", { "Melee", "Fruit", "Sword", "Gun" }, {
+            "Melee",
+            "Fruit",
+            "Sword",
+            "Gun",
+        })
         r5 = r20("Refresh Boats", r101, "BoatTargets", __up[20][1].GetAllBoats)
         r6 = r22("ESP My Boat", "ESPMyBoat", false, { Callback = fn_976({ { r111 }, __up[17], __up[18], __up[15] })() })
         r7 = r22("Auto Drive", "AutoSail", false, { StopTween = true })
@@ -49034,21 +49089,22 @@ Layout = function(__up)
         r58[2] = r2
         r58[3] = r3
         r58[4] = r4
-        r58[5] = r5
-        r58[6] = r6
-        r58[7] = r7
-        r58[8] = r8
-        r58[9] = r9
-        r58[10] = r10
-        r58[11] = r11
-        r58[12] = r12
-        r58[13] = r13
-        r58[14] = r14
-        r58[15] = r27
-        r58[16] = r28
-        r58[17] = r29
+        r58[5] = r31
+        r58[6] = r5
+        r58[7] = r6
+        r58[8] = r7
+        r58[9] = r8
+        r58[10] = r9
+        r58[11] = r10
+        r58[12] = r11
+        r58[13] = r12
+        r58[14] = r13
+        r58[15] = r14
+        r58[16] = r27
+        r58[17] = r28
+        r58[18] = r29
         r76 = r30
-        table.move(r76, 1, r76.n, 18, r58)
+        table.move(r76, 1, r76.n, 19, r58)
         r1 = r23
         r1[1] = "Sea Farm"
         r1[2] = r58

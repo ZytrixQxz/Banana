@@ -5451,7 +5451,9 @@ end
 
 s073_fn_5 = function(__up)
     return function()
-        return __up[1][1].GuideData.Data.QuestData
+        local ok, v = pcall(function() return __up[1][1].GuideData.Data.QuestData end)
+        if ok then return v end
+        return nil
     end
 end
 
@@ -74082,7 +74084,14 @@ Loader_Quest_4911 = function(__up)
         r2 = __up[1][1].Select
         local _okSel, _sel = pcall(r2)
         r17 = _okSel and _sel or nil
-        if not r17 then return task.wait(0.5) end
+        if not r17 then
+            local _near = __up[13][1] and __up[13][1]:GetNearest()
+            if _near then
+                local _atk = __up[12][1]
+                return _atk.Attack(_atk, _near, true, nil, true)
+            end
+            return task.wait(0.5)
+        end
         if r17 then
             if r17[1] then
                 if r17[1] ~= "" then
@@ -75219,7 +75228,31 @@ Farming = function(__up)
         __up[2][1].RandomFruitReady = r3
         r12("Random_Auto", Loader_Random_Fruit_3051({ _C25, __up[4], _C24, __up[5], __up[6], { r29 }, _C27, __up[7], _C28, __up[8], __up[9], __up[10], __up[3], __up[11], __up[12], __up[13] }), true)
         r12("AutoTaskEliteHunter", fn_740({ { r22 } }), __up[14][1])
-        r12("AutoFarmBones", Helper_Demonic_Soul_5797({ __up[3], __up[15], __up[16], { r20 }, { r23 } }), __up[14][1])
+        r12("AutoFarmBones", function()
+            local _ok, _res = pcall(Helper_Demonic_Soul_5797({ __up[3], __up[15], __up[16], { r20 }, { r23 } }))
+            if _ok and _res ~= nil then return _res end
+            local _lp = game:GetService("Players").LocalPlayer
+            local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+            local _folder = workspace:FindFirstChild("Enemies")
+            if not _root or not _folder then return task.wait(0.5) end
+            local _names = { ["Reborn Skeleton"] = true, ["Living Zombie"] = true, ["Demonic Soul"] = true, ["Posessed Mummy"] = true }
+            local _best, _bd
+            for _, _m in ipairs(_folder:GetChildren()) do
+                if _names[_m.Name] then
+                    local _h = _m:FindFirstChildOfClass("Humanoid")
+                    local _r = _m:FindFirstChild("HumanoidRootPart")
+                    if _h and _r and _h.Health > 0 then
+                        local _d = (_r.Position - _root.Position).Magnitude
+                        if not _bd or _d < _bd then _best, _bd = _m, _d end
+                    end
+                end
+            end
+            if _best then
+                local _atk = __up[19][1]
+                return _atk.Attack(_atk, _best, true, nil, true)
+            end
+            return task.wait(0.5)
+        end, true)
         r12("AutoFarmBoss", Helper_AbandonQuest_672({ __up[17], __up[3], __up[2], __up[15], __up[16], __up[18], __up[10], __up[9], __up[19], __up[7] }), true)
         r12("AutoKillAllBosses", Helper_AbandonQuest_6450({ __up[14], __up[20], __up[21], __up[22], __up[3], __up[18], __up[15], __up[16], __up[19], __up[10], __up[9] }), true)
         r30 = fn_815

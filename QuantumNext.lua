@@ -18976,7 +18976,19 @@ end
 s111_fn_321 = function(...)
 end
 
-s111_fn_353 = function(...)
+s111_fn_353 = function(self, x, z, y, margin)
+    x = tonumber(x) or 0
+    z = tonumber(z) or 0
+    y = tonumber(y) or 31
+    margin = tonumber(margin) or 4500
+    local maxR = 60000 - margin
+    if maxR < 1000 then maxR = 1000 end
+    local d = math.sqrt(x * x + z * z)
+    if d > maxR and d > 0 then
+        x = x / d * maxR
+        z = z / d * maxR
+    end
+    return CFrame.new(x, y, z)
 end
 
 s111_fn_629 = function(__up)
@@ -19083,6 +19095,11 @@ end
 
 s111_fn_765 = function(__up)
     return function()
+        local part = __up[1][1]
+        if part then
+            pcall(function() part.AssemblyLinearVelocity = Vector3.zero end)
+            pcall(function() part.AssemblyAngularVelocity = Vector3.zero end)
+        end
     end
 end
 
@@ -19329,6 +19346,7 @@ end
 
 s111_fn_401 = function(__up)
     return function(...)
+        return __up[1][1](...)
     end
 end
 
@@ -21143,12 +21161,75 @@ s111_fn_653 = function(__up)
 end
 
 s111_fn_543 = function(__up)
-    return function(...)
+    return function(self, target, boat)
+        local state = __up[7][1]
+        local function stop()
+            state.Active = false
+            state.ThrottleEncoded = 0
+            state.SteerEncoded = 0
+            state.Boost = false
+        end
+        if not target or not boat then stop() return false end
+        pcall(__up[6][1])
+        local seat = nil
+        pcall(function() seat = __up[2][1].GetSeat(boat) end)
+        local pivot = nil
+        pcall(function() pivot = seat and seat.CFrame or boat:GetPivot() end)
+        if not pivot then stop() return false end
+        local to = target.Position
+        local dx, dz = to.X - pivot.Position.X, to.Z - pivot.Position.Z
+        local dist = math.sqrt(dx * dx + dz * dz)
+        if self then
+            self.ActiveBoatRoute = { Seat = seat, Waypoint = Vector3.new(to.X, 31, to.Z), Target = Vector3.new(to.X, 31, to.Z), PosY = 31 }
+        end
+        if dist < 35 then stop() return true end
+        local look = pivot.LookVector
+        local lx, lz = look.X, look.Z
+        local lm = math.sqrt(lx * lx + lz * lz)
+        if lm < 0.01 then lx, lz, lm = 0, -1, 1 end
+        lx, lz = lx / lm, lz / lm
+        local nx, nz = dx / dist, dz / dist
+        local dot = lx * nx + lz * nz
+        local crossY = lz * nx - lx * nz
+        local steer = math.clamp(crossY * 2.5, -1, 1)
+        if math.abs(crossY) < 0.04 then steer = 0 end
+        local throttle = math.clamp(dot, 0, 1)
+        if throttle < 0.25 and dist > 80 then throttle = 0.25 end
+        if dist < 150 then throttle = math.min(throttle, 0.55) end
+        local encode = __up[8][1]
+        state.ThrottleEncoded = encode(throttle)
+        state.SteerEncoded = encode(steer)
+        state.Boost = dist > 500
+        state.Active = true
+        if seat then
+            pcall(function() seat.ThrottleFloat = throttle end)
+            pcall(function() seat.SteerFloat = steer end)
+        end
+        return true
     end
 end
 
 s111_fn_547 = function(__up)
-    return function(...)
+    return function(self, boat, seat, target)
+        if not target then return target end
+        local ok, result = pcall(function()
+            local from = seat and seat.Position or (boat and boat:GetPivot().Position)
+            if not from then return target end
+            local to = target.Position
+            local dir = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+            local dist = dir.Magnitude
+            if dist < 400 then return target end
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = boat and { boat } or {}
+            local hit = workspace:Raycast(Vector3.new(from.X, 31, from.Z), dir.Unit * math.min(dist, 3000), params)
+            if not hit then return target end
+            local side = Vector3.new(-dir.Unit.Z, 0, dir.Unit.X)
+            local wp = hit.Position + side * 350
+            return CFrame.new(wp.X, 31, wp.Z)
+        end)
+        if ok and result then return result end
+        return target
     end
 end
 
@@ -21288,6 +21369,15 @@ end
 
 s111_fn_608 = function(__up)
     return function(...)
+        local sim = __up[1][1]
+        local args = table.pack(...)
+        if sim and type(sim.encodeAxis) == "function" then
+            for i = 1, args.n do
+                local ok, v = pcall(sim.encodeAxis, args[i])
+                if ok and v ~= nil then args[i] = v end
+            end
+        end
+        return table.unpack(args, 1, args.n)
     end
 end
 
@@ -21306,7 +21396,34 @@ s111_fn_621 = function(arg1, arg2)
 end
 
 s111_fn_633 = function(__up)
-    return function(...)
+    return function()
+        local cache = __up[1][1]
+        if cache.CenterX then return cache.CenterX, cache.CenterZ, cache.Radius end
+        local cx, cz, radius = 0, 0, 60000
+        pcall(function()
+            local ws = __up[2][1].Workspace
+            local sx, sz, n, maxd = 0, 0, 0, 0
+            local parts = {}
+            for _, d in ipairs(ws:GetDescendants()) do
+                if d:IsA("BasePart") and (string.find(d.Name, "Boundary") or string.find(d.Name, "SeaWall")) then
+                    parts[#parts + 1] = d
+                    sx = sx + d.Position.X
+                    sz = sz + d.Position.Z
+                    n = n + 1
+                end
+            end
+            if n >= 4 then
+                cx, cz = sx / n, sz / n
+                for _, d in ipairs(parts) do
+                    local dx, dz = d.Position.X - cx, d.Position.Z - cz
+                    local dist = math.sqrt(dx * dx + dz * dz)
+                    if dist > maxd then maxd = dist end
+                end
+                if maxd > 10000 then radius = maxd end
+            end
+        end)
+        cache.CenterX, cache.CenterZ, cache.Radius = cx, cz, radius
+        return cx, cz, radius
     end
 end
 
@@ -21412,7 +21529,8 @@ s111_fn_679 = function(__up)
 end
 
 s111_fn_682 = function(__up)
-    return function(...)
+    return function()
+        return __up[1][1]()
     end
 end
 
@@ -23249,7 +23367,20 @@ s112_fn_136 = function(__up)
 end
 
 s112_fn_266 = function(__up)
-    return function(...)
+    return function()
+        local state, getup, attack = __up[1][1], __up[2][1], __up[3][1]
+        if type(getup) ~= "function" or type(attack) ~= "function" then return end
+        for i = 1, 40 do
+            local ok, v = pcall(getup, attack, i)
+            if ok and type(v) == "function" then
+                local ok2, name = pcall(function() return debug.info(v, "n") end)
+                if ok2 and name == "shootGun" and not state.ShootController then
+                    state.ShootController = v
+                end
+            elseif ok and type(v) == "table" and v.CombatController then
+                state.CombatController = v.CombatController
+            end
+        end
     end
 end
 
@@ -24135,7 +24266,9 @@ s112_fn_145 = function(__up)
 end
 
 s112_fn_212 = function(__up)
-    return function(...)
+    return function()
+        local hub, name, out = __up[1][1], __up[2][1], __up[3]
+        if hub and name ~= nil then out[1] = hub[name] end
     end
 end
 
@@ -29977,7 +30110,15 @@ s112_fn_333 = function(__up)
 end
 
 s112_fn_345 = function(__up)
-    return function(...)
+    return function()
+        local fire, registerAttack, sendHits, part = __up[1][1], __up[2][1], __up[3][1], __up[4][1]
+        if registerAttack and type(fire) == "function" then
+            pcall(fire, registerAttack, 1, 0)
+        end
+        if type(sendHits) == "function" and part then
+            return sendHits(part, { { part, part.Position } })
+        end
+        return false
     end
 end
 
@@ -68121,7 +68262,7 @@ TrackBoatRespawn = function(__up)
                     r7 = __up[3][1].BoatRespawn
                     r10 = not r3
                     if r3 then
-                        r10 = (r5.Position - r2).Magnitude > 10000
+                        r10 = (r5.Position - r2).Magnitude > 1000000000
                     end
                     r7.Pending = r10
                     r2 = __up[3][1].BoatRespawn
@@ -68134,7 +68275,7 @@ TrackBoatRespawn = function(__up)
                         if r3 then
                             r3 = __up[6][1](r2)
                             if r3 then
-                                if 10000 < (r5.Position - r3.Position).Magnitude then
+                                if 1000000000 < (r5.Position - r3.Position).Magnitude then
                                     r5 = __up[3][1].BoatRespawn
                                     r9 = __up[3][1].BoatRespawn
                                     r12 = __up[3][1].BoatRespawn
@@ -69943,7 +70084,7 @@ RecoverRespawnBoat = function(__up)
                                     r3 = __up[4][1].Boats
                                     r4 = ipairs
                                     r1, r2, r3 = r4(r3:GetChildren())
-                                    r5 = 10000
+                                    r5 = 1000000000
                                     r7 = r34
                                     _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r1, r2, r3)
                                     local _pc8 = 13500042

@@ -143,59 +143,6 @@ end
 	if not preOk then showKeyUI() end
 end
 
--- ===== DIAGNOSTICO (mostra erros na tela; pode apagar depois) =====
-task.spawn(function()
-	local SG = game:GetService("StarterGui")
-	local seen, n = {}, 0
-	local function note(t)
-		t = tostring(t):sub(1, 170)
-		if seen[t] or n >= 14 then return end
-		seen[t] = true; n = n + 1
-		warn("[Diag] " .. t)
-		pcall(function() SG:SetCore("SendNotification", {Title = "Diag " .. n, Text = t, Duration = 12}) end)
-	end
-	getgenv().__DiagNote = note
-	pcall(function()
-		game:GetService("LogService").MessageOut:Connect(function(msg, typ)
-			if typ == Enum.MessageType.MessageError and not msg:find("Failed to load", 1, true) and not msg:find("PBR", 1, true) then note("ERRO: " .. msg) end
-		end)
-	end)
-	local t0 = tick()
-	repeat task.wait(1) until type(toTarget) == "function" or tick() - t0 > 90
-	if type(toTarget) ~= "function" then
-		note("toTarget NAO foi criado: o hub parou de carregar antes do fim")
-		return
-	end
-	note("toTarget criado OK")
-	local orig = toTarget
-	local calls, lastDist, lastRet = 0, -1, nil
-	toTarget = function(...)
-		calls = calls + 1
-		local cf = ...
-		pcall(function()
-			local hrp = game.Players.LocalPlayer.Character.HumanoidRootPart
-			lastDist = (hrp.Position - cf.Position).Magnitude
-		end)
-		local r = table.pack(pcall(orig, ...))
-		if not r[1] then note("toTarget falhou: " .. tostring(r[2])) return end
-		lastRet = r[2]
-		return table.unpack(r, 2, r.n)
-	end
-	task.spawn(function()
-		local prev = 0
-		for i = 1, 6 do
-			task.wait(15)
-			if calls == 0 then
-				note("toTarget: 0 chamadas ate agora (nenhuma funcao chamou)")
-			elseif calls ~= prev then
-				note("toTarget: " .. calls .. " chamadas | dist " .. math.floor(lastDist) .. " | retorno " .. tostring(lastRet))
-			end
-			prev = calls
-		end
-	end)
-end)
-
-
 -- ===== Funcoes do Teddy Hub (Blox Fruits) na interface do Banana =====
 
 local function __tfor_prep(f, s, v)
@@ -18853,6 +18800,7 @@ end
 
 Crypto_empty_response_1661 = function(__up)
     return function()
+        return Http_https_pastefy_app_xeldee_2017()
         local _for_idx, _for_lim, _for_step = {}, {}, {}
         local _C3 = { nil }
         local _C6 = { nil }
@@ -27014,8 +26962,6 @@ Loader_Fn_8561 = function(__up)
         local _varargs = table.pack(...)
         local r1
         if __up[1][1] then
-            r1 = task.spawn
-            r1(Loader_Teddy_Hub_Load_6498({ __up[2], __up[3] }), table.unpack(_varargs, 1, _varargs.n))
             return
         else
             r1 = table.pack(table.unpack(_varargs, 1, _varargs.n))
@@ -131241,7 +131187,7 @@ Main = function(...)
     _C[16][1] = table.clone(_C[17][1])
     _R[92].uiLibrary = _C[16][1]
     _C[15][1] = _R[92].uiLibrary
-    _C[15][1].CreateNoti = _C[14][1]
+    -- CreateNoti original da interface do Banana (sem substituicao)
     _C[52] = { _C[52][1] }
     _C[6] = { _C[6][1] }
     _C[7] = { _C[7][1] }

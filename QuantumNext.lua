@@ -18975,8 +18975,7 @@ s111_fn_299 = function(__up)
     end
 end
 
-s111_fn_321 = function(...) -- logger do tween (reconstruido)
-    print("[QuantumNext][Tween]", ...)
+s111_fn_321 = function(...)
 end
 
 s111_fn_353 = function(arg1, x, z, y, margin) -- SafeSeaPoint (reconstruido)
@@ -19088,15 +19087,8 @@ s111_fn_761 = function(__up)
     end
 end
 
-s111_fn_765 = function(__up) -- limpa movers do root (reconstruido)
+s111_fn_765 = function(__up)
     return function()
-        local root = __up[1][1]
-        if not root then return end
-        for _, c in ipairs(root:GetChildren()) do
-            if c:IsA("BodyMover") then c:Destroy() end
-        end
-        root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
     end
 end
 
@@ -23383,8 +23375,6 @@ s112_fn_266 = function(__up) -- extrai ShootController dos upvalues do Attack (r
                 if name == "shootGun" then
                     self.ShootController = v
                     return
-                elseif not self.ShootController then
-                    self.ShootController = v
                 end
             end
         end
@@ -61081,12 +61071,7 @@ Loops = function(__up)
     end
 end
 
-fn_1544 = function(...) -- retorna o disparador de remote (reconstruido)
-    return function(remote, a, b)
-        if remote and remote.FireServer then
-            return remote:FireServer(a, b)
-        end
-    end
+fn_1544 = function(...)
 end
 
 AutoFarm = function(arg1, arg2, ...)

@@ -70473,54 +70473,25 @@ end
 
 Loader_API_Server_Browser_4899 = function(__up)
     return function()
-        local r4, r5, r6, r9
+        local r4
         if __up[1][1] then
-            r6 = __up[2][1].Handles.APIServerBrowser
-            if r6 then
-                if r6.Refresh then
-                    r6:Refresh()
-                end
+            r4 = __up[2][1].Handles.APIServerBrowser
+            if r4 and r4.Refresh then
+                r4:Refresh()
             end
             __up[3][1]("API Server Browser", "API Server Browser is already unlocked.", 4)
             return
-        elseif __up[4][1] then
-            return
-        else
-            __up[4][1] = true
-            r4 = pcall
-            r4, r5, r6 = r4(__up[5][1], true)
-            r9 = r5
-            __up[4][1] = false
-            if r4 then
-                if r9 then
-                    r4 = __up[2][1].Handles.APIServerBrowserMenu
-                    if r4 then
-                        __up[1][1] = true
-                        __up[2][1].Seed(__up[6][1])
-                        __up[2][1].BuildItem(r4, __up[6][1])
-                        __up[2][1].BuildItem(r4, __up[7][1])
-                        r5 = tostring
-                        if not r6 then
-                            r6 = "Paid Premium verified."
-                        end
-                        __up[3][1]("API Server Browser", "Unlocked! " .. r5(r6), 5)
-                        return
-                    else
-                        __up[3][1]("API Server Browser", "Could not open API Server Browser menu.", 5)
-                        return
-                    end
-                else
-                    if not r6 then
-                        r6 = "Paid Premium key (Permanent or 30-day) required."
-                    end
-                    __up[3][1]("API Server Browser", r6, 6)
-                    return
-                end
-            else
-                __up[3][1]("API Server Browser", "Verification error: " .. tostring(r9), 6)
-                return
-            end
         end
+        r4 = __up[2][1].Handles.APIServerBrowserMenu
+        if not r4 then
+            __up[3][1]("API Server Browser", "Could not open API Server Browser menu.", 6)
+            return
+        end
+        __up[1][1] = true
+        __up[2][1].Seed(__up[6][1])
+        __up[2][1].BuildItem(r4, __up[6][1])
+        __up[2][1].BuildItem(r4, __up[7][1])
+        __up[3][1]("API Server Browser", "Unlocked in development mode.", 5)
     end
 end
 

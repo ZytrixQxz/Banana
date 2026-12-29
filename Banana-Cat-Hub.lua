@@ -139819,7 +139819,46 @@ Main = function(...)
                     end
                     if active then
                         local steer = getgenv().__TeddyBoatDriveSteer or 0
-                        return { throttle = BoatSim.encodeAxis(1), steer = BoatSim.encodeAxis(steer), boost = true }
+                        pcall(function()
+                            local tw = getgenv().TweenSeaEventBoat
+                            local target = tw and tw.Target
+                            local tp = typeof(target) == "CFrame" and target.Position or target
+                            local boat = nil
+                            pcall(function() boat = require(RS.Controllers.BoatController).getDrivenBoat() end)
+                            local root = boat and (boat.PrimaryPart or boat:FindFirstChild("VehicleSeat"))
+                            if root and typeof(tp) == "Vector3" then
+                                local f = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+                                local d = Vector3.new(tp.X - root.Position.X, 0, tp.Z - root.Position.Z)
+                                if d.Magnitude > 1 then
+                                    d = d.Unit
+                                    local cross = f.X * d.Z - f.Z * d.X
+                                    steer = math.clamp(cross * 2.5, -1, 1)
+                                    if math.abs(cross) < 0.04 then steer = 0 end
+                                    -- desvio: raio pra frente, se tiver terra/ilhas na frente vira pro lado livre
+                                    local params = RaycastParams.new()
+                                    params.FilterType = Enum.RaycastFilterType.Exclude
+                                    local excl = { boat }
+                                    local char = game:GetService("Players").LocalPlayer.Character
+                                    if char then table.insert(excl, char) end
+                                    params.FilterDescendantsInstances = excl
+                                    local function blocked(dir)
+                                        local hit = workspace:Raycast(root.Position + Vector3.new(0, 5, 0), dir * 90, params)
+                                        return hit ~= nil
+                                    end
+                                    local right = Vector3.new(-f.Z, 0, f.X)
+                                    if blocked(f) then
+                                        local leftFree = not blocked((f - right).Unit)
+                                        local rightFree = not blocked((f + right).Unit)
+                                        if rightFree and not leftFree then steer = 1
+                                        elseif leftFree and not rightFree then steer = -1
+                                        elseif leftFree and rightFree then steer = steer >= 0 and 1 or -1
+                                        else steer = 1 end
+                                    end
+                                end
+                            end
+                        end)
+                        local throttle = 1 - math.abs(steer) * 0.3
+                        return { throttle = BoatSim.encodeAxis(throttle), steer = BoatSim.encodeAxis(steer), boost = true }
                     end
                     return origSample(...)
                 end
@@ -139894,6 +139933,198 @@ Main = function(...)
                 holding = false
                 if seat then pcall(function() seat.ThrottleFloat = 0 seat.SteerFloat = 0 end) end
             end
+        end
+    end)
+    -- Guard do tween do jogador: desliga toggle = para, morreu/resetou = limpa
+    task.spawn(function()
+        local Players = game:GetService("Players")
+        local lp = Players.LocalPlayer
+        local function stopTween()
+            pcall(function()
+                local tm = getgenv().TweenManager or TweenManager
+                if tm then
+                    if tm.currentTween then pcall(function() tm.currentTween:Cancel() end) end
+                    if tm.CancelCurrent then pcall(tm.CancelCurrent) end
+                    tm.currentTween = nil
+                    tm.currentPart = nil
+                    tm.currentGoal = nil
+                    tm.TweenRunning = false
+                    tm.PauseUntil = 0
+                end
+            end)
+            pcall(function()
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if root then root.AssemblyLinearVelocity = Vector3.zero root.AssemblyAngularVelocity = Vector3.zero end
+            end)
+        end
+        getgenv().__BananaStopTween = stopTween
+        -- desligou qualquer toggle, cancela o tween atual (quem tiver ativo chama de novo)
+        pcall(function()
+            if type(SaveSettings) == "function" and not getgenv().__BananaSaveWrapped then
+                getgenv().__BananaSaveWrapped = true
+                local origSave = SaveSettings
+                SaveSettings = function(name, value, ...)
+                    local r = origSave(name, value, ...)
+                    if value == false then stopTween() end
+                    return r
+                end
+            end
+        end)
+        local function hookChar(char)
+            local hum = char and char:WaitForChild("Humanoid", 10)
+            if hum then hum.Died:Connect(stopTween) end
+            task.delay(0.5, stopTween)
+        end
+        if lp.Character then hookChar(lp.Character) end
+        lp.CharacterAdded:Connect(hookChar)
+        -- tween apontando pra personagem velho: cancela e libera
+        while task.wait(0.25) do
+            pcall(function()
+                local tm = getgenv().TweenManager or TweenManager
+                if tm and tm.TweenRunning and tm.currentPart then
+                    local char = lp.Character
+                    if not char or tm.currentPart.Parent ~= char then stopTween() end
+                end
+            end)
+        end
+    end)
+    -- Portais do Sea 3 (Castle/Mansion/Hydra/Tiki) + comprar barco se tiver longe
+    task.spawn(function()
+        local Players = game:GetService("Players")
+        local lp = Players.LocalPlayer
+        local pads = {
+            { Name="Castle to Mansion", Stand=Vector3.new(-5060.4116,318.502,-3193.2249), Dest=Vector3.new(-12463.603,378.32706,-7566.083), Requires="Valkyrie Helm" },
+            { Name="Mansion to Castle", Stand=Vector3.new(-12463.603,378.32706,-7566.083), Dest=Vector3.new(-5060.4116,318.502,-3193.2249), Requires="Valkyrie Helm" },
+            { Name="Castle to Hydra", Stand=Vector3.new(-5027.0303,318.502,-3206.7036), Dest=Vector3.new(5650.9478,1017.2748,-350.37918), Requires="Valkyrie Helm" },
+            { Name="Hydra to Castle", Stand=Vector3.new(5650.9478,1017.2748,-350.37918), Dest=Vector3.new(-5027.0303,318.502,-3206.7036), Requires="Valkyrie Helm" },
+            { Name="Castle to Tiki", Stand=Vector3.new(-5097.132,318.502,-3178.3984), Dest=Vector3.new(-16814,58,304), Map="Boat Castle", Touch="MapTeleportC", Requires="Feathered Visage" },
+            { Name="Tiki to Castle", Stand=Vector3.new(-16799.092,84.3228,291.07285), Dest=Vector3.new(-5084.727,318.502,-3155.858), Map="TikiOutpost", Touch="MapTeleportC", Requires="Feathered Visage" },
+        }
+        local owned, failed = {}, {}
+        local function unlocked(p)
+            if tick() < (failed[p.Name] or 0) then return false end
+            if p.Requires and type(CheckItemInventory) == "function" then
+                local c = owned[p.Requires]
+                if not c or tick() - c.at > 30 then
+                    local ok, v = pcall(CheckItemInventory, p.Requires)
+                    c = { at = tick(), value = ok and v and true or false }
+                    owned[p.Requires] = c
+                end
+                if not c.value then return false end
+            end
+            return true
+        end
+        local function route(from, to, depth)
+            local best, pad = (to - from).Magnitude, nil
+            if depth <= 0 then return best, pad end
+            for _, p in ipairs(pads) do
+                if unlocked(p) then
+                    local rest = route(p.Dest, to, depth - 1)
+                    local cost = (p.Stand - from).Magnitude + rest
+                    if cost < best then best, pad = cost, p end
+                end
+            end
+            return best, pad
+        end
+        local activating = false
+        local function activate(p)
+            if activating then return end
+            activating = true
+            task.spawn(function()
+                local t0 = tick()
+                while tick() - t0 < (p.Touch and 3 or 8) do
+                    local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                    if not root then break end
+                    if (root.Position - p.Stand).Magnitude > 200 then break end
+                    if not p.Touch and (root.Position - p.Stand).Magnitude > 3 then root.CFrame = CFrame.new(p.Stand) end
+                    root.AssemblyLinearVelocity = Vector3.zero
+                    pcall(function()
+                        if p.Touch then
+                            local map = workspace:FindFirstChild("Map")
+                            local m = map and map:FindFirstChild(p.Map or "Boat Castle")
+                            local tp = m and m:FindFirstChild(p.Touch)
+                            local hit = tp and tp:FindFirstChild("Hitbox")
+                            if hit and firetouchinterest then
+                                firetouchinterest(root, hit, 0) task.wait(0.15) firetouchinterest(root, hit, 1)
+                            end
+                        else
+                            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", p.Dest)
+                        end
+                    end)
+                    task.wait(0.3)
+                end
+                local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                if root and (root.Position - p.Stand).Magnitude <= 200 then failed[p.Name] = tick() + 120 end
+                activating = false
+            end)
+        end
+        -- espera o ToTarget existir e envolve ele
+        while type(ToTarget) ~= "function" do task.wait(0.5) end
+        if not getgenv().__BananaPortalWrapped then
+            getgenv().__BananaPortalWrapped = true
+            local origToTarget = ToTarget
+            getgenv().__BananaOrigToTarget = origToTarget
+            ToTarget = function(target, ...)
+                local ok = pcall(function()
+                    if typeof(target) ~= "CFrame" or activating then return false end
+                    if workspace:GetAttribute("MAP") ~= "Sea3" then return false end
+                    local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                    local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                    if not root or not hum or hum.Sit or hum.Health <= 0 then return false end
+                    local dist = (target.Position - root.Position).Magnitude
+                    if dist < 1500 then return false end
+                    local cost, pad = route(root.Position, target.Position, 2)
+                    if not pad or dist - cost < 1500 then return false end
+                    if (root.Position - pad.Stand).Magnitude > 2 then
+                        origToTarget(CFrame.new(pad.Stand))
+                    else
+                        if getgenv().__BananaStopTween then getgenv().__BananaStopTween() end
+                        activate(pad)
+                    end
+                    return true
+                end)
+                if ok then return end
+                return origToTarget(target, ...)
+            end
+        end
+        -- barco longe ou sem barco: vai no NPC e compra outro
+        local lastBuy = 0
+        while task.wait(1) do
+            pcall(function()
+                if not (Settings and Settings["Auto Sea Event"]) then return end
+                if getgenv().__RoughSeaBusy then return end
+                local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                if not hum or hum.Sit or hum.Health <= 0 then return end
+                local boat = nil
+                local boats = workspace:FindFirstChild("Boats")
+                if boats then
+                    for _, b in ipairs(boats:GetChildren()) do
+                        if b:IsA("Model") and b:FindFirstChild("Owner") and tostring(b.Owner.Value) == lp.Name
+                            and b:FindFirstChild("Humanoid") and b.Humanoid.Value > 0 then boat = b break end
+                    end
+                end
+                local seat = boat and boat:FindFirstChild("VehicleSeat")
+                if boat and seat and lp:DistanceFromCharacter(seat.Position) < 4000 then return end
+                local npc = CFrame.new(-13.488054275512695, 10.311711311340332, 2927.692)
+                if workspace:GetAttribute("MAP") == "Sea3" then
+                    npc = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
+                end
+                if lp:DistanceFromCharacter(npc.Position) > 10 then
+                    ToTarget(npc)
+                elseif tick() - lastBuy > 5 then
+                    local sel = Settings["Select Boat"]
+                    if not sel then return end
+                    lastBuy = tick()
+                    local name = (sel == "Brigade" or sel == "GrandBrigade") and ("Pirate" .. sel) or sel
+                    game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyBoat", name)
+                    task.wait(1.5)
+                    local found = false
+                    if boats then for _, b in ipairs(boats:GetChildren()) do
+                        if b:IsA("Model") and b:FindFirstChild("Owner") and tostring(b.Owner.Value) == lp.Name then found = true break end
+                    end end
+                    getgenv().__BuyFails = found and 0 or ((getgenv().__BuyFails or 0) + 1)
+                end
+            end)
         end
     end)
     -- Status And Server por ultimo, pra nao segurar o resto

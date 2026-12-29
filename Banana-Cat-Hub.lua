@@ -43985,6 +43985,7 @@ fn_4318 = function(__up)
     return function(...)
         local _varargs = table.pack(...)
         local r1
+        game:GetService("RunService").Heartbeat:Wait()
         r1 = __up[1][1](table.unpack(_varargs, 1, _varargs.n))
         r1.CreateSection = CreateSection({ { r1.CreateSection }, __up[2] })
         return r1
@@ -132881,7 +132882,7 @@ Main = function(...)
     _C[6][1] = _R[56]
     _C[58][1] = "CoreGui"
     _R[56] = _R[56](_C[57][1], _C[58][1])
-    _C[6][1] = table.pack(_R[56]:GetDescendants())
+    _C[6][1] = table.pack({})
     _C[15][1] = _C[8][1]
     _C[16][1] = _C[6][1]
     _C[15][1], _C[16][1], _C[17][1] = _C[15][1](table.unpack(_C[16][1], 1, _C[16][1].n))

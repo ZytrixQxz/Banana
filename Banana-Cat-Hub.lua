@@ -14463,6 +14463,7 @@ Crypto_Teddy_Hub_UI_layout_patc_5452 = function(__up)
 end
 
 Crypto_UI_source_is_empty_1258 = function(arg1)
+    if type(arg1) == "string" and #arg1 ~= 0 then return arg1 end
     local _C23 = { nil }
     local r4, r6, r8, r9, r10, r12, r13, r15, r20, r21, r24
     r8 = type(arg1)

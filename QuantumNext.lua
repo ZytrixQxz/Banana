@@ -7994,8 +7994,32 @@ s087_fn_100 = function(__up)
                 r4 = __up[1][1].AimbotPvPPosition
                 if r4 then
                     return r4
-                else
+                elseif __up[1][1].Aimbot then
                     return __up[1][1].Aimbot
+                else
+                    local ok, pos = pcall(function()
+                        local lp = game:GetService("Players").LocalPlayer
+                        local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                        if not root then return nil end
+                        local best, bd
+                        for _, fname in ipairs({ "SeaBeasts", "SeaEvents", "Enemies" }) do
+                            local folder = workspace:FindFirstChild(fname)
+                            if folder then
+                                for _, m in ipairs(folder:GetChildren()) do
+                                    if m:IsA("Model") and m:GetAttribute("Dead") ~= true and m:GetAttribute("Sunk") ~= true then
+                                        local part = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+                                        if part then
+                                            local d = (part.Position - root.Position).Magnitude
+                                            if d <= 700 and (not bd or d < bd) then best, bd = part.Position, d end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        return best
+                    end)
+                    if ok then return pos end
+                    return nil
                 end
             end
         end
@@ -21212,6 +21236,33 @@ s111_fn_543 = function(__up)
                                             d = d.Unit
                                             local cross = f.X * d.Z - f.Z * d.X
                                             steer = math.clamp(cross * 2.5, -1, 1)
+                                            -- [v9] desvio de ilha/evento/parede gigante: raycast a frente e pros lados
+                                            pcall(function()
+                                                local params = RaycastParams.new()
+                                                params.FilterType = Enum.RaycastFilterType.Exclude
+                                                local excl = { b }
+                                                local ch = game:GetService("Players").LocalPlayer.Character
+                                                if ch then excl[#excl + 1] = ch end
+                                                params.FilterDescendantsInstances = excl
+                                                local origin = Vector3.new(root.Position.X, 31, root.Position.Z) + f * 45
+                                                local function clear(dir, len)
+                                                    local hit = workspace:Raycast(origin, dir * len, params)
+                                                    if not hit then return len end
+                                                    local nm = string.lower(hit.Instance.Name)
+                                                    if string.find(nm, "water") or string.find(nm, "ocean") then return len end
+                                                    return hit.Distance
+                                                end
+                                                local ahead = clear(f, 900)
+                                                if ahead < 900 then
+                                                    local left = Vector3.new(-f.Z, 0, f.X)
+                                                    local dl = clear((f + left * 0.7).Unit, 900)
+                                                    local dr = clear((f - left * 0.7).Unit, 900)
+                                                    local side = (dl >= dr) and 1 or -1
+                                                    local urgency = 1 - (ahead / 900)
+                                                    steer = math.clamp(steer + side * (0.6 + urgency), -1, 1)
+                                                    if ahead < 220 then steer = side end
+                                                end
+                                            end)
                                             if math.abs(cross) < 0.04 then steer = 0 end
                                             throttle = 1 - math.abs(steer) * 0.3
                                         else
@@ -37630,7 +37681,20 @@ s117_fn_199 = function(__up)
                 return false
             end,
             IgnoredFruit = function() return false end,
-            CheckSeaLevel = function() return 0 end,
+            CheckSeaLevel = function()
+                local sel = (getgenv and getgenv().__QuantumSeaLevel) or "Level 6"
+                local zones = {
+                    ["Level 1"] = CFrame.new(-21998.375, 30, -682.309),
+                    ["Level 2"] = CFrame.new(-26779.5215, 30, -822.858),
+                    ["Level 3"] = CFrame.new(-31171.957, 30, -2256.9377),
+                    ["Level 4"] = CFrame.new(-34054.6875, 30, -2560.1201),
+                    ["Level 5"] = CFrame.new(-38887.5547, 30, -2162.9902),
+                    ["Level 6"] = CFrame.new(-52000, 30, -1244.8584),
+                    ["Infinite"] = CFrame.new(-61000, 31, -1244.8584),
+                }
+                if type(sel) == "number" then sel = ({ "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Infinite" })[sel] or "Level 6" end
+                return zones[sel] or zones["Level 6"]
+            end,
             GetPathFruit = function()
                 for _, child in ipairs(workspace:GetChildren()) do
                     if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
@@ -37657,7 +37721,7 @@ s117_fn_199 = function(__up)
             end,
             GetRaidIslands = function() return nil, nil end,
             CheckQuestStatus = function() return nil end,
-            GetSeaEventTargets = function() return {} end,
+            GetSeaEventTargets = function() return { "SeaBeast", "Terror Shark", "Shark", "Piranha", "Fish Crew Member", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship" } end,
             GetAuraColors = function() return nil, nil, nil end,
             HandleFishing = function() return false end,
             TerrorDodge = function() return false end,
@@ -37776,7 +37840,20 @@ s119_fn_3 = function(__up)
                 return false
             end,
             IgnoredFruit = function() return false end,
-            CheckSeaLevel = function() return 0 end,
+            CheckSeaLevel = function()
+                local sel = (getgenv and getgenv().__QuantumSeaLevel) or "Level 6"
+                local zones = {
+                    ["Level 1"] = CFrame.new(-21998.375, 30, -682.309),
+                    ["Level 2"] = CFrame.new(-26779.5215, 30, -822.858),
+                    ["Level 3"] = CFrame.new(-31171.957, 30, -2256.9377),
+                    ["Level 4"] = CFrame.new(-34054.6875, 30, -2560.1201),
+                    ["Level 5"] = CFrame.new(-38887.5547, 30, -2162.9902),
+                    ["Level 6"] = CFrame.new(-52000, 30, -1244.8584),
+                    ["Infinite"] = CFrame.new(-61000, 31, -1244.8584),
+                }
+                if type(sel) == "number" then sel = ({ "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Infinite" })[sel] or "Level 6" end
+                return zones[sel] or zones["Level 6"]
+            end,
             GetPathFruit = function()
                 for _, child in ipairs(workspace:GetChildren()) do
                     if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
@@ -37803,7 +37880,7 @@ s119_fn_3 = function(__up)
             end,
             GetRaidIslands = function() return nil, nil end,
             CheckQuestStatus = function() return nil end,
-            GetSeaEventTargets = function() return {} end,
+            GetSeaEventTargets = function() return { "SeaBeast", "Terror Shark", "Shark", "Piranha", "Fish Crew Member", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship" } end,
             GetAuraColors = function() return nil, nil, nil end,
             HandleFishing = function() return false end,
             TerrorDodge = function() return false end,
@@ -39605,7 +39682,7 @@ Helper_Prehistoric_Island_1199 = function(__up)
             elseif _pc == 20100001 then
                 r6 = __up[7][1]
                 r5 = r6.AutoBoatSail
-                r7 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                r7 = table.pack(CFrame.new(-85000, 31, 37016.25))
                 r5(r6, table.unpack(r7, 1, r7.n))
                 return
             elseif _pc == 20100010 then
@@ -40032,7 +40109,7 @@ Helper_Orange_892 = function(__up)
                                     r4:Notice("Dojo", "Finding Prehistoric Island. Make sure you have the required Volcanic Magnet.")
                                     r3 = __up[9][1]
                                     r2 = r3.AutoBoatSail
-                                    r10 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                                    r10 = table.pack(CFrame.new(-85000, 31, 37016.25))
                                     return r2(r3, table.unpack(r10, 1, r10.n))
                                 end
                                 r4 = __up[2][1]
@@ -40090,7 +40167,7 @@ Helper_Orange_892 = function(__up)
                             __up[2][1].SeaStart = r23
                             r3 = __up[9][1]
                             r2 = r3.AutoBoatSail
-                            r8 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                            r8 = table.pack(CFrame.new(-85000, 31, 37016.25))
                             r2(r3, table.unpack(r8, 1, r8.n))
                             return
                         elseif _pc4 == 21300205 then
@@ -40331,7 +40408,7 @@ Helper_Orange_892 = function(__up)
                             r4.TargetHealth = r24
                             r3 = __up[9][1]
                             r2 = r3.AutoBoatSail
-                            r8 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                            r8 = table.pack(CFrame.new(-85000, 31, 37016.25))
                             return r2(r3, table.unpack(r8, 1, r8.n))
                         elseif _pc4 == 21300617 then
                             r4 = __up[4][1]
@@ -43837,7 +43914,7 @@ Helper_search_4178 = function(__up)
                         if r13 then
                             r12 = __up[5][1]
                             r11 = r12.ToPosBoat
-                            r13 = CFrame.new(-10000000, 31, 37016.25)
+                            r13 = CFrame.new(-85000, 31, 37016.25)
                             r11(r12, r13, r3)
                             return
                         end
@@ -44005,7 +44082,7 @@ Helper_FrozenHeart_4245 = function(__up)
                             if r6 then
                                 r5 = __up[4][1]
                                 r4 = r5.ToPosBoat
-                                r6 = CFrame.new(-10000000, 30.0003, -1244.8584)
+                                r6 = CFrame.new(-85000, 30.0003, -1244.8584)
                                 r4(r5, r6, r3)
                                 return
                             end
@@ -63160,7 +63237,7 @@ Helper_Terrorshark_1828 = function(__up)
         else
             r7 = __up[2][1]
             r6 = r7.AutoBoatSail
-            r8 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+            r8 = table.pack(CFrame.new(-85000, 31, 37016.25))
             r6(r7, table.unpack(r8, 1, r8.n))
             return
         end
@@ -67956,6 +68033,7 @@ Helper_Infinite_1203 = function(__up)
                     r2 = "Level 1"
                 end
                 r10 = r1(r2)
+                if getgenv then getgenv().__QuantumSeaLevel = r10 end
                 if r10 ~= "Infinite" then
                     _pc = 7600174
                 else
@@ -70529,70 +70607,13 @@ end
 
 fn_5280 = function(__up)
     return function(arg1, arg2, arg3)
-        local _for_idx, _for_lim, _for_step = {}, {}, {}
-        local r1, r2, r3, r4, r5, r6, r7, r8, r33, r34, r35
-        r33, r34, r35 = __up[1][1]:GetSeaFrame()
-        r5 = math.max
-        r1 = table.pack(math.min(r35 - 10500, 59500))
-        r4 = r1
-        r2 = r5(25000, table.unpack(r4, 1, r4.n))
-        r4 = #__up[2][1]
-        if arg3 then
-            if arg2 then
-                r8 = math.huge
-                arg1 = 1
-                _for_idx[1], _for_lim[1], _for_step[1] = 1 - 1, r4 + 0, 1 + 0
-                local _pc3 = 16200050
-                while _pc3 do
-                    if _pc3 == 16200050 then
-                        _for_idx[1] += _for_step[1]
-                        if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
-                            r3 = _for_idx[1]
-                            _pc3 = 16200055
-                        else
-                            break
-                        end
-                    elseif _pc3 == 16200055 then
-                        r1 = (r3 - 1) / r4 * 3.141592653589793 * 2
-                        r5 = r2 * __up[2][1][r3]
-                        r6 = math.cos(r1)
-                        r7 = arg2.Z - (r34 + math.sin(r1) * r5)
-                        r6 = arg2.X - (r33 + r6 * r5)
-                        r5 = Vector2.new(r6, r7)
-                        r1 = r5.Magnitude
-                        if r1 < r8 then
-                            _pc3 = 16200078
-                        else
-                            _pc3 = 16200050
-                        end
-                    elseif _pc3 == 16200078 then
-                        r8 = r1
-                        arg1 = r3
-                        _for_idx[1] += _for_step[1]
-                        if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
-                            r3 = _for_idx[1]
-                            _pc3 = 16200055
-                        else
-                            break
-                        end
-                    else
-                        break
-                    end
-                end
-            end
-        end
-        r3 = (arg1 - 1) % r4 + 1
-        r4 = (r3 - 1) / r4 * 3.141592653589793 * 2
-        r2 = r2 * __up[2][1][r3]
-        arg2 = __up[1][1]
-        arg1 = arg2.SafeSeaPoint
-        r5 = math.cos(r4)
-        arg3 = r33 + r5 * r2
-        r5 = math.sin
-        r4 = r5(r4)
-        r33 = r34 + r4 * r2
-        arg1 = arg1(arg2, arg3, r33, 31, 6500)
-        return arg1, r3
+        -- [v9] Infinite: mar aberto a oeste, alem da zona 6, avancando sem voltar pras ilhas
+        local idx = tonumber(arg1) or 1
+        if arg3 then idx = 1 end
+        if idx < 1 then idx = 1 end
+        local x = -52000 - (idx - 1) * 9000
+        local z = -1244 + ((idx % 2 == 0) and 3000 or -3000)
+        return CFrame.new(x, 31, z), idx
     end
 end
 
@@ -70849,7 +70870,20 @@ SubFunc = function(__up)
                 return false
             end,
             IgnoredFruit = function() return false end,
-            CheckSeaLevel = function() return 0 end,
+            CheckSeaLevel = function()
+                local sel = (getgenv and getgenv().__QuantumSeaLevel) or "Level 6"
+                local zones = {
+                    ["Level 1"] = CFrame.new(-21998.375, 30, -682.309),
+                    ["Level 2"] = CFrame.new(-26779.5215, 30, -822.858),
+                    ["Level 3"] = CFrame.new(-31171.957, 30, -2256.9377),
+                    ["Level 4"] = CFrame.new(-34054.6875, 30, -2560.1201),
+                    ["Level 5"] = CFrame.new(-38887.5547, 30, -2162.9902),
+                    ["Level 6"] = CFrame.new(-52000, 30, -1244.8584),
+                    ["Infinite"] = CFrame.new(-61000, 31, -1244.8584),
+                }
+                if type(sel) == "number" then sel = ({ "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Infinite" })[sel] or "Level 6" end
+                return zones[sel] or zones["Level 6"]
+            end,
             GetPathFruit = function()
                 for _, child in ipairs(workspace:GetChildren()) do
                     if (child:IsA("Tool") or child:IsA("Model")) and string.find(child.Name, "Fruit") then
@@ -70876,7 +70910,7 @@ SubFunc = function(__up)
             end,
             GetRaidIslands = function() return nil, nil end,
             CheckQuestStatus = function() return nil end,
-            GetSeaEventTargets = function() return {} end,
+            GetSeaEventTargets = function() return { "SeaBeast", "Terror Shark", "Shark", "Piranha", "Fish Crew Member", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship" } end,
             GetAuraColors = function() return nil, nil, nil end,
             HandleFishing = function() return false end,
             TerrorDodge = function() return false end,
@@ -72547,7 +72581,7 @@ Loader_IsBlueMoon_1175 = function(__up)
                                 if r17 then
                                     r2 = __up[9][1]
                                     r1 = r2.AutoBoatSail
-                                    r3 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                                    r3 = table.pack(CFrame.new(-85000, 31, 37016.25))
                                     r1(r2, table.unpack(r3, 1, r3.n))
                                     return
                                 end
@@ -72608,7 +72642,7 @@ Loader_IsBlueMoon_1175 = function(__up)
                         __up[2][1]._BlueMoonState = "FIND_ISLAND"
                         r4 = __up[9][1]
                         r3 = r4.AutoBoatSail
-                        r5 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                        r5 = table.pack(CFrame.new(-85000, 31, 37016.25))
                         r3(r4, table.unpack(r5, 1, r5.n))
                         return
                     end
@@ -72661,7 +72695,7 @@ Loader_IsBlueMoon_1175 = function(__up)
                 if r17 then
                     r4 = __up[9][1]
                     r3 = r4.AutoBoatSail
-                    r5 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                    r5 = table.pack(CFrame.new(-85000, 31, 37016.25))
                     r3(r4, table.unpack(r5, 1, r5.n))
                     return
                 else
@@ -72678,7 +72712,7 @@ Loader_IsBlueMoon_1175 = function(__up)
                 if r17 then
                     r4 = __up[9][1]
                     r3 = r4.AutoBoatSail
-                    r5 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                    r5 = table.pack(CFrame.new(-85000, 31, 37016.25))
                     r3(r4, table.unpack(r5, 1, r5.n))
                     return
                 else
@@ -72694,7 +72728,7 @@ Loader_IsBlueMoon_1175 = function(__up)
             else
                 r4 = __up[9][1]
                 r3 = r4.AutoBoatSail
-                r5 = table.pack(CFrame.new(-10000000, 31, 37016.25))
+                r5 = table.pack(CFrame.new(-85000, 31, 37016.25))
                 r3(r4, table.unpack(r5, 1, r5.n))
                 return
             end

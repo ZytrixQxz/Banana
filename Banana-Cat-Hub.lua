@@ -90181,13 +90181,13 @@ Crypto_Chrismas_Event_8761 = function(__up)
         _R[5] = Crypto_Fn_7694({ { _R[18] }, { _R[21] }, _C[45], _C[53], { _R[159] }, __up[1] })
         _C[13][1] = 0
         _C[14][1] = "Auto Break Gifts & Kill Christmas Mobs"
-        _C[13][1] = _R[5](_C[14][1], bit32.bxor(_R[3], 504064178), "Auto break gifts and kill Christmas mobs")
+        _C[13][1] = _R[5](_C[14][1], bit32.bxor(_R[3], 504064178), "Tự động đập quà & diệt quái Giáng sinh")
         _C[13][1] = 0
         _R[15] = bit32.bxor(_C[13][1], 462213345)
         _C[14][1] = "Auto Deliver Gifts via Chimney"
-        _C[13][1] = _R[5](_C[14][1], _R[15], "Auto deliver gifts through the chimney")
+        _C[13][1] = _R[5](_C[14][1], _R[15], "Tự động giao quà qua ống khói")
         _C[14][1] = "Auto Summon & Kill Krampus"
-        _C[13][1] = _R[5](_C[14][1], 462213345, "Auto summon and kill Krampus")
+        _C[13][1] = _R[5](_C[14][1], 462213345, "Tự động triệu hồi & diệt Krampus")
         _R[159]()
         _R[5] = _R[17].CreateSection("Fruit Chrismas Event")
         _C[13][1] = _R[5].CreateLabel
@@ -139803,6 +139803,34 @@ Main = function(...)
     _R[224] = getgenv()
     _C[226][1] = fn_7095
     _R[224].limit_type = _C[226][1]
+    -- Piloto reserva do barco: acelera direto no assento se o input do jogo nao responder
+    task.spawn(function()
+        local Players = game:GetService("Players")
+        local VIM = game:GetService("VirtualInputManager")
+        local CAS = game:GetService("ContextActionService")
+        local lp = Players.LocalPlayer
+        local holding = false
+        while task.wait(0.1) do
+            local tw = getgenv().TweenSeaEventBoat
+            local char = lp and lp.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local seat = hum and hum.SeatPart
+            if tw and tw.PlaybackState == Enum.PlaybackState.Playing and seat then
+                pcall(function() seat.ThrottleFloat = 1 end)
+                local steer = getgenv().__TeddyBoatDriveSteer or 0
+                pcall(function() seat.SteerFloat = steer end)
+                pcall(function() CAS:CallFunction("BoatThrottleAccel", Enum.UserInputState.Begin, nil) end)
+                if not holding then
+                    holding = true
+                    pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
+                end
+            elseif holding then
+                holding = false
+                pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
+                if seat then pcall(function() seat.ThrottleFloat = 0 seat.SteerFloat = 0 end) end
+            end
+        end
+    end)
     -- Status And Server por ultimo, pra nao segurar o resto
 	local __okStatus, __errStatus = pcall(function()
 	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
@@ -139828,7 +139856,6 @@ Main = function(...)
 		end
 	end)
 
-		if true then return end -- status automatico desligado: nao congela ao terminar
 	task.spawn(function()
 		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
 		local n = 0
@@ -140749,10 +140776,6 @@ Main = function(...)
 		return SeaInfo.number
 	end
 
-	SeaOnlyNone = function(arg, arg2, arg3)
-		return SeaOnly(arg, arg2, arg3)
-	end
-
 	SeaOnly = function(arg, arg2, arg3)
 		local v3 = GetCurrentSea()
 
@@ -141026,7 +141049,6 @@ Main = function(...)
 	end
 
 	task.spawn(function()
-		if true then return end -- status automatico desligado: nao congela ao terminar
 		while not (getgenv and getgenv().__BF_LOADED) do task.wait(0.5) end
 		while task.wait(2) do
 			local ok, result = pcall(UpdateStatus)

@@ -131188,6 +131188,7 @@ Main = function(...)
     print("[Banana Cat Hub] Loading 01_shop.lua (12%)")
     _C[6][1] = Main.CreatePage({ Page_Name = "Shop", Page_Title = "Shop" })
     PageShop = _C[6][1]
+    PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
     _C[6][1] = _R[92].uiLibrary.Options
     _C[7][1] = getgenv()
     _C[7][1].Options = _C[6][1]
@@ -139834,30 +139835,55 @@ Main = function(...)
                                     local cross = f.X * d.Z - f.Z * d.X
                                     steer = math.clamp(cross * 2.5, -1, 1)
                                     if math.abs(cross) < 0.04 then steer = 0 end
-                                    -- desvio: raio pra frente, se tiver terra/ilhas na frente vira pro lado livre
+                                    -- desvio antecipado: leque de raios longos, escolhe rumo livre mais perto do alvo
                                     local params = RaycastParams.new()
                                     params.FilterType = Enum.RaycastFilterType.Exclude
                                     local excl = { boat }
                                     local char = game:GetService("Players").LocalPlayer.Character
                                     if char then table.insert(excl, char) end
                                     params.FilterDescendantsInstances = excl
-                                    local function blocked(dir)
-                                        local hit = workspace:Raycast(root.Position + Vector3.new(0, 5, 0), dir * 90, params)
-                                        return hit ~= nil
+                                    local origin = root.Position + Vector3.new(0, 5, 0)
+                                    local function clearDist(dir)
+                                        local hit = workspace:Raycast(origin, dir * 320, params)
+                                        return hit and (hit.Position - origin).Magnitude or 320
                                     end
                                     local right = Vector3.new(-f.Z, 0, f.X)
-                                    if blocked(f) then
-                                        local leftFree = not blocked((f - right).Unit)
-                                        local rightFree = not blocked((f + right).Unit)
-                                        if rightFree and not leftFree then steer = 1
-                                        elseif leftFree and not rightFree then steer = -1
-                                        elseif leftFree and rightFree then steer = steer >= 0 and 1 or -1
-                                        else steer = 1 end
+                                    local frontClear = clearDist(f)
+                                    if frontClear < 320 then
+                                        local bestScore, bestSteer = -1e9, steer
+                                        for _, a in ipairs({ -1.2, -0.9, -0.6, -0.35, -0.15, 0.15, 0.35, 0.6, 0.9, 1.2 }) do
+                                            local dir = (f + right * a).Unit
+                                            local clear = clearDist(dir)
+                                            local score = clear + dir:Dot(d) * 120
+                                            if score > bestScore then
+                                                bestScore = score
+                                                bestSteer = math.clamp(a, -1, 1)
+                                            end
+                                        end
+                                        steer = bestSteer
+                                        getgenv().__BoatSlowUntil = tick() + 1
+                                    end
+                                    -- travou encostado: da re virando pro lado contrario
+                                    local speed = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
+                                    if tick() < (getgenv().__BoatReverseUntil or 0) then
+                                        getgenv().__BoatThrottle = -1
+                                        steer = -(getgenv().__BoatReverseSteer or 1)
+                                    elseif frontClear < 45 and speed < 12 then
+                                        getgenv().__BoatStuckSince = getgenv().__BoatStuckSince or tick()
+                                        if tick() - getgenv().__BoatStuckSince > 1.2 then
+                                            getgenv().__BoatReverseUntil = tick() + 2.5
+                                            getgenv().__BoatReverseSteer = steer >= 0 and 1 or -1
+                                            getgenv().__BoatStuckSince = nil
+                                        end
+                                    else
+                                        getgenv().__BoatStuckSince = nil
+                                        getgenv().__BoatThrottle = nil
                                     end
                                 end
                             end
                         end)
-                        local throttle = 1 - math.abs(steer) * 0.3
+                        local throttle = getgenv().__BoatThrottle or (1 - math.abs(steer) * 0.3)
+                        if not getgenv().__BoatThrottle and tick() < (getgenv().__BoatSlowUntil or 0) then throttle = math.min(throttle, 0.55) end
                         return { throttle = BoatSim.encodeAxis(throttle), steer = BoatSim.encodeAxis(steer), boost = true }
                     end
                     return origSample(...)
@@ -139940,6 +139966,7 @@ Main = function(...)
         local Players = game:GetService("Players")
         local lp = Players.LocalPlayer
         local function stopTween()
+            pcall(function() if getgenv().__BananaToTargetStop then getgenv().__BananaToTargetStop() end end)
             pcall(function()
                 local tm = getgenv().TweenManager or TweenManager
                 if tm then
@@ -140059,12 +140086,12 @@ Main = function(...)
             end)
         end
         -- espera o ToTarget existir e envolve ele
-        while type(ToTarget) ~= "function" do task.wait(0.5) end
+        while type(toTarget) ~= "function" do task.wait(0.5) end
         if not getgenv().__BananaPortalWrapped then
             getgenv().__BananaPortalWrapped = true
-            local origToTarget = ToTarget
+            local origToTarget = toTarget
             getgenv().__BananaOrigToTarget = origToTarget
-            ToTarget = function(target, ...)
+            toTarget = function(target, ...)
                 local ok = pcall(function()
                     if typeof(target) ~= "CFrame" or activating then return false end
                     if workspace:GetAttribute("MAP") ~= "Sea3" then return false end
@@ -140110,7 +140137,7 @@ Main = function(...)
                     npc = CFrame.new(-16204.0810546875, 9.0863618850708, 479.2259521484375)
                 end
                 if lp:DistanceFromCharacter(npc.Position) > 10 then
-                    ToTarget(npc)
+                    toTarget(npc)
                 elseif tick() - lastBuy > 5 then
                     local sel = Settings["Select Boat"]
                     if not sel then return end
@@ -140129,7 +140156,7 @@ Main = function(...)
     end)
     -- Status And Server por ultimo, pra nao segurar o resto
 	local __okStatus, __errStatus = pcall(function()
-	PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
+	PageStatusAndServer = PageStatusAndServer or Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
 	ExecutorName = "Unknown"
 
 	pcall(function()

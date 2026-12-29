@@ -139810,12 +139810,19 @@ Main = function(...)
         local CAS = game:GetService("ContextActionService")
         local lp = Players.LocalPlayer
         local holding = false
+        local stuckAt = nil
+        local lastPos = nil
         while task.wait(0.1) do
             local tw = getgenv().TweenSeaEventBoat
             local char = lp and lp.Character
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             local seat = hum and hum.SeatPart
-            if tw and tw.PlaybackState == Enum.PlaybackState.Playing and seat then
+            if not seat and hum and hum.Sit and char then
+                seat = char:FindFirstChild("HumanoidRootPart")
+            end
+            local seaOn = false
+            pcall(function() seaOn = Settings["Auto Sea Event"] == true or Settings["Tween Until Have Sea Event"] == true end)
+            if seat and (tw or seaOn) then
                 pcall(function() seat.ThrottleFloat = 1 end)
                 local steer = getgenv().__TeddyBoatDriveSteer or 0
                 pcall(function() seat.SteerFloat = steer end)
@@ -139823,6 +139830,47 @@ Main = function(...)
                 if not holding then
                     holding = true
                     pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
+                end
+                -- se mesmo acelerando o barco nao sai do lugar, empurra ele pro alvo
+                local boat = seat:FindFirstAncestorOfClass("Model")
+                if boat == char then
+                    boat = nil
+                    local boats = workspace:FindFirstChild("Boats")
+                    if boats then
+                        local best, bd = nil, 60
+                        for _, m in ipairs(boats:GetChildren()) do
+                            if m:IsA("Model") and m.PrimaryPart then
+                                local d = (m.PrimaryPart.Position - seat.Position).Magnitude
+                                if d < bd then bd, best = d, m end
+                            end
+                        end
+                        boat = best
+                    end
+                end
+                local root = boat and (boat.PrimaryPart or seat)
+                if root then
+                    if lastPos and (root.Position - lastPos).Magnitude < 2 then
+                        stuckAt = stuckAt or os.clock()
+                    else
+                        stuckAt = nil
+                    end
+                    lastPos = root.Position
+                    if stuckAt and os.clock() - stuckAt > 2 then
+                        local target = tw and tw.Target
+                        local tp = typeof(target) == "CFrame" and target.Position or target
+                        if typeof(tp) ~= "Vector3" then
+                            tp = root.Position + Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z) * 1000
+                        end
+                        if typeof(tp) == "Vector3" then
+                            local dir = Vector3.new(tp.X - root.Position.X, 0, tp.Z - root.Position.Z)
+                            if dir.Magnitude > 30 then
+                                local step = dir.Unit * 25
+                                pcall(function()
+                                    boat:PivotTo(CFrame.new(root.Position + step, root.Position + step + dir))
+                                end)
+                            end
+                        end
+                    end
                 end
             elseif holding then
                 holding = false

@@ -49247,7 +49247,6 @@ Layout = function(__up)
             r22("Leader Wait For Party", "LeaderWaitParty", false, { Description = "Leader waits everyone in boat before going" }),
             r40("Wait For Party Seconds", "WaitPartySeconds", 0, 600, 180),
             r22("Reset With Leader", "ResetWithLeader", false, { Description = "Everyone resets if leader resets/dies" }),
-            r22("Lair Webhook", "LairWebhook", false, { Description = "Discord notification when lair completes" }),
         } }
         r1 = r41
         r1[1] = r26
@@ -75364,10 +75363,35 @@ Farming = function(__up)
             local function _equip()
                 pcall(function()
                     local _kit = __up[16][1]
-                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeapon or "Melee") end
+                    -- SelectWeapon e exclusivo do Sea Beast (aba Sea Event); farm usa chave propria
+                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeaponFarm or _settings.FarmWeapon or "Melee") end
                 end)
             end
+            local function _clickToggle(_kind)
+                -- acha o toggle na settings pelo nome: click/attack + mob/player
+                for _k, _v in pairs(_settings) do
+                    if type(_k) == "string" and type(_v) == "boolean" then
+                        local _lk = _k:lower()
+                        if (_lk:find("click", 1, true) or _lk:find("attack", 1, true)) and _lk:find(_kind, 1, true) then
+                            return _v
+                        end
+                    end
+                end
+                return nil
+            end
             local function _click(_mob)
+                -- Click Mob OFF + Click Player ON = nao clica em mob
+                -- Click Mob ON = clica | os 2 OFF + Farm ativo (aqui) = click normal
+                local _isPlayer = false
+                pcall(function()
+                    _isPlayer = _mob ~= nil and game:GetService("Players"):GetPlayerFromCharacter(_mob) ~= nil
+                end)
+                local _cm, _cp = _clickToggle("mob"), _clickToggle("player")
+                if _isPlayer then
+                    if _cp == false and _cm == true then return end
+                else
+                    if _cm == false and _cp == true then return end
+                end
                 _equip()
                 pcall(function()
                     local _tool = _lp.Character and _lp.Character:FindFirstChildOfClass("Tool")

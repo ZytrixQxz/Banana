@@ -49216,7 +49216,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v28] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v29] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55367,7 +55367,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v28"
+        arg1.Title = "Quantum Onyx Next v29"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75287,83 +75287,194 @@ Farming = function(__up)
         r12("Random_Auto", Loader_Random_Fruit_3051({ _C25, __up[4], _C24, __up[5], __up[6], { r29 }, _C27, __up[7], _C28, __up[8], __up[9], __up[10], __up[3], __up[11], __up[12], __up[13] }), true)
         r12("AutoTaskEliteHunter", fn_740({ { r22 } }), __up[14][1])
         local _bananaFarm = function(_mode)
+            -- FarmMethod portado do Source.lua (toTarget): Level/Bone/Cake/Tiki/Nearest
             local _settings = __up[3][1]
             local _lp = game:GetService("Players").LocalPlayer
             local _vim = game:GetService("VirtualInputManager")
-            local _bones = { "Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy" }
+            local _commF = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_")
+            local _tblCake = { "Baking Staff", "Head Baker", "Cake Guard", "Cookie Crafter" }
+            local _tblBone = { "Reborn Skeleton", "Demonic Soul", "Living Zombie", "Posessed Mummy" }
+            local _tblTiki = { "Isle Champion", "Serpent Hunter", "Skull Slayer", "Sun-kissed Warrior" }
+            local _env = getgenv and getgenv() or _G
+            _env.__QFarmState = _env.__QFarmState or { AcceptedQuest = nil, QuestFinished = false, TableMobSpawn = {}, tbl5 = {}, QuestAbandonAt = 0 }
+            local _st = _env.__QFarmState
             local function _alive(_m)
                 if not _m or not _m.Parent then return false end
                 local _h = _m:FindFirstChildOfClass("Humanoid")
                 return _h and _h.Health > 0 and _m:FindFirstChild("HumanoidRootPart") ~= nil
             end
-            local function _findMob(_names)
+            local function _toTarget(_cf)
+                local _tween = __up[7][1]
+                pcall(function() _tween.ToPos(_tween, _cf, true) end)
+            end
+            local function _equip()
+                pcall(function()
+                    local _kit = __up[16][1]
+                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeapon or "Melee") end
+                end)
+            end
+            local function _click(_mob)
+                _equip()
+                pcall(function()
+                    local _tool = _lp.Character and _lp.Character:FindFirstChildOfClass("Tool")
+                    if _tool then _tool:Activate() end
+                    local _vp = workspace.CurrentCamera.ViewportSize
+                    _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, true, game, 0)
+                    _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, false, game, 0)
+                end)
+            end
+            local function _detectMob(_c)
                 local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
                 local _folder = workspace:FindFirstChild("Enemies")
                 if not _root or not _folder then return nil end
-                local _set = {}
-                if type(_names) == "table" then for _, _n in ipairs(_names) do _set[_n] = true end else _set[_names] = true end
-                local _best, _bd
+                local _best, _bd = nil, math.huge
                 for _, _m in ipairs(_folder:GetChildren()) do
-                    if _set[_m.Name] and _alive(_m) then
+                    if ((type(_c) == "table" and table.find(_c, _m.Name)) or _m.Name == _c) and _alive(_m) then
                         local _d = (_m.HumanoidRootPart.Position - _root.Position).Magnitude
-                        if not _bd or _d < _bd then _best, _bd = _m, _d end
+                        if _d < _bd then _best, _bd = _m, _d end
                     end
                 end
                 return _best
             end
-            local function _click(_mob)
-                pcall(function()
-                    local _tool = _lp.Character and _lp.Character:FindFirstChildOfClass("Tool")
-                    if _tool then _tool:Activate() end
-                    local _cam = workspace.CurrentCamera
-                    if _cam then
-                        local _vp = _cam.ViewportSize
-                        _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, true, game, 0)
-                        _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, false, game, 0)
-                    end
-                end)
+            local function _checkBoss(_name)
+                local _m = _detectMob(_name)
+                if _m then return _m end
+                local _folder = workspace:FindFirstChild("Enemies")
+                if _folder then for _, _x in ipairs(_folder:GetChildren()) do if _x.Name == _name and _alive(_x) then return _x end end end
+                return nil
             end
-            local function _equip(_mob)
-                pcall(function()
-                    local _kit = __up[16][1]
-                    local _weapon = _settings.SelectWeapon or "Melee"
-                    if _settings.MasteryFarm and _mob then
-                        local _h = _mob:FindFirstChildOfClass("Humanoid")
-                        local _pct = tonumber(_settings.HealthMob) or 25
-                        if _h and _h.MaxHealth > 0 and (_h.Health / _h.MaxHealth) * 100 > _pct then
-                            _weapon = "Blox Fruit"
+            local function _detectAura()
+                local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+                local _folder = workspace:FindFirstChild("Enemies")
+                if not _root or not _folder then return nil end
+                local _dist = tonumber(_settings.DistanceFarmAura) or 300
+                local _best, _bd = nil, math.huge
+                for _, _m in ipairs(_folder:GetChildren()) do
+                    if _alive(_m) then
+                        local _d = (_m.HumanoidRootPart.Position - _root.Position).Magnitude
+                        if _d <= _dist and _d < _bd then _best, _bd = _m, _d end
+                    end
+                end
+                return _best and _best.Name or nil
+            end
+            local function _loadQuestData()
+                if not _st.GuideData then pcall(function() _st.GuideData = require(game:GetService("ReplicatedStorage"):WaitForChild("GuideModule"):WaitForChild("GuideData")) end) end
+                if not _st.Quests then pcall(function() _st.Quests = require(game:GetService("ReplicatedStorage"):WaitForChild("Quests")) end) end
+                return _st.GuideData, _st.Quests
+            end
+            local function _questMob()
+                if _st.QuestFinished then return nil end
+                local _gd = _loadQuestData()
+                local _data = _gd and _gd.QuestData
+                if _data then for _mob in pairs(_data.Task or {}) do return _mob end end
+                if _st.AcceptedQuest and tick() - _st.AcceptedQuest.At < 300 then
+                    local _, _quests = _loadQuestData()
+                    local _entry = _quests and _quests[_st.AcceptedQuest.Name] and _quests[_st.AcceptedQuest.Name][_st.AcceptedQuest.Id]
+                    if _entry then return (next(_entry.Task)) end
+                end
+                return nil
+            end
+            local function _hasQuest()
+                if _st.QuestFinished then return false end
+                local _gd = _loadQuestData()
+                if _gd and _gd.QuestData ~= nil then _st.QuestDetectionWorks = true return true end
+                local _ok, _vis = pcall(function() return _lp.PlayerGui.Main.Quest.Visible end)
+                if _ok and _vis then _st.QuestDetectionWorks = true return true end
+                return not _st.QuestDetectionWorks and _st.AcceptedQuest ~= nil and tick() - _st.AcceptedQuest.At < 300
+            end
+            local function _findQuestForLevel(_level)
+                local _gd, _quests = _loadQuestData()
+                if not _gd or not _quests then return nil end
+                local _best, _n = {}, 0
+                for _, _npc in pairs(_gd.NPCList or {}) do
+                    if _npc.InternalQuestName ~= "MarineQuest" then
+                        for _k, _lvl in pairs(_npc.Levels or {}) do
+                            local _entry = _quests[_npc.InternalQuestName] and _quests[_npc.InternalQuestName][_k]
+                            if _entry then
+                                local _mob, _count = next(_entry.Task)
+                                if _count and _count > 1 and _lvl <= _level and _lvl >= _n then
+                                    _n = _lvl
+                                    _best = { Level = _lvl, QuestName = _npc.InternalQuestName, Pos = _npc.Position, Id = _k, Mob = _mob }
+                                end
+                            end
                         end
                     end
-                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_weapon) end
-                end)
+                end
+                return _best
             end
-            local function _fight(_mob, _setting)
-                while _settings[_setting] and _alive(_mob) do
-                    pcall(function() __up[16][1]:BringEnemies(_mob) end)
-                    _equip(_mob)
-                    _click(_mob)
-                    local _tween = __up[7][1]
-                    local _off = (_settings.SelectWeapon == "Blox Fruit") and CFrame.new(-7, 20, 0) or CFrame.new(7, 20, 0)
-                    pcall(function() _tween.ToPos(_tween, _mob.HumanoidRootPart.CFrame * _off, true) end)
-                    task.wait()
+            local function _takeQuestLevel()
+                local _q = _findQuestForLevel(_lp.Data.Level.Value)
+                if not _q or not _q.Pos then return end
+                if _hasQuest() then return end
+                local _pos = typeof(_q.Pos) == "CFrame" and _q.Pos.Position or _q.Pos
+                local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+                local _hum = _lp.Character and _lp.Character:FindFirstChildOfClass("Humanoid")
+                if not _root or not _hum then return end
+                if (_pos - _root.Position).Magnitude <= 8 and _hum.Health > 0 then
+                    pcall(function() _commF:InvokeServer("StartQuest", tostring(_q.QuestName), _q.Id) end)
+                    _st.AcceptedQuest = { Name = tostring(_q.QuestName), Id = _q.Id, At = tick() }
+                    _st.QuestFinished = false
+                else
+                    _toTarget(CFrame.new(_pos) * CFrame.new(0, 4, 2))
                 end
             end
-            local function _goSpawn(_names)
-                local _list = type(_names) == "table" and _names or { _names }
+            local function _questPoint(_questName)
+                _env.questpoint = _env.questpoint or {}
+                if _env.questpoint[_questName] then return _env.questpoint[_questName] end
+                local _gd, _quests = _loadQuestData()
+                if not _gd or not _quests then return nil end
+                local _byLevel = {}
+                for _k, _v in pairs(_quests) do
+                    if _k ~= "MarineQuest" then for _, _e in pairs(_v) do _byLevel[_e.LevelReq] = _k end end
+                end
+                for _npcModel, _npc in pairs(_gd.NPCList or {}) do
+                    for _, _lvl in pairs(_npc.Levels or {}) do
+                        local _qn = _byLevel[_lvl]
+                        if _qn and not _env.questpoint[_qn] then _env.questpoint[_qn] = CFrame.new(_npc.Position) end
+                    end
+                end
+                _env.questpoint.SkyExp1Quest = CFrame.new(-7857.28516, 5544.34033, -382.321503)
+                return _env.questpoint[_questName]
+            end
+            local function _questBoneKatakuri(_questName, _id)
+                if _hasQuest() then return end
+                local _point = _questPoint(_questName)
+                if not _point then return end
+                local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+                local _hum = _lp.Character and _lp.Character:FindFirstChildOfClass("Humanoid")
+                if not _root or not _hum then return end
+                if (_point.Position - _root.Position).Magnitude <= 8 then
+                    if _hum.Health > 0 then
+                        pcall(function() _commF:InvokeServer("StartQuest", _questName, _id) end)
+                        _st.AcceptedQuest = { Name = _questName, Id = _id, At = tick() }
+                        _st.QuestFinished = false
+                    end
+                else
+                    _toTarget(_point * CFrame.new(0, 4, 2))
+                end
+            end
+            local function _detectSpawn(_name)
+                local _clean = function(_s) return _s:gsub(" %p?Lv%.? %d+%p?", "") end
                 local _spawns = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("EnemySpawns")
-                if not _spawns then return end
-                for _, _name in ipairs(_list) do
-                    for _, _part in ipairs(_spawns:GetChildren()) do
-                        if _part:IsA("BasePart") and _part.Name:gsub(" %p?Lv%.? %d+%p?", "") == _name then
-                            local _tween = __up[7][1]
-                            pcall(function() _tween.ToPos(_tween, _part.CFrame * CFrame.new(0, 60, 0), true) end)
-                            return
-                        end
+                if not _spawns then return nil end
+                for _, _part in ipairs(_spawns:GetChildren()) do
+                    if _part:IsA("BasePart") and _clean(_part.Name) == _clean(_name) then return _part end
+                end
+                return nil
+            end
+            local function _fightMob(_mob)
+                while _alive(_mob) and _settings.StartFarm do
+                    task.wait()
+                    pcall(function() __up[16][1]:BringEnemies(_mob) end)
+                    _click(_mob)
+                    if _settings.SelectWeapon == "Blox Fruit" then
+                        _toTarget(_mob.HumanoidRootPart.CFrame * CFrame.new(-7, 20, 0))
+                    else
+                        _toTarget(_mob.HumanoidRootPart.CFrame * CFrame.new(7, 20, 0))
                     end
                 end
             end
             if _mode == "lair" then
-                -- igual Banana: procura inimigo CaveDungeonEnemy, navega ate ele e usa skills do barco
                 local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
                 local _hum = _lp.Character and _lp.Character:FindFirstChildOfClass("Humanoid")
                 local _seat = _hum and _hum.SeatPart
@@ -75377,27 +75488,21 @@ Farming = function(__up)
                         end
                     end
                 end)
-                if not _mob then _mob = _findMob({ "ShadeFallen", "PainFallen", "CaveBossUnseen" }) end
-                local _e = getgenv and getgenv() or _G
+                if not _mob then _mob = _detectMob({ "ShadeFallen", "PainFallen", "CaveBossUnseen" }) end
                 if _seat then
-                    local _boat = _seat.Parent
                     local _target
                     if _mob and _mob:FindFirstChild("HumanoidRootPart") then
                         _target = _mob.HumanoidRootPart.Position
                     else
-                        local _bp = _seat.Position
                         local _f = Vector3.new(_seat.CFrame.LookVector.X, 0, _seat.CFrame.LookVector.Z)
                         if _f.Magnitude < 0.01 then _f = Vector3.new(0, 0, -1) end
-                        _target = _bp + _f.Unit * 4000
+                        _target = _seat.Position + _f.Unit * 4000
                     end
-                    _e.__QuantumBoatTarget = Vector3.new(_target.X, 31, _target.Z)
-                    _e.__QuantumBoat = _boat
-                    _e.__QuantumBoatUntil = tick() + 1.5
+                    _env.__QuantumBoatTarget = Vector3.new(_target.X, 31, _target.Z)
+                    _env.__QuantumBoat = _seat.Parent
+                    _env.__QuantumBoatUntil = tick() + 1.5
                     if _mob and _md and _md < 350 then
-                        pcall(function()
-                            local _kit = __up[16][1]
-                            if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeaponDungeon or "Melee") end
-                        end)
+                        pcall(function() __up[16][1]:EquipWeapon(_settings.SelectWeaponDungeon or "Melee") end)
                         for _, _k in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V }) do
                             pcall(function() _vim:SendKeyEvent(true, _k, false, game) end)
                             task.wait(0.05)
@@ -75407,63 +75512,93 @@ Farming = function(__up)
                     end
                     return task.wait(0.3)
                 end
-                if _mob and _md and _md < 400 then _fight(_mob, "AutoSeaDungeonSkills") else return task.wait(0.5) end
+                if _mob and _alive(_mob) then _fightMob(_mob) else return task.wait(0.5) end
                 return
             end
-            if _mode == "katakuri" or _mode == "tyrant" or _mode == "aura" then
-                local _names
-                if _mode == "katakuri" then _names = { "Cake Prince", "Head Baker", "Baking Staff", "Cake Guard", "Cookie Crafter" }
-                elseif _mode == "tyrant" then _names = { "Serpent Hunter", "Skull Slayer", "Isle Champion", "Sun-kissed Warrior" } end
-                local _mob
-                if _mode == "aura" then
-                    pcall(function() _mob = __up[24][1]:GetNearest() end)
-                    local _root2 = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
-                    if _mob and _root2 and _mob:FindFirstChild("HumanoidRootPart") and (_mob.HumanoidRootPart.Position - _root2.Position).Magnitude > (tonumber(_settings.DistanceFarmAura) or 300) then _mob = nil end
-                else
-                    _mob = _findMob(_names)
-                end
-                if _mob then _fight(_mob, "StartFarm") else if _names then _goSpawn(_names) end return task.wait(0.5) end
-                return
+            -- FarmMethod do Source.lua
+            local _method = _mode
+            local _n, _questName, _tbl
+            if _method == "katakuri" then
+                _n, _questName, _tbl = 2275, "CakeQuest2", _tblCake
+            elseif _method == "bones" then
+                _n, _questName, _tbl = 2050, "HauntedQuest2", _tblBone
+            elseif _method == "tyrant" then
+                _n, _questName, _tbl = 2575, "TikiQuest3", _tblTiki
+            elseif _method == "aura" then
+                _n = 9999
+                local _aura = _detectAura()
+                if _aura then _tbl = { _aura } end
+            else
+                _n = 9999
             end
-            if _mode == "bones" then
-                if _settings.AcceptQuests or _settings.AutoQuestKatakuriBoneTyrant then
-                    local _quest = __up[15][1]
-                    local _match = false
-                    pcall(function() _match = _quest.Matches("Demonic Soul") end)
+            local _target = _tbl or _questMob() or ""
+            if not _hasQuest() and type(_target) == "string" then
+                _takeQuestLevel()
+                return task.wait(0.2)
+            end
+            if (_settings.AutoQuestKatakuriBoneTyrant or _settings.AcceptQuests) and _questName and _lp.Data.Level.Value >= _n then
+                if _hasQuest() then
+                    local _qm = _questMob()
+                    local _match = true
+                    if _qm and _tbl then
+                        _match = false
+                        for _, _name in ipairs(_tbl) do if string.find(_qm, _name, 1, true) then _match = true break end end
+                    end
                     if not _match then
-                        local _kit = __up[16][1]
-                        pcall(function() _kit.StartQuest(_kit, "HauntedQuest2", 1, CFrame.new(-9517, 172, 6078)) end)
-                        return task.wait(0.3)
+                        _st.QuestMismatchSince = _st.QuestMismatchSince or tick()
+                        if tick() - _st.QuestMismatchSince < 5 then return task.wait(0.2) end
+                        if tick() - _st.QuestAbandonAt > 3 then
+                            _st.QuestMismatchSince = nil
+                            _st.QuestAbandonAt = tick()
+                            pcall(function() _commF:InvokeServer("AbandonQuest") end)
+                            _st.AcceptedQuest = nil
+                            _st.QuestFinished = true
+                        end
+                        return task.wait(0.2)
                     end
                 end
-                local _mob = _findMob(_bones)
-                if _mob then _fight(_mob, "StartFarm") else _goSpawn(_bones) return task.wait(0.5) end
-                return
-            end
-            local _entry
-            pcall(function() _entry = __up[15][1].Select() end)
-            if _settings.FarmMode == "Nearest" then
-                local _mob
-                pcall(function() _mob = __up[24][1]:GetNearest() end)
-                if _mob then _fight(_mob, "StartFarm") end
-                return task.wait(0.3)
-            end
-            if not _entry or not _entry[1] then
-                local _mob
-                pcall(function() _mob = __up[24][1]:GetNearest() end)
-                if _mob then _fight(_mob, "StartFarm") end
-                return task.wait(0.5)
-            end
-            if _settings.FarmMode ~= "No Quest" then
-                local _active
-                pcall(function() _active = __up[15][1].ActiveQuestId() end)
-                if _active ~= _entry[2] then
-                    pcall(function() __up[15][1].Accept(_entry) end)
-                    return task.wait(0.3)
+                _st.QuestMismatchSince = nil
+                if not _hasQuest() then
+                    _questBoneKatakuri(_questName, 2)
+                    return task.wait(0.2)
                 end
             end
-            local _mob = _findMob(_entry[1])
-            if _mob then _fight(_mob, "StartFarm") else _goSpawn(_entry[1]) return task.wait(0.5) end
+            if _method == "tyrant" and not _settings.IgnoreCakePrince then
+                local _boss = _checkBoss("Tyrant of the Skies")
+                if _boss then _fightMob(_boss) return end
+            end
+            if _method == "katakuri" and not _settings.IgnoreCakePrince then
+                local _boss = _checkBoss("Cake Prince")
+                if _boss then _fightMob(_boss) return end
+            end
+            local _mob = _detectMob(_target)
+            if not _mob then
+                if type(_target) == "table" then
+                    if #_target <= #_st.tbl5 then _st.tbl5 = {} return task.wait(0.2) end
+                    local _name
+                    for _, _x in ipairs(_target) do if not table.find(_st.tbl5, _x) then _name = _x break end end
+                    local _spawn = _name and _detectSpawn(_name)
+                    if _name then table.insert(_st.tbl5, _name) end
+                    if _spawn then
+                        while _settings.StartFarm and _lp:DistanceFromCharacter(_spawn.Position) > 100 and not _detectMob(_target) do
+                            task.wait()
+                            _toTarget(_spawn.CFrame * CFrame.new(0, 60, 0))
+                        end
+                        task.wait(1)
+                    end
+                elseif type(_target) == "string" and _target ~= "" then
+                    local _spawn = _detectSpawn(_target)
+                    if _spawn then
+                        while _settings.StartFarm and _lp:DistanceFromCharacter(_spawn.Position) > 100 and not _detectMob(_target) do
+                            task.wait()
+                            _toTarget(_spawn.CFrame * CFrame.new(0, 60, 0))
+                        end
+                        task.wait(1)
+                    end
+                end
+                return task.wait(0.2)
+            end
+            _fightMob(_mob)
         end
         r12("AutoFarmBones", function() return _bananaFarm("bones") end, true)
         r12("AutoSeaDungeonSkills", function() return _bananaFarm("lair") end, true)
@@ -85938,7 +86073,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v28] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v29] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -85957,7 +86092,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v28] AddTab", r18, r15, r16)
+        print("[QuantumNext v29] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

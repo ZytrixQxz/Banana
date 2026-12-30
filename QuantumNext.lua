@@ -21285,7 +21285,6 @@ s111_fn_543 = function(__up)
                                                 local aheadL = clearFrom(origin + left * 45, f, 1300)
                                                 local aheadR = clearFrom(origin - left * 45, f, 1300)
                                                 local ahead = math.min(aheadC, aheadL, aheadR)
-                                                -- [v34] repulsao lateral: nao raspar na parede da ilha
                                                 local sideL = clear(left, 320)
                                                 local sideR = clear(-left, 320)
                                                 local sideMin = math.min(sideL, sideR)
@@ -49216,6 +49215,6825 @@ Layout = function(__up)
         } }
         getgenv().__DungeonCombatSection = { "Dungeon Combat", {
             r57("Select Dungeon Fruit", "SelectDungeonFruit", {}, { "Venom", "Light", "Magma", "Dark", "Dragon" }),
+            r40("Stop After Lairs (0 = Infinite)", "StopAfterLairs", 0, 50, 0),
+            r39("Combat Mode Dungeon", "CombatModeDungeon", "M1 + Skills", { "M1", "M1 + Skills", "Skills" }),
+            r22("Use Skill Z", "DungeonSkillZ", true, { Description = "Use Z skill in dungeon" }),
+            r22("Use Skill X", "DungeonSkillX", true, { Description = "Use X skill in dungeon" }),
+            r22("Use Skill C", "DungeonSkillC", true, { Description = "Use C skill in dungeon" }),
+            r22("Use Skill V", "DungeonSkillV", false, { Description = "Use V skill in dungeon (transformation)" }),
+            r22("Use Skill F", "DungeonSkillF", false, { Description = "Use F skill in dungeon" }),
+            r22("Strongest Weapon In Lair", "StrongestWeaponLair", false, { Description = "Use strongest weapon in the lair" }),
+            r40("Dodge Height", "DodgeHeight", 0, 200, 60),
+            r22("Dungeon Safe Mode", "DungeonSafeMode", true, { Description = "Leave boss at low HP, return when recovered" }),
+            r40("Safe Mode Leave HP %", "SafeModeLeaveHP", 5, 90, 40),
+            r40("Safe Mode Return HP %", "SafeModeReturnHP", 10, 100, 80),
+        } }
+        getgenv().__PartySection = { "Party Settings", {
+            r39("Party Role", "PartyRole", "Auto", { "Auto", "Leader", "Follower" }),
+            r39("Select Leader", "SelectPartyLeader", "None", { "None" }),
+            r57("Party Members", "PartyMembers", {}, { "None" }),
+            r20("Refresh Party", function() end),
+            r40("Party Size", "PartySize", 1, 4, 1),
+            r22("Leader Wait For Party", "LeaderWaitParty", false, { Description = "Leader waits everyone in boat before going" }),
+            r40("Wait For Party Seconds", "WaitPartySeconds", 0, 600, 180),
+            r22("Reset With Leader", "ResetWithLeader", false, { Description = "Everyone resets if leader resets/dies" }),
+            r22("Lair Webhook", "LairWebhook", false, { Description = "Discord notification when lair completes" }),
+        } }
+        r1 = r41
+        r1[1] = r26
+        r1[2] = r24
+        r1 = r42
+        r1[1] = "Sea Event"
+        r1[2] = r43
+        r1[3] = r41
+        r108[r44] = r42
+        do
+            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { getgenv().__LairSection, getgenv().__PartySection }, { getgenv().__JoinDungeonSection, getgenv().__DungeonSection, getgenv().__DungeonCombatSection } } }
+            table.insert(r108, r44 + 1, _lairTab)
+            local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
+            table.insert(r108, r44 + 2, _christmasTab)
+            print("[QuantumNext v38] Dungeon Lair + Christmas Event tabs added after Sea Event")
+        end
+        r28 = #r108 + 1
+        r26 = {}
+        r27 = __up[16][1].Player
+        r25 = {}
+        r24 = {}
+        r23 = {}
+        r18 = {}
+        r1 = r21("Player Status", "Scanning for Information...", "PlayerStat")
+        r2 = r40("Select Points", "PointsSlider", 0, 1000, 10, r127)
+        r3 = r22("Melee", "Melee", false, r127)
+        r4 = r22("Defense", "Defense", false, r127)
+        r5 = r22("Sword", "Sword", false, r127)
+        r6 = r22("Gun", "Gun", false, r127)
+        r7 = r22("Devil Fruit", "DemonFruit", false, r127)
+        r12 = { Callback = r110.AutoStats }
+        r8 = table.pack(r22("Start Adding Stats", "AutoStats", false, r12))
+        r9 = r18
+        r9[1] = r1
+        r9[2] = r2
+        r9[3] = r3
+        r9[4] = r4
+        r9[5] = r5
+        r9[6] = r6
+        r9[7] = r7
+        r17 = r8
+        table.move(r17, 1, r17.n, 8, r9)
+        r16 = r23
+        r16[1] = "Player Stats"
+        r16[2] = r18
+        r1 = r24
+        r1[1] = r23
+        r23 = {}
+        r17 = {}
+        r16 = {}
+        r1 = arg1("ESP Boat", "ESPBoat", "Boat", r111.Boat)
+        r2 = arg1("Players ESP", "ESPPlayer", "Player", r111.Player)
+        r7 = r111.Island
+        r3 = arg1("Islands ESP", "ESPIsland", "Island", r7)
+        r8 = r111.Fruit
+        r4 = arg1("Fruits ESP", "DevilFruitESP", "Fruit", r8)
+        r9 = r111.Chest
+        r5 = arg1("Chests ESP", "ESPChest", "Chest", r9)
+        r10 = r111.Berry
+        r6 = arg1("Berries ESP", "ESP_Berries", "Berry", r10)
+        local _pc
+        if __up[3][1] then
+            _pc = 18502488
+        else
+            _pc = 18503239
+        end
+        while _pc do
+            if _pc == 18502488 then
+                r11 = r111.Flower
+                r7 = arg1("Flower ESP", "ESP_Flowers", "Flower", r11)
+                if r7 then
+                    break
+                else
+                    _pc = 18503239
+                end
+            elseif _pc == 18503239 then
+                if __up[4][1] then
+                    _pc = 18501972
+                else
+                    _pc = 18502283
+                end
+            elseif _pc == 18501972 then
+                r12 = r111.RealFruit
+                r8 = arg1("Natural Fruits ESP (Pineapple, etc.)", "ESP_RealFruits", "RealFruit", r12)
+                r7 = r8
+                if r7 then
+                    break
+                else
+                    _pc = 18502283
+                end
+            elseif _pc == 18502283 then
+                r7 = r127
+                break
+            else
+                break
+            end
+        end
+        r8 = r16
+        r8[1] = r1
+        r8[2] = r2
+        r8[3] = r3
+        r8[4] = r4
+        r8[5] = r5
+        r8[6] = r6
+        r8[7] = r7
+        r14 = r17
+        r14[1] = "ESP Menu"
+        r14[2] = r16
+        r18 = {}
+        r16 = {}
+        r1 = r39("Select Player", "SelectPlayer", "Nearest", r110.GetPlayerList(), { Alias = "PlayerList" })
+        r2 = r20("Refresh Player List", r101, "PlayerList", r110.GetPlayerList)
+        r3 = r22("Cam Lock", "CamLock", false, { Callback = r110.OnCamLockToggle })
+        r4 = r22("Spectate Player", "SpectatePlayer", false, { Callback = r110.OnSpectateToggle })
+        r5 = r22("Teleport to Player", "TeleporttoPlayer", false, { StopTween = true, Callback = r110.OnTPPlayerToggle })
+        r6 = r22("Enable Aimbot ", "EnableAimbot", false, r126)
+        r7 = table.pack(r20("Get Player Quest", r110.GetPlayerHunterQuest))
+        r8 = r16
+        r8[1] = r1
+        r8[2] = r2
+        r8[3] = r3
+        r8[4] = r4
+        r8[5] = r5
+        r8[6] = r6
+        r15 = r7
+        table.move(r15, 1, r15.n, 7, r8)
+        r14 = r18
+        r14[1] = "PVP Menu"
+        r14[2] = r16
+        r15 = {}
+        r14 = {}
+        r1 = r21("Server Status", "Loading...", "ServerInfo")
+        r2 = r20("Refresh Server Info", r103, "ServerInfo", r110.StatusServer)
+        r3 = r21("Player Status", "Loading...", "PlayerInfo")
+        r4 = r20("Refresh Player Info", r103, "PlayerInfo", r110.PlayerStatus)
+        r5 = r21("Fruit Stock", "Loading fruit stock...", "FruitStock")
+        r6 = table.pack(r20("Refresh Fruit Stock", r103, "FruitStock", r110.GetFruitStock))
+        r7 = r14
+        r7[1] = r1
+        r7[2] = r2
+        r7[3] = r3
+        r7[4] = r4
+        r7[5] = r5
+        r13 = r6
+        table.move(r13, 1, r13.n, 6, r7)
+        r12 = r15
+        r12[1] = "Server Menu"
+        r12[2] = r14
+        r16 = r23
+        r16[1] = r17
+        r16[2] = r18
+        r16[3] = r15
+        r1 = r25
+        r1[1] = r24
+        r1[2] = r23
+        r1 = r26
+        r1[1] = "Player"
+        r1[2] = r27
+        r1[3] = r25
+        r108[r28] = r26
+        r38 = {}
+        r37 = {}
+        r11 = {}
+        r9 = {}
+        r8 = {}
+        r41 = __up[16][1].Dragon
+        r1 = r57("Select Berry", "BerryFarmList", "Any", __up[9][1].JoinLists.Berries, r126)
+        r2 = r22("Auto Collect Berries", "AutoBerrySafe", false, { StopTween = true })
+        r3 = table.pack(r22("Hop If No Berries", "HopIfNoBerries", false))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "Berry Farm"
+        r6[2] = r8
+        r10 = {}
+        r8 = {}
+        r6 = r110.TPPos
+        r5 = table.pack(CFrame.new(5867, 1208, 870))
+        r2 = r20("Teleport to Dojo Trainer", r6, table.unpack(r5, 1, r5.n))
+        r3 = table.pack(r22("Auto Dojo Belts", "AutoDojoBelts", false, {
+            StopTween = true,
+            Description = "Orange and Blue require another player; return to the trainer after completing them.",
+        }))
+        r1 = r8
+        r1[1] = r2
+        table.move(r3, 1, r3.n, 2, r1)
+        r6 = r10
+        r6[1] = "Belt Obtainment"
+        r6[2] = r8
+        r8 = r11
+        r8[1] = r9
+        r8[2] = r10
+        r36 = {}
+        r35 = {}
+        r23 = {}
+        r5 = {
+            StopTween = true,
+            Description = "Farms materials and crafts a Volcanic Magnet if missing, unless Ignore Magnet is enabled.",
+        }
+        r1 = {}
+        r2 = {
+            Title = "Ignore Bones",
+            Flag = "IgnorePrehistoricBones",
+            Default = false,
+            Optional = true,
+            Callback = Build_Callback_3({ __up[15], __up[6], __up[12], __up[17], __up[18] })(),
+        }
+        r3 = {
+            Title = "Ignore Egg",
+            Flag = "IgnorePrehistoricEgg",
+            Default = false,
+            Optional = true,
+            Callback = Build_Callback_4({ __up[15], __up[6], __up[12], __up[17], __up[18] })(),
+        }
+        r1[1] = r2
+        r1[2] = r3
+        r5.SubToggles = r1
+        r1 = r22("Fully Auto Afk Prehistoric Island", "AutoFullPrehistoric", false, r5)
+        r2 = r22("Ignore Magnet", "IgnorePrehistoricMagnet", false, { Description = "Continue Farming Afk Prehistoric without needing the magnet." })
+        r3 = r22("Auto Find Prehistoric Island", "AutoFindPrehistoricIsland", false, { StopTween = true })
+        r4 = r22("Teleport to Prehistoric Island", "AutoTeleportPrehistoric", false, { StopTween = true })
+        r5 = r22("Auto Complete Volcanic Event", "AutoVolcanicEvent", false, { StopTween = true })
+        r6 = r22("Auto Collect Bones", "AutoCollectBones", false, { StopTween = true })
+        r12 = r22("Auto Collect Dragon Eggs", "AutoCollectEgg", false, { StopTween = true })
+        r13 = r22("Auto Farm Blaze Ember", "AutoQuestBlaze", false, { StopTween = true })
+        r14 = r39("Select Gun", "SelectGunBlaze", 1, { "Skull Guitar", "Bazooka" }, r127)
+        r7 = r22("Use Shoot Gun for tree quest", "ShootGunBlaze", false)
+        arg1 = {}
+        r9 = r110.ToggleUpgradeDragonTalon
+        arg1.Callback = r9
+        r15 = table.pack(r22("Auto Upgrade Dragon Talon", "AutoUpgradeDragonTalon", false, arg1))
+        r23[1] = r1
+        r23[2] = r2
+        r23[3] = r3
+        r23[4] = r4
+        r23[5] = r5
+        r23[6] = r6
+        r23[7] = r12
+        r23[8] = r13
+        r23[9] = r14
+        r23[10] = r7
+        r34 = r15
+        table.move(r34, 1, r34.n, 11, r23)
+        r1 = r35
+        r1[1] = "Prehistoric Farm"
+        r1[2] = r23
+        r10 = {}
+        r12 = {}
+        r1 = r22("Auto Attack Golem", "AutoAttackGolem", true, { Callback = fn_4644({ __up[15], __up[12], __up[21], __up[17], __up[18] })() })
+        r2 = r22("Freeze Mobs", "FreezeVolcanoGolems", true)
+        r3 = r22("Auto Patch Volcano", "AutoPatchVolcano", true, { Callback = fn_3668({ __up[15], __up[12], __up[21], __up[17], __up[18] })() })
+        r4 = r22("Instant Kill Golem", "InstantKillGolem", false)
+        r5 = table.pack(r22("Use Skull Guitar for Volcano", "ShootGunVolcano", true, { Description = "Uses Skull Guitar custom shoot to patch the volcano" }))
+        r12[1] = r1
+        r12[2] = r2
+        r12[3] = r3
+        r12[4] = r4
+        r17 = r5
+        table.move(r17, 1, r17.n, 5, r12)
+        r1 = r10
+        r1[1] = "Prehistoric Customized"
+        r1[2] = r12
+        r18 = {}
+        r23 = {}
+        r6 = r110.TPPos
+        r5 = table.pack(CFrame.new(5864, 1209, 808))
+        r2 = r20("Teleport to Dragon Hunter", r6, table.unpack(r5, 1, r5.n))
+        r8 = r110.TPPos
+        r7 = table.pack(CFrame.new(5775, 1209, 806))
+        r4 = r20("Teleport to Dragon Wizard", r8, table.unpack(r7, 1, r7.n))
+        r5 = r20("Craft Volcanic Magnet", r110.CraftPrehistoricItem, "Volcanic Magnet")
+        r6 = r20("Craft Dragonheart", r110.CraftPrehistoricItem, "Dragonheart")
+        r12 = r20("Craft Dragonstorm", r110.CraftPrehistoricItem, "Dragonstorm")
+        r13 = r20("Craft Dino Hood", r110.CraftPrehistoricItem, "DinoHood")
+        r14 = table.pack(r20("Craft T-Rex Skull", r110.CraftPrehistoricItem, "TRexSkull"))
+        r23[1] = r2
+        r23[2] = r4
+        r23[3] = r5
+        r23[4] = r6
+        r23[5] = r12
+        r23[6] = r13
+        r30 = r14
+        table.move(r30, 1, r30.n, 7, r23)
+        r1 = r18
+        r1[1] = "Prehistoric Misc"
+        r1[2] = r23
+        r13 = {}
+        r12 = {}
+        r1 = r22("Teleport to Draco Trial", "AutoTrialDracoTP", false, { StopTween = true })
+        r2 = r20("Change to Draco Race", r110.ChangeDracoRace)
+        r3 = r22("Auto Draco Race V2 ", "AutoCollectFireFlowers", false, { StopTween = true })
+        r4 = table.pack(r22("Auto Complete Draco Trial", "AutoCompleteDracoTrial", false, { StopTween = true }))
+        r5 = r12
+        r5[1] = r1
+        r5[2] = r2
+        r5[3] = r3
+        r9 = r4
+        table.move(r9, 1, r9.n, 4, r5)
+        r1 = r13
+        r1[1] = "Draco Race"
+        r1[2] = r12
+        r15 = r36
+        r15[1] = r35
+        r15[2] = r10
+        r15[3] = r18
+        r15[4] = r13
+        r10 = r37
+        r10[1] = r11
+        r10[2] = r36
+        r1 = r38
+        r1[1] = "Dragon Update"
+        r1[2] = r41
+        r1[3] = r37
+        r108[#r108 + 1] = r38
+        r38 = {}
+        r37 = {}
+        r23 = {}
+        arg1 = {}
+        r18 = {}
+        r41 = __up[16][1].Gate
+        r1 = r39("Raid Chip", "SelectRaid", 1, r112.Raids, r126)
+        r2 = r22("Auto Buy Chip", "AutoBuyChip", false)
+        r3 = r22("Auto Complete Raid", "AutoRaidFull", false, { StopTween = true })
+        r4 = r22("Instant Kill Islands 4-5 ", "InstantKillLateIslands", false, r127)
+        r5 = r22("Auto Unstore Below 1m Fruit", "AutoUnstoreBelowFruit", false, { Description = "this will ignore fruit skins" })
+        r6 = r22("Auto Awaken", "AutoAwaken", false)
+        r7 = r40("Frags Cap", "FragsCap", 1000, 1000000, 1000, r126)
+        r8 = table.pack(r22("Auto stop raid when fragments reach cap", "Autostopraid", false))
+        r9 = r18
+        r9[1] = r1
+        r9[2] = r2
+        r9[3] = r3
+        r9[4] = r4
+        r9[5] = r5
+        r9[6] = r6
+        r9[7] = r7
+        r17 = r8
+        table.move(r17, 1, r17.n, 8, r9)
+        r16 = arg1
+        r16[1] = "Raid Menu"
+        r16[2] = r18
+        r7 = {}
+        r6 = {}
+        r3 = table.pack(r22("Start Law Raid Farm", "AutoLawRaid", false, { StopTween = true }))
+        table.move(r3, 1, r3.n, 1, r6)
+        r4 = r7
+        r4[1] = "Law Menu"
+        r4[2] = r6
+        r5 = r23
+        r5[1] = arg1
+        r5[2] = r7
+        r17 = {}
+        r16 = {}
+        r24 = {}
+        r1 = r20("Open Normal Shop", r110.OpenFruitShop)
+        r2 = r20("Open Advanced Shop", r110.OpenFruitShop, "AdvancedFruitDealer")
+        r3 = r22("Auto Roll Fruit", "Random_Auto", false, { StopTween = true })
+        r4 = r22("Auto Store Fruit", "AutoStoreFruit", false)
+        r5 = r21("Fruit Spawn Status", "Scanning for fruit...", "FruitInfo")
+        r6 = r22("Teleport to Fruit", "Tweenfruit", false, { StopTween = true })
+        r7 = r22("Ignore Fruits", "IgnoreFruits", false)
+        r9 = r39("Ignore Dropped Fruits", "FruitDropFilter", "All Dropped Fruits", { "All Dropped Fruits", "Dropped By Me" })
+        r10 = r22("Bring Fruit", "BringFruit", false)
+        r11 = r22("Hop If No Fruit In Server", "HopIfNoFruit", false)
+        r12 = r22("Fruit Notification", "FruitCheck", false)
+        r13 = table.pack(r20("Teleport To Advanced Fruit Dealer", r110.TPAdvFruitDealer))
+        r24[1] = r1
+        r24[2] = r2
+        r24[3] = r3
+        r24[4] = r4
+        r24[5] = r5
+        r24[6] = r6
+        r24[7] = r7
+        r24[8] = r9
+        r24[9] = r10
+        r24[10] = r11
+        r24[11] = r12
+        r36 = r13
+        table.move(r36, 1, r36.n, 12, r24)
+        r1 = r16
+        r1[1] = "Fruit Menu"
+        r1[2] = r24
+        r15 = r17
+        r15[1] = r16
+        r15 = r37
+        r15[1] = r23
+        r15[2] = r17
+        r1 = r38
+        r1[1] = "Dungeon"
+        r1[2] = r41
+        r1[3] = r37
+        r108[#r108 + 1] = r38
+        r30 = {}
+        r29 = {}
+        r28 = {}
+        r21 = {}
+        r58 = {}
+        r31 = __up[16][1].Trial
+        r1 = r20("Go to Race Door", r110.TPRaceDoor)
+        r2 = r22("Auto (Activate) Race", "AutoActiveRacenear", false, { Description = "instantly activates the race the moment 2+ accounts are ready there" })
+        r6 = {}
+        r3 = r57("Select Players Multi", "MultiTrialPlayers", r6, r110.GetMultiTrialPlayers(), { Alias = "MultiTrialPlayers" })
+        r4 = r20("Refresh Multi Trial Players", r101, "MultiTrialPlayers", r110.GetMultiTrialPlayers)
+        r5 = r22("Multi Trial", "MultiTrial", false, {
+            Description = "With Auto Complete Trials, activates race when two selected players are near their doors.",
+        })
+        r6 = r22("Auto Reset in Trial", "AutoResetInTrial", false, { Description = "Resets near the trial PvP forcefield when it appears." })
+        r7 = r22("Auto Complete Trials", "AutoFinishTrial", false, { StopTween = true })
+        r8 = r22("Kill Players after Trial", "AutoKillPlayerinTrial", false, { StopTween = true })
+        r12 = {}
+        r9 = r57("Ignore Players", "TrialIgnoredPlayers", r12, r110.GetMultiTrialPlayers(), { Alias = "TrialIgnoredPlayers", AllowEmpty = true })
+        r10 = r20("Refresh Ignore Players", r104)
+        r11 = r20("Reset Character", r110.ResetCharHead)
+        r12 = r22("Auto Choose Gear", "AutoChooseGear", false, {
+            StopTween = true,
+            Description = "Automatically selects and places your gear in the Ancient Clock upon winning the trial",
+        })
+        r13 = r39("Train Method", "TrainMethod", "Bones", r112.TrainMethods, r127)
+        r18 = { StopTween = true }
+        r14 = r22("Start Auto Train", "AutoTrainGear", false, r18)
+        arg1 = {}
+        arg1.StopTween = true
+        r15 = r22("Auto Pull Lever (Fully)", "AutoFullyPullLever", false, arg1)
+        r27 = { StopTween = true }
+        r23 = table.pack(r22("Teleport To Blue Gear", "TweenMGear", false, r27))
+        r58[1] = r1
+        r58[2] = r2
+        r58[3] = r3
+        r58[4] = r4
+        r58[5] = r5
+        r58[6] = r6
+        r58[7] = r7
+        r58[8] = r8
+        r58[9] = r9
+        r58[10] = r10
+        r58[11] = r11
+        r58[12] = r12
+        r58[13] = r13
+        r58[14] = r14
+        r58[15] = r15
+        r74 = r23
+        table.move(r74, 1, r74.n, 16, r58)
+        r1 = r21
+        r1[1] = "Trials"
+        r1[2] = r58
+        r1 = {}
+        r10 = {}
+        r11 = { "Teleport to Top of Great Tree", "GreatTree" }
+        r12 = { "Teleport to Temple of Time", "TempleOfTime" }
+        r13 = { "Teleport to Ancient One", "AncientOne" }
+        r14 = { "Teleport to Lever Pull", "LeverPull" }
+        r15 = { "Teleport to Safe Zone", "SafeZone" }
+        r16 = { "Teleport back to Pvp Zone", "PvpZone" }
+        r17 = { "Teleport to Clock", "Clock" }
+        r10[1] = r11
+        r10[2] = r12
+        r10[3] = r13
+        r10[4] = r14
+        r10[5] = r15
+        r10[6] = r16
+        r10[7] = r17
+        r3 = r119(r10)
+        r1[1] = "Area"
+        r1[2] = r3
+        r2 = r28
+        r2[1] = r21
+        r2[2] = r1
+        r12 = {}
+        r11 = {}
+        r10 = {}
+        r1 = r22("Auto Upgrade Gear", "BuyGear", false, r126)
+        r2 = r22("Auto Activate V3", "AutoAgility", false)
+        r3 = r22("Auto Activate V4", "AutoActiveRaceV4", false)
+        r4 = table.pack(r22("Auto Look Moon", "AutoLookMoon", false, r126))
+        r5 = r10
+        r5[1] = r1
+        r5[2] = r2
+        r5[3] = r3
+        r9 = r4
+        table.move(r9, 1, r9.n, 4, r5)
+        r8 = r11
+        r8[1] = "Misc Trial"
+        r8[2] = r10
+        r8 = {}
+        r7 = {}
+        r1 = r22("Auto Race Evolve V2", "AutoStartRaceV2", false, { StopTween = true })
+        r2 = table.pack(r22("Auto Race Evolve V3", "AutoStartRaceV3", false, { StopTween = true }))
+        r3 = r7
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r5 = r8
+        r5[1] = "Upgrades"
+        r5[2] = r7
+        r9 = {}
+        r7 = {}
+        r1 = r22("Auto Get Ghoul Race [Fully]", "AutoGetGhoulRace", false, { StopTween = true })
+        r2 = table.pack(r22("Auto Get Cyborg Race [Fully]", "AutoGetCyborgRace", false, { StopTween = true }))
+        r3 = r7
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r5 = r9
+        r5[1] = "Race Obtainment"
+        r5[2] = r7
+        r6 = r12
+        r6[1] = r11
+        r6[2] = r8
+        r6[3] = r9
+        r10 = r29
+        r10[1] = r28
+        r10[2] = r12
+        r1 = r30
+        r1[1] = "Trials"
+        r1[2] = r31
+        r1[3] = r29
+        r108[#r108 + 1] = r30
+        r48 = {}
+        r47 = {}
+        r11 = {}
+        r9 = {}
+        r8 = {}
+        r49 = __up[16][1].Map
+        r1 = r20("Teleport to World 1", r110.TravelWorld, 1)
+        r2 = r20("Teleport to World 2", r110.TravelWorld, 2)
+        r3 = table.pack(r20("Teleport to World 3", r110.TravelWorld, 3))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "World Travel"
+        r6[2] = r8
+        r8 = {}
+        r7 = {}
+        r1 = r39("Select Island", "TeleportIslandSelect", "walang kayo sorry", r112.Islands, r127)
+        r2 = table.pack(r22("Start Traveling", "TeleportToIsland", false, { StopTween = true }))
+        r3 = r7
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r5 = r8
+        r5[1] = "Island Travel"
+        r5[2] = r7
+        r10 = {}
+        r7 = {}
+        r1 = r39("Select Npc", "NpcTween", 1, r112.NPCs, r126)
+        r2 = table.pack(r22("Start Traveling", "TPtoNPC", false, { StopTween = true }))
+        r3 = r7
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r5 = r10
+        r5[1] = "NPC Travel"
+        r5[2] = r7
+        r1 = r11
+        r1[1] = r9
+        r1[2] = r8
+        r1[3] = r10
+        r38 = {}
+        r9 = {}
+        r8 = {}
+        r1 = r105("JobID [" .. game.PlaceId .. "]", "JobID", { Save = false, Callback = r110.TeleportJobID })
+        r2 = r105("Quantum Premium [" .. game.PlaceId .. "]", "QuantumPremium", { Save = false, Callback = r110.TeleportQuantumPremium })
+        r5 = __up[22][1].setclipboard
+        r6 = table.pack(tostring(game.JobId))
+        r3 = table.pack(r20("Copy Current Job ID", r5, table.unpack(r6, 1, r6.n)))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "Server Travel"
+        r6[2] = r8
+        r7 = {}
+        r6 = {}
+        r1 = r20("Rejoin Server", r110.RejoinServer)
+        r2 = table.pack(r20("Server Hop, Random Server", r110.ServerHop))
+        r3 = r6
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r4 = r7
+        r4[1] = "Misc Travel"
+        r4[2] = r6
+        r10 = {}
+        r8 = {}
+        r1 = r39("Region", "HopBrowserRegion", "Any", r117(), { Alias = "HopBrowserRegion" })
+        r2 = r20("Refresh Regions", r106)
+        r12 = r39("Server Order", "HopBrowserOrder", "Random", {
+            "Random",
+            "Lowest Players",
+            "Highest Bounty",
+        })
+        r3 = table.pack(r20("Hop With Filters", fn_5964({ __up[1] })))
+        r13 = r8
+        r13[1] = r1
+        r13[2] = r2
+        r13[3] = r12
+        r17 = r3
+        table.move(r17, 1, r17.n, 4, r13)
+        r1 = r10
+        r1[1] = "Filtered Server Hop"
+        r1[2] = r8
+        r8 = {}
+        r58 = {}
+        r1 = r20("Join Full Moon Server", r110.JoinAPI, "FullMoon")
+        r2 = r20("Join Near Full Moon Server", r110.JoinAPI, "NearFullMoon")
+        r3 = r20("Join Mirage Island Server", r110.JoinAPI, "mirage")
+        r12 = r20("Join Elite Hunter Server", r110.JoinAPI, "elites")
+        r13 = r20("Join Kitsune Island Server", r110.JoinAPI, "kitsune")
+        r14 = r20("Join Prehistoric Island Server", r110.JoinAPI, "prehistoric")
+        r15 = r20("Join Factory Raid Server", r110.JoinAPI, "factory")
+        r16 = r20("Join 4 Hours Server", r110.JoinAPI, "fourhours")
+        r23 = r20("Join Castle Raid Server", r110.JoinAPI, "pirate")
+        r24 = r39("Select Legendary Sword", "SelectLegendarySword", 1, r112.Swords, r126)
+        r25 = r20("Join Legendary Sword Server", r110.JoinFiltered, "LegendarySword")
+        r26 = r39("Select Legendary Haki", "SelectLegendaryHaki", "Any", __up[9][1].JoinLists.Hakis, r126)
+        r27 = r20("Join Legendary Haki Server", r110.JoinFiltered, "LegendaryHaki")
+        r28 = r39("Select Berry", "SelectBerrytoHop", "Any", __up[9][1].JoinLists.Berries, r126)
+        r29 = r20("Join Berry Server", r110.JoinFiltered, "Berry")
+        r30 = r20("Join Fruit Server", r110.JoinAPI, "fruit")
+        r31 = r39("Select Boss", "SelectBosstoHop", 1, r112.HopBosses, r126)
+        r4 = r20("Join Raid Boss Server", r110.JoinRaidBossServer)
+        r32 = r39("Select Normal Boss", "SelectNormalBossHop", 1, __up[9][1].SeaNormalBosses, r127)
+        r35 = r110.JoinFiltered
+        r33 = r20("Join Normal Boss Server", r35, "NormalBoss")
+        r45 = __up[9][1].JoinLists.SecretBosses
+        r41 = r39("Select Awakened / Secret Boss", "SelectSecretBossHop", 1, r45, r127)
+        r36 = r110.JoinFiltered
+        r34 = table.pack(r20("Join Awakened / Secret Boss Server", r36, "SecretBoss"))
+        r58[1] = r1
+        r58[2] = r2
+        r58[3] = r3
+        r58[4] = r12
+        r58[5] = r13
+        r58[6] = r14
+        r58[7] = r15
+        r58[8] = r16
+        r58[9] = r23
+        r58[10] = r24
+        r58[11] = r25
+        r58[12] = r26
+        r58[13] = r27
+        r58[14] = r28
+        r58[15] = r29
+        r58[16] = r30
+        r58[17] = r31
+        r58[18] = r4
+        r58[19] = r32
+        r58[20] = r33
+        r58[21] = r41
+        r80 = r34
+        table.move(r80, 1, r80.n, 22, r58)
+        r1 = r8
+        r1[1] = "Quantum Joiner"
+        r1[2] = r58
+        r21 = {}
+        r23 = {}
+        r1 = r40("Hop Delay (s)", "HopDelay", 1, 60, 10)
+        r2 = r107("Auto Afk Join Castle Raid", "AutoAfkJoinCastleRaid")
+        r3 = r107("Auto Afk Join Factory Raid", "AutoAfkJoinFactoryRaid")
+        r4 = r107("Auto Afk Join Boss Raid", "AutoAfkJoinBossRaid")
+        r12 = r107("Auto Afk Join Normal Boss", "AutoAfkJoinNormalBoss")
+        r13 = r107("Auto Afk Join Elite Hunter", "AutoAfkJoinEliteHunter")
+        r14 = r107("Auto Afk Join Fruit", "AutoAfkJoinFruit")
+        r15 = r107("Auto Afk Join Berry", "AutoAfkJoinBerry")
+        r16 = table.pack(r22("Stop Hop If Chalice / Fist", "StopHopEliteIfChalice", true))
+        r23[1] = r1
+        r23[2] = r2
+        r23[3] = r3
+        r23[4] = r4
+        r23[5] = r12
+        r23[6] = r13
+        r23[7] = r14
+        r23[8] = r15
+        r32 = r16
+        table.move(r32, 1, r32.n, 9, r23)
+        r1 = r21
+        r1[1] = "AFK Quantum Joiner"
+        r1[2] = r23
+        r18 = table.pack(__up[1][1]("PremiumBrowser")(r109))
+        r12 = r38
+        r12[1] = r9
+        r12[2] = r7
+        r12[3] = r10
+        r12[4] = r8
+        r12[5] = r21
+        table.move(r18, 1, r18.n, 6, r12)
+        r10 = r47
+        r10[1] = r11
+        r10[2] = r38
+        r1 = r48
+        r1[1] = "Travel"
+        r1[2] = r49
+        r1[3] = r47
+        r108[#r108 + 1] = r48
+        r25 = {}
+        r24 = {}
+        r21 = {}
+        arg1 = {}
+        r18 = {}
+        r26 = __up[16][1].Shop
+        r1 = r39("Select Melee", "SelectMelee", 1, r112.Melees, r127)
+        r2 = r22("Auto Buy Melee", "AutoBuyMelee", false, { StopTween = true })
+        r3 = r39("Abilities", "BuyAbility", "Geppo", r112.Abilities, r126)
+        r4 = r20("Buy Ability", r110.BuySelectedItem, "BuyAbility", "Ability")
+        r5 = r39("Gun list", "GunSelect", "Slingshot", r112.Guns, r127)
+        r6 = r20("Buy Gun", r110.BuySelectedItem, "GunSelect", "Gun")
+        r7 = r39("Accessories", "BuyAccessories", 1, r112.Accessories, r126)
+        r8 = table.pack(r20("Buy Accessory", r110.BuySelectedItem, "BuyAccessories", "Accessory"))
+        r9 = r18
+        r9[1] = r1
+        r9[2] = r2
+        r9[3] = r3
+        r9[4] = r4
+        r9[5] = r5
+        r9[6] = r6
+        r9[7] = r7
+        r17 = r8
+        table.move(r17, 1, r17.n, 8, r9)
+        r16 = arg1
+        r16[1] = "Selection Shop"
+        r16[2] = r18
+        r9 = {}
+        r8 = {}
+        r1 = r22("Buy Haki Color", "AutoBuyEnchancementColor", false)
+        r2 = r22("Buy Legendary Sword", "BuyLegendSword", false)
+        r3 = table.pack(r22("Buy True Triple Katana", "BuyTTK", false))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "Item Shop"
+        r6[2] = r8
+        r7 = r21
+        r7[1] = arg1
+        r7[2] = r9
+        r23 = {}
+        r9 = {}
+        r8 = {}
+        r1 = r39("Select Fruit to Buy", "SelectFruitDealerFruit", "Buddha-Buddha", r112.DealerFruits)
+        r2 = r22("Auto Buy Fruit (Normal Dealer)", "AutoBuyFruitDealer", false)
+        r3 = table.pack(r20("Buy Selected Fruit", r110.BuySelectedFruit))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "Normal Fruit Dealer"
+        r6[2] = r8
+        r7 = {}
+        r6 = {}
+        r1 = r20("Cyborg Race", r110.InvokeRemote, "CyborgTrainer", "Buy")
+        r2 = table.pack(r20("Ghoul Race", r110.BuyGhoulRace))
+        r3 = r6
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r4 = r7
+        r4[1] = "Race Shop"
+        r4[2] = r6
+        r10 = {}
+        r8 = {}
+        r1 = r20("Reroll Race", r110.BuyItem, "Race Rerol", "Frags")
+        r2 = table.pack(r20("Reset Player Stats", r110.BuyItem, "Reset Stats", "Frags"))
+        r3 = r8
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r1 = r10
+        r1[1] = "Fragment Shop"
+        r1[2] = r8
+        arg1 = {}
+        r8 = {}
+        r2 = r39("Select Scroll", "SelectScrollType", "Common Scroll", {
+            "Common Scroll",
+            "Rare Scroll",
+            "Legendary Scroll",
+            "Mythical Scroll",
+        })
+        r11 = r40("Craft Amount", "ScrollCraftAmount", 1, 10, 1, r127)
+        r3 = r20("Craft Selected Scroll", r110.CraftScroll)
+        r4 = r20("Check Scroll Progression", r110.CheckScrollProgression)
+        r12 = table.pack(r22("Auto Craft Selected Scroll", "AutoCraftScrolls", false, { Description = "Automatically crafts scrolls when you have sufficient materials" }))
+        r13 = r8
+        r13[1] = r2
+        r13[2] = r11
+        r13[3] = r3
+        r13[4] = r4
+        r18 = r12
+        table.move(r18, 1, r18.n, 5, r13)
+        r1 = arg1
+        r1[1] = "Scroll Crafting & Trade"
+        r1[2] = r8
+        r15 = r23
+        r15[1] = r9
+        r15[2] = r7
+        r15[3] = r10
+        r15[4] = arg1
+        r1 = r24
+        r1[1] = r21
+        r1[2] = r23
+        r1 = r25
+        r1[1] = "Tiktok Shop"
+        r1[2] = r26
+        r1[3] = r24
+        r108[#r108 + 1] = r25
+        r28 = {}
+        r21 = {}
+        r14 = {}
+        r7 = {}
+        r6 = {}
+        r29 = __up[16][1].Misc
+        r1 = r20("Join Marines Team", r110.SwitchTeam, "Marines")
+        r2 = table.pack(r20("Join Pirates Team", r110.SwitchTeam, "Pirates"))
+        r3 = r6
+        r3[1] = r1
+        r5 = r2
+        table.move(r5, 1, r5.n, 2, r3)
+        r4 = r7
+        r4[1] = "Team Selection"
+        r4[2] = r6
+        r13 = {}
+        r8 = {}
+        r1 = r20("Open Title Names", r110.OpenGui, "TitlesMenu")
+        r2 = r20("Open Awakenings", r110.OpenAwakenings)
+        r3 = r20("Open Barista / Juice Recipes", r110.OpenJuiceWindow)
+        r4 = table.pack(r20("Open Player Profile Lookup", r110.OpenProfileLookup))
+        r8[1] = r1
+        r8[2] = r2
+        r8[3] = r3
+        r12 = r4
+        table.move(r12, 1, r12.n, 4, r8)
+        r1 = r13
+        r1[1] = "Menu Openings"
+        r1[2] = r8
+        r6 = r14
+        r6[1] = r7
+        r6[2] = r13
+        arg1 = {}
+        r18 = {}
+        r41 = {}
+        r1 = r22("Remove Observation Effect", "RemoveObservationEffect", false)
+        r2 = r40("Walk Speed", "WalkSpeed", 50, 500, 50, { Callback = r110.SetWalkSpeed })
+        r3 = r40("Jump Power", "JumpPower", 50, 500, 50, { Callback = r110.SetJumpPower })
+        r4 = r22("X-ray Vision", "XrayVision", false, { Callback = r110.ToggleXray })
+        r5 = r22("Infinite Zoom", "InfiniteZoom", false, { Callback = r110.ToggleInfiniteZoom })
+        r6 = r22("White Screen", "White_Screen", false, { Callback = r110.ToggleWhiteScreen })
+        r7 = r22("Black Screen", "BlackScreen", false, { Callback = r110.ToggleBlackScreen })
+        r8 = r20("Redeem all Codes", r110.RedeemAllCodes)
+        r9 = r22("Remove Fog", "NoFog", false)
+        r12 = r110.ForceFPSBoost
+        r10 = r20("Force FPS BOOST", r12)
+        r11 = r20("Apply Fast Flags", r110.ApplyFastFlags)
+        r15 = r20("Developer Console", r110.OpenDevConsole)
+        r27 = {
+            Description = "Automatically enables the game's built-in Fast Mode setting to maximize FPS",
+            Callback = r110.OnFastModeToggle,
+        }
+        r23 = table.pack(r22("Auto Turn On Fast Mode", "AutoFastMode", false, r27))
+        r41[1] = r1
+        r41[2] = r2
+        r41[3] = r3
+        r41[4] = r4
+        r41[5] = r5
+        r41[6] = r6
+        r41[7] = r7
+        r41[8] = r8
+        r41[9] = r9
+        r41[10] = r10
+        r41[11] = r11
+        r41[12] = r15
+        r54 = r23
+        table.move(r54, 1, r54.n, 13, r41)
+        r1 = r18
+        r1[1] = "Players Clients"
+        r1[2] = r41
+        r1 = arg1
+        r1[1] = r18
+        r13 = r21
+        r13[1] = r14
+        r13[2] = arg1
+        r1 = r28
+        r1[1] = "Misc"
+        r1[2] = r29
+        r1[3] = r21
+        r108[#r108 + 1] = r28
+        r23 = {}
+        r21 = {}
+        r17 = {}
+        r9 = {}
+        r8 = {}
+        r24 = __up[16][1].Alerts
+        r1 = r105("Main Webhook Url", "Webhook")
+        r2 = r22("Enable Send Webhook", "AutoWebhook", false)
+        r3 = table.pack(r20("Send Test Webhook", r110.SendTestWebhook))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "General Webhook"
+        r6[2] = r8
+        r16 = {}
+        r10 = {}
+        r1 = r22("Send Webhook Prehistoric", "SendWebhookPrehistoric", false)
+        r2 = r22("Send Webhook Kitsune", "SendWebhookKitsune", false)
+        r3 = r22("Send Webhook Mirage", "SendWebhookMirage", false)
+        r4 = r22("Send Webhook Rolled Fruit", "SendWebhookRolledFruit", false)
+        r5 = table.pack(r22("Send Webhook Store Fruit", "SendWebhookStoreFruit", false))
+        r10[1] = r1
+        r10[2] = r2
+        r10[3] = r3
+        r10[4] = r4
+        r15 = r5
+        table.move(r15, 1, r15.n, 5, r10)
+        r1 = r16
+        r1[1] = "World & Fruit Events"
+        r1[2] = r10
+        r8 = r17
+        r8[1] = r9
+        r8[2] = r16
+        arg1 = {}
+        r18 = {}
+        r16 = {}
+        r1 = r22("Enable Data Log Webhook", "SendWebhookDataLog", false)
+        r2 = r105("DataLog Webhook URL (Optional)", "DataLogWebhookUrl")
+        r3 = r40("Data Log Interval (Minutes)", "DataLogInterval", 1, 60, 5)
+        r4 = r22("Send on Level Up", "SendWebhookLevelUp", false)
+        r5 = r22("Include Inventory in Data Log", "SendWebhookInventory", true)
+        r6 = r22("Include Farms All Summary", "SendWebhookFarmsAll", true)
+        r7 = table.pack(r20("Send Data Log Now", r110.SendDataLogNow))
+        r8 = r16
+        r8[1] = r1
+        r8[2] = r2
+        r8[3] = r3
+        r8[4] = r4
+        r8[5] = r5
+        r8[6] = r6
+        r15 = r7
+        table.move(r15, 1, r15.n, 7, r8)
+        r14 = r18
+        r14[1] = "Data Log & Farm Tracker"
+        r14[2] = r16
+        r9 = {}
+        r8 = {}
+        r1 = r105("Discord User ID (For Ping)", "WebhookPingId")
+        r2 = r22("Ping on Mirage / Kitsune", "WebhookPingOnEvents", false)
+        r3 = table.pack(r22("Ping on Mythical Fruit", "WebhookPingOnMythical", false))
+        r4 = r8
+        r4[1] = r1
+        r4[2] = r2
+        r7 = r3
+        table.move(r7, 1, r7.n, 3, r4)
+        r6 = r9
+        r6[1] = "Webhook Ping & Settings"
+        r6[2] = r8
+        r7 = arg1
+        r7[1] = r18
+        r7[2] = r9
+        r16 = r21
+        r16[1] = r17
+        r16[2] = arg1
+        r1 = r23
+        r1[1] = "Webhook"
+        r1[2] = r24
+        r1[3] = r21
+        r108[#r108 + 1] = r23
+        if not __up[2][1] then
+            if r108[1] then
+                r4 = r108[1][3][1]
+                if r4 then
+                    _for_idx[6], _for_lim[6], _for_step[6] = #r4 - (-1), 1 + 0, -1 + 0
+                    local _pc4 = 12802397
+                    while _pc4 do
+                        if _pc4 == 12802397 then
+                            _for_idx[6] += _for_step[6]
+                            if (if _for_step[6] <= 0 then _for_idx[6] >= _for_lim[6] else _for_idx[6] <= _for_lim[6]) then
+                                r1 = _for_idx[6]
+                                _pc4 = 12803062
+                            else
+                                break
+                            end
+                        elseif _pc4 == 12801524 then
+                            r2 = table.remove
+                            r2(r4, r1)
+                            _for_idx[6] += _for_step[6]
+                            if (if _for_step[6] <= 0 then _for_idx[6] >= _for_lim[6] else _for_idx[6] <= _for_lim[6]) then
+                                r1 = _for_idx[6]
+                                _pc4 = 12803062
+                            else
+                                break
+                            end
+                        elseif _pc4 == 12803062 then
+                            if r4[r1][1] ~= "Secret Quests [BETA VERSION]" then
+                                _pc4 = 12802397
+                            else
+                                _pc4 = 12801524
+                            end
+                        else
+                            break
+                        end
+                    end
+                end
+            end
+        end
+        r3 = {
+            ["Secret Quests [BETA VERSION]"] = __up[16][1].Scroll,
+            ["Christmas Farm"] = __up[16][1].Gift,
+            ["Christmas Shop"] = __up[16][1].Gift,
+            ["Main Farm"] = __up[16][1].Star,
+            ["Boss Farm"] = __up[16][1].Boss,
+            ["Tyrant Farm"] = __up[16][1].Crown,
+            ["Chest Farm"] = __up[16][1].Chest,
+            ["Farm Settings"] = __up[16][1].Settings,
+            ["Auto Skills"] = __up[16][1].Speed,
+            ["World Farm"] = __up[16][1].Planet,
+            ["Quest Farm"] = __up[16][1].Quest,
+            ["Items Farm"] = __up[16][1].Pouch,
+            ["Fight Style Obtainment"] = __up[16][1].Strike,
+            ["Timely Farm"] = __up[16][1].Clock,
+            ["Other Farm"] = __up[16][1].Misc,
+            ["Mirage Event"] = __up[16][1].Island,
+            ["Kitsune Event"] = __up[16][1].Fox,
+            ["Leviathan Hunt"] = __up[16][1].Leviathan,
+            ["Sea Farm"] = __up[16][1].Anchor,
+            Fishing = __up[16][1].Fish,
+            ["Player Stats"] = __up[16][1].Stats,
+            ["ESP Menu"] = __up[16][1].Visual,
+            ["PVP Menu"] = __up[16][1].Target,
+            ["Server Menu"] = __up[16][1].Server,
+            ["Berry Farm"] = __up[16][1].Berry,
+            ["Belt Obtainment"] = __up[16][1].Belt,
+            ["Prehistoric Event"] = __up[16][1].Volcano,
+            ["Draco Race"] = __up[16][1].Egg,
+            ["Raid Menu"] = __up[16][1].Raid,
+            ["Fruit Menu"] = __up[16][1].Fruit,
+            Trials = __up[16][1].Trial,
+            ["Misc Trial"] = __up[16][1].Moon,
+            Upgrades = __up[16][1].Upgrade,
+            ["Race Obtainment"] = __up[16][1].Mask,
+            ["World Travel"] = __up[16][1].Planet,
+            ["Island Travel"] = __up[16][1].Island,
+            ["NPC Travel"] = __up[16][1].Player,
+            ["Server Travel"] = __up[16][1].Server,
+            ["Misc Travel"] = __up[16][1].Teleport,
+            ["Quantum Joiner"] = __up[16][1].Portal,
+            ["AFK Quantum Joiner"] = __up[16][1].Clock,
+            ["Selection Shop"] = __up[16][1].Coin,
+            ["Item Shop"] = __up[16][1].Pouch,
+            ["Normal Fruit Dealer"] = __up[16][1].Fruit,
+            ["Race Shop"] = __up[16][1].Mask,
+            ["Fragment Shop"] = __up[16][1].Gem,
+            ["Scroll Crafting & Trade"] = __up[16][1].Scroll,
+            ["Team Selection"] = __up[16][1].Flag,
+            ["Menu Openings"] = __up[16][1].Menu,
+            ["Players Clients"] = __up[16][1].Team,
+            ["General Webhook"] = __up[16][1].Send,
+            ["World & Fruit Events"] = __up[16][1].Planet,
+            ["Data Log & Farm Tracker"] = __up[16][1].Stats,
+            ["Webhook Ping & Settings"] = __up[16][1].Alerts,
+            ["Farm Mobs"] = __up[16][1].Target,
+            ["FishSlap Minigame"] = __up[16][1].Fish,
+            ["Law Menu"] = __up[16][1].Safe,
+        }
+        r2 = __up[16][1].Search
+        r3["Filtered Server Hop"] = r2
+        r3["Dungeon Lair"] = __up[16][1].Raid
+        r9 = ipairs
+        r9, r10, r11 = r9(r108)
+        _tfor_fn[4], _tfor_st[4], _tfor_var[4] = __tfor_prep(r9, r10, r11)
+        local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+        _tfor_var[4] = _tv1
+        if _tfor_var[4] ~= nil then
+            r9, r10 = _tv1, _tv2
+            local _pc2 = 21502823
+            while _pc2 do
+                if _pc2 == 21502823 then
+                    while true do
+                        r12 = ipairs
+                        r13 = r10[3]
+                        r12, r13, r14 = r12(r13)
+                        _tfor_fn[5], _tfor_st[5], _tfor_var[5] = __tfor_prep(r12, r13, r14)
+                        local _tv1, _tv2 = _tfor_fn[5](_tfor_st[5], _tfor_var[5])
+                        _tfor_var[5] = _tv1
+                        if _tfor_var[5] ~= nil then
+                            r12, r13 = _tv1, _tv2
+                            while true do
+                                r15 = ipairs
+                                r15, r16, r17 = r15(r13)
+                                _tfor_fn[7], _tfor_st[7], _tfor_var[7] = __tfor_prep(r15, r16, r17)
+                                local _tv1, _tv2 = _tfor_fn[7](_tfor_st[7], _tfor_var[7])
+                                _tfor_var[7] = _tv1
+                                if _tfor_var[7] ~= nil then
+                                    r15, r16 = _tv1, _tv2
+                                    while true do
+                                        r1 = r16.Title
+                                        if not r1 then
+                                            r1 = r16[1]
+                                        end
+                                        r4 = r16.Icon
+                                        if not r4 then
+                                            r4 = r16[3]
+                                            if not r4 then
+                                                r4 = r3[r1]
+                                                if not r4 then
+                                                    r4 = __up[16][1].Misc
+                                                end
+                                            end
+                                        end
+                                        r16.Icon = r4
+                                        r2 = r16.Description
+                                        if not r2 then
+                                            r2 = r16[4]
+                                        end
+                                        r16.Description = r2
+                                        local _tv1, _tv2 = _tfor_fn[7](_tfor_st[7], _tfor_var[7])
+                                        _tfor_var[7] = _tv1
+                                        if _tfor_var[7] ~= nil then
+                                            r15, r16 = _tv1, _tv2
+                                        else
+                                            break
+                                        end
+                                    end
+                                end
+                                local _tv1, _tv2 = _tfor_fn[5](_tfor_st[5], _tfor_var[5])
+                                _tfor_var[5] = _tv1
+                                if _tfor_var[5] ~= nil then
+                                    r12, r13 = _tv1, _tv2
+                                else
+                                    break
+                                end
+                            end
+                        end
+                        local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+                        _tfor_var[4] = _tv1
+                        if _tfor_var[4] ~= nil then
+                            r9, r10 = _tv1, _tv2
+                        else
+                            break
+                        end
+                    end
+                    break
+                else
+                    break
+                end
+            end
+        end
+        r4 = __up[1][1]("Features")
+        r5 = __up[23][1].ThirdSeaMenus
+        r6 = {
+            ["Law Menu"] = true,
+            ["Race Obtainment"] = true,
+            Upgrades = true,
+        }
+        r7 = { ["Sea Farm"] = true, ["Raid Menu"] = true }
+        r8 = {}
+        r9 = __up[23][1].RestrictedKeys
+        r10 = __up[23][1].RestrictedTitles
+        r11 = __up[24][1].Version == "v.Premium"
+        if not r11 then
+            r11 = __up[24][1].Version == "v.Developer"
+        end
+        local _pc = -1
+        while _pc do
+            if _pc == -1 then
+                if not __up[2][1] then
+                    if not __up[3][1] then
+                        if not __up[4][1] then
+                            if r11 then
+                                return r108
+                            end
+                        end
+                    end
+                end
+                if __up[2][1] then
+                    r12 = 1
+                else
+                    if __up[3][1] then
+                        r12 = 2
+                    else
+                        if __up[4][1] then
+                            r12 = 3
+                        else
+                            r12 = r126
+                        end
+                    end
+                end
+                _for_idx[8], _for_lim[8], _for_step[8] = #r108 - (-1), 1 + 0, -1 + 0
+                _for_idx[8] += _for_step[8]
+                if not ((if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8])) then
+                    return r108
+                end
+                r13 = _for_idx[8]
+                _pc = 21502395
+            elseif _pc == 21501481 then
+                _for_idx[11] += _for_step[11]
+                if (if _for_step[11] <= 0 then _for_idx[11] >= _for_lim[11] else _for_idx[11] <= _for_lim[11]) then
+                    r1 = _for_idx[11]
+                    _pc = 21503097
+                else
+                    _pc = 21503223
+                end
+            elseif _pc == 21501808 then
+                _for_idx[10] += _for_step[10]
+                if (if _for_step[10] <= 0 then _for_idx[10] >= _for_lim[10] else _for_idx[10] <= _for_lim[10]) then
+                    r17 = _for_idx[10]
+                    _pc = 21502802
+                else
+                    _pc = 21503747
+                end
+            elseif _pc == 21501886 then
+                r1 = false
+                _pc = 21502849
+            elseif _pc == 21501887 then
+                r1 = table.remove
+                r1(r16, r17)
+                _for_idx[10] += _for_step[10]
+                if (if _for_step[10] <= 0 then _for_idx[10] >= _for_lim[10] else _for_idx[10] <= _for_lim[10]) then
+                    r17 = _for_idx[10]
+                    _pc = 21502802
+                else
+                    _pc = 21503747
+                end
+            elseif _pc == 21501971 then
+                if r6[r18[1]] then
+                    _pc = 21503332
+                else
+                    _pc = 21502062
+                end
+            elseif _pc == 21502019 then
+                _for_idx[11], _for_lim[11], _for_step[11] = #r18[2] - (-1), 1 + 0, -1 + 0
+                _pc = 21501481
+            elseif _pc == 21502022 then
+                r3 = r10[r2.Title]
+                if r12 then
+                    _pc = 21502333
+                else
+                    _pc = 21502078
+                end
+            elseif _pc == 21502060 then
+                if r4.Unavailable[r2.Key] then
+                    _pc = 21502208
+                else
+                    _pc = 21503471
+                end
+            elseif _pc == 21502062 then
+                if r7[r18[1]] then
+                    r1 = r12 == 1
+                    if not r1 then
+                        r1 = false
+                    end
+                else
+                    r1 = false
+                end
+                _pc = 21502849
+            elseif _pc == 21502078 then
+                arg1 = false
+                _pc = 21502332
+            elseif _pc == 21502137 then
+                if r18[1] ~= "Trials" then
+                    _pc = 21502547
+                else
+                    _pc = 21502019
+                end
+            elseif _pc == 21502171 then
+                r1 = table.remove
+                r1(r16, r17)
+                _for_idx[10] += _for_step[10]
+                if (if _for_step[10] <= 0 then _for_idx[10] >= _for_lim[10] else _for_idx[10] <= _for_lim[10]) then
+                    r17 = _for_idx[10]
+                    _pc = 21502802
+                else
+                    _pc = 21503747
+                end
+            elseif _pc == 21502208 then
+                r2 = table.remove
+                r3 = r18[2]
+                r2(r3, r1)
+                _for_idx[11] += _for_step[11]
+                if (if _for_step[11] <= 0 then _for_idx[11] >= _for_lim[11] else _for_idx[11] <= _for_lim[11]) then
+                    r1 = _for_idx[11]
+                    _pc = 21503097
+                else
+                    _pc = 21503223
+                end
+            elseif _pc == 21502210 then
+                r16 = r14[3][r15]
+                _for_idx[10], _for_lim[10], _for_step[10] = #r16 - (-1), 1 + 0, -1 + 0
+                _pc = 21501808
+            elseif _pc == 21502332 then
+                r3 = r2.Key
+                if r3 then
+                    r3 = r8[r2.Key]
+                    if r3 then
+                        r3 = not r11
+                    end
+                end
+                if r2.Key then
+                    _pc = 21502060
+                else
+                    _pc = 21503471
+                end
+            elseif _pc == 21502333 then
+                arg1 = type
+                arg1 = arg1(r3)
+                if arg1 == "table" then
+                    _pc = 21503725
+                else
+                    _pc = 21503727
+                end
+            elseif _pc == 21502394 then
+                if r12 then
+                    _pc = 21502333
+                else
+                    _pc = 21502078
+                end
+            elseif _pc == 21502395 then
+                r14 = r108[r13]
+                _for_idx[9], _for_lim[9], _for_step[9] = #r14[3] - (-1), 1 + 0, -1 + 0
+                _pc = 21502936
+            elseif _pc == 21502439 then
+                r1 = table.remove
+                r2 = r14[3]
+                r1(r2, r15)
+                _for_idx[9] += _for_step[9]
+                if (if _for_step[9] <= 0 then _for_idx[9] >= _for_lim[9] else _for_idx[9] <= _for_lim[9]) then
+                    r15 = _for_idx[9]
+                    _pc = 21502210
+                else
+                    _pc = 21503289
+                end
+            elseif _pc == 21502547 then
+                if r18[1] ~= "Area" then
+                    _pc = 21503226
+                else
+                    _pc = 21502019
+                end
+            elseif _pc == 21502802 then
+                r18 = r16[r17]
+                if r12 then
+                    _pc = 21502935
+                else
+                    _pc = 21501886
+                end
+            elseif _pc == 21502849 then
+                if r14[1] ~= "Trials" then
+                    _pc = 21502137
+                else
+                    _pc = 21503400
+                end
+            elseif _pc == 21502935 then
+                if r5[r18[1]] then
+                    _pc = 21503318
+                else
+                    _pc = 21501971
+                end
+            elseif _pc == 21502936 then
+                _for_idx[9] += _for_step[9]
+                if (if _for_step[9] <= 0 then _for_idx[9] >= _for_lim[9] else _for_idx[9] <= _for_lim[9]) then
+                    r15 = _for_idx[9]
+                    _pc = 21502210
+                else
+                    _pc = 21503289
+                end
+            elseif _pc == 21503097 then
+                r2 = r18[2][r1]
+                r3 = r9[r2.Key]
+                if r3 then
+                    _pc = 21502394
+                else
+                    _pc = 21502022
+                end
+            elseif _pc == 21503210 then
+                if r1 then
+                    _pc = 21502171
+                else
+                    _pc = 21502019
+                end
+            elseif _pc == 21503223 then
+                if #r18[2] ~= 0 then
+                    _pc = 21501808
+                else
+                    _pc = 21501887
+                end
+            elseif _pc == 21503226 then
+                if r18[1] ~= "Upgrades" then
+                    _pc = 21503210
+                else
+                    _pc = 21502019
+                end
+            elseif _pc == 21503289 then
+                if #r14[3] ~= 0 then
+                    _for_idx[8] += _for_step[8]
+                    if not ((if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8])) then
+                        return r108
+                    end
+                    r13 = _for_idx[8]
+                else
+                    r1 = table.remove
+                    r1(r108, r13)
+                    _for_idx[8] += _for_step[8]
+                    if not ((if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8])) then
+                        return r108
+                    end
+                    r13 = _for_idx[8]
+                end
+                _pc = 21502395
+            elseif _pc == 21503318 then
+                r1 = r12 ~= 3
+                if r1 then
+                    _pc = 21502849
+                else
+                    _pc = 21501971
+                end
+            elseif _pc == 21503332 then
+                r1 = r12 ~= 2
+                if r1 then
+                    _pc = 21502849
+                else
+                    _pc = 21502062
+                end
+            elseif _pc == 21503400 then
+                if r1 then
+                    _pc = 21502171
+                else
+                    _pc = 21502019
+                end
+            elseif _pc == 21503471 then
+                if arg1 then
+                    _pc = 21502208
+                else
+                    _pc = 21503696
+                end
+            elseif _pc == 21503696 then
+                if r3 then
+                    _pc = 21502208
+                else
+                    _pc = 21501481
+                end
+            elseif _pc == 21503725 then
+                arg1 = not r3[r12]
+                if arg1 then
+                    _pc = 21502332
+                else
+                    _pc = 21503727
+                end
+            elseif _pc == 21503727 then
+                r21 = type(r3)
+                if r21 == "number" then
+                    arg1 = r3 ~= r12
+                    if not arg1 then
+                        arg1 = false
+                    end
+                else
+                    arg1 = false
+                end
+                _pc = 21502332
+            elseif _pc == 21503747 then
+                if #r16 ~= 0 then
+                    _pc = 21502936
+                else
+                    _pc = 21502439
+                end
+            else
+                break
+            end
+        end
+    end
+end
+
+Report = function(__up)
+    return function()
+        local r2
+        r2 = { Loaded = __up[1][1].Running, Faults = __up[1][1].Faults }
+        return r2
+    end
+end
+
+Helper_esp_scan_2114 = function(__up)
+    return function()
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r4, r6, r8, r9, r10, r12, r14
+        r8 = pairs
+        r8, r9, r10 = r8(__up[1][1])
+        r2 = 0
+        _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r8, r9, r10)
+        local _pc = 7
+        while _pc do
+            if _pc == 7 then
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r8, r9 = _tv1, _tv2
+                    _pc = 17
+                else
+                    r2 = __up[2][1].Try
+                    r4 = __up[4][1].Rescan
+                    r2("esp:scan", r4)
+                    return
+                end
+            elseif _pc == 2 then
+                if r9 ~= true then
+                    _pc = 7
+                else
+                    _pc = 10
+                end
+            elseif _pc == 8 then
+                r4 = task.wait
+                r4()
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r8, r9 = _tv1, _tv2
+                    _pc = 17
+                else
+                    r2 = __up[2][1].Try
+                    r4 = __up[4][1].Rescan
+                    r2("esp:scan", r4)
+                    return
+                end
+            elseif _pc == 10 then
+                r12 = __up[2][1].Try
+                r6 = tostring(r8)
+                r14 = __up[3][1].Toggled
+                r12("restore:" .. r6, r14, r8, true)
+                r2 = r2 + 1
+                if r2 % 4 ~= 0 then
+                    _pc = 7
+                else
+                    _pc = 8
+                end
+            elseif _pc == 17 then
+                if __up[2][1].Dead then
+                    return
+                else
+                    _pc = 2
+                end
+            else
+                break
+            end
+        end
+    end
+end
+
+Helper_Quantum_INFO_3658 = function(__up)
+    return function()
+        __up[1][1]("Quantum (INFO)", "Quantum Onyx Script is 100% Free and Keyless", 8)
+    end
+end
+
+Http_Fn_4670 = function(__up)
+    return function()
+        loadstring(game:HttpGet(__up[1][1].BaseUrl .. __up[1][1].ExtraPath))()
+    end
+end
+
+fn_4972 = function(__up)
+    return function()
+        local r2, r10, r11
+        r2 = __up[1][1] ~= r10
+        if r2 then
+            r2 = __up[2][1] ~= r10
+            if r2 then
+                r2 = __up[2][1].Built == true
+                if r2 then
+                    r2 = __up[2][1].Window() ~= r10
+                    if r2 then
+                        r2 = __up[3][1] ~= r10
+                        if r2 then
+                            return next(__up[3][1].List) ~= r11
+                        else
+                            return r2
+                        end
+                    else
+                        return r2
+                    end
+                else
+                    return r2
+                end
+            else
+                return r2
+            end
+        else
+            return r2
+        end
+    end
+end
+
+Finish = function(__up)
+    return function(arg1)
+        local r2, r3, r4, r6
+        r2 = fn_4972({ __up[1], __up[2], __up[3] })
+        r3 = os.clock() + 30
+        local _pc = 39
+        while _pc do
+            if _pc == 39 then
+                if __up[4][1].Dead then
+                    _pc = 3
+                else
+                    _pc = 16
+                end
+            elseif _pc == 3 then
+                if __up[4][1].Dead then
+                    _pc = 26
+                    break
+                else
+                    _pc = 48
+                end
+            elseif _pc == 10 then
+                __up[15][1]("Quantum Fully Loaded", "All Functions, Modules, Dependencies, Successfully loaded.", 8)
+                r2 = task.delay
+                r3 = Helper_Quantum_INFO_3658({ __up[15] })
+                if not not __up[15][1] then
+                    _pc = 41
+                    break
+                else
+                    _pc = 16
+                end
+            elseif _pc == 14 then
+                r4 = task.wait
+                r4()
+                _pc = 39
+            elseif _pc == 16 then
+                r4 = os.clock()
+                if r4 < r3 then
+                    _pc = 61
+                else
+                    _pc = 3
+                end
+            elseif _pc == 34 then
+                arg1.Booting = false
+                r3 = {}
+                arg1.Changed = r3
+                __up[4][1].Ready = true
+                __up[4][1].Connect(__up[5][1].RunService.Heartbeat, __up[6][1])
+                __up[2][1].Resume()
+                arg1:WatchLabels()
+                r2 = task.spawn
+                r3 = Helper_esp_scan_2114({ __up[7], __up[4], __up[3], __up[8] })
+                r2(r3)
+                r4 = {
+                    Core = __up[4][1],
+                    Jobs = __up[10][1],
+                    Scheduler = __up[11][1],
+                    Settings = __up[7][1],
+                    Module = __up[12][1],
+                    Use = __up[13][1],
+                    Items = __up[14][1].ItemConfig,
+                    Repository = __up[14][1].Repository,
+                }
+                r6 = Report({ __up[4] })
+                r4.Report = r6
+                __up[9][1].QO_API = r4
+                arg1:BuildRemaining()
+                if __up[4][1].Dead then
+                    _pc = 29
+                    break
+                else
+                    _pc = 10
+                end
+            elseif _pc == 48 then
+                r2 = r2()
+                if r2 then
+                    _pc = 49
+                else
+                    _pc = 26
+                    break
+                end
+            elseif _pc == 49 then
+                __up[5][1].RunService.Heartbeat:Wait()
+                if __up[4][1].Dead then
+                    _pc = 2
+                    break
+                else
+                    _pc = 34
+                end
+            elseif _pc == 61 then
+                r4 = r2()
+                if r4 then
+                    _pc = 3
+                else
+                    _pc = 14
+                end
+            else
+                break
+            end
+        end
+        if _pc == 41 then
+            r2(1, r3)
+            r2 = __up[4][1].Try
+            r3 = Http_Fn_4670({ __up[16] })
+            r2("extra", r3)
+            return true
+        elseif _pc == 29 then
+            return false
+        elseif _pc == 2 then
+            return false
+        elseif _pc == 26 then
+            warn("[QuantumOnyx] Failed to verify functions and UI before releasing saved settings")
+            r2 = __up[4][1].Unload
+            r2()
+            return false
+        end
+    end
+end
+
+Refresh = function(__up)
+    return function(arg1, arg2, arg3)
+        if __up[1][1].Dead then
+            return
+        elseif __up[2][1].Labels[arg2] then
+            __up[2][1].RefreshLabel(arg2, arg3())
+            return
+        else
+            return
+        end
+    end
+end
+
+SeedSettings = function(__up)
+    return function(arg1, arg2)
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r6, r7, r8, r10, r11, r12, r15, r17
+        r2 = ipairs
+        r2, r3, r4 = r2(arg2)
+        _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
+        local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+        _tfor_var[1] = _tv1
+        if _tfor_var[1] ~= nil then
+            r2, r3 = _tv1, _tv2
+            local _pc2 = 5800009
+            while _pc2 do
+                if _pc2 == 5800009 then
+                    while true do
+                        r6 = ipairs
+                        r7 = r3[3]
+                        r6, r7, r8 = r6(r7)
+                        _tfor_fn[2], _tfor_st[2], _tfor_var[2] = __tfor_prep(r6, r7, r8)
+                        local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                        _tfor_var[2] = _tv1
+                        if _tfor_var[2] ~= nil then
+                            r6, r7 = _tv1, _tv2
+                            while true do
+                                r10 = ipairs
+                                r10, r11, r12 = r10(r7)
+                                _tfor_fn[3], _tfor_st[3], _tfor_var[3] = __tfor_prep(r10, r11, r12)
+                                local _tv1, _tv2 = _tfor_fn[3](_tfor_st[3], _tfor_var[3])
+                                _tfor_var[3] = _tv1
+                                if _tfor_var[3] ~= nil then
+                                    r10, r11 = _tv1, _tv2
+                                    while true do
+                                        arg1 = ipairs
+                                        arg2 = r11[2]
+                                        arg1, arg2, r15 = arg1(arg2)
+                                        _tfor_fn[4], _tfor_st[4], _tfor_var[4] = __tfor_prep(arg1, arg2, r15)
+                                        local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+                                        _tfor_var[4] = _tv1
+                                        if _tfor_var[4] ~= nil then
+                                            arg1, arg2 = _tv1, _tv2
+                                            while true do
+                                                __up[1][1]()
+                                                r17 = __up[2][1].Seed
+                                                r17(arg2)
+                                                local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+                                                _tfor_var[4] = _tv1
+                                                if _tfor_var[4] ~= nil then
+                                                    arg1, arg2 = _tv1, _tv2
+                                                else
+                                                    break
+                                                end
+                                            end
+                                        end
+                                        local _tv1, _tv2 = _tfor_fn[3](_tfor_st[3], _tfor_var[3])
+                                        _tfor_var[3] = _tv1
+                                        if _tfor_var[3] ~= nil then
+                                            r10, r11 = _tv1, _tv2
+                                        else
+                                            break
+                                        end
+                                    end
+                                end
+                                local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                                _tfor_var[2] = _tv1
+                                if _tfor_var[2] ~= nil then
+                                    r6, r7 = _tv1, _tv2
+                                else
+                                    break
+                                end
+                            end
+                        end
+                        local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                        _tfor_var[1] = _tv1
+                        if _tfor_var[1] ~= nil then
+                            r2, r3 = _tv1, _tv2
+                        else
+                            break
+                        end
+                    end
+                    break
+                else
+                    break
+                end
+            end
+        end
+        r4 = __up[3][1].DoubleAttack
+        __up[3][1].FruitMagic = r4
+    end
+end
+
+BuildMenu = function(__up)
+    return function(arg1, arg2, arg3, arg4)
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r7, r8, r9, r10
+        r8 = arg1
+        r7 = r8:OpenMenu(arg2, arg3, arg4)
+        if r7 then
+            if arg3.Alias then
+                arg2 = __up[1][1].Handles
+                arg4 = arg3.Alias
+                arg2[arg4] = r7
+            end
+            arg2 = ipairs
+            arg3 = arg3[2]
+            arg2, arg3, arg4 = arg2(arg3)
+            _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(arg2, arg3, arg4)
+            local _pc2 = 5800015
+            while _pc2 do
+                if _pc2 == 5800015 then
+                    local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                    _tfor_var[1] = _tv1
+                    if _tfor_var[1] ~= nil then
+                        arg2, arg3 = _tv1, _tv2
+                        _pc2 = 5800001
+                    else
+                        return
+                    end
+                elseif _pc2 == 5800001 then
+                    __up[2][1]()
+                    __up[1][1].BuildItem(r7, arg3)
+                    r9 = arg1
+                    r8 = r9.Breathe
+                    r10 = arg1.BuildLimit
+                    r8(r9, r10)
+                    if __up[3][1].Dead then
+                        return
+                    else
+                        _pc2 = 5800015
+                    end
+                else
+                    break
+                end
+            end
+        else
+            return
+        end
+    end
+end
+
+Breathe = function(__up)
+    return function(arg1, arg2)
+        local r1, r2
+        r1 = os.clock()
+        if r1 - arg1.YieldedAt <= arg2 then
+            return
+        else
+            r1 = __up[1][1].Building
+            r2 = __up[1][1]
+            r2.Building = arg1.Booting
+            task.wait()
+            __up[1][1].Building = r1
+            r2 = os.clock()
+            arg1.YieldedAt = r2
+            return
+        end
+    end
+end
+
+Loader_Fn_3781 = function(arg1, arg2)
+    local r2, r3, r4, r27
+    if arg1 then
+        r3 = arg1
+        r2 = r3.FindFirstChild
+        r4 = r2(r3, arg2)
+        arg1 = r4
+        if arg1 then
+            r2 = pcall
+            r3 = require
+            r2, r3 = r2(r3, arg1)
+            if r2 then
+                if r3 then
+                    return r3
+                else
+                    return r27
+                end
+            else
+                return r27
+            end
+        else
+            return r27
+        end
+    else
+        return r27
+    end
+end
+
+fn_4007 = function(__up)
+    return function()
+        local r6
+        r6 = __up[2][1].Require(__up[3][1].Modules.CombatUtil)
+        __up[1][1].CombatUtils = r6
+        r6 = __up[2][1].Require(__up[4][1].ReplicatedStorage.Controllers.CombatController)
+        __up[1][1].CombatController = r6
+    end
+end
+
+getSource = function(arg1)
+    return arg1.Text
+end
+
+LoadGameModules = function(__up)
+    return function(arg1)
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r5, r6, r7, r9, r11, r13, r15, r18
+        r15 = Loader_Fn_3781
+        r3 = __up[1][1].ReplicatedStorage
+        r2 = r3.FindFirstChild
+        r4 = r2(r3, "GuideModule")
+        local _pc = -1
+        while _pc do
+            if _pc == -1 then
+                if r4 then
+                    _pc = 22000131
+                else
+                    _pc = 22000016
+                end
+            elseif _pc == 22000016 then
+                r3 = __up[1][1].ReplicatedStorage
+                r2 = r3.WaitForChild
+                r5 = r2(r3, "GuideModule", 5)
+                r4 = r5
+                if r4 then
+                    _pc = 22000131
+                else
+                    break
+                end
+            elseif _pc == 22000131 then
+                r5 = __up[3][1].Require(r4)
+                __up[2][1].GuideModule = r5
+                break
+            else
+                break
+            end
+        end
+        local _pc = 22000104
+        while _pc do
+            if _pc == 22000104 then
+                r3 = r15(r4, "GuideData")
+                __up[2][1].GuideData = r3
+                r7 = __up[2][1]
+                arg1 = __up[1][1]
+                r3 = arg1.ReplicatedStorage
+                r2 = r3.FindFirstChild
+                r4 = r2(r3, "Localization")
+                r3 = r15(r4, "AutoLocalizer")
+                if not r3 then
+                    r3 = {}
+                    r4 = getSource
+                    r3.getSource = r4
+                end
+                r7.AutoLocalizer = r3
+                r11 = {}
+                r4 = {}
+                r13 = ipairs
+                r4[1] = "Quests"
+                r4[2] = "Quests"
+                r5 = { "ItemReplication", "ItemReplicationService" }
+                r6 = { "PvPBoosts", "PvPBoosts" }
+                r7 = { "DangerDistance", "DangerDistance" }
+                r3 = r11
+                r3[1] = r4
+                r3[2] = r5
+                r3[3] = r6
+                r3[4] = r7
+                r2, r3, r4 = r13(r11)
+                _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r2, r3 = _tv1, _tv2
+                    while true do
+                        r9 = r3[1]
+                        r6 = __up[1][1].ReplicatedStorage
+                        r7 = r3[2]
+                        r5 = r15(r6, r7)
+                        __up[2][1][r9] = r5
+                        local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                        _tfor_var[1] = _tv1
+                        if _tfor_var[1] ~= nil then
+                            r2, r3 = _tv1, _tv2
+                        else
+                            break
+                        end
+                    end
+                end
+                r2 = __up[2][1]
+                if __up[4][1].Net then
+                    _pc = 22000067
+                else
+                    _pc = 22000072
+                    break
+                end
+            elseif _pc == 22000067 then
+                r4 = __up[3][1].Require
+                r5 = __up[4][1].Net
+                if not not arg1 then
+                    _pc = 22000074
+                    break
+                else
+                    _pc = 22000131
+                end
+            elseif _pc == 22000131 then
+                r5 = __up[3][1].Require(r4)
+                __up[2][1].GuideModule = r5
+                _pc = 22000104
+            else
+                break
+            end
+        end
+        while _pc do
+            if _pc == 22000074 then
+                r4 = r4(r5)
+                if r4 then
+                    _pc = 22000044
+                else
+                    _pc = 22000072
+                end
+            elseif _pc == 22000072 then
+                r4 = r18
+                _pc = 22000044
+            elseif _pc == 22000044 then
+                r2.Net3 = r4
+                r2 = r15(__up[1][1].ReplicatedStorage, "ItemConfig")
+                __up[2][1].ItemConfig = r2
+                r2 = r15(__up[1][1].ReplicatedStorage, "NPCManager")
+                __up[2][1].NPCManager = r2
+                r4 = __up[1][1].ReplicatedStorage:FindFirstChild("Util")
+                r3 = r15(r4, "BoatTween")
+                __up[2][1].BoatTweenModule = r3
+                r3 = r15(r4, "BodyMover")
+                __up[2][1].BodyMoverModule = r3
+                r4 = pcall
+                r5 = fn_4007({ __up[2], __up[3], __up[4], __up[1] })
+                r2, r3 = r4(r5)
+                if r2 then
+                    _pc = 22000035
+                else
+                    _pc = 22000065
+                end
+            elseif _pc == 22000065 then
+                __up[2][1].CombatLoadIssue = r3
+                _pc = 22000035
+            elseif _pc == 22000035 then
+                r3 = __up[4][1].Modules
+                r2 = r15(r3, "Flags")
+                __up[2][1].CombatFlags = r2
+                if __up[5][1] then
+                    _pc = 22000025
+                else
+                    _pc = 22000026
+                end
+            elseif _pc == 22000026 then
+                r3 = __up[1][1].ReplicatedStorage
+                r2 = r15(r3, "Raids")
+                __up[2][1].RaidsModule = r2
+                return
+            elseif _pc == 22000025 then
+                return
+            else
+                break
+            end
+        end
+    end
+end
+
+fn_5347 = function(__up)
+    return function(arg1)
+        if __up[1][1] then
+            return
+        else
+            __up[2][1](__up[3][1].Shop, arg1, 4)
+            return
+        end
+    end
+end
+
+Buy = function(__up)
+    return function(arg1, arg2, arg3)
+        local r2, r3, r4, r5, r9, r10, r11, r13, r14, r16, r17
+        r2 = arg1.Catalogs[arg2]
+        r16 = __up[1][1][arg2]
+        if not r16 then
+            r16 = r2.Default
+        end
+        r3 = r2[r16]
+        local _pc = -1
+        while _pc do
+            if _pc == -1 then
+                if r3 then
+                    _pc = 5300097
+                else
+                    _pc = 5300069
+                end
+            elseif _pc == 5300007 then
+                r2 = arg1.RestUntil
+                r3 = os.clock()
+                if r11 ~= 3 then
+                    r4 = 4.5
+                else
+                    r4 = 15
+                end
+                r2[r16] = r3 + r4
+                if r11 ~= 2 then
+                    _pc = 5300054
+                else
+                    _pc = 5300108
+                end
+            elseif _pc == 5300031 then
+                r2 = os.clock()
+                r3 = arg1.RestUntil[r16]
+                if not r3 then
+                    r3 = 0
+                end
+                if r2 < r3 then
+                    return
+                end
+                _pc = 5300077
+            elseif _pc == 5300054 then
+                if r11 ~= 3 then
+                    r3 = tostring
+                    if not r11 then
+                        r11 = "Could not complete purchase."
+                    end
+                    r2 = r3(r11)
+                else
+                    r2 = "You already own " .. r9.Name .. "."
+                    if not r2 then
+                        r3 = tostring
+                        if not r11 then
+                            r11 = "Could not complete purchase."
+                        end
+                        r2 = r3(r11)
+                    end
+                end
+                r17(r2)
+                return
+            elseif _pc == 5300069 then
+                r9 = r2[r2.Default]
+                if arg3 then
+                    _pc = 5300031
+                else
+                    _pc = 5300077
+                end
+            elseif _pc == 5300077 then
+                r17 = fn_5347({ { arg3 }, __up[2], { r9 } })
+                r2 = __up[3][1].Candies
+                r2, r3 = r2(not arg3)
+                r4 = arg1.Offer
+                r4, r5 = r4(r9, r3)
+                if r2 then
+                    if r2 < r5 then
+                        r13 = r9.Name
+                        r10 = table.pack(string.format("Need %d Candies for %s (Have %d).", r5, r13, r2))
+                        r17(table.unpack(r10, 1, r10.n))
+                        return
+                    end
+                end
+                r14 = r9.Trader
+                r11 = __up[5][1].CommF_
+                r10, r11 = __up[4][1](r11, "Candies", "Buy", r14, r4)
+                r2 = __up[3][1].Wallet
+                r2.At = -math.huge
+                if not r10 then
+                    r3 = tostring(r11)
+                    r17("Purchase request failed: " .. r3)
+                    return
+                end
+                if not (r11 ~= 1) then
+                    r2 = arg1.RestUntil
+                    r2[r16] = os.clock() + 1.5
+                    return __up[2][1](r9.Shop, "Purchased " .. r9.Name .. " for " .. tostring(r5) .. " Candies!", 4)
+                end
+                if arg3 then
+                    _pc = 5300007
+                else
+                    _pc = 5300095
+                end
+            elseif _pc == 5300095 then
+                if r11 ~= 2 then
+                    _pc = 5300054
+                else
+                    _pc = 5300108
+                end
+            elseif _pc == 5300097 then
+                r9 = r3
+                if arg3 then
+                    _pc = 5300031
+                else
+                    _pc = 5300077
+                end
+            elseif _pc == 5300108 then
+                r2 = "Not enough Candies for " .. r9.Name .. "."
+                if not r2 then
+                    r3 = tostring
+                    if not r11 then
+                        r11 = "Could not complete purchase."
+                    end
+                    r2 = r3(r11)
+                end
+                r17(r2)
+                return
+            else
+                break
+            end
+        end
+    end
+end
+
+Helper_SelectSantaShopItem_1658 = function(__up)
+    return function()
+        __up[1][1]:Buy("SelectSantaShopItem", true)
+    end
+end
+
+Helper_SelectElfShopItem_2390 = function(__up)
+    return function()
+        __up[1][1]:Buy("SelectElfShopItem", true)
+    end
+end
+
+Offer = function(arg1, arg2)
+    local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+    local r1, r2, r3, r5, r6
+    r1 = type(arg2)
+    r6 = r1 == "table"
+    if r6 then
+        r6 = arg2[arg1.Trader]
+    end
+    r5 = pairs
+    r1 = type(r6)
+    if r1 ~= "table" then
+        r6 = {}
+    elseif r6 then
+    else
+        r6 = {}
+    end
+    r1, r2, r3 = r5(r6)
+    _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r1, r2, r3)
+    local _pc = 5300021
+    while _pc do
+        if _pc == 5300021 then
+            local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+            _tfor_var[1] = _tv1
+            if _tfor_var[1] ~= nil then
+                r1, r2 = _tv1, _tv2
+                _pc = 5300012
+            else
+                _pc = 5300032
+                break
+            end
+        elseif _pc == 5300012 then
+            r5 = type(r2)
+            if r5 ~= "table" then
+                _pc = 5300021
+            else
+                _pc = 5300035
+            end
+        elseif _pc == 5300035 then
+            r6 = r2[1]
+            r5 = tostring(r6)
+            if r5 ~= arg1.Name then
+                _pc = 5300021
+            else
+                _pc = 5300016
+                break
+            end
+        else
+            break
+        end
+    end
+    if _pc == 5300032 then
+        return arg1.Index, arg1.Price
+    elseif _pc == 5300016 then
+        r3 = tonumber
+        r1 = r3(r1)
+        if not r1 then
+            r1 = arg1.Index
+        end
+        r3 = tonumber
+        r2 = r3(r2[2])
+        if r2 then
+            return r1, r2
+        else
+            return r1, arg1.Price
+        end
+    end
+end
+
+ChristmasShop = function(__up)
+    return function(arg1)
+        local r3, r6, r8, r10
+        r6 = __up[1][1]("Features")
+        r8 = __up[1][1]("ChristmasEvent")
+        r10 = {}
+        r3 = {}
+        r10.RestUntil = r3
+        r10.Catalogs = {
+            SelectSantaShopItem = {
+                Default = "Elf Hat (250 Candies)",
+                ["Elf Hat (250 Candies)"] = {
+                    Trader = 3,
+                    Index = 1,
+                    Name = "Elf Hat",
+                    Price = 250,
+                    Shop = "Santa Shop",
+                },
+                ["Santa Hat (500 Candies)"] = {
+                    Trader = 3,
+                    Index = 2,
+                    Name = "Santa Hat",
+                    Price = 500,
+                    Shop = "Santa Shop",
+                },
+                ["Sleigh (1000 Candies)"] = {
+                    Trader = 3,
+                    Index = 3,
+                    Name = "Sleigh",
+                    Price = 1000,
+                    Shop = "Santa Shop",
+                },
+            },
+            SelectElfShopItem = {
+                Default = "Magic Elf: 2x EXP (15 mins.) (50 Candies)",
+                ["Magic Elf: 2x EXP (15 mins.) (50 Candies)"] = {
+                    Trader = 1,
+                    Index = 1,
+                    Name = "2x EXP (15 mins.)",
+                    Price = 50,
+                    Shop = "Magic Elf",
+                },
+                ["Magic Elf: Stats Refund (75 Candies)"] = {
+                    Trader = 1,
+                    Index = 2,
+                    Name = "Stats Refund",
+                    Price = 75,
+                    Shop = "Magic Elf",
+                },
+                ["Magic Elf: Race Reroll (100 Candies)"] = {
+                    Trader = 1,
+                    Index = 3,
+                    Name = "Race Reroll",
+                    Price = 100,
+                    Shop = "Magic Elf",
+                },
+                ["Greedy Elf: 200 Fragments (50 Candies)"] = {
+                    Trader = 2,
+                    Index = 1,
+                    Name = "200 Fragments",
+                    Price = 50,
+                    Shop = "Greedy Elf",
+                },
+                ["Greedy Elf: 500 Fragments (100 Candies)"] = {
+                    Trader = 2,
+                    Index = 2,
+                    Name = "500 Fragments",
+                    Price = 100,
+                    Shop = "Greedy Elf",
+                },
+            },
+        }
+        r10.Offer = Offer
+        r10.Buy = Buy({ __up[2], __up[3], { r8 }, __up[4], __up[5] })
+        r6.Loop("AutoBuySantaShop", 2, Helper_SelectSantaShopItem_1658({ { r10 } }))
+        r6.Loop("AutoBuyElfShop", 2, Helper_SelectElfShopItem_2390({ { r10 } }))
+        return r10
+    end
+end
+
+Unload = function(__up)
+    return function()
+        local _for_idx, _for_lim, _for_step = {}, {}, {}
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r12, r13
+        if __up[1][1].Dead then
+            return
+        else
+            __up[1][1].Dead = true
+            _for_idx[1], _for_lim[1], _for_step[1] = #__up[1][1].Unloaders - (-1), 1 + 0, -1 + 0
+            _for_idx[1] += _for_step[1]
+            if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
+                r2 = _for_idx[1]
+                while true do
+                    r2 = __up[1][1].Unloaders[r2]
+                    r3 = task.spawn
+                    r4 = pcall
+                    r3(r4, r2)
+                    _for_idx[1] += _for_step[1]
+                    if not ((if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1])) then break end
+                    r2 = _for_idx[1]
+                end
+            end
+            __up[2][1].Clear()
+            table.clear(__up[3][1].Functions)
+            r2 = table.clear
+            r3 = __up[3][1].Loops
+            r2(r3)
+            if __up[4][1] then
+                table.clear(__up[4][1].Order)
+                table.clear(__up[4][1].Loops)
+                table.clear(__up[4][1].Hooks)
+                r2 = table.clear
+                r3 = __up[4][1].Unavailable
+                r2(r3)
+            end
+            table.clear(__up[1][1].Unloaders)
+            r2 = ipairs
+            r3 = __up[1][1].Connections
+            r2, r3, r4 = r2(r3)
+            _tfor_fn[2], _tfor_st[2], _tfor_var[2] = __tfor_prep(r2, r3, r4)
+            local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+            _tfor_var[2] = _tv1
+            if _tfor_var[2] ~= nil then
+                r2, r3 = _tv1, _tv2
+                while true do
+                    r3:Disconnect()
+                    local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                    _tfor_var[2] = _tv1
+                    if not (_tfor_var[2] ~= nil) then break end
+                    r2, r3 = _tv1, _tv2
+                end
+            end
+            r4 = {}
+            __up[1][1].Connections = r4
+            if __up[5][1].QuantumOnyxPlaceId ~= __up[6][1] then
+                return
+            elseif __up[5][1].QuantumOnyxJobId ~= __up[7][1] then
+                return
+            else
+                __up[5][1].QuantumOnyxActive = r12
+                __up[5][1].QuantumOnyxUnload = r12
+                __up[5][1].QuantumOnyxPlaceId = r13
+                __up[5][1].QuantumOnyxJobId = r13
+                return
+            end
+        end
+    end
+end
+
+Helper_feature_modules_failed_t_5118 = function(__up)
+    return function()
+        __up[1][1]:LoadData()
+        __up[1][1]:LoadGameModules()
+        if not __up[1][1]:LoadModules() then
+            error("feature modules failed to load")
+        end
+        if __up[1][1]:LoadLibrary() then
+            if not (__up[1][1]:BuildInterface()) then
+                error("UI failed to build")
+            end
+            __up[1][1]:Finish()
+            return
+        else
+            return
+        end
+    end
+end
+
+Start = function(__up)
+    return function(arg1)
+        local r1, r2, r4, r5
+        r4 = pcall
+        r5 = Helper_feature_modules_failed_t_5118({ { arg1 } })
+        r1, r2 = r4(r5)
+        if r1 then
+            return
+        else
+            warn("[QuantumOnyx] Boot failed: " .. tostring(r2))
+            __up[1][1].Unload()
+            return
+        end
+    end
+end
+
+Helper_KenDodgesLeft_1340 = function(__up)
+    return function()
+        local r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r21
+        local r22
+        r6 = __up[1][1]
+        if not (not not r6) then
+            r14 = __up[9][1]
+            r13 = r14.ToPos
+            r13(r14, r15, true)
+            return
+        end
+        r7 = r6.CollectionService
+        r8 = __up[2][1].Character
+        r6 = r7:HasTag(r8, "Ken")
+        if not r6 then
+            return r22
+        end
+        r9 = __up[2][1]
+        r8 = r9:GetAttribute("KenDodgesLeft")
+        if 1 < r8 then
+            __up[3][1](__up[4][1].Remotes.CommE, 1, "Ken", true)
+        end
+        r8 = __up[2][1]:FindFirstChild("VisionRadius")
+        r10 = __up[2][1]
+        r9 = r10:GetAttribute("KenMaxDodges")
+        if not r9 then
+            r9 = 8
+        end
+        r11 = __up[2][1]
+        r10 = r11:GetAttribute("KenDodgesLeft")
+        if not r10 then
+            if not r8 then
+                __up[10][1]("Observation", "Max Vision reached!", 10)
+                return
+            end
+            __up[10][1]("Observation", "Max Vision reached!", 10)
+            return
+        end
+        if not r8 then
+            __up[10][1]("Observation", "Max Vision reached!", 10)
+            return
+        end
+        if not (0 < r10) then
+            __up[10][1]("Observation", "Max Vision reached!", 10)
+            return
+        end
+        if __up[5][1] then
+            r12 = __up[6][1]
+            r13 = { "Galley Captain" }
+            r11 = r12:GetEnemies(r13)
+            r6 = r11
+            r15 = CFrame.new(5533, 88, 4852)
+            if not r6 then
+                r14 = __up[9][1]
+                r13 = r14.ToPos
+                r13(r14, r15, true)
+                return
+            end
+        else
+            if __up[7][1] then
+                r13 = { "Lava Pirate" }
+                r11 = __up[6][1]:GetEnemies(r13)
+                r6 = r11
+                r15 = CFrame.new(-5478, 16, -5247)
+                if not r6 then
+                    r14 = __up[9][1]
+                    r13 = r14.ToPos
+                    r13(r14, r15, true)
+                    return
+                end
+            else
+                r6 = r21
+                r15 = r21
+                if __up[8][1] then
+                    r13 = { "Venomous Assailant" }
+                    r11 = __up[6][1]:GetEnemies(r13)
+                    r6 = r11
+                    r15 = CFrame.new(4731.2719, 1090.178, 1078.1713)
+                    if not r6 then
+                        r14 = __up[9][1]
+                        r13 = r14.ToPos
+                        r13(r14, r15, true)
+                        return
+                    end
+                else
+                    if not r6 then
+                        __up[9][1]:ToPos(r15, true)
+                        return
+                    end
+                end
+            end
+        end
+        if not r6:FindFirstChild("HumanoidRootPart") then
+            __up[9][1]:ToPos(r15, true)
+            return
+        end
+        if 1 <= r10 then
+            __up[9][1]:ToPos(r6.HumanoidRootPart.CFrame * CFrame.new(3, 0, 0), true)
+            return
+        else
+            __up[9][1]:ToPos(r6.HumanoidRootPart.CFrame * CFrame.new(0, 50, 10), true)
+            __up[3][1](__up[4][1].Remotes.CommE, 1, "Ken", true)
+            __up[10][1]("Observation", "Dodges low! (" .. r10 .. "/" .. r9 .. ")", 10)
+            return
+        end
+    end
+end
+
+Helper_Tushita_1451 = function(__up)
+    return function()
+        local _for_idx, _for_lim, _for_step = {}, {}, {}
+        local r2, r3, r4, r5, r6, r7, r8, r13, r15
+        r3 = __up[1][1]
+        r2 = r3:CheckInventory("Tushita", true)
+        if r2 then
+            return
+        else
+            r3 = __up[3][1].CommF_
+            r13 = __up[2][1](r3, 2, "TushitaProgress")
+            r2 = typeof
+            if not not __up[2][1] then
+                r2 = r2(r13)
+                if r2 ~= "table" then
+                    r13 = {}
+                    r2 = {
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                    }
+                    r13.Torches = r2
+                end
+                if r13.OpenedDoor then
+                    r5 = __up[4][1]
+                    r4 = r5:GetEnemies("Longma")
+                    if r4 then
+                        r3 = __up[5][1]
+                        return r3.Attack(r3, r4, r15, r15, true)
+                    else
+                        r3 = __up[4][1]
+                        return r3.MobsNextSpawn(r3, "Longma")
+                    end
+                else
+                    r7 = __up[4][1]
+                    r6 = r7:CheckMon("rip_indra True Form")
+                    if not r6 then
+                        r7 = __up[4][1]
+                        r6 = r7:CheckToolName("Holy Torch")
+                        if not r6 then
+                            r7 = __up[4][1]
+                            r6 = r7:CheckToolName("God's Chalice")
+                            if r6 then
+                                __up[4][1]:EquipTool("God's Chalice")
+                                r3 = __up[6][1]
+                                r2 = r3.ToPos
+                                r4 = table.pack(CFrame.new(-5561, 314, -2663))
+                                return r2(r3, table.unpack(r4, 1, r4.n))
+                            end
+                            if not __up[7][1].IgnoreGodChaliceTushita then
+                                r2 = __up[8][1]()
+                                if not r2 then
+                                    r2 = __up[9][1].AutoChest.Call
+                                    r2()
+                                    return
+                                end
+                            end
+                            return
+                        end
+                    end
+                    r7 = __up[4][1]
+                    r6 = r7:CheckToolName("Holy Torch")
+                    if not r6 then
+                        r3 = __up[6][1]
+                        r2 = r3.ToPos
+                        r4 = table.pack(CFrame.new(5713, 19, 255))
+                        return r2(r3, table.unpack(r4, 1, r4.n))
+                    end
+                    __up[4][1]:EquipTool("Holy Torch")
+                    r8 = r13.Torches
+                    if not r8 then
+                        r8 = {}
+                    end
+                    _for_idx[1], _for_lim[1], _for_step[1] = 1 - 1, #r8 + 0, 1 + 0
+                    while true do
+                        _for_idx[1] += _for_step[1]
+                        if not ((if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1])) then
+                            return true
+                        end
+                        r7 = _for_idx[1]
+                        while not (r8[r7]) do
+                            r3 = __up[3][1].CommF_
+                            __up[2][1](r3, 2, "TushitaProgress", "Torch", r7)
+                            _for_idx[1] += _for_step[1]
+                            if not ((if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1])) then
+                                return true
+                            end
+                            r7 = _for_idx[1]
+                        end
+                    end
+                end
+            else
+                r3 = __up[4][1]
+                return r3.MobsNextSpawn(r3, "Longma")
+            end
+        end
+    end
+end
+
+Helper_Training_Dummy_1656 = function(__up)
+    return function()
+        if __up[1][1].Matches("Training Dummy") then
+            return __up[4][1]("Training Dummy", "Training Dummy")
+        else
+            return __up[2][1](__up[3][1].CommF_, 2, "ArenaTrainer")
+        end
+    end
+end
+
+Helper_Cursed_Captain_1711 = function(__up)
+    return function()
+        __up[1][1]("Cursed Captain")
+    end
+end
+
+Helper_YoruEvolution_2248 = function(__up)
+    return function()
+        local _for_idx, _for_lim, _for_step = {}, {}, {}
+        local r2, r3, r4, r5, r6, r10, r12, r13, r14
+        r10 = __up[1][1].Value
+        if r10 < 350 then
+            return r5
+        else
+            r3 = __up[2][1]
+            r2 = r3:GetAttribute("YoruEvolution")
+            if r2 then
+                return r14
+            else
+                r4 = __up[3][1]
+                r3 = r4:CheckToolName("Dark Blade")
+                local _pc3 = -1
+                while _pc3 do
+                    if _pc3 == -1 then
+                        if not r3 then
+                            r3 = __up[4][1]
+                            r2 = r3:CheckInventory("Dark Blade", true)
+                            if not r2 then
+                                return r13
+                            end
+                        end
+                        if not (__up[5][1] ~= r13) then
+                            __up[5][1] = "CheckRobot"
+                        end
+                        if not not r10 then
+                            _pc3 = 13000102
+                        else
+                            _pc3 = 13000047
+                        end
+                    elseif _pc3 == 13000026 then
+                        if not (__up[5][1] ~= "CollectLetters") then
+                            r10 = __up[10][1]
+                            if __up[10][1] then
+                                if 3 < r10 then
+                                    __up[5][1] = "ReportIndra"
+                                    return
+                                end
+                            else
+                                r10 = 1
+                            end
+                            r12 = r12[r10]
+                            if r12 then
+                                r5 = __up[2][1]
+                                r6 = r12.Position
+                                r4 = r5:DistanceFromCharacter(r6)
+                                if 10 < r4 then
+                                    __up[6][1]:ToPos(r12)
+                                    return
+                                end
+                                r3 = __up[8][1].CommF_
+                                __up[7][1](r3, 2, "LoveLetter", r10)
+                                r2 = task.wait
+                                r2(0.5)
+                                __up[10][1] = r10 + 1
+                                if 3 < __up[10][1] then
+                                    __up[5][1] = "ReportIndra"
+                                    return
+                                end
+                            end
+                            return
+                        end
+                        if not (__up[5][1] == "ReportIndra") then
+                            if not (__up[5][1] ~= "ClaimV2") then
+                                r5 = __up[2][1]
+                                r4 = r5:DistanceFromCharacter(Vector3.new(-1037, 10, 1800))
+                                if 10 < r4 then
+                                    r3 = __up[6][1]
+                                    r2 = r3.ToPos
+                                    r4 = table.pack(CFrame.new(Vector3.new(-1037, 10, 1800)))
+                                    r2(r3, table.unpack(r4, 1, r4.n))
+                                    return
+                                end
+                                __up[7][1](__up[8][1].CommF_, 2, "RobotTalk")
+                                task.wait(0.5)
+                                r3 = __up[8][1].CommF_
+                                __up[7][1](r3, 2, "RobotTalk")
+                                r2 = task.wait
+                                r2(1)
+                                r5 = __up[2][1]
+                                r4 = r5:GetAttribute("YoruEvolution")
+                                if r4 then
+                                    __up[9][1]("Dark Blade V2", "Dark Blade V2 Evolved!", 10)
+                                    __up[5][1] = r13
+                                    return
+                                end
+                            end
+                            return
+                        end
+                        r5 = __up[2][1]
+                        r4 = r5:DistanceFromCharacter(Vector3.new(1421, 87, -1281))
+                        if 10 < r4 then
+                            r3 = __up[6][1]
+                            r2 = r3.ToPos
+                            r4 = table.pack(CFrame.new(Vector3.new(1421, 87, -1281)))
+                            r2(r3, table.unpack(r4, 1, r4.n))
+                            return
+                        else
+                            r3 = __up[8][1].CommF_
+                            __up[7][1](r3, 2, "IndraTalk")
+                            r2 = task.wait
+                            r2(0.5)
+                            __up[5][1] = "ClaimV2"
+                            return
+                        end
+                    elseif _pc3 == 13000047 then
+                        r5 = __up[2][1]
+                        r4 = r5:DistanceFromCharacter(Vector3.new(1421, 87, -1281))
+                        if 10 < r4 then
+                            r3 = __up[6][1]
+                            r2 = r3.ToPos
+                            r4 = table.pack(CFrame.new(Vector3.new(1421, 87, -1281)))
+                            r2(r3, table.unpack(r4, 1, r4.n))
+                            return
+                        end
+                        r3 = __up[8][1].CommF_
+                        r2 = __up[7][1](r3, 2, "IndraTalk")
+                        if not (r2 ~= 0) then
+                            __up[5][1] = "ClaimV2"
+                            return
+                        end
+                        _for_idx[1], _for_lim[1], _for_step[1] = 1 - 1, 3 + 0, 1 + 0
+                        _for_idx[1] += _for_step[1]
+                        if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
+                            r6 = _for_idx[1]
+                            while true do
+                                r3 = __up[8][1].CommF_
+                                __up[7][1](r3, 2, "LoveLetter", r6)
+                                _for_idx[1] += _for_step[1]
+                                if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
+                                    r6 = _for_idx[1]
+                                else
+                                    break
+                                end
+                            end
+                        end
+                        task.wait(0.3)
+                        r3 = __up[8][1].CommF_
+                        r2 = __up[7][1](r3, 2, "IndraTalk")
+                        if r2 ~= 0 then
+                            __up[10][1] = 1
+                            __up[5][1] = "CollectLetters"
+                            return
+                        else
+                            __up[5][1] = "ClaimV2"
+                            return
+                        end
+                    elseif _pc3 == 13000102 then
+                        r12 = { CFrame.new(1002, 6, -1354), CFrame.new(-4941, 719, -2650) }
+                        r2 = CFrame.new(-5232, 26, 4395)
+                        r12[3] = r2
+                        if not (__up[5][1] ~= "CheckRobot") then
+                            r5 = __up[2][1]
+                            r4 = r5:DistanceFromCharacter(Vector3.new(-1037, 10, 1800))
+                            if 10 < r4 then
+                                r3 = __up[6][1]
+                                r2 = r3.ToPos
+                                r4 = table.pack(CFrame.new(Vector3.new(-1037, 10, 1800)))
+                                r2(r3, table.unpack(r4, 1, r4.n))
+                                return
+                            end
+                            r3 = __up[8][1].CommF_
+                            r2 = __up[7][1](r3, 2, "RobotTalk")
+                            if not (r2 ~= 5) then
+                                r4 = __up[8][1].CommF_
+                                __up[7][1](r4, 2, "RobotTalk")
+                                r3 = task.wait
+                                r3(1)
+                                __up[9][1]("Dark Blade V2", "Dark Blade V2 Evolved!", 10)
+                                __up[5][1] = r14
+                                return
+                            end
+                            if not (r2 ~= 2) then
+                                r4 = __up[8][1].CommF_
+                                __up[7][1](r4, 2, "RobotTalk")
+                                r3 = task.wait
+                                r3(0.5)
+                                __up[5][1] = "GoToIndra"
+                                return
+                            end
+                            if not (r2 ~= 3) then
+                                __up[5][1] = "GoToIndra"
+                                return
+                            end
+                            if not (r2 ~= 4) then
+                                __up[5][1] = "GoToIndra"
+                                return
+                            end
+                            return
+                        end
+                        if __up[5][1] ~= "GoToIndra" then
+                            _pc3 = 13000026
+                        else
+                            _pc3 = 13000047
+                        end
+                    else
+                        break
+                    end
+                end
+            end
+        end
+    end
+end
+
+fn_1038 = function()
+    return
+end
+
+Helper_Haunted_Castle_1479 = function(__up)
+    return function()
+        local r2, r4, r7
+        r2 = __up[1][1].Map["Haunted Castle"]["Lab Puzzle"].ColorFloor.Model[__up[2][1]]
+        if r2.BrickColor.Name ~= __up[3][1] then
+            while true do
+                task.wait()
+                r4 = __up[4][1].fireclickdetector
+                r7 = r2.ClickDetector
+                r4(r7)
+                if not (r2.BrickColor.Name ~= __up[3][1]) then break end
+            end
+            return
+        else
+            return
+        end
+    end
+end
+
+Loader_Fn_5686 = function(__up)
+    return function(...)
+        local _varargs = table.pack(...)
+        local r4
+        if __up[1][1] then
+            r4 = table.pack(table.unpack(_varargs, 1, _varargs.n))
+            return __up[2][1](table.unpack(r4, 1, r4.n))
+        else
+            r4 = coroutine.isyieldable()
+            if r4 then
+                r4 = table.pack(table.unpack(_varargs, 1, _varargs.n))
+                return __up[2][1](table.unpack(r4, 1, r4.n))
+            else
+                task.spawn(__up[2][1], table.unpack(_varargs, 1, _varargs.n))
+                return
+            end
+        end
+    end
+end
+
+fn_3662 = function(__up)
+    return function()
+        return s013_fn_3({ __up[1], __up[2], __up[3], __up[4], __up[5], __up[6], __up[7], __up[8], __up[9], __up[10] })
+    end
+end
+
+fn_5787 = function(__up)
+    return function(...)
+        local _varargs = table.pack(...)
+        local r2
+        r2 = __up[1][1]
+        if __up[1][1] then
+            return r2(table.unpack(_varargs, 1, _varargs.n))
+        else
+            r2 = fn_3662({ __up[2], __up[3], __up[4], __up[5], __up[6], __up[7], __up[8], __up[9], __up[10], __up[11] })()
+            __up[1][1] = r2
+            return r2(table.unpack(_varargs, 1, _varargs.n))
+        end
+    end
+end
+
+Build_Callback_5 = function(__up)
+    return function()
+        local _C2 = { nil }
+        local r8
+        r8 = Loader_Fn_5686({ _C2, { fn_5787({ _C2, __up[1], __up[2], __up[3], __up[4], __up[5], __up[6], __up[7], __up[8], __up[9], __up[10] }) } })
+        return r8
+    end
+end
+
+Helper_Skull_Guitar_1765 = function(__up)
+    return function()
+        local r5, r11
+        r5 = __up[1][1]:CheckInventory("Skull Guitar")
+        __up[2][1] = r5 ~= r11
+    end
+end
+
+Helper_AutoGetSkullGuitar_2137 = function(__up)
+    return function()
+        task.wait(5)
+        if __up[1][1].AutoGetSkullGuitar then
+            __up[2][1]("AutoGetSkullGuitar", false)
+        end
+        __up[3][1].OwnedStopPending = false
+    end
+end
+
+Helper_Skull_Guitar_Helper_4584 = function(__up)
+    return function()
+        local r2, r16
+        local _pc = 13000022
+        while _pc do
+            if _pc == 13000022 then
+                if __up[1][1].Pending then
+                    _pc = 13000034
+                else
+                    break
+                end
+            elseif _pc == 13000001 then
+                r2 = task.wait
+                r2(8)
+                if __up[1][1].Pending then
+                    if __up[2][1].AutoGetSkullGuitar then
+                        r2 = __up[3][1]("Skull Guitar Helper", __up[4][1], 12, __up[5][1], "SkullGuitarSuggestion_" .. __up[6][1])
+                        __up[1][1].Handle = r2
+                    end
+                end
+                _pc = 13000022
+            elseif _pc == 13000034 then
+                if __up[2][1].AutoGetSkullGuitar then
+                    _pc = 13000001
+                else
+                    break
+                end
+            else
+                break
+            end
+        end
+        if __up[1][1].Pending then
+            if __up[2][1].AutoGetSkullGuitar then
+                return
+            else
+                __up[1][1].Pending = false
+                r2 = __up[1][1].Handle
+                __up[1][1].Handle = r16
+                if r2 then
+                    if r2.Dismiss then
+                        __up[7][1](r2, "Dismiss")
+                        return
+                    else
+                        return
+                    end
+                else
+                    return
+                end
+            end
+        else
+            return
+        end
+    end
+end
+
+Loader_Skull_Guitar_2720 = function(__up)
+    return function()
+        local _for_idx, _for_lim, _for_step = {}, {}, {}
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local _C41 = { nil }
+        local r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16
+        local r18, r19, r20, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r34, r35
+        local r36, r37, r38, r43, r44
+        if not __up[1][1].SkullGuitarState then
+            r4 = {}
+            r5 = {}
+            r4.Suggestions = r5
+            r4.MoonHopAt = 0
+            __up[1][1].SkullGuitarState = r4
+        end
+        r16 = __up[1][1].SkullGuitarState
+        r26 = __up[2][1]
+        r25 = r26:CheckToolName("Skull Guitar")
+        _C41[1] = r25 ~= r10
+        if not _C41[1] then
+            pcall(Helper_Skull_Guitar_1765({ __up[1], _C41 }))
+            r11 = __up[8][1]
+            r3 = 2
+            r2 = r11.CommF_
+            r1 = __up[7][1](r2, r3, "GuitarPuzzleProgress", "Check")
+            r6 = r1
+            if r6 then
+                if r6.Swamp then
+                    __up[1][1].PauseAutoAttack = false
+                end
+            end
+            local _pc2 = -1
+            while _pc2 do
+                if _pc2 == -1 then
+                    if __up[9][1].Value < 2300 then
+                        _pc2 = 11500330
+                    else
+                        _pc2 = 11500120
+                    end
+                elseif _pc2 == 11500029 then
+                    r16.MoonHopAt = 0
+                    r3 = r44
+                    r43 = r44
+                    if r43 then
+                        _pc2 = 12800326
+                    else
+                        _pc2 = 11500600
+                    end
+                elseif _pc2 == 11500033 then
+                    r43 = r3
+                    if r43 then
+                        _pc2 = 12800326
+                    else
+                        _pc2 = 11500600
+                    end
+                elseif _pc2 == 11500035 then
+                    r3 = r44
+                    if r1 then
+                        _pc2 = 11500029
+                    else
+                        _pc2 = 11500033
+                    end
+                elseif _pc2 == 11500037 then
+                    r3 = r6.Pipes
+                    if r3 then
+                        _pc2 = 11500035
+                    else
+                        _pc2 = 11500659
+                    end
+                elseif _pc2 == 11500039 then
+                    if r6 then
+                        _pc2 = 11500037
+                    else
+                        _pc2 = 11500659
+                    end
+                elseif _pc2 == 11500076 then
+                    if __up[5][1].AutoFarm then
+                        r1 = __up[6][1]
+                        r1("AutoFarm", false)
+                    end
+                    r16.StartedAutoFarm = false
+                    if r6 then
+                        _pc2 = 11500323
+                    else
+                        _pc2 = 11500622
+                    end
+                elseif _pc2 == 11500120 then
+                    r1 = r16.Suggestions.Level
+                    if r1 then
+                        r1.Pending = false
+                        r2 = r1.Handle
+                        r1.Handle = r44
+                        if r2 then
+                            if r2.Dismiss then
+                                __up[3][1](r2, "Dismiss")
+                            end
+                        end
+                    end
+                    if r16.StartedAutoFarm then
+                        _pc2 = 11500076
+                    else
+                        _pc2 = 11500636
+                    end
+                elseif _pc2 == 11500129 then
+                    if r1 < 1 then
+                        _pc2 = 11500207
+                    else
+                        _pc2 = 11500622
+                    end
+                elseif _pc2 == 11500152 then
+                    r25 = __up[1][1]
+                    r24 = r25:CheckInventory("Ectoplasm", true)
+                    if not r24 then
+                        r24 = {}
+                    end
+                    r1 = r24.Quantity
+                    if r1 then
+                        _pc2 = 11500172
+                    else
+                        _pc2 = 11500175
+                    end
+                elseif _pc2 == 11500172 then
+                    if r1 < 250 then
+                        _pc2 = 11500175
+                    else
+                        _pc2 = 11500177
+                    end
+                elseif _pc2 == 11500175 then
+                    if __up[10][1] then
+                        r23 = {
+                            "Ship Deckhand",
+                            "Ship Engineer",
+                            "Ship Steward",
+                            "Ship Officer",
+                        }
+                        return __up[11][1](r23, "Ship Deckhand", true)
+                    else
+                        r2 = __up[8][1].CommF_
+                        __up[7][1](r2, 2, "TravelDressrosa")
+                        return
+                    end
+                elseif _pc2 == 11500177 then
+                    r25 = __up[1][1]
+                    r24 = r25:CheckInventory("Dark Fragment", true)
+                    if not r24 then
+                        r24 = {}
+                    end
+                    r1 = r24.Quantity
+                    if r1 then
+                        _pc2 = 11500129
+                    else
+                        _pc2 = 11500207
+                    end
+                elseif _pc2 == 11500197 then
+                    r26 = __up[2][1]
+                    r25 = r26:CheckToolName("Fist of Darkness")
+                    if r25 then
+                        __up[2][1]:EquipTool("Fist of Darkness")
+                        r2 = __up[13][1]
+                        r1 = r2.ToPos
+                        r7 = table.pack(CFrame.new(3777, 14, -3499))
+                        return r1(r2, table.unpack(r7, 1, r7.n))
+                    else
+                        r1 = __up[14][1].JoinAPI
+                        r1("Darkbeard", 5)
+                        return
+                    end
+                elseif _pc2 == 11500207 then
+                    if not __up[10][1] then
+                        r2 = __up[8][1].CommF_
+                        __up[7][1](r2, 2, "TravelDressrosa")
+                        return
+                    end
+                    r26 = __up[2][1]
+                    r25 = r26:CheckMon("Darkbeard")
+                    if r25 then
+                        _pc2 = 11500224
+                    else
+                        _pc2 = 11500197
+                    end
+                elseif _pc2 == 11500224 then
+                    r25 = __up[2][1]
+                    r24 = r25:GetEnemies("Darkbeard")
+                    if r24 then
+                        r23 = __up[12][1]
+                        return r23.Attack(r23, r24, r44, r44, true)
+                    else
+                        r2 = __up[2][1]
+                        return r2.MobsNextSpawn(r2, "Darkbeard")
+                    end
+                elseif _pc2 == 11500249 then
+                    if r8 then
+                        _pc2 = 11500540
+                    else
+                        _pc2 = 11500510
+                    end
+                elseif _pc2 == 11500323 then
+                    if r6.Pipes then
+                        _pc2 = 11500619
+                    else
+                        _pc2 = 11500622
+                    end
+                elseif _pc2 == 11500330 then
+                    r1 = r16.Suggestions.FullMoon
+                    if r1 then
+                        r1.Pending = false
+                        r2 = r1.Handle
+                        r1.Handle = r44
+                        if r2 then
+                            if r2.Dismiss then
+                                __up[3][1](r2, "Dismiss")
+                            end
+                        end
+                    end
+                    r43 = "Level"
+                    _pc2 = 12800326
+                elseif _pc2 == 11500374 then
+                    if r6 then
+                        _pc2 = 11500600
+                    else
+                        _pc2 = 11500554
+                    end
+                elseif _pc2 == 11500376 then
+                    r26 = __up[18][1]
+                    r25 = r26:DistanceFromCharacter(Vector3.new(-8800, 178, 6033))
+                    if 30 < r25 then
+                        r23 = __up[13][1]
+                        r22 = r23.ToPos
+                        r24 = CFrame.new(-8800, 178, 6033)
+                        r22(r23, r24, true)
+                        return true
+                    end
+                    r2 = {}
+                    r1 = pairs
+                    r2.Placard1 = "Right"
+                    r2.Placard2 = "Right"
+                    r2.Placard3 = "Left"
+                    r2.Placard4 = "Right"
+                    r2.Placard5 = "Left"
+                    r2.Placard6 = "Left"
+                    r2.Placard7 = "Left"
+                    r13, r14, r15 = r1(r2)
+                    _tfor_fn[2], _tfor_st[2], _tfor_var[2] = __tfor_prep(r13, r14, r15)
+                    while true do
+                        local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                        _tfor_var[2] = _tv1
+                        if _tfor_var[2] == nil then
+                            return true
+                        end
+                        r13, r14 = _tv1, _tv2
+                        while true do
+                            r26 = __up[8][1].Map["Haunted Castle"][r13][r14]
+                            r25 = r26:FindFirstChild("ClickDetector")
+                            if not r25 then
+                                break
+                            end
+                            r1 = __up[19][1].fireclickdetector
+                            r1(r25)
+                            local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                            _tfor_var[2] = _tv1
+                            if _tfor_var[2] == nil then
+                                return true
+                            end
+                            r13, r14 = _tv1, _tv2
+                        end
+                    end
+                elseif _pc2 == 11500407 then
+                    r3 = __up[15][1].Lighting.ClockTime
+                    r2 = r3 <= 5.5
+                    if r6 then
+                        _pc2 = 11500037
+                    else
+                        _pc2 = 11500659
+                    end
+                elseif _pc2 == 11500510 then
+                    r28 = CFrame.new(-10157, 139, 5986)
+                    r3 = {}
+                    __up[1][1].SkullGuitarAttackTargets = r3
+                    r30 = __up[18][1]
+                    r31 = r28.Position
+                    r29 = r30:DistanceFromCharacter(r31)
+                    if 100 < r29 then
+                        __up[1][1].SkullGuitarAttackTargets = r44
+                        r30 = __up[13][1]
+                        return r30.ToPos(r30, r28 * CFrame.new(0, 20, 0), true)
+                    end
+                    r1 = tick
+                    r6 = r1()
+                    r7 = false
+                    _pc2 = 11500879
+                elseif _pc2 == 11500540 then
+                    if r10 then
+                        _pc2 = 12800375
+                    else
+                        _pc2 = 11500376
+                    end
+                elseif _pc2 == 11500554 then
+                    r38 = __up[18][1]
+                    r37 = r38:DistanceFromCharacter(Vector3.new(-8654, 141, 6169))
+                    if r37 < 10 then
+                        r2 = __up[8][1].CommF_
+                        __up[7][1](r2, 2, "gravestoneEvent", 2, true)
+                        return true
+                    else
+                        r2 = __up[13][1]
+                        r1 = r2.ToPos
+                        r3 = table.pack(CFrame.new(-8654, 141, 6169))
+                        r1(r2, table.unpack(r3, 1, r3.n))
+                        return true
+                    end
+                elseif _pc2 == 11500600 then
+                    r8 = r6.Swamp
+                    r9 = r6.Trophies
+                    r10 = r6.Gravestones
+                    r12 = r6.Ghost
+                    if r6.Pipes then
+                        _pc2 = 12800233
+                    else
+                        _pc2 = 11500249
+                    end
+                elseif _pc2 == 11500619 then
+                    if __up[5][1].IgnoreMaterialFarmGuitar then
+                        _pc2 = 11500622
+                    else
+                        _pc2 = 11500152
+                    end
+                elseif _pc2 == 11500622 then
+                    r26 = __up[15][1].Lighting
+                    r25 = r26:GetAttribute("MoonPhase")
+                    r1 = r25 == 5
+                    r2 = __up[15][1].Lighting.ClockTime >= 18
+                    if r2 then
+                        _pc2 = 11500039
+                    else
+                        _pc2 = 11500407
+                    end
+                elseif _pc2 == 11500636 then
+                    if r6 then
+                        _pc2 = 11500323
+                    else
+                        _pc2 = 11500622
+                    end
+                elseif _pc2 == 11500655 then
+                    r16.MoonHopAt = 0
+                    r43 = r44
+                    if r43 then
+                        _pc2 = 12800326
+                    else
+                        _pc2 = 11500374
+                    end
+                elseif _pc2 == 11500659 then
+                    if r1 then
+                        _pc2 = 11500655
+                    else
+                        _pc2 = 11500663
+                    end
+                elseif _pc2 == 11500663 then
+                    if not r2 then
+                        return r44
+                    end
+                    if r16.MoonHopAt ~= 0 then
+                        r1 = os.clock()
+                        if not (30 <= r1 - r16.MoonHopAt) then
+                            return r44
+                        end
+                        r43 = "FullMoon"
+                    else
+                        r43 = "FullMoon"
+                    end
+                    _pc2 = 12800326
+                elseif _pc2 == 11500696 then
+                    r1 = table.sort
+                    r3 = fn_1038
+                    r1(r8, r3)
+                    if r9 <= 0.35 then
+                        if r9 - r4 <= 0.04 then
+                            r7 = true
+                        end
+                    end
+                    _pc2 = 11500841
+                elseif _pc2 == 11500701 then
+                    if r36 then
+                        _pc2 = 11500709
+                    else
+                        _pc2 = 11500727
+                    end
+                elseif _pc2 == 11500709 then
+                    if r7 then
+                        _pc2 = 11500841
+                    else
+                        _pc2 = 11500876
+                    end
+                elseif _pc2 == 11500713 then
+                    r5 = r30.Health / r30.MaxHealth
+                    r2[#r2 + 1] = r19
+                    r3 = { Mob = r19, Ratio = r5 }
+                    r8[#r8 + 1] = r3
+                    if r9 < r5 then
+                        r9 = r5
+                        r36 = r19
+                    end
+                    r3 = math.min(r4, r5)
+                    r4 = r3
+                    local _tv1, _tv2 = _tfor_fn[3](_tfor_st[3], _tfor_var[3])
+                    _tfor_var[3] = _tv1
+                    if _tfor_var[3] ~= nil then
+                        r18, r19 = _tv1, _tv2
+                        _pc2 = 11500824
+                    else
+                        _pc2 = 11500701
+                    end
+                elseif _pc2 == 11500727 then
+                    r3 = {}
+                    __up[1][1].SkullGuitarAttackTargets = r3
+                    __up[1][1].PauseAutoAttack = r36 ~= r44
+                    if not r7 then
+                        __up[2][1]:MobsNextSpawn("Living Zombie")
+                    end
+                    _pc2 = 11500832
+                elseif _pc2 == 11500741 then
+                    r25 = __up[13][1]
+                    r24 = r25.ToPos
+                    r26 = __up[2][1]:GetFarmCFrame(r28)
+                    r24(r25, r26, true)
+                    if __up[5][1].BringMonster then
+                        if r36 then
+                            if 6 <= #r2 then
+                                r31 = r36
+                                r30 = r31:HasTag("QuantumBringTag")
+                                if r30 then
+                                    r4 = r36
+                                else
+                                    if r2[2] then
+                                        if r2[1] ~= r36 then
+                                            r4 = r2[1]
+                                            if not r4 then
+                                                r4 = r2[2]
+                                                if not r4 then
+                                                    r4 = r36
+                                                end
+                                            end
+                                        else
+                                            r4 = r2[2]
+                                            if not r4 then
+                                                r4 = r36
+                                            end
+                                        end
+                                    else
+                                        r4 = r36
+                                    end
+                                end
+                                __up[2][1]:BringEnemies(r4)
+                                r1 = __up[2][1].BringCache
+                                r1["Living Zombie"] = r28
+                            end
+                        end
+                    end
+                    if r7 then
+                        __up[1][1].PauseAutoAttack = false
+                        r35 = __up[12][1]
+                        r34 = r35.Attack
+                        r34(r35, r36, false, true, true)
+                    else
+                        if r3 then
+                            r2 = tick()
+                            if r2 - r6 < 2.5 then
+                                __up[1][1].PauseAutoAttack = true
+                            else
+                                __up[1][1].PauseAutoAttack = false
+                                r35 = __up[12][1]
+                                r34 = r35.Attack
+                                r34(r35, r36, false, true, true)
+                            end
+                        else
+                            __up[1][1].PauseAutoAttack = false
+                            r35 = __up[12][1]
+                            r34 = r35.Attack
+                            r34(r35, r36, false, true, true)
+                        end
+                    end
+                    r1 = task.wait
+                    r1()
+                    if __up[5][1].AutoGetSkullGuitar then
+                        _pc2 = 11500879
+                    else
+                        _pc2 = 11500832
+                    end
+                elseif _pc2 == 11500752 then
+                    r3 = true
+                    _pc2 = 11500741
+                elseif _pc2 == 11500773 then
+                    r31 = r26
+                    r30 = r31:FindFirstChild("HumanoidRootPart")
+                    if r30 then
+                        _pc2 = 11500779
+                    else
+                        _pc2 = 11500829
+                    end
+                elseif _pc2 == 11500779 then
+                    if (r30.Position - r28.Position).Magnitude > 25 then
+                        _pc2 = 11500752
+                    else
+                        _pc2 = 11500829
+                    end
+                elseif _pc2 == 11500824 then
+                    if r19.Name ~= "Living Zombie" then
+                        _pc2 = 11500900
+                    else
+                        _pc2 = 11500893
+                    end
+                elseif _pc2 == 11500829 then
+                    r3 = false
+                    local _tv1, _tv2 = _tfor_fn[9](_tfor_st[9], _tfor_var[9])
+                    _tfor_var[9] = _tv1
+                    if _tfor_var[9] ~= nil then
+                        r25, r26 = _tv1, _tv2
+                        _pc2 = 11500773
+                    else
+                        _pc2 = 11500741
+                    end
+                elseif _pc2 == 11500832 then
+                    __up[1][1].SkullGuitarAttackTargets = r44
+                    if __up[5][1].AutoGetSkullGuitar then
+                        return
+                    else
+                        __up[1][1].PauseAutoAttack = false
+                        return
+                    end
+                elseif _pc2 == 11500835 then
+                    if 0 < r30.MaxHealth then
+                        _pc2 = 11500713
+                    else
+                        _pc2 = 11500900
+                    end
+                elseif _pc2 == 11500841 then
+                    r4 = {}
+                    __up[1][1].SkullGuitarAttackTargets = r4
+                    if r7 then
+                        r22 = ipairs
+                        r22, r23, r24 = r22(r2)
+                        _tfor_fn[7], _tfor_st[7], _tfor_var[7] = __tfor_prep(r22, r23, r24)
+                        local _tv1, _tv2 = _tfor_fn[7](_tfor_st[7], _tfor_var[7])
+                        _tfor_var[7] = _tv1
+                        if _tfor_var[7] ~= nil then
+                            r22, r23 = _tv1, _tv2
+                            while true do
+                                r1 = __up[1][1].SkullGuitarAttackTargets
+                                r1[r23] = true
+                                local _tv1, _tv2 = _tfor_fn[7](_tfor_st[7], _tfor_var[7])
+                                _tfor_var[7] = _tv1
+                                if _tfor_var[7] ~= nil then
+                                    r22, r23 = _tv1, _tv2
+                                else
+                                    break
+                                end
+                            end
+                        end
+                    else
+                        r30 = math.min(2, #r8)
+                        _for_idx[8], _for_lim[8], _for_step[8] = 1 - 1, r30 + 0, 1 + 0
+                        _for_idx[8] += _for_step[8]
+                        if (if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8]) then
+                            r1 = _for_idx[8]
+                            while true do
+                                r1 = r8[r1].Mob
+                                r3 = __up[1][1].SkullGuitarAttackTargets
+                                r3[r1] = true
+                                _for_idx[8] += _for_step[8]
+                                if (if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8]) then
+                                    r1 = _for_idx[8]
+                                else
+                                    break
+                                end
+                            end
+                        end
+                    end
+                    r22 = ipairs
+                    r22, r23, r24 = r22(r2)
+                    _tfor_fn[9], _tfor_st[9], _tfor_var[9] = __tfor_prep(r22, r23, r24)
+                    _pc2 = 11500829
+                elseif _pc2 == 11500865 then
+                    r31 = r19
+                    r30 = r31:FindFirstChildOfClass("Humanoid")
+                    if r30 then
+                        _pc2 = 11500835
+                    else
+                        _pc2 = 11500900
+                    end
+                elseif _pc2 == 11500876 then
+                    if #r2 < 6 then
+                        _pc2 = 11500727
+                    else
+                        _pc2 = 11500696
+                    end
+                elseif _pc2 == 11500879 then
+                    r2 = {}
+                    r8 = {}
+                    r1 = ipairs
+                    r3 = table.pack(__up[8][1].Enemies:GetChildren())
+                    r19 = r3
+                    r18, r19, r20 = r1(table.unpack(r19, 1, r19.n))
+                    r4 = 1
+                    r9 = -1
+                    r36 = r44
+                    _tfor_fn[3], _tfor_st[3], _tfor_var[3] = __tfor_prep(r18, r19, r20)
+                    _pc2 = 11500900
+                elseif _pc2 == 11500893 then
+                    r31 = __up[1][1]
+                    r30 = r31:ReadyCheck(r19)
+                    if r30 then
+                        _pc2 = 11500865
+                    else
+                        _pc2 = 11500900
+                    end
+                elseif _pc2 == 11500900 then
+                    local _tv1, _tv2 = _tfor_fn[3](_tfor_st[3], _tfor_var[3])
+                    _tfor_var[3] = _tv1
+                    if _tfor_var[3] ~= nil then
+                        r18, r19 = _tv1, _tv2
+                        _pc2 = 11500824
+                    else
+                        _pc2 = 11500701
+                    end
+                elseif _pc2 == 12800113 then
+                    return true
+                elseif _pc2 == 12800233 then
+                    r26 = __up[18][1]
+                    r25 = r26:DistanceFromCharacter(Vector3.new(-9680, 6, 6346))
+                    if r25 < 5 then
+                        r2 = __up[8][1].CommF_
+                        __up[7][1](r2, 2, "soulGuitarBuy", true)
+                        return true
+                    else
+                        r2 = __up[13][1]
+                        r1 = r2.ToPos
+                        r3 = table.pack(CFrame.new(-9680, 6, 6346))
+                        r1(r2, table.unpack(r3, 1, r3.n))
+                        return true
+                    end
+                elseif _pc2 == 12800253 then
+                    r26 = __up[18][1]
+                    r25 = r26.DistanceFromCharacter
+                    r27 = Vector3.new(-9576, 6, 6230)
+                    r25 = r25(r26, r27)
+                    if 30 < r25 then
+                        r2 = __up[13][1]
+                        r1 = r2.ToPos
+                        r3 = table.pack(CFrame.new(-9576, 6, 6230))
+                        r1(r2, table.unpack(r3, 1, r3.n))
+                        return true
+                    end
+                    r1 = pairs
+                    r2 = { Part1 = "Really black" }
+                    if not r11 then
+                        _pc2 = 12800396
+                    else
+                        _pc2 = 12800481
+                    end
+                elseif _pc2 == 12800326 then
+                    r1 = r16.Suggestions[r43]
+                    if r1 then
+                        r2 = r1
+                    else
+                        r2 = {}
+                    end
+                    r1 = r16.Suggestions
+                    r1[r43] = r2
+                    if not (r43 ~= "Level") then
+                        if __up[5][1].AutoFarm then
+                            r2.Pending = false
+                            r1 = r2.Handle
+                            r2.Handle = r44
+                            if r1 then
+                                if r1.Dismiss then
+                                    __up[3][1](r1, "Dismiss")
+                                    return r44
+                                end
+                            end
+                            return r44
+                        end
+                    end
+                    if not r2.Pending then
+                        r2.Pending = true
+                        if r43 ~= "Level" then
+                            r24 = "This server does not meet the requirements. Want to hop to a Full Moon server? Click Okay to hop."
+                        else
+                            r24 = "You need level 2300 for Skull Guitar. Click Okay to enable Auto Farm while you level; Skull Guitar will resume once the requirement is met."
+                        end
+                        r26 = {}
+                        r27 = {
+                            Text = "Okay",
+                            Primary = true,
+                            Callback = Build_Callback_5({ { r43 }, __up[16], __up[17], __up[5], __up[6], { r16 }, __up[15], __up[14], { r2 }, __up[3] })(),
+                        }
+                        r26[1] = r27
+                        r22 = __up[4][1]("Skull Guitar Helper", r24, 12, r26, "SkullGuitarSuggestion_" .. r43)
+                        r2.Handle = r22
+                        r1 = task.spawn
+                        r3 = Helper_Skull_Guitar_Helper_4584({ { r2 }, __up[5], __up[4], { r24 }, { r26 }, { r43 }, __up[3] })
+                        r1(r3)
+                        return r44
+                    end
+                    return r44
+                elseif _pc2 == 12800375 then
+                    if r12 then
+                        _pc2 = 12800413
+                    else
+                        _pc2 = 12800688
+                    end
+                elseif _pc2 == 12800396 then
+                    r2 = r3.Tablet[r10]
+                    r1 = string.find
+                    r4 = tostring
+                    r5 = r2.Line.Rotation.Z
+                    r26 = r4(r5)
+                    r25 = r1(r26, r27)
+                    if not r25 then
+                        while true do
+                            task.wait()
+                            __up[19][1].fireclickdetector(r2.ClickDetector)
+                            r1 = string.find
+                            r4 = tostring
+                            r5 = r2.Line.Rotation.Z
+                            r26 = r4(r5)
+                            r25 = r1(r26, r27)
+                            if r25 then
+                                break
+                            end
+                        end
+                    end
+                    _pc2 = 12800654
+                elseif _pc2 == 12800413 then
+                    if r9 then
+                        _pc2 = 12800253
+                    else
+                        _pc2 = 12800541
+                    end
+                elseif _pc2 == 12800419 then
+                    local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+                    _tfor_var[4] = _tv1
+                    if _tfor_var[4] ~= nil then
+                        r7, r8 = _tv1, _tv2
+                        _pc2 = 12800438
+                    else
+                        _pc2 = 12800607
+                    end
+                elseif _pc2 == 12800437 then
+                    local _tv1, _tv2 = _tfor_fn[4](_tfor_st[4], _tfor_var[4])
+                    _tfor_var[4] = _tv1
+                    if _tfor_var[4] ~= nil then
+                        r7, r8 = _tv1, _tv2
+                        _pc2 = 12800438
+                    else
+                        _pc2 = 12800607
+                    end
+                elseif _pc2 == 12800438 then
+                    r1 = r3.Tablet[r8]
+                    if r1.Line.Rotation.Z ~= 0 then
+                        _pc2 = 12800445
+                    else
+                        _pc2 = 12800437
+                    end
+                elseif _pc2 == 12800445 then
+                    while true do
+                        task.wait()
+                        r2 = __up[19][1].fireclickdetector
+                        r4 = r1.ClickDetector
+                        r2(r4)
+                        if not (r1.Line.Rotation.Z ~= 0) then
+                            break
+                        end
+                    end
+                    _pc2 = 12800419
+                elseif _pc2 == 12800481 then
+                    r2.Part2 = "Really black"
+                    r2.Part3 = "Dusty Rose"
+                    r2.Part4 = "Storm blue"
+                    r2.Part5 = "Really black"
+                    r2.Part6 = "Parsley green"
+                    r2.Part7 = "Really black"
+                    r2.Part8 = "Dusty Rose"
+                    r2.Part9 = "Really black"
+                    r2.Part10 = "Storm blue"
+                    r4, r5, r6 = r1(r2)
+                    _tfor_fn[5], _tfor_st[5], _tfor_var[5] = __tfor_prep(r4, r5, r6)
+                    local _tv1, _tv2 = _tfor_fn[5](_tfor_st[5], _tfor_var[5])
+                    _tfor_var[5] = _tv1
+                    if _tfor_var[5] ~= nil then
+                        r4, r5 = _tv1, _tv2
+                        while true do
+                            r1 = pcall
+                            r2 = Helper_Haunted_Castle_1479({ __up[8], { r4 }, { r5 }, __up[19] })
+                            r1(r2)
+                            local _tv1, _tv2 = _tfor_fn[5](_tfor_st[5], _tfor_var[5])
+                            _tfor_var[5] = _tv1
+                            if _tfor_var[5] ~= nil then
+                                r4, r5 = _tv1, _tv2
+                            else
+                                break
+                            end
+                        end
+                    end
+                    return true
+                elseif _pc2 == 12800525 then
+                    r2 = r3.Trophies.Quest[r11].Handle.CFrame
+                    r26 = tostring(r2)
+                    r25 = r26:split(", ")
+                    r1 = r25[4]
+                    if r1 == "1" then
+                        r27 = "90"
+                    else
+                        if r1 == "-1" then
+                            r27 = "90"
+                        else
+                            r27 = "180"
+                        end
+                    end
+                    _pc2 = 12800396
+                elseif _pc2 == 12800541 then
+                    r26 = __up[18][1]
+                    r25 = r26:DistanceFromCharacter(Vector3.new(-9529, 6, 6039))
+                    if 30 < r25 then
+                        r2 = __up[13][1]
+                        r1 = r2.ToPos
+                        r3 = table.pack(CFrame.new(-9529, 6, 6039))
+                        r1(r2, table.unpack(r3, 1, r3.n))
+                        return true
+                    end
+                    r3 = __up[8][1].Map["Haunted Castle"]
+                    r1 = {}
+                    r2 = pairs
+                    r8 = r1
+                    r8[1] = "Segment6"
+                    r8[2] = "Segment2"
+                    r8[3] = "Segment8"
+                    r8[4] = "Segment9"
+                    r8[5] = "Segment5"
+                    r7, r8, r9 = r2(r1)
+                    _tfor_fn[4], _tfor_st[4], _tfor_var[4] = __tfor_prep(r7, r8, r9)
+                    _pc2 = 12800419
+                elseif _pc2 == 12800607 then
+                    r2 = {}
+                    r1 = pairs
+                    r2.Segment1 = "Trophy1"
+                    r2.Segment3 = "Trophy2"
+                    r2.Segment4 = "Trophy3"
+                    r2.Segment7 = "Trophy4"
+                    r2.Segment10 = "Trophy5"
+                    r10, r11, r12 = r1(r2)
+                    _tfor_fn[6], _tfor_st[6], _tfor_var[6] = __tfor_prep(r10, r11, r12)
+                    _pc2 = 12800654
+                elseif _pc2 == 12800654 then
+                    local _tv1, _tv2 = _tfor_fn[6](_tfor_st[6], _tfor_var[6])
+                    _tfor_var[6] = _tv1
+                    if _tfor_var[6] ~= nil then
+                        r10, r11 = _tv1, _tv2
+                        _pc2 = 12800525
+                    else
+                        _pc2 = 12800113
+                    end
+                elseif _pc2 == 12800688 then
+                    r26 = __up[18][1]
+                    r25 = r26:DistanceFromCharacter(Vector3.new(-9758, 270, 6291))
+                    if 30 < r25 then
+                        r23 = __up[13][1]
+                        r22 = r23.ToPos
+                        r24 = CFrame.new(-9758, 270, 6291)
+                        r22(r23, r24, true)
+                        return true
+                    else
+                        __up[7][1](__up[8][1].CommF_, 2, "GuitarPuzzleProgress", "Ghost")
+                        __up[7][1](__up[8][1].CommF_, 2, "GuitarPuzzleProgress", "Ghost", true)
+                        r1 = task.wait
+                        r1(0.1)
+                        r2 = __up[8][1].CommF_
+                        __up[7][1](r2, 2, "GuitarPuzzleProgress", "Check")
+                        return true
+                    end
+                else
+                    break
+                end
+            end
+        else
+            r5 = {}
+            r6 = ipairs
+            r2 = r5
+            r2[1] = "Level"
+            r2[2] = "FullMoon"
+            r1, r2, r3 = r6(r5)
+            _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r1, r2, r3)
+            local _pc2 = 12800606
+            while _pc2 do
+                if _pc2 == 12800606 then
+                    local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                    _tfor_var[1] = _tv1
+                    if _tfor_var[1] ~= nil then
+                        r1, r2 = _tv1, _tv2
+                        _pc2 = 12800468
+                    else
+                        break
+                    end
+                elseif _pc2 == 12800246 then
+                    if r5.Dismiss then
+                        _pc2 = 12800333
+                    else
+                        _pc2 = 12800606
+                    end
+                elseif _pc2 == 12800333 then
+                    __up[3][1](r5, "Dismiss")
+                    local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                    _tfor_var[1] = _tv1
+                    if _tfor_var[1] ~= nil then
+                        r1, r2 = _tv1, _tv2
+                        _pc2 = 12800468
+                    else
+                        break
+                    end
+                elseif _pc2 == 12800389 then
+                    r4.Pending = false
+                    r5 = r4.Handle
+                    r4.Handle = r44
+                    if r5 then
+                        _pc2 = 12800246
+                    else
+                        _pc2 = 12800606
+                    end
+                elseif _pc2 == 12800468 then
+                    r4 = r16.Suggestions[r2]
+                    if r4 then
+                        _pc2 = 12800389
+                    else
+                        _pc2 = 12800606
+                    end
+                else
+                    break
+                end
+            end
+            if r16.OwnedStopPending then
+                return r44
+            else
+                r16.OwnedStopPending = true
+                __up[4][1]("Auto Skull Guitar", "Already have Skull Guitar. Turning off the function in 5 seconds; it will turn off automatically.", 6)
+                r1 = task.spawn
+                r2 = Helper_AutoGetSkullGuitar_2137({ __up[5], __up[6], { r16 } })
+                r1(r2)
+                return r44
+            end
+        end
+    end
+end
+
+Loader_God_s_Chalice_2770 = function(__up)
+    return function()
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r5, r6, r7, r10, r11, r12, r13, r14, r15, r16, r17, r18
+        local r23, r25, r26, r27, r28, r29
+        r6 = __up[1][1]
+        r5 = r6:CheckToolName("God's Chalice")
+        local _pc = -1
+        while _pc do
+            if _pc == -1 then
+                if r5 then
+                    _pc = 8300014
+                else
+                    _pc = 8300045
+                end
+            elseif _pc == 8300014 then
+                if __up[2][1].StopChest then
+                    if __up[2][1].AutoChest then
+                        __up[2][1].AutoChest = false
+                        if __up[3][1].ChestRoute then
+                            if __up[3][1].ChestRoute.Current then
+                                r2 = __up[3][1].ChestRoute.Arrived
+                                r3 = __up[3][1].ChestRoute.Current
+                                r2[r3] = r28
+                            end
+                        end
+                        __up[4][1]:StopTween()
+                        return
+                    end
+                end
+                _pc = 8300053
+            elseif _pc == 8300045 then
+                r6 = __up[1][1]
+                r5 = r6:CheckToolName("Fist of Darkness")
+                if r5 then
+                    _pc = 8300014
+                else
+                    _pc = 8300411
+                end
+            elseif _pc == 8300053 then
+                r7 = __up[5][1].Character
+                if not r7 then
+                    return
+                end
+                r10 = r7:FindFirstChild("HumanoidRootPart")
+                r12 = r7
+                r11 = r12:FindFirstChildOfClass("Humanoid")
+                if not r10 then
+                    return
+                end
+                if not r11 then
+                    return
+                end
+                if not (0 < r11.Health) then
+                    return
+                end
+                r13 = __up[6][1].CollectionService
+                r14 = __up[5][1]
+                r12 = r13:HasTag(r14, "TweenDead")
+                if r12 then
+                    r13 = __up[6][1].CollectionService
+                    r12 = r13.RemoveTag
+                    r14 = __up[5][1]
+                    r12(r13, r14, "TweenDead")
+                end
+                if r11.Sit then
+                    r11.Sit = false
+                end
+                r23 = r29
+                if __up[2][1].AutoChest then
+                    _pc = 8300083
+                else
+                    _pc = 8300365
+                end
+            elseif _pc == 8300083 then
+                r23 = r4
+                if __up[2][1].ChestFarmRange ~= "All Islands" then
+                    _pc = 8300365
+                else
+                    _pc = 8300310
+                end
+            elseif _pc == 8300087 then
+                r17 = {}
+                r3 = {}
+                r17.Targets = r3
+                r3 = {}
+                r17.Done = r3
+                r3 = {}
+                r17.Arrived = r3
+                r17.Current = r4
+                r17.EmptyIsland = r4
+                r17.EmptyChecks = 0
+                r17.EmptyCheckedAt = 0
+                r5 = pairs
+                r6 = __up[7][1]._ActiveIslands
+                if not r6 then
+                    r6 = {}
+                end
+                r2, r3, r4 = r5(r6)
+                _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
+                _pc = 8300323
+            elseif _pc == 8300117 then
+                r6 = r3.X
+                r5 = tonumber(r6)
+                if r5 then
+                    _pc = 8300361
+                else
+                    _pc = 8300323
+                end
+            elseif _pc == 8300125 then
+                r5 = r17.Targets
+                r5[r2] = r3
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r2, r3 = _tv1, _tv2
+                    _pc = 8300292
+                else
+                    _pc = 8300307
+                end
+            elseif _pc == 8300164 then
+                r2 = r17.Arrived
+                r3 = r17.Current
+                r2[r3] = true
+                _pc = 8300213
+            elseif _pc == 8300168 then
+                r11, r12 = __up[4][1]:ToPos(r13)
+                if r11 ~= false then
+                    return
+                end
+                if r17.LastError ~= r12 then
+                    r17.LastError = r12
+                    r2 = pcall
+                    r4 = tostring(r17.Current)
+                    r6 = tostring(r12)
+                    r5 = "Could not travel to " .. r4 .. ": " .. r6
+                    r2(__up[8][1], "Chest Farm", r5, 5)
+                    return
+                else
+                    return
+                end
+            elseif _pc == 8300177 then
+                local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                _tfor_var[2] = _tv1
+                if _tfor_var[2] ~= nil then
+                    r5, r6 = _tv1, _tv2
+                    _pc = 8300225
+                else
+                    _pc = 8300219
+                end
+            elseif _pc == 8300178 then
+                r5 = pairs
+                r6 = r17.Targets
+                r5, r6, r7 = r5(r6)
+                r3 = r28
+                r11 = math.huge
+                _tfor_fn[2], _tfor_st[2], _tfor_var[2] = __tfor_prep(r5, r6, r7)
+                _pc = 8300177
+            elseif _pc == 8300192 then
+                r3 = r17.Targets[r17.Current]
+                r14 = r3.X
+                r15 = r3.Y
+                r16 = r3.Z
+                r13 = Vector3.new(r14, r15, r16)
+                if r17.Arrived[r17.Current] then
+                    _pc = 8300213
+                else
+                    _pc = 8300205
+                end
+            elseif _pc == 8300205 then
+                if 120 < (r10.Position - r13).Magnitude then
+                    _pc = 8300168
+                else
+                    _pc = 8300164
+                end
+            elseif _pc == 8300213 then
+                r23 = r17.Current
+                _pc = 8300365
+            elseif _pc == 8300216 then
+                r3 = r5
+                r11 = r2
+                local _tv1, _tv2 = _tfor_fn[2](_tfor_st[2], _tfor_var[2])
+                _tfor_var[2] = _tv1
+                if _tfor_var[2] ~= nil then
+                    r5, r6 = _tv1, _tv2
+                    _pc = 8300225
+                else
+                    _pc = 8300219
+                end
+            elseif _pc == 8300219 then
+                if not r3 then
+                    r4 = {}
+                    r5 = {}
+                    r17.Done = r4
+                    r17.Arrived = r5
+                    r17.Current = r28
+                    r17.EmptyIsland = r29
+                    r17.EmptyChecks = 0
+                    r17.EmptyCheckedAt = 0
+                    r3 = tick()
+                    r17.NextCycleAt = r3 + 1
+                    r4 = __up[4][1]
+                    r4:StopTween()
+                    pcall(__up[8][1], "Chest Farm", "All teleport islands checked; starting another sweep.", 3)
+                    r2 = task.wait
+                    r2(0.25)
+                    return
+                end
+                r17.Current = r3
+                r2 = pcall
+                r3 = tostring(r3)
+                r5 = "Next island: " .. r3
+                r2(__up[8][1], "Chest Farm", r5, 3)
+                _pc = 8300192
+            elseif _pc == 8300225 then
+                if r17.Done[r5] then
+                    _pc = 8300177
+                else
+                    _pc = 8300244
+                end
+            elseif _pc == 8300244 then
+                r2 = (r10.Position.X - r6.X) * r2 + (r10.Position.Z - r6.Z) * r4
+                if r2 < r11 then
+                    _pc = 8300216
+                else
+                    _pc = 8300177
+                end
+            elseif _pc == 8300283 then
+                if r17.NextCycleAt then
+                    r2 = tick()
+                    if r2 < r17.NextCycleAt then
+                        r2 = task.wait
+                        r2(0.25)
+                        return
+                    end
+                    r17.NextCycleAt = r28
+                end
+                if r17.Current then
+                    _pc = 8300192
+                else
+                    _pc = 8300178
+                end
+            elseif _pc == 8300292 then
+                if r3 then
+                    _pc = 8300117
+                else
+                    _pc = 8300323
+                end
+            elseif _pc == 8300307 then
+                __up[3][1].ChestRoute = r17
+                _pc = 8300283
+            elseif _pc == 8300310 then
+                r17 = __up[3][1].ChestRoute
+                if r17 then
+                    _pc = 8300283
+                else
+                    _pc = 8300087
+                end
+            elseif _pc == 8300312 then
+                r6 = r3.Z
+                r5 = tonumber(r6)
+                if r5 then
+                    _pc = 8300125
+                else
+                    _pc = 8300323
+                end
+            elseif _pc == 8300323 then
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r2, r3 = _tv1, _tv2
+                    _pc = 8300292
+                else
+                    _pc = 8300307
+                end
+            elseif _pc == 8300361 then
+                r6 = r3.Y
+                r5 = tonumber(r6)
+                if r5 then
+                    _pc = 8300312
+                else
+                    _pc = 8300323
+                end
+            elseif _pc == 8300365 then
+                r18 = __up[3][1]
+                r17 = r18:DetectChest(r23)
+                r2 = r17
+                if r2 then
+                    if r2.Parent then
+                        r26 = r2
+                        r27 = __up[6][1].Workspace
+                        r25 = r26:IsDescendantOf(r27)
+                        if r25 then
+                            r26 = r2
+                            r25 = r26:GetAttribute("IsDisabled")
+                            if not r25 then
+                                r15 = pcall
+                                r16 = r2.GetPivot
+                                r15, r16 = r15(r16, r2)
+                                if r15 then
+                                    if not (not r16) then
+                                        __up[3][1].CurrentChest = r2
+                                        if r23 then
+                                            if __up[3][1].ChestRoute then
+                                                r3 = __up[3][1].ChestRoute
+                                                r5 = __up[3][1].ChestRoute
+                                                r7 = __up[3][1].ChestRoute
+                                                r3.EmptyIsland = r28
+                                                r5.EmptyChecks = 0
+                                                r7.EmptyCheckedAt = 0
+                                            end
+                                        end
+                                        if (r10.Position - r16.Position).Magnitude <= 8 then
+                                            r10.CFrame = r16
+                                        else
+                                            r15 = __up[4][1]
+                                            r14 = r15.ToPos
+                                            r14(r15, r16, true, r29, 1.5, r29, true)
+                                        end
+                                        r3 = task.wait
+                                        r3(0.05)
+                                        return
+                                    end
+                                end
+                                r6 = __up[3][1]
+                                __up[3][1].CachedChest = r29
+                                r6.CurrentChest = r28
+                                __up[4][1]:StopTween()
+                                return
+                            end
+                        end
+                    end
+                    if not (__up[3][1].CachedChest ~= r2) then
+                        __up[3][1].CachedChest = r29
+                    end
+                    __up[3][1].CurrentChest = r28
+                    __up[4][1]:StopTween()
+                    return
+                end
+                if not r23 then
+                    if __up[3][1].CurrentChest then
+                        __up[4][1]:StopTween()
+                    end
+                    __up[3][1].CurrentChest = r29
+                    r2 = task.wait
+                    r2(0.1)
+                    return
+                end
+                r4 = __up[3][1].ChestRoute
+                r2 = tick()
+                if r4.EmptyIsland ~= r23 then
+                    r4.EmptyIsland = r23
+                    r4.EmptyChecks = 0
+                    r4.EmptyCheckedAt = 0
+                end
+                if 0.5 <= r2 - r4.EmptyCheckedAt then
+                    r6 = r4.EmptyChecks + 1
+                    r4.EmptyChecks = r6
+                    r4.EmptyCheckedAt = r2
+                end
+                __up[3][1].CurrentChest = r29
+                __up[4][1]:StopTween()
+                if r4.EmptyChecks < 3 then
+                    r2 = task.wait
+                    r2(0.2)
+                    return
+                else
+                    r2 = r4.Done
+                    r2[r23] = true
+                    r4.Current = r28
+                    r4.EmptyIsland = r29
+                    r4.EmptyChecks = 0
+                    r4.EmptyCheckedAt = 0
+                    return
+                end
+            elseif _pc == 8300411 then
+                r6 = __up[1][1]
+                r5 = r6:CheckToolName("Sweet Chalice")
+                if r5 then
+                    _pc = 8300014
+                else
+                    _pc = 8300053
+                end
+            else
+                break
+            end
+        end
+    end
+end
+
+Helper_Awakened_Ice_Admiral_2927 = function(__up)
+    return function()
+        local r6, r7, r8, r9, r10, r11, r12, r13, r14
+        r7 = __up[1][1]
+        r6 = r7:CheckMon("Awakened Ice Admiral")
+        local _pc = -1
+        while _pc do
+            if _pc == -1 then
+                if r6 then
+                    r9 = __up[1][1]
+                    r10 = { "Awakened Ice Admiral" }
+                    r8 = r9:GetEnemies(r10)
+                    if r8 then
+                        r7 = __up[2][1]
+                        return r7.Attack(r7, r8, r14, r13, true)
+                    end
+                end
+                r11 = __up[1][1]
+                r10 = r11:CheckToolName("Hidden Key")
+                if r10 then
+                    _pc = 13000001
+                else
+                    _pc = 13000023
+                end
+            elseif _pc == 13000001 then
+                r11 = __up[3][1]
+                r6 = r11.DistanceFromCharacter
+                r7 = CFrame.new(6571, 299, -6968)
+                r12 = r7.Position
+                r10 = r6(r11, r12)
+                if 2 < r10 then
+                    r7 = __up[4][1]
+                    r6 = r7.ToPos
+                    r8 = table.pack(CFrame.new(6571, 299, -6968))
+                    r6(r7, table.unpack(r8, 1, r8.n))
+                    return
+                else
+                    __up[1][1]:EquipTool("Hidden Key")
+                    return
+                end
+            elseif _pc == 13000023 then
+                r11 = __up[1][1]
+                r10 = r11:CheckToolName("Library Key")
+                if not r10 then
+                    r10 = { "Arctic Warrior", "Snow Lurker" }
+                    return __up[5][1](r10, "Arctic Warrior", true)
+                end
+                r11 = __up[3][1]
+                r6 = r11.DistanceFromCharacter
+                r7 = CFrame.new(6373, 293, -6839)
+                r12 = r7.Position
+                r10 = r6(r11, r12)
+                if 2 < r10 then
+                    r7 = __up[4][1]
+                    r6 = r7.ToPos
+                    r8 = table.pack(CFrame.new(6571, 299, -6968))
+                    r6(r7, table.unpack(r8, 1, r8.n))
+                    return
+                else
+                    __up[1][1]:EquipTool("Library Key")
+                    return
+                end
+            else
+                break
+            end
+        end
+    end
+end
+
+Helper_Yama_4478 = function(__up)
+    return function()
+        local r2, r3, r4, r5, r7, r15
+        r3 = __up[1][1]
+        r2 = r3:CheckInventory("Yama", true)
+        if r2 then
+            return r15
+        else
+            r3 = __up[3][1].CommF_
+            r2 = tonumber(__up[2][1](r3, 2, "EliteHunter", "Progress"))
+            if r2 then
+                if not (r2 < 30) then
+                    r5 = __up[3][1].Map
+                    r4 = r5:FindFirstChild("Waterfall")
+                    if r4 then
+                        r5 = __up[3][1].Map.Waterfall
+                        r4 = r5:FindFirstChild("SealedKatana")
+                        r2 = r4
+                        if r2 then
+                            r5 = r2
+                            r4 = r5:FindFirstChild("Hitbox")
+                            r2 = r4
+                            if r2 then
+                                r4 = __up[6][1]:DistanceFromCharacter(r2.Position)
+                                if 10 < r4 then
+                                    r4 = __up[7][1]
+                                    r3 = r4.ToPos
+                                    r3(r4, r2.CFrame * CFrame.new(0, 3, 0))
+                                    return
+                                end
+                                r4 = r2
+                                r3 = r4:FindFirstChildOfClass("ClickDetector")
+                                r7 = r3
+                                if r7 then
+                                    r2 = __up[8][1].fireclickdetector
+                                    r2(r7)
+                                    return
+                                end
+                                r3 = r2:FindFirstChildWhichIsA("ClickDetector", true)
+                                r7 = r3
+                                if r7 then
+                                    r2 = __up[8][1].fireclickdetector
+                                    r2(r7)
+                                    return
+                                end
+                                return
+                            end
+                        end
+                    end
+                    __up[7][1]:ToPos(CFrame.new(5289, 1005, 393))
+                    return
+                end
+            end
+            if not (__up[4][1]()) then
+                __up[5][1].JoinAPI("elites", 1)
+                return
+            end
+            return
+        end
+    end
+end
+
+Helper_rip_indra_True_Form_4764 = function(__up)
+    return function()
+        local r5, r6, r7, r8, r9, r10
+        r5 = __up[1][1]:CheckMon("rip_indra True Form")
+        r7 = __up[1][1]
+        r6 = r7:CheckToolName("God's Chalice")
+        if r5 then
+            r5 = __up[2][1]("rip_indra True Form")
+            if r5 then
+                return
+            end
+        else
+            if not r6 then
+                return
+            end
+            r5 = __up[2][1]("rip_indra True Form")
+            if r5 then
+                return
+            end
+        end
+        if __up[3][1].AutoOpenColorsTask then
+            r8, r9, r10 = __up[4][1]:GetAuraColors()
+            r5 = r9
+            if r10 then
+                r8 = __up[4][1]
+                r7 = r8.GetPathButton
+                r7, r8, r9 = r7(r8, r5)
+                if not r9 then
+                    return
+                end
+                if r7 then
+                    return
+                end
+            end
+            if not r6 then
+                return
+            end
+        else
+            if not r6 then
+                return
+            end
+        end
+        __up[1][1]:EquipTool("God's Chalice")
+        r6 = __up[5][1]
+        r5 = r6.ToPos
+        r7 = table.pack(CFrame.new(-5561, 314, -2663))
+        return r5(r6, table.unpack(r7, 1, r7.n))
+    end
+end
+
+Helper_Darkbeard_4870 = function(__up)
+    return function()
+        local r5, r6, r7
+        r5 = __up[1][1]("Darkbeard")
+        if r5 then
+            return
+        else
+            r6 = __up[2][1]
+            r5 = r6:CheckToolName("Fist of Darkness")
+            if r5 then
+                __up[2][1]:EquipTool("Fist of Darkness")
+                r6 = __up[3][1]
+                r5 = r6.ToPos
+                r7 = table.pack(CFrame.new(3777, 14, -3499))
+                return r5(r6, table.unpack(r7, 1, r7.n))
+            else
+                return
+            end
+        end
+    end
+end
+
+Helper_HumanoidRootPart_4883 = function(__up)
+    return function()
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r5, r7, r8, r14, r15, r16, r19, r20
+        r2 = __up[2][1].Character
+        if not r2 then
+            r2 = __up[3][1]
+        end
+        r14 = __up[1][1](r2)
+        r7 = ipairs
+        r2 = table.pack(__up[4][1].Enemies:GetChildren())
+        r4 = r2
+        r3, r4, r5 = r7(table.unpack(r4, 1, r4.n))
+        r15 = r20
+        r16 = math.huge
+        _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r3, r4, r5)
+        local _pc = 13000040
+        while _pc do
+            if _pc == 13000040 then
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r3, r4 = _tv1, _tv2
+                    _pc = 13000068
+                else
+                    break
+                end
+            elseif _pc == 13000004 then
+                r2 = (r7.Position - r14.Position).Magnitude
+                if r2 then
+                    _pc = 13000012
+                else
+                    _pc = 13000052
+                end
+            elseif _pc == 13000009 then
+                r15 = r4
+                r16 = r2
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r3, r4 = _tv1, _tv2
+                    _pc = 13000068
+                else
+                    break
+                end
+            elseif _pc == 13000012 then
+                if r2 < r16 then
+                    _pc = 13000009
+                else
+                    _pc = 13000040
+                end
+            elseif _pc == 13000021 then
+                if r14 then
+                    _pc = 13000004
+                else
+                    _pc = 13000052
+                end
+            elseif _pc == 13000034 then
+                r8 = r4
+                r7 = r8:FindFirstChild("HumanoidRootPart")
+                if r7 then
+                    _pc = 13000055
+                else
+                    _pc = 13000071
+                end
+            elseif _pc == 13000048 then
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r3, r4 = _tv1, _tv2
+                    _pc = 13000068
+                else
+                    break
+                end
+            elseif _pc == 13000052 then
+                r2 = 0
+                if r2 < r16 then
+                    _pc = 13000009
+                else
+                    _pc = 13000040
+                end
+            elseif _pc == 13000055 then
+                if (r7.Position - Vector3.new(-5556, 314, -2988)).Magnitude <= 1600 then
+                    _pc = 13000021
+                else
+                    _pc = 13000040
+                end
+            elseif _pc == 13000060 then
+                r8 = __up[5][1]
+                r7 = r8:MobCheck(r4)
+                if r7 then
+                    _pc = 13000034
+                else
+                    _pc = 13000040
+                end
+            elseif _pc == 13000068 then
+                if r4.Name ~= "rip_indra True Form" then
+                    _pc = 13000060
+                else
+                    _pc = 13000048
+                end
+            elseif _pc == 13000071 then
+                r7 = r4.PrimaryPart
+                if r7 then
+                    _pc = 13000055
+                else
+                    _pc = 13000040
+                end
+            else
+                break
+            end
+        end
+        if r15 then
+            r14 = __up[6][1]
+            return r14.Attack(r14, r15, true, r19, true)
+        else
+            return
+        end
+    end
+end
+
+fn_4904 = function(__up)
+    return function()
+        local r6
+        r6 = {}
+        __up[1][1] = r6
+    end
+end
+
+Helper_Soul_Reaper_6153 = function(__up)
+    return function()
+        local r2, r3, r4
+        r2 = __up[1][1]("Soul Reaper")
+        if r2 then
+            return
+        else
+            r3 = __up[2][1]
+            r2 = r3:CheckToolName("Hallow Essence")
+            if r2 then
+                __up[2][1]:EquipTool("Hallow Essence")
+                r3 = __up[3][1]
+                r2 = r3.ToPos
+                r4 = table.pack(CFrame.new(-8932.322265625, 146.83154296875, 6062.55078125))
+                return r2(r3, table.unpack(r4, 1, r4.n))
+            else
+                return
+            end
+        end
+    end
+end
+
+Loader_Humanoid_6193 = function(__up)
+    return function()
+        local _for_idx, _for_lim, _for_step = {}, {}, {}
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r2, r3, r4, r5, r6, r7, r8, r10, r11, r12, r13, r14, r15, r16, r17, r18
+        local r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r33, r34, r36
+        local r38, r39, r40
+        r38 = __up[1][1].Character
+        r36 = __up[2][1](r38)
+        if r38 then
+            r3 = r38
+            r2 = r3:FindFirstChildOfClass("Humanoid")
+            if r36 then
+                if r2 then
+                    if 0 < r2.Health then
+                        if __up[3][1].Value < 200 then
+                            __up[4][1]("Saber Quest", "Level 200+ is required for Saber Quest!", 5)
+                            if __up[5][1].AutoUnlockSaber then
+                                if __up[5][1].AutoUnlockSaber.Stop then
+                                    r2 = __up[5][1].AutoUnlockSaber.Stop
+                                    r2()
+                                    return
+                                else
+                                    return
+                                end
+                            else
+                                return
+                            end
+                        else
+                            r4 = __up[6][1]
+                            r3 = r4:CheckToolName("Saber")
+                            local _pc6 = -1
+                            while _pc6 do
+                                if _pc6 == -1 then
+                                    if r3 then
+                                        _pc6 = 15000478
+                                    else
+                                        _pc6 = 1901088
+                                    end
+                                elseif _pc6 == 1900020 then
+                                    r2 = __up[8][1]
+                                    r5 = tick()
+                                    r2.BurnAt = r5
+                                    _for_idx[6], _for_lim[6], _for_step[6] = 0 - 1, 1 + 0, 1 + 0
+                                    _for_idx[6] += _for_step[6]
+                                    if (if _for_step[6] <= 0 then _for_idx[6] >= _for_lim[6] else _for_idx[6] <= _for_lim[6]) then
+                                        r6 = _for_idx[6]
+                                        while true do
+                                            r2 = pcall
+                                            r3 = __up[13][1].firetouchinterest
+                                            r2(r3, r4, r34, r6)
+                                            _for_idx[6] += _for_step[6]
+                                            if (if _for_step[6] <= 0 then _for_idx[6] >= _for_lim[6] else _for_idx[6] <= _for_lim[6]) then
+                                                r6 = _for_idx[6]
+                                            else
+                                                break
+                                            end
+                                        end
+                                    end
+                                    return
+                                elseif _pc6 == 1900044 then
+                                    r28 = r25
+                                    r27 = r28:FindFirstChild("HumanoidRootPart")
+                                    r2 = r27
+                                    if r2 then
+                                        _pc6 = 18800481
+                                    else
+                                        _pc6 = 18800510
+                                    end
+                                elseif _pc6 == 1900051 then
+                                    r16 = __up[8][1].Data
+                                    r33 = __up[12][1].Map:FindFirstChild("Jungle")
+                                    r3 = __up[12][1].Map
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Desert")
+                                    r34 = r4
+                                    r6 = __up[12][1].Map
+                                    r5 = r6:FindFirstChild("Ice")
+                                    r8 = r5
+                                    if r33 then
+                                        r3 = r33
+                                        r2 = r3.FindFirstChild
+                                        r4 = r2(r3, "QuestPlates")
+                                    else
+                                        r4 = r33
+                                    end
+                                    r17 = false
+                                    _for_idx[1], _for_lim[1], _for_step[1] = 1 - 1, 5 + 0, 1 + 0
+                                    _pc6 = 1900607
+                                elseif _pc6 == 1900087 then
+                                    r3 = r34
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Fire")
+                                    r34 = r4
+                                    if r34 then
+                                        _pc6 = 1900153
+                                    else
+                                        _pc6 = 1900571
+                                    end
+                                elseif _pc6 == 1900134 then
+                                    r17 = true
+                                    if __up[8][1].PlateTried[r15] then
+                                        _pc6 = 1900607
+                                    else
+                                        _pc6 = 15000077
+                                    end
+                                elseif _pc6 == 1900153 then
+                                    r29 = r34
+                                    r28 = r29:IsA("BasePart")
+                                    if r28 then
+                                        _pc6 = 1900543
+                                    else
+                                        _pc6 = 1900571
+                                    end
+                                elseif _pc6 == 1900173 then
+                                    __up[6][1]:EquipTool(r27)
+                                    if r34 then
+                                        _pc6 = 1900608
+                                    else
+                                        _pc6 = 1900571
+                                    end
+                                elseif _pc6 == 1900192 then
+                                    r2 = tick()
+                                    if 5.5 <= r2 - __up[8][1].BurnAt then
+                                        r6 = __up[12][1].CommF_
+                                        __up[11][1](r6, "ProQuestProgress", "DestroyTorch")
+                                        r2 = __up[8][1]
+                                        r5 = __up[8][1]
+                                        r7 = __up[8][1]
+                                        r12 = tick()
+                                        r2.Data = r39
+                                        r5.BurnAt = r40
+                                        r7.NextAt = r12 + 2
+                                        return
+                                    end
+                                    _pc6 = 18800085
+                                elseif _pc6 == 1900212 then
+                                    if __up[8][1].BurnAt then
+                                        r4 = __up[8][1]
+                                        __up[8][1].Data = r40
+                                        r4.BurnAt = r39
+                                        return
+                                    end
+                                    if r33 then
+                                        _pc6 = 1900452
+                                    else
+                                        _pc6 = 1900520
+                                    end
+                                elseif _pc6 == 1900214 then
+                                    if r16.Plates[r15] then
+                                        _pc6 = 1900607
+                                    else
+                                        _pc6 = 1900134
+                                    end
+                                elseif _pc6 == 1900302 then
+                                    r2 = __up[8][1]
+                                    r4 = tick()
+                                    r2.NextAt = r4 + 2
+                                    r3 = __up[12][1].CommF_
+                                    r2, r3 = __up[11][1](r3, "ProQuestProgress")
+                                    if not r2 then
+                                        __up[4][1]("Saber Quest", "Waiting for quest progress in Middle Town.", 5)
+                                        return
+                                    end
+                                    r2 = type(r3)
+                                    if r2 ~= "table" then
+                                        __up[4][1]("Saber Quest", "Waiting for quest progress in Middle Town.", 5)
+                                        return
+                                    end
+                                    _pc6 = 1900399
+                                elseif _pc6 == 1900322 then
+                                    __up[8][1].FilledCup = r40
+                                    if r34 then
+                                        _pc6 = 1900901
+                                    else
+                                        _pc6 = 1900907
+                                    end
+                                elseif _pc6 == 1900332 then
+                                    r24 = CFrame.new(1457.87683, 88.3775, -1390.6892)
+                                    r26 = __up[7][1]
+                                    r27 = { "Sick Man", "SickMan" }
+                                    r25 = r26:DetectNpc(r27)
+                                    if r25 then
+                                        _pc6 = 1900483
+                                    else
+                                        _pc6 = 18800069
+                                    end
+                                elseif _pc6 == 1900346 then
+                                    r30 = r33
+                                    r29 = r30:IsA("BasePart")
+                                    if r29 then
+                                        _pc6 = 1900873
+                                    else
+                                        _pc6 = 1900520
+                                    end
+                                elseif _pc6 == 1900389 then
+                                    r5 = __up[8][1]
+                                    r7 = {}
+                                    __up[8][1].Data = r3
+                                    r5.PlateTried = r7
+                                    return
+                                elseif _pc6 == 1900394 then
+                                    r4 = r3.Plates
+                                    r2 = type(r4)
+                                    if r2 ~= "table" then
+                                        __up[4][1]("Saber Quest", "Waiting for quest progress in Middle Town.", 5)
+                                        return
+                                    end
+                                    _pc6 = 1900389
+                                elseif _pc6 == 1900399 then
+                                    if r3.UsedRelic then
+                                        _pc6 = 1900389
+                                    else
+                                        _pc6 = 1900394
+                                    end
+                                elseif _pc6 == 1900411 then
+                                    r30 = __up[8][1]
+                                    if r30.Data then
+                                        _pc6 = 1900051
+                                    else
+                                        _pc6 = 1901166
+                                    end
+                                elseif _pc6 == 1900445 then
+                                    r28 = __up[6][1]
+                                    r27 = r28:CheckToolName("Torch")
+                                    if r27 then
+                                        _pc6 = 1900173
+                                    else
+                                        _pc6 = 1900212
+                                    end
+                                elseif _pc6 == 1900452 then
+                                    r3 = r33
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Torch")
+                                    r33 = r4
+                                    if r33 then
+                                        _pc6 = 1900346
+                                    else
+                                        _pc6 = 1900520
+                                    end
+                                elseif _pc6 == 1900476 then
+                                    if r16.UsedCup then
+                                        _pc6 = 18800628
+                                    else
+                                        _pc6 = 1901077
+                                    end
+                                elseif _pc6 == 1900483 then
+                                    r28 = r25
+                                    r29 = __up[14][1].Workspace
+                                    r27 = r28:IsDescendantOf(r29)
+                                    if r27 then
+                                        _pc6 = 1900044
+                                    else
+                                        _pc6 = 18800069
+                                    end
+                                elseif _pc6 == 1900489 then
+                                    r26 = __up[8][1].Data
+                                    if r26 then
+                                        _pc6 = 1901111
+                                    else
+                                        _pc6 = 1900411
+                                    end
+                                elseif _pc6 == 1900507 then
+                                    if __up[8][1].Character ~= r38 then
+                                        r2 = { Character = r38 }
+                                        r4 = __up[8][1].BossPhase
+                                        r2.BossPhase = r4
+                                        __up[8][1] = r2
+                                    end
+                                    if not __up[8][1].BossPhase then
+                                        if __up[8][1].RelicPending then
+                                            r5 = __up[6][1]
+                                            r4 = r5:CheckToolName("Relic")
+                                            if not r4 then
+                                                if __up[8][1].NextAt then
+                                                    r2 = tick()
+                                                    if r2 < __up[8][1].NextAt then
+                                                        return
+                                                    end
+                                                end
+                                                r4 = __up[8][1]
+                                                __up[8][1].BossPhase = true
+                                                r4.RelicPending = r39
+                                            end
+                                        end
+                                    end
+                                    if __up[8][1].BossPhase then
+                                        _pc6 = 15000471
+                                    else
+                                        _pc6 = 1900489
+                                    end
+                                elseif _pc6 == 1900520 then
+                                    r28 = CFrame.new(-1611.09485, 16.2000656, 133.827881)
+                                    if 8 < (r36.Position - r28.Position).Magnitude then
+                                        r27 = __up[10][1]
+                                        r26 = r27.ToPos
+                                        r26(r27, r28, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 1900543 then
+                                    r30 = r34.CFrame
+                                    if not r30 then
+                                        __up[8][1].BurnAt = r40
+                                        return
+                                    end
+                                    if 6 < (r36.Position - r30.Position).Magnitude then
+                                        r29 = __up[10][1]
+                                        r28 = r29.ToPos
+                                        r28(r29, r30, true)
+                                        __up[8][1].BurnAt = r40
+                                        return
+                                    end
+                                    if r27.Parent ~= r38 then
+                                        __up[8][1].BurnAt = r40
+                                        return
+                                    end
+                                    r3 = r27
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Handle")
+                                    if not r4 then
+                                        return
+                                    end
+                                    r30 = r4
+                                    r29 = r30:IsA("BasePart")
+                                    if not r29 then
+                                        return
+                                    end
+                                    if __up[8][1].BurnAt then
+                                        _pc6 = 1900192
+                                    else
+                                        _pc6 = 1900020
+                                    end
+                                elseif _pc6 == 1900571 then
+                                    __up[8][1].BurnAt = r39
+                                    r28 = CFrame.new(1114.61475, 5.04679728, 4350.22803)
+                                    if 8 < (r36.Position - r28.Position).Magnitude then
+                                        r27 = __up[10][1]
+                                        r26 = r27.ToPos
+                                        r26(r27, r28, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 1900607 then
+                                    _for_idx[1] += _for_step[1]
+                                    if (if _for_step[1] <= 0 then _for_idx[1] >= _for_lim[1] else _for_idx[1] <= _for_lim[1]) then
+                                        r15 = _for_idx[1]
+                                        _pc6 = 1900214
+                                    else
+                                        _pc6 = 1901074
+                                    end
+                                elseif _pc6 == 1900608 then
+                                    r3 = r34
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Burn")
+                                    r34 = r4
+                                    if r34 then
+                                        _pc6 = 1900087
+                                    else
+                                        _pc6 = 1900571
+                                    end
+                                elseif _pc6 == 1900617 then
+                                    __up[6][1]:EquipTool(r23)
+                                    if r23.Parent ~= r38 then
+                                        return
+                                    end
+                                    if __up[8][1].FilledCup ~= r23 then
+                                        _pc6 = 18800568
+                                    else
+                                        _pc6 = 1900332
+                                    end
+                                elseif _pc6 == 1900873 then
+                                    r30 = r33.CFrame
+                                    if not r30 then
+                                        return
+                                    end
+                                    if 6 < (r36.Position - r30.Position).Magnitude then
+                                        r29 = __up[10][1]
+                                        r28 = r29.ToPos
+                                        r28(r29, r30, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        r2 = tick()
+                                        if not (__up[8][1].NextAt <= r2) then
+                                            return
+                                        end
+                                    end
+                                    _for_idx[5], _for_lim[5], _for_step[5] = 0 - 1, 1 + 0, 1 + 0
+                                    _for_idx[5] += _for_step[5]
+                                    if (if _for_step[5] <= 0 then _for_idx[5] >= _for_lim[5] else _for_idx[5] <= _for_lim[5]) then
+                                        r6 = _for_idx[5]
+                                        while true do
+                                            r2 = pcall
+                                            r3 = __up[13][1].firetouchinterest
+                                            r2(r3, r36, r33, r6)
+                                            _for_idx[5] += _for_step[5]
+                                            if (if _for_step[5] <= 0 then _for_idx[5] >= _for_lim[5] else _for_idx[5] <= _for_lim[5]) then
+                                                r6 = _for_idx[5]
+                                            else
+                                                break
+                                            end
+                                        end
+                                    end
+                                    r3 = __up[12][1].CommF_
+                                    __up[11][1](r3, "ProQuestProgress", "GetTorch")
+                                    r2 = __up[8][1]
+                                    r4 = tick()
+                                    r2.NextAt = r4 + 2
+                                    return
+                                elseif _pc6 == 1900900 then
+                                    return
+                                elseif _pc6 == 1900901 then
+                                    r3 = r34
+                                    r2 = r3.FindFirstChild
+                                    r4 = r2(r3, "Cup", true)
+                                    r34 = r4
+                                    if r34 then
+                                        _pc6 = 1900953
+                                    else
+                                        _pc6 = 1900907
+                                    end
+                                elseif _pc6 == 1900907 then
+                                    r26 = CFrame.new(1112.46521, 4.92147732, 4364.55469)
+                                    if 8 < (r36.Position - r26.Position).Magnitude then
+                                        r25 = __up[10][1]
+                                        r24 = r25.ToPos
+                                        r24(r25, r26, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 1900918 then
+                                    _for_idx[4], _for_lim[4], _for_step[4] = 0 - 1, 1 + 0, 1 + 0
+                                    _for_idx[4] += _for_step[4]
+                                    if (if _for_step[4] <= 0 then _for_idx[4] >= _for_lim[4] else _for_idx[4] <= _for_lim[4]) then
+                                        r6 = _for_idx[4]
+                                        while true do
+                                            r2 = pcall
+                                            r3 = __up[13][1].firetouchinterest
+                                            r2(r3, r36, r34, r6)
+                                            _for_idx[4] += _for_step[4]
+                                            if (if _for_step[4] <= 0 then _for_idx[4] >= _for_lim[4] else _for_idx[4] <= _for_lim[4]) then
+                                                r6 = _for_idx[4]
+                                            else
+                                                break
+                                            end
+                                        end
+                                    end
+                                    r3 = __up[12][1].CommF_
+                                    if not not r30 then
+                                        __up[11][1](r3, "ProQuestProgress", "GetCup")
+                                        r2 = __up[8][1]
+                                        r4 = tick()
+                                        r2.NextAt = r4 + 2
+                                        return
+                                    end
+                                    _pc6 = 1900302
+                                elseif _pc6 == 1900922 then
+                                    r28 = r34.CFrame
+                                    if r28 then
+                                        _pc6 = 1900924
+                                    else
+                                        _pc6 = 1900900
+                                    end
+                                elseif _pc6 == 1900924 then
+                                    if 6 < (r36.Position - r28.Position).Magnitude then
+                                        r27 = __up[10][1]
+                                        r26 = r27.ToPos
+                                        r26(r27, r28, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 1900941
+                                    else
+                                        _pc6 = 1900918
+                                    end
+                                elseif _pc6 == 1900941 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 1900918
+                                    else
+                                        _pc6 = 1900900
+                                    end
+                                elseif _pc6 == 1900953 then
+                                    r28 = r34
+                                    r27 = r28:IsA("BasePart")
+                                    if r27 then
+                                        _pc6 = 1900922
+                                    else
+                                        _pc6 = 1900907
+                                    end
+                                elseif _pc6 == 1901074 then
+                                    if r17 then
+                                        __up[8][1].Data = r40
+                                        return
+                                    end
+                                    if r16.UsedTorch then
+                                        _pc6 = 1900476
+                                    else
+                                        _pc6 = 1900445
+                                    end
+                                elseif _pc6 == 1901077 then
+                                    r24 = __up[6][1]
+                                    r23 = r24:CheckToolName("Cup")
+                                    if r23 then
+                                        _pc6 = 1900617
+                                    else
+                                        _pc6 = 1900322
+                                    end
+                                elseif _pc6 == 1901088 then
+                                    r3 = __up[7][1]
+                                    r2 = r3:CheckInventory("Saber", true)
+                                    if r2 then
+                                        _pc6 = 15000478
+                                    else
+                                        _pc6 = 1900507
+                                    end
+                                elseif _pc6 == 1901111 then
+                                    r26 = __up[8][1].Data.UsedRelic
+                                    if r26 then
+                                        _pc6 = 15000471
+                                    else
+                                        _pc6 = 1900411
+                                    end
+                                elseif _pc6 == 1901166 then
+                                    r28 = CFrame.new(-703.16748, 9.55188751, 1575.1864)
+                                    if 100 < (r36.Position - r28.Position).Magnitude then
+                                        r27 = __up[10][1]
+                                        r26 = r27.ToPos
+                                        r26(r27, r28, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        r2 = tick()
+                                        if r2 < __up[8][1].NextAt then
+                                            return
+                                        end
+                                    end
+                                    _pc6 = 1900302
+                                elseif _pc6 == 15000077 then
+                                    if r4 then
+                                        _pc6 = 15000642
+                                    else
+                                        _pc6 = 15001048
+                                    end
+                                elseif _pc6 == 15000283 then
+                                    r11 = r4
+                                    r10 = r11:IsA("BasePart")
+                                    if r10 then
+                                        _pc6 = 15000593
+                                    else
+                                        _pc6 = 15001048
+                                    end
+                                elseif _pc6 == 15000285 then
+                                    r5 = r4:FindFirstChild("Button")
+                                    r4 = r5
+                                    if r4 then
+                                        _pc6 = 15000283
+                                    else
+                                        _pc6 = 15001048
+                                    end
+                                elseif _pc6 == 15000430 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 15000436
+                                    else
+                                        _pc6 = 15001047
+                                    end
+                                elseif _pc6 == 15000436 then
+                                    _for_idx[2], _for_lim[2], _for_step[2] = 0 - 1, 1 + 0, 1 + 0
+                                    _for_idx[2] += _for_step[2]
+                                    if (if _for_step[2] <= 0 then _for_idx[2] >= _for_lim[2] else _for_idx[2] <= _for_lim[2]) then
+                                        r14 = _for_idx[2]
+                                        while true do
+                                            r10 = pcall
+                                            r11 = __up[13][1].firetouchinterest
+                                            r10(r11, r36, r4, r14)
+                                            _for_idx[2] += _for_step[2]
+                                            if (if _for_step[2] <= 0 then _for_idx[2] >= _for_lim[2] else _for_idx[2] <= _for_lim[2]) then
+                                                r14 = _for_idx[2]
+                                            else
+                                                break
+                                            end
+                                        end
+                                    end
+                                    r3 = __up[12][1].CommF_
+                                    r2 = __up[11][1](r3, "ProQuestProgress", "Plate", r15)
+                                    if r2 then
+                                        r2 = __up[8][1].PlateTried
+                                        r2[r15] = true
+                                    end
+                                    r2 = __up[8][1]
+                                    r4 = tick()
+                                    r2.NextAt = r4 + 1
+                                    return
+                                elseif _pc6 == 15000471 then
+                                    __up[8][1].BossPhase = true
+                                    r5 = __up[6][1]
+                                    r4 = r5:GetEnemies("Saber Expert")
+                                    if r4 then
+                                        r3 = __up[9][1]
+                                        r2 = r3.Attack
+                                        r2(r3, r4, r39, r39, true)
+                                        return
+                                    else
+                                        r3 = __up[10][1]
+                                        r2 = r3.ToPos
+                                        r4 = table.pack(CFrame.new(-1458.895, 29.887, -50.634))
+                                        r2(r3, table.unpack(r4, 1, r4.n))
+                                        return
+                                    end
+                                elseif _pc6 == 15000478 then
+                                    __up[4][1]("Saber Quest", "Saber is already unlocked!", 5)
+                                    if __up[5][1].AutoUnlockSaber then
+                                        if __up[5][1].AutoUnlockSaber.Stop then
+                                            r2 = __up[5][1].AutoUnlockSaber.Stop
+                                            r2()
+                                            return
+                                        end
+                                    end
+                                    return
+                                elseif _pc6 == 15000503 then
+                                    if 6 < (r36.Position - r12.Position).Magnitude then
+                                        r11 = __up[10][1]
+                                        r10 = r11.ToPos
+                                        r10(r11, r12, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 15000430
+                                    else
+                                        _pc6 = 15000436
+                                    end
+                                elseif _pc6 == 15000593 then
+                                    r5 = __up[8][1]
+                                    __up[8][1].ScoutAt = r39
+                                    r5.ScoutSide = r40
+                                    r12 = r4.CFrame
+                                    if r12 then
+                                        _pc6 = 15000503
+                                    else
+                                        _pc6 = 15001047
+                                    end
+                                elseif _pc6 == 15000642 then
+                                    r5 = r4:FindFirstChild("Plate" .. r15)
+                                    r4 = r5
+                                    if r4 then
+                                        _pc6 = 15000285
+                                    else
+                                        _pc6 = 15001048
+                                    end
+                                elseif _pc6 == 15001047 then
+                                    return
+                                elseif _pc6 == 15001048 then
+                                    if not __up[8][1].ScoutAt then
+                                        r2 = __up[8][1]
+                                        r4 = __up[8][1]
+                                        r6 = tick()
+                                        r2.ScoutAt = r6
+                                        r4.ScoutSide = false
+                                    end
+                                    r2 = tick()
+                                    if 10 <= r2 - __up[8][1].ScoutAt then
+                                        r2 = __up[8][1]
+                                        r4 = __up[8][1]
+                                        r6 = tick()
+                                        r7 = not __up[8][1].ScoutSide
+                                        r2.ScoutAt = r6
+                                        r4.ScoutSide = r7
+                                    end
+                                    if __up[8][1].ScoutSide then
+                                        r12 = CFrame.new(-1289.97009, 18.6214314, -343.44754)
+                                    else
+                                        r12 = CFrame.new(-1598.08911, 35.5501175, 153.377838)
+                                    end
+                                    if 30 < (r36.Position - r12.Position).Magnitude then
+                                        r11 = __up[10][1]
+                                        r10 = r11.ToPos
+                                        r10(r11, r12, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 18800001 then
+                                    r16 = CFrame.new(-1405.3678, 29.97733, 4.56858)
+                                    if 8 < (r36.Position - r16.Position).Magnitude then
+                                        r15 = __up[10][1]
+                                        r14 = r15.ToPos
+                                        r14(r15, r16, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 18800040 then
+                                    r18 = r6.CFrame
+                                    if r18 then
+                                        _pc6 = 18800748
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800069 then
+                                    if r24 then
+                                        _pc6 = 18800867
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800085 then
+                                    return
+                                elseif _pc6 == 18800093 then
+                                    r28 = r25
+                                    r27 = r28:FindFirstChildWhichIsA("BasePart")
+                                    r2 = r27
+                                    if r2 then
+                                        _pc6 = 18800481
+                                    else
+                                        _pc6 = 18800228
+                                    end
+                                elseif _pc6 == 18800100 then
+                                    r16 = r2.CFrame
+                                    if r16 then
+                                        _pc6 = 18800823
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800102 then
+                                    r24 = r20
+                                    r25 = __up[14][1].Workspace
+                                    r23 = r24:IsDescendantOf(r25)
+                                    if r23 then
+                                        _pc6 = 18800108
+                                    else
+                                        _pc6 = 18800828
+                                    end
+                                elseif _pc6 == 18800108 then
+                                    r24 = r20
+                                    r23 = r24:FindFirstChild("HumanoidRootPart")
+                                    r2 = r23
+                                    if r2 then
+                                        _pc6 = 18800100
+                                    else
+                                        _pc6 = 18800122
+                                    end
+                                elseif _pc6 == 18800115 then
+                                    r24 = r20
+                                    r23 = r24:IsA("Model")
+                                    if r23 then
+                                        _pc6 = 18800131
+                                    else
+                                        _pc6 = 18800828
+                                    end
+                                elseif _pc6 == 18800122 then
+                                    r2 = r20.PrimaryPart
+                                    if r2 then
+                                        _pc6 = 18800100
+                                    else
+                                        _pc6 = 18800124
+                                    end
+                                elseif _pc6 == 18800124 then
+                                    r24 = r20
+                                    r23 = r24:FindFirstChildWhichIsA("BasePart")
+                                    r2 = r23
+                                    if r2 then
+                                        _pc6 = 18800100
+                                    else
+                                        _pc6 = 18800115
+                                    end
+                                elseif _pc6 == 18800131 then
+                                    r16 = r20:GetPivot()
+                                    if r16 then
+                                        _pc6 = 18800823
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800159 then
+                                    if r3.Name == "Final" then
+                                        _pc6 = 18800531
+                                    else
+                                        _pc6 = 18800493
+                                    end
+                                elseif _pc6 == 18800165 then
+                                    r14 = __up[6][1]
+                                    r13 = r14:CheckToolName("Relic")
+                                    if r13 then
+                                        _pc6 = 18801084
+                                    else
+                                        _pc6 = 18800768
+                                    end
+                                elseif _pc6 == 18800228 then
+                                    r28 = r25
+                                    r27 = r28:IsA("Model")
+                                    if r27 then
+                                        _pc6 = 18800788
+                                    else
+                                        _pc6 = 18800069
+                                    end
+                                elseif _pc6 == 18800248 then
+                                    r2 = __up[8][1]
+                                    r4 = __up[8][1]
+                                    r6 = __up[8][1]
+                                    r10 = __up[8][1]
+                                    r15 = tick()
+                                    r2.Data = r40
+                                    r4.Mob = r39
+                                    r6.MobWaitAt = r39
+                                    r10.NextAt = r15 + 2
+                                    return
+                                elseif _pc6 == 18800330 then
+                                    if r16.KilledMob then
+                                        _pc6 = 18800416
+                                    else
+                                        _pc6 = 18801084
+                                    end
+                                elseif _pc6 == 18800414 then
+                                    if r6 then
+                                        _pc6 = 18800040
+                                    else
+                                        _pc6 = 18800001
+                                    end
+                                elseif _pc6 == 18800416 then
+                                    if r16.UsedRelic then
+                                        _pc6 = 18801084
+                                    else
+                                        _pc6 = 18800165
+                                    end
+                                elseif _pc6 == 18800481 then
+                                    r24 = r2.CFrame
+                                    if r24 then
+                                        _pc6 = 18800867
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800493 then
+                                    r6 = r40
+                                    local _tv1, _tv2 = _tfor_fn[3](_tfor_st[3], _tfor_var[3])
+                                    _tfor_var[3] = _tv1
+                                    if _tfor_var[3] ~= nil then
+                                        r2, r3 = _tv1, _tv2
+                                        _pc6 = 18800159
+                                    else
+                                        _pc6 = 18800414
+                                    end
+                                elseif _pc6 == 18800510 then
+                                    r2 = r25.PrimaryPart
+                                    if r2 then
+                                        _pc6 = 18800481
+                                    else
+                                        _pc6 = 18800093
+                                    end
+                                elseif _pc6 == 18800531 then
+                                    r15 = r3
+                                    r14 = r15:FindFirstChild("Invis")
+                                    if not r14 then
+                                        _pc6 = 18801148
+                                    else
+                                        _pc6 = 18800493
+                                    end
+                                elseif _pc6 == 18800556 then
+                                    r18 = __up[8][1].Mob
+                                    r17 = r18:FindFirstChildOfClass("Humanoid")
+                                    if r17 then
+                                        _pc6 = 18801009
+                                    else
+                                        _pc6 = 18800812
+                                    end
+                                elseif _pc6 == 18800568 then
+                                    if r8 then
+                                        _pc6 = 18800999
+                                    else
+                                        _pc6 = 18800723
+                                    end
+                                elseif _pc6 == 18800597 then
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 18800623
+                                    else
+                                        _pc6 = 18800981
+                                    end
+                                elseif _pc6 == 18800605 then
+                                    if r16.UsedRelic then
+                                        _pc6 = 18800085
+                                    else
+                                        _pc6 = 18801067
+                                    end
+                                elseif _pc6 == 18800623 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 18800981
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800628 then
+                                    if r16.TalkedSon then
+                                        _pc6 = 18800330
+                                    else
+                                        _pc6 = 18800768
+                                    end
+                                elseif _pc6 == 18800634 then
+                                    r5 = ipairs
+                                    r7 = table.pack(r33:GetChildren())
+                                    r3 = r7
+                                    r2, r3, r4 = r5(table.unpack(r3, 1, r3.n))
+                                    _tfor_fn[3], _tfor_st[3], _tfor_var[3] = __tfor_prep(r2, r3, r4)
+                                    _pc6 = 18800493
+                                elseif _pc6 == 18800645 then
+                                    if 6 < (r36.Position - r26.Position).Magnitude then
+                                        r25 = __up[10][1]
+                                        r24 = r25.ToPos
+                                        r24(r25, r26, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 18800651
+                                    else
+                                        _pc6 = 18800669
+                                    end
+                                elseif _pc6 == 18800651 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 18800669
+                                    else
+                                        _pc6 = 18800715
+                                    end
+                                elseif _pc6 == 18800669 then
+                                    r5 = r23
+                                    r4 = r5:FindFirstChild("Handle")
+                                    if r8 then
+                                        r26 = r8
+                                        r25 = r26:IsA("BasePart")
+                                        if r25 then
+                                            if r4 then
+                                                r26 = r4
+                                                r25 = r26:IsA("BasePart")
+                                                if r25 then
+                                                    _for_idx[8], _for_lim[8], _for_step[8] = 0 - 1, 1 + 0, 1 + 0
+                                                    _for_idx[8] += _for_step[8]
+                                                    if (if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8]) then
+                                                        r6 = _for_idx[8]
+                                                        while true do
+                                                            r2 = pcall
+                                                            r3 = __up[13][1].firetouchinterest
+                                                            r2(r3, r4, r8, r6)
+                                                            _for_idx[8] += _for_step[8]
+                                                            if (if _for_step[8] <= 0 then _for_idx[8] >= _for_lim[8] else _for_idx[8] <= _for_lim[8]) then
+                                                                r6 = _for_idx[8]
+                                                            else
+                                                                break
+                                                            end
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                    r20 = __up[12][1].CommF_
+                                    r19, r20 = __up[11][1](r20, "ProQuestProgress", "FillCup", r23)
+                                    if r19 then
+                                        if r20 ~= false then
+                                            __up[8][1].FilledCup = r23
+                                        end
+                                    end
+                                    r2 = __up[8][1]
+                                    r4 = tick()
+                                    r2.NextAt = r4 + 2
+                                    return
+                                elseif _pc6 == 18800707 then
+                                    r26 = r8.CFrame
+                                    if r26 then
+                                        _pc6 = 18800645
+                                    else
+                                        _pc6 = 18800715
+                                    end
+                                elseif _pc6 == 18800715 then
+                                    return
+                                elseif _pc6 == 18800716 then
+                                    r25 = r8
+                                    r24 = r25:IsA("BasePart")
+                                    if r24 then
+                                        _pc6 = 18800707
+                                    else
+                                        _pc6 = 18800723
+                                    end
+                                elseif _pc6 == 18800723 then
+                                    r24 = CFrame.new(1395.77307, 37.4733238, -1324.34631)
+                                    if 8 < (r36.Position - r24.Position).Magnitude then
+                                        r23 = __up[10][1]
+                                        r22 = r23.ToPos
+                                        r22(r23, r24, true)
+                                        return
+                                    else
+                                        return
+                                    end
+                                elseif _pc6 == 18800748 then
+                                    if 6 < (r36.Position - r18.Position).Magnitude then
+                                        r17 = __up[10][1]
+                                        r16 = r17.ToPos
+                                        r16(r17, r18, true)
+                                        return
+                                    end
+                                    if r13.Parent ~= r38 then
+                                        _pc6 = 18800085
+                                    else
+                                        _pc6 = 18800597
+                                    end
+                                elseif _pc6 == 18800754 then
+                                    r3 = __up[12][1].CommF_
+                                    __up[11][1](r3, "ProQuestProgress", "SickMan")
+                                    r2 = __up[8][1]
+                                    r4 = __up[8][1]
+                                    r6 = __up[8][1]
+                                    r11 = tick()
+                                    r2.Data = r40
+                                    r4.FilledCup = r39
+                                    r6.NextAt = r11 + 2
+                                    return
+                                elseif _pc6 == 18800768 then
+                                    r16 = CFrame.new(-909.106689, 13.7520342, 4077.34888)
+                                    r21 = __up[7][1]
+                                    r22 = {
+                                        "Rich Man",
+                                        "Rich Son",
+                                        "RichSon",
+                                    }
+                                    r20 = r21:DetectNpc(r22)
+                                    if r20 then
+                                        _pc6 = 18800102
+                                    else
+                                        _pc6 = 18800828
+                                    end
+                                elseif _pc6 == 18800776 then
+                                    r17 = __up[6][1]
+                                    r16 = r17:GetEnemies("Mob Leader")
+                                    if r16 then
+                                        r4 = __up[8][1]
+                                        __up[8][1].Mob = r16
+                                        r4.MobWaitAt = r39
+                                        r15 = __up[9][1]
+                                        r14 = r15.Attack
+                                        r14(r15, r16, r40, r40, true)
+                                        return
+                                    end
+                                    if __up[8][1].Mob then
+                                        _pc6 = 18800863
+                                    else
+                                        _pc6 = 18800812
+                                    end
+                                elseif _pc6 == 18800788 then
+                                    r24 = r25:GetPivot()
+                                    if r24 then
+                                        _pc6 = 18800867
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800812 then
+                                    r16 = CFrame.new(-2967.6, -4.9, 5328.7)
+                                    if 100 < (r36.Position - r16.Position).Magnitude then
+                                        r15 = __up[10][1]
+                                        r14 = r15.ToPos
+                                        r14(r15, r16, true)
+                                        return
+                                    end
+                                    r2 = __up[8][1]
+                                    r4 = __up[8][1].MobWaitAt
+                                    if not r4 then
+                                        r5 = tick
+                                        r4 = r5()
+                                    end
+                                    r2.MobWaitAt = r4
+                                    r2 = tick()
+                                    if 30 <= r2 - __up[8][1].MobWaitAt then
+                                        r4 = __up[8][1]
+                                        __up[8][1].Data = r40
+                                        r4.MobWaitAt = r40
+                                        return
+                                    end
+                                    _pc6 = 18800085
+                                elseif _pc6 == 18800823 then
+                                    r3 = r16.Position
+                                    r2 = r36.Position - r3
+                                    if not r26 then
+                                        _pc6 = 18800858
+                                    else
+                                        _pc6 = 18800159
+                                    end
+                                elseif _pc6 == 18800828 then
+                                    if r16 then
+                                        _pc6 = 18800823
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800829 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 18800839
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18800839 then
+                                    r3 = __up[12][1].CommF_
+                                    __up[11][1](r3, "ProQuestProgress", "RichSon")
+                                    r2 = __up[8][1]
+                                    r4 = __up[8][1]
+                                    r7 = tick()
+                                    r2.Data = r40
+                                    r4.NextAt = r7 + 2
+                                    return
+                                elseif _pc6 == 18800858 then
+                                    if 8 < r2.Magnitude then
+                                        r15 = __up[10][1]
+                                        r14 = r15.ToPos
+                                        r14(r15, r16, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 18800829
+                                    else
+                                        _pc6 = 18800839
+                                    end
+                                elseif _pc6 == 18800863 then
+                                    if __up[8][1].Mob.Parent then
+                                        _pc6 = 18800556
+                                    else
+                                        _pc6 = 18800248
+                                    end
+                                elseif _pc6 == 18800867 then
+                                    if 8 < (r36.Position - r24.Position).Magnitude then
+                                        r23 = __up[10][1]
+                                        r22 = r23.ToPos
+                                        r22(r23, r24, true)
+                                        return
+                                    end
+                                    if __up[8][1].NextAt then
+                                        _pc6 = 18801096
+                                    else
+                                        _pc6 = 18800754
+                                    end
+                                elseif _pc6 == 18800981 then
+                                    r17 = r13
+                                    r16 = r17:FindFirstChild("Handle")
+                                    if r16 then
+                                        r18 = r16
+                                        r17 = r18:IsA("BasePart")
+                                        if r17 then
+                                            _for_idx[7], _for_lim[7], _for_step[7] = 0 - 1, 1 + 0, 1 + 0
+                                            _for_idx[7] += _for_step[7]
+                                            if (if _for_step[7] <= 0 then _for_idx[7] >= _for_lim[7] else _for_idx[7] <= _for_lim[7]) then
+                                                r18 = _for_idx[7]
+                                                while true do
+                                                    r14 = pcall
+                                                    r15 = __up[13][1].firetouchinterest
+                                                    r14(r15, r16, r6, r18)
+                                                    _for_idx[7] += _for_step[7]
+                                                    if (if _for_step[7] <= 0 then _for_idx[7] >= _for_lim[7] else _for_idx[7] <= _for_lim[7]) then
+                                                        r18 = _for_idx[7]
+                                                    else
+                                                        break
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                    r3 = __up[12][1].CommF_
+                                    r2, r3 = __up[11][1](r3, "ProQuestProgress", "PlaceRelic")
+                                    r4 = __up[8][1]
+                                    if r2 then
+                                        r6 = r3 ~= false
+                                    else
+                                        r6 = r2
+                                    end
+                                    r4.RelicPending = r6
+                                    if r2 then
+                                        if not (r3 ~= true) then
+                                            __up[8][1].BossPhase = true
+                                        end
+                                    end
+                                    r2 = __up[8][1]
+                                    r4 = __up[8][1]
+                                    r7 = tick()
+                                    r2.Data = r40
+                                    r4.NextAt = r7 + 2
+                                    return
+                                elseif _pc6 == 18800992 then
+                                    r6 = r8
+                                    r5 = r6:FindFirstChild("Water")
+                                    r8 = r5
+                                    if r8 then
+                                        _pc6 = 18800716
+                                    else
+                                        _pc6 = 18800723
+                                    end
+                                elseif _pc6 == 18800999 then
+                                    r6 = r8
+                                    r5 = r6:FindFirstChild("ParticleDrop")
+                                    r8 = r5
+                                    if r8 then
+                                        _pc6 = 18800992
+                                    else
+                                        _pc6 = 18800723
+                                    end
+                                elseif _pc6 == 18801009 then
+                                    r18 = __up[8][1].Mob
+                                    r17 = r18:FindFirstChildOfClass("Humanoid")
+                                    if r17.Health <= 0 then
+                                        _pc6 = 18800248
+                                    else
+                                        _pc6 = 18800812
+                                    end
+                                elseif _pc6 == 18801031 then
+                                    if r6 then
+                                        _pc6 = 18800040
+                                    else
+                                        _pc6 = 18800001
+                                    end
+                                elseif _pc6 == 18801067 then
+                                    r14 = __up[6][1]
+                                    r13 = r14:CheckToolName("Relic")
+                                    if not r13 then
+                                        return
+                                    end
+                                    __up[6][1]:EquipTool(r13)
+                                    r6 = r40
+                                    if r33 then
+                                        _pc6 = 18800634
+                                    else
+                                        _pc6 = 18801031
+                                    end
+                                elseif _pc6 == 18801084 then
+                                    if r16.KilledMob then
+                                        _pc6 = 18800605
+                                    else
+                                        _pc6 = 18800776
+                                    end
+                                elseif _pc6 == 18801096 then
+                                    r2 = tick()
+                                    if __up[8][1].NextAt <= r2 then
+                                        _pc6 = 18800754
+                                    else
+                                        _pc6 = 18800085
+                                    end
+                                elseif _pc6 == 18801123 then
+                                    r18 = r6
+                                    r17 = r18:FindFirstChild("Cross")
+                                    r6 = r17
+                                    if r6 then
+                                        _pc6 = 18801142
+                                    else
+                                        _pc6 = 18801132
+                                    end
+                                elseif _pc6 == 18801132 then
+                                    r18 = r3
+                                    r17 = r18:FindFirstChild("Part")
+                                    r6 = r17
+                                    if r6 then
+                                        _pc6 = 18801158
+                                    else
+                                        _pc6 = 18800493
+                                    end
+                                elseif _pc6 == 18801142 then
+                                    r18 = r6
+                                    r17 = r18:IsA("BasePart")
+                                    if r17 then
+                                        _pc6 = 18801158
+                                    else
+                                        _pc6 = 18801132
+                                    end
+                                elseif _pc6 == 18801148 then
+                                    r18 = r3
+                                    r17 = r18:FindFirstChild("Handle")
+                                    r6 = r17
+                                    if r6 then
+                                        _pc6 = 18801123
+                                    else
+                                        _pc6 = 18801132
+                                    end
+                                elseif _pc6 == 18801158 then
+                                    r18 = r6
+                                    r17 = r18:IsA("BasePart")
+                                    if r17 then
+                                        _pc6 = 18800414
+                                    else
+                                        _pc6 = 18800493
+                                    end
+                                else
+                                    break
+                                end
+                            end
+                        end
+                    else
+                        return
+                    end
+                else
+                    return
+                end
+            else
+                return
+            end
+        else
+            return
+        end
+    end
+end
+
+Helper_Core_6229 = function(__up)
+    return function()
+        __up[1][1]("Core")
+    end
+end
+
+Helper_Greybeard_6362 = function(__up)
+    return function()
+        __up[1][1]("Greybeard")
+    end
+end
+
+Bosses = function(__up)
+    return function(arg1)
+        local _C6 = { nil }
+        local _C14 = { nil }
+        local _C15 = { nil }
+        local r1, r2, r3, r4, r8, r10, r11, r13, r26
+        _C6[1] = __up[1][1]("Features")
+        r2 = __up[1][1]("Kit")
+        r1 = _C6[1].Register
+        r8 = _C6[1].List
+        r10 = r2.FarmMobs
+        r11 = r2.FightBoss
+        r13 = r2.RunEliteHunter
+        r1("AutoTushita", Helper_Tushita_1451({ __up[2], __up[3], __up[4], __up[5], __up[6], __up[7], __up[8], { r13 }, { r8 } }), __up[9][1])
+        r1("AutoYama", Helper_Yama_4478({ __up[2], __up[3], __up[4], { r13 }, __up[10], __up[11], __up[7], __up[12] }), __up[9][1])
+        r1("AutoRengoku", Helper_Awakened_Ice_Admiral_2927({ __up[5], __up[6], __up[11], __up[7], { r10 } }), __up[13][1])
+        _C14[1] = {}
+        _C6[1].Hook("AutoUnlockSaber", fn_4904({ _C14 }))
+        r1("AutoUnlockSaber", Loader_Humanoid_6193({ __up[11], __up[14], __up[15], __up[16], { r8 }, __up[5], __up[2], _C14, __up[6], __up[7], __up[17], __up[4], __up[12], __up[18] }), __up[19][1])
+        _C6[1] = r26
+        _C15[1] = 1
+        r1("AutoGetDBV2", Helper_YoruEvolution_2248({ __up[15], __up[11], __up[5], __up[2], _C6, __up[7], __up[3], __up[4], __up[16], _C15 }), __up[19][1])
+        r3 = Loader_Skull_Guitar_2720({ __up[2], __up[5], __up[20], __up[16], __up[8], __up[21], __up[3], __up[4], __up[15], __up[13], { r10 }, __up[6], __up[7], __up[10], __up[18], __up[22], __up[23], __up[11], __up[12] })
+        r4 = __up[9][1]
+        if not __up[9][1] then
+            r4 = __up[13][1]
+        end
+        r1("AutoGetSkullGuitar", r3, r4)
+        r1("AutoChest", Loader_God_s_Chalice_2770({ __up[5], __up[8], __up[24], __up[7], __up[11], __up[18], __up[2], __up[16] }), true)
+        r1("AutoFactoryRaid", Helper_Core_6229({ { r11 } }), __up[13][1])
+        r1("AutoFarmPirateRaid", Helper_HumanoidRootPart_4883({ __up[14], __up[11], __up[25], __up[4], __up[2], __up[6] }), __up[9][1])
+        r1("AutoSoulReaper", Helper_Soul_Reaper_6153({ { r11 }, __up[5], __up[7] }), __up[9][1])
+        r1("AutoGreybeard", Helper_Greybeard_6362({ { r11 } }), __up[19][1])
+        r1("AutoDarkbeard", Helper_Darkbeard_4870({ { r11 }, __up[5], __up[7] }), __up[13][1])
+        r1("AutoCursedCaptain", Helper_Cursed_Captain_1711({ { r11 } }), __up[13][1])
+        r1("AutoRipIndra", Helper_rip_indra_True_Form_4764({ __up[5], { r11 }, __up[8], __up[24], __up[7] }), __up[9][1])
+        r1("AutoFarmObservation", Helper_KenDodgesLeft_1340({ __up[18], __up[11], __up[3], __up[4], __up[19], __up[5], __up[13], __up[9], __up[7], __up[16] }), true)
+        r1("DummyTraining", Helper_Training_Dummy_1656({ __up[26], __up[3], __up[4], { r10 } }), __up[9][1])
+        return true
+    end
+end
+
+Helper_Interface_2228 = function(__up)
+    return function(arg1)
+        return __up[1][1]("Interface")(__up[2][1])
+    end
+end
+
+Loader_Fn_3228 = function(__up)
+    return function()
+        __up[1][1]()
+        if __up[2][1] then
+            return
+        else
+            pcall(__up[3][1].Destroy, __up[3][1])
+            return
+        end
+    end
+end
+
+fn_5295 = function(__up)
+    return function()
+        __up[1][1] = true
+        __up[2][1].Unload()
+    end
+end
+
+OpenWindow = function(__up)
+    return function(arg1)
+        local _C2 = { nil }
+        local r6, r8, r9, r12, r13, r14, r15, r16, r17, r19
+        r9 = __up[1][1]
+        _C2[1] = r9.CreateWindow
+        arg1 = {}
+        arg1.Title = "Quantum Onyx Next v38"
+        arg1.Subtitle = "Blox Fruit"
+        r6 = __up[2][1].Version
+        arg1.Version = r6
+        arg1.Theme = "Purple"
+        r12 = {}
+        r13 = { Name = "Vin", Role = "ServerOwner" }
+        r14 = { Name = "Flazhy", Role = "MainDeveloper" }
+        r15 = { Name = "Kiel", Role = "WebDesigner" }
+        r16 = { Name = "CudalPH", Role = "Tester" }
+        r17 = { Name = "Pierce", Role = "Support" }
+        r12[1] = r13
+        r12[2] = r14
+        r12[3] = r15
+        r12[4] = r16
+        r12[5] = r17
+        arg1.Credits = r12
+        r6 = __up[2][1].SaveFile
+        arg1.SaveFile = r6
+        r8 = _C2[1](r9, arg1)
+        _C2[1] = not r8
+        if _C2[1] then
+            return r19
+        else
+            __up[3][1].SetWindow(r8)
+            _C2[1] = r8.HomeTab.Icon
+            r6 = __up[4][1].Home
+            _C2[1].Image = r6
+            _C2[1] = false
+            if r8.CleanupHooks then
+                table.insert(r8.CleanupHooks, fn_5295({ _C2, __up[5] }))
+            end
+            __up[5][1].OnUnload(Loader_Fn_3228({ __up[6], _C2, { r8 } }))
+            return r8
+        end
+    end
+end
+
+Helper_Instance_4690 = function(__up)
+    return function(arg1, ...)
+        local _varargs = table.pack(...)
+        local r1, r4
+        if __up[1][1] then
+            r1 = __up[1][1](arg1)
+            if r1 ~= "Instance" then
+                r1 = table.pack(table.unpack(_varargs, 1, _varargs.n))
+                return __up[4][1](arg1, table.unpack(r1, 1, r1.n))
+            else
+                r4 = table.pack(table.unpack(_varargs, 1, _varargs.n))
+                return __up[2][1](arg1, __up[3][1], table.unpack(r4, 1, r4.n))
+            end
+        else
+            r1 = table.pack(table.unpack(_varargs, 1, _varargs.n))
+            return __up[4][1](arg1, table.unpack(r1, 1, r1.n))
+        end
+    end
+end
+
+fn_1509 = function(__up)
+    return function(arg1, arg2)
+        local r1, r2
+        r1 = __up[1][1](arg1)
+        if r1 ~= "function" then
+            return arg1
+        else
+            r1 = __up[2][1][arg1]
+            if not r1 then
+                r1 = {}
+                __up[2][1][arg1] = r1
+            end
+            r2 = r1[arg2]
+            if r2 then
+                return r2
+            else
+                r2 = Helper_Instance_4690({ __up[3], __up[4], { arg2 }, { arg1 } })
+                r1[arg2] = r2
+                return r2
+            end
+        end
+    end
+end
+
+fn_2581 = function(__up)
+    return function()
+        local r3, r4
+        r4 = {}
+        r3 = {}
+        r4.__mode = "k"
+        return fn_1509({ { type }, { setmetatable(r3, r4) }, { typeof }, __up[1] })
+    end
+end
+
+GetChristmasSantaPanelText = function(__up)
+    return function()
+        local r5
+        r5 = __up[1][1]
+        return r5.PanelText(r5)
+    end
+end
+
+Select = function(__up)
+    return function()
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r4, r5, r6, r8, r12
+        r4 = ipairs
+        r5 = __up[1][1].Order
+        r4, r5, r6 = r4(r5)
+        _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r4, r5, r6)
+        local _pc = 14300016
+        while _pc do
+            if _pc == 14300016 then
+                local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                _tfor_var[1] = _tv1
+                if _tfor_var[1] ~= nil then
+                    r4, r5 = _tv1, _tv2
+                    _pc = 14300005
+                else
+                    return r12
+                end
+            elseif _pc == 14300002 then
+                r8 = r5[2]()
+                if r8 then
+                    return r5[1]
+                else
+                    _pc = 14300016
+                end
+            elseif _pc == 14300005 then
+                if __up[2][1][r5[1]] then
+                    _pc = 14300002
+                else
+                    _pc = 14300016
+                end
+            else
+                break
+            end
+        end
+    end
+end
+
+fn_1890 = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.Ready(r3)
+    end
+end
+
+fn_1952 = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.Ready(r3)
+    end
+end
+
+BuyElfShopItem_2 = function(__up)
+    return function()
+        task.spawn(__up[1][1].Buy, __up[1][1], "SelectElfShopItem", false)
+    end
+end
+
+fn_3642 = function(__up)
+    return function()
+        local r5
+        r5 = __up[1][1]
+        return r5.Ready(r5)
+    end
+end
+
+Build_arg1_4 = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.CanFarm(r3)
+    end
+end
+
+fn_3774 = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.CanSummon(r3)
+    end
+end
+
+GetChristmasTreeElfPanelText = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.PanelText(r3)
+    end
+end
+
+fn_4180 = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.Ready(r3)
+    end
+end
+
+PresentsReady = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.Ready(r3)
+    end
+end
+
+fn_1259 = function(__up)
+    return function()
+        __up[1][1]:Sync()
+        __up[1][1]:Roll(true)
+    end
+end
+
+RollChristmasGacha_2 = function(__up)
+    return function()
+        task.spawn(fn_1259({ __up[1] }))
+    end
+end
+
+IsInsideChimneyHouse = function(__up)
+    return function()
+        return __up[1][1].Inside()
+    end
+end
+
+BuySantaShopItem_2 = function(__up)
+    return function()
+        task.spawn(__up[1][1].Buy, __up[1][1], "SelectSantaShopItem", false)
+    end
+end
+
+GetChristmasShopPanelText = function(__up)
+    return function()
+        local r3
+        r3 = __up[1][1]
+        return r3.PanelText(r3)
+    end
+end
+
+fn_6703 = function(__up)
+    return function()
+        local r4, r9
+        r4 = __up[1][1].Trip.Phase ~= r9
+        if r4 then
+            return r4
+        else
+            return __up[1][1].Inside()
+        end
+    end
+end
+
+Christmas = function(__up)
+    return function(arg1)
+        local r1, r2, r3, r5, r6, r8, r9, r12, r24, r25, r26, r27, r28, r29, r30
+        local r31
+        r1 = __up[1][1]("ChristmasHouse")
+        r2 = __up[1][1]("ChristmasKrampus")
+        r3 = __up[1][1]("ChristmasPresents")
+        r5 = __up[1][1]("ChristmasTreeElf")
+        r6 = __up[1][1]("ChristmasGacha")
+        r8 = __up[1][1]("ChristmasShop")
+        r9 = {}
+        r24 = {}
+        r25 = { "AutoDeliverChristmasGifts", fn_6703({ { r1 } }) }
+        r26 = { "AutoCollectPresents", fn_3642({ { r3 } }) }
+        r27 = { "AutoDeliverChristmasGifts", fn_1952({ { r1 } }) }
+        r28 = { "AutoKillKrampus", fn_4180({ { r2 } }) }
+        r29 = { "AutoSummonKrampus", fn_3774({ { r5 } }) }
+        r30 = { "AutoChristmasRoll", fn_1890({ { r6 } }) }
+        r31 = {}
+        arg1 = Build_arg1_4({ { r5 } })
+        r31[1] = "AutoFarmTreeElfItems"
+        r31[2] = arg1
+        r24[1] = r25
+        r24[2] = r26
+        r24[3] = r27
+        r24[4] = r28
+        r24[5] = r29
+        r24[6] = r30
+        r24[7] = r31
+        r9.Order = r24
+        r9.Select = Select({ { r9 }, __up[2] })
+        r12 = IsInsideChimneyHouse({ { r1 } })
+        __up[3][1].IsInsideChimneyHouse = r12
+        r12 = PresentsReady({ { r3 } })
+        __up[3][1].PresentsReady = r12
+        r12 = r9.Select
+        __up[3][1].SelectChristmasMulti = r12
+        r12 = GetChristmasSantaPanelText({ { r1 } })
+        __up[3][1].GetChristmasSantaPanelText = r12
+        r12 = GetChristmasTreeElfPanelText({ { r5 } })
+        __up[3][1].GetChristmasTreeElfPanelText = r12
+        r12 = GetChristmasShopPanelText({ { r6 } })
+        __up[3][1].GetChristmasShopPanelText = r12
+        r12 = BuySantaShopItem_2({ { r8 } })
+        __up[3][1].BuySantaShopItem = r12
+        r12 = BuyElfShopItem_2({ { r8 } })
+        __up[3][1].BuyElfShopItem = r12
+        r12 = RollChristmasGacha_2({ { r6 } })
+        __up[3][1].RollChristmasGacha = r12
+        return r9
+    end
+end
+
+DialogueHandler = function(__up)
+    return function(arg1)
+        return __up[1][1]("Dialogue").DialogueHandler(__up[2][1])
+    end
+end
+
+Build_PanelText_2 = function(__up)
+    return function(arg1)
+        local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+        local r1, r2, r3, r4, r5, r6, r7, r9, r10, r11, r12
+        r1 = __up[1][1].Status
+        r6 = r1("TreeElf")
+        if r6 then
+            r2 = arg1.Needs
+            r2, r3 = r2(r6)
+            r5 = r3
+            r12 = {}
+            r1 = ipairs
+            r1, r2, r3 = r1(r2)
+            _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r1, r2, r3)
+            local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+            _tfor_var[1] = _tv1
+            if _tfor_var[1] ~= nil then
+                r1, r2 = _tv1, _tv2
+                while true do
+                    r9 = r2.Name
+                    r10 = r2.Have
+                    r11 = r2.Need
+                    r7 = string.format("%s %d/%d", r9, r10, r11)
+                    r12[r1] = r7
+                    local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+                    _tfor_var[1] = _tv1
+                    if not (_tfor_var[1] ~= nil) then break end
+                    r1, r2 = _tv1, _tv2
+                end
+            end
+            local _pc2 = -1
+            while _pc2 do
+                if _pc2 == -1 then
+                    if 0 < #r12 then
+                        _pc2 = 5300023
+                    else
+                        _pc2 = 5300011
+                    end
+                elseif _pc2 == 5300010 then
+                    if r5 then
+                        _pc2 = 5300055
+                    else
+                        _pc2 = 5300021
+                    end
+                elseif _pc2 == 5300011 then
+                    r1 = "requirements unavailable"
+                    if r5 then
+                        _pc2 = 5300055
+                    else
+                        _pc2 = 5300021
+                    end
+                elseif _pc2 == 5300021 then
+                    r2 = " | Need more items"
+                    break
+                elseif _pc2 == 5300023 then
+                    r1 = table.concat(r12, " · ")
+                    if r1 then
+                        _pc2 = 5300010
+                    else
+                        _pc2 = 5300011
+                    end
+                elseif _pc2 == 5300055 then
+                    r2 = " | Ready to summon"
+                    break
+                else
+                    break
+                end
+            end
+            if r6.Fight then
+                r5 = r6.Fight
+                r4 = tostring(r5)
+                r3 = " | Status: " .. r4
+                if r3 then
+                else
+                    r3 = ""
+                end
+            else
+                r3 = ""
+            end
+            return "Tree Elf: " .. r1 .. r2 .. r3
+        else
+            return "Tree Elf: status unavailable"
+        end
+    end
+end
+
+Build_Check = function(__up)
+    return function(arg1)
+        local r2, r3, r10, r11, r13
+        r10 = __up[1][1].Workspace:GetAttribute("ChristmasKrampusFight")
+        r11 = __up[2][1].Status("TreeElf")
+        r2 = arg1.Needs
+        r2, r3 = r2(r11)
+        r2 = r10 ~= "Summoning"
+        if r2 then
+            r2 = r10 ~= "Open"
+            if r2 then
+                r2 = r11 ~= r13
+                if r2 then
+                    return r11.Open == true, r3, r11
+                else
+                    return r2, r3, r11
+                end
+            else
+                return r2, r3, r11
+            end
+        else
+            return r2, r3, r11
+        end
+    end
+end
+
+Build_Summon = function(__up)
+    return function(arg1)
+        local r1, r2, r3, r28
+        r1 = __up[2][1].Character
+        r3 = __up[1][1](r1)
+        if r3 then
+            r1 = arg1:CanSummon()
+            if r1 then
+                if 15 < (r3.Position - arg1.Spot.Position).Magnitude then
+                    r1 = __up[3][1].Due("TreeElfMove", 1.2)
+                    if r1 then
+                        r1 = __up[3][1].Travel
+                        r2 = arg1.Spot
+                        r1(r2)
+                        return
+                    else
+                        return
+                    end
+                else
+                    r2 = os.clock()
+                    arg1.SummonAt = r2
+                    __up[4][1](__up[3][1].Remote("ChristmasTreeElf", "RemoteFunction"), "Summon")
+                    r1 = __up[3][1].States.TreeElf
+                    r1.Value = r28
+                    return
+                end
+            else
+                return
+            end
+        else
+            return
+        end
+    end
+end
+
+fn_1818 = function(__up)
+    return function()
+        if __up[1][1]:CanFarm() then
+            __up[2][1]:Farm()
+            return
+        else
+            return
+        end
+    end
+end
+
+Helper_Cleared_2273 = function(arg1)
+    local r2, r3
+    r2 = os.clock()
+    if r2 - arg1.SummonAt < 8 then
+        return false
+    else
+        r2, r3, arg1 = arg1:Check()
+        if r2 then
+            if r3 then
+                r2 = arg1.Fight
+                r3 = not r2
+                if r2 then
+                    r3 = arg1.Fight == ""
+                    if r3 then
+                        return r3
+                    else
+                        return arg1.Fight == "Cleared"
+                    end
+                else
+                    return r3
+                end
+            else
+                return r3
+            end
+        else
+            return r2
+        end
+    end
+end
+
+fn_3814 = function(arg1)
+    local r16, r17
+    r16, r17 = arg1:Check()
+    if r16 then
+        return not r17
+    else
+        return r16
+    end
+end
+
+fn_5176 = function(__up)
+    return function()
+        __up[1][1]:Summon()
+    end
+end
+
+fn_6371 = function(arg1, arg2)
+    return arg1.Name < arg2.Name
+end
+
+Helper_Unknown_item_5569 = function(arg1)
+    local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
+    local r1, r2, r3, r4, r6, r7, r8, r9, r11
+    r7 = {}
+    r4 = pairs
+    if arg1 then
+        r2 = arg1.Items
+        r1 = type(r2)
+        if r1 ~= "table" then
+            r6 = {}
+        else
+            r6 = arg1.Items
+            if r6 then
+            else
+                r6 = {}
+            end
+        end
+    else
+        r6 = {}
+    end
+    r1, r2, r3 = r4(r6)
+    r4 = true
+    _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r1, r2, r3)
+    local _pc = 5300001
+    while _pc do
+        if _pc == 5300001 then
+            local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+            _tfor_var[1] = _tv1
+            if _tfor_var[1] ~= nil then
+                r1, r2 = _tv1, _tv2
+                _pc = 5300019
+            else
+                break
+            end
+        elseif _pc == 5300006 then
+            r6 = {}
+            r9 = tostring
+            r11 = r2.Item
+            if not r11 then
+                r11 = "Unknown item"
+            end
+            r6.Name = r9(r11)
+            r11 = r2.Have
+            r9 = tonumber(r11)
+            if not r9 then
+                r9 = 0
+            end
+            r6.Have = r9
+            r11 = r2.Need
+            r9 = tonumber(r11)
+            if not r9 then
+                r9 = 0
+            end
+            r6.Need = r9
+            r8 = #r7 + 1
+            if r4 then
+                r4 = r6.Have >= r6.Need
+            end
+            r7[r8] = r6
+            local _tv1, _tv2 = _tfor_fn[1](_tfor_st[1], _tfor_var[1])
+            _tfor_var[1] = _tv1
+            if _tfor_var[1] ~= nil then
+                r1, r2 = _tv1, _tv2
+                _pc = 5300019
+            else
+                break
+            end
+        elseif _pc == 5300019 then
+            r6 = type(r2)
+            if r6 ~= "table" then
+                _pc = 5300001
+            else
+                _pc = 5300006
+            end
+        else
+            break
+        end
+    end
+    r2 = fn_6371
+    table.sort(r7, r2)
+    r1 = #r7 > 0
+    if r1 then
+        return r7, r4
+    else
+        return r7, r1
+    end
+end
+
+fn_5827 = function(__up)
+    return function(arg1)
+        if arg1 then
+            return
+        elseif __up[1][1].AutoFarmGiftBoxes then
+            return
+        else
+            __up[2][1]:Forget()
+            return
+        end
+    end
+end
+
+ChristmasTreeElf = function(__up)
+    return function(arg1)
+        local r5, r7, r8, r9
+        r5 = __up[1][1]("Features")
+        r7 = __up[1][1]("ChristmasEvent")
+        r8 = __up[1][1]("ChristmasBoxes")
+        r9 = {
+            SummonAt = -math.huge,
+            Spot = CFrame.lookAt(Vector3.new(-1311, 31.899999618530273, -14694.5), Vector3.new(-1300, 31.899999618530273, -14660)),
             Needs = Helper_Unknown_item_5569,
             Check = Build_Check({ __up[2], { r7 } }),
             CanFarm = fn_3814,
@@ -68734,7 +75552,6 @@ Farming = function(__up)
                 end)
                 if not _mob then _mob = _detectMob({ "ShadeFallen", "PainFallen", "CaveBossUnseen" }) end
                 if _seat then
-                    -- Party: espera os jogadores sentarem no barco antes de ir (igual Select Account Join)
                     local _partySize = tonumber(_settings.PartySize) or 1
                     if _settings.LeaderWaitParty and _partySize > 1 then
                         local _boat = _seat.Parent
@@ -68928,6 +75745,8 @@ Farming = function(__up)
             if not _env2.__QuantumFarmLoop36 then
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
+                    task.wait(5)
+                    print("[QuantumNext v38] farm loop ligado")
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -79435,7 +86254,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v36] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v38] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -79454,7 +86273,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v36] AddTab", r18, r15, r16)
+        print("[QuantumNext v38] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

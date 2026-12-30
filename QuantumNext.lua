@@ -75751,8 +75751,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v46] farm loop ligado")
-                    -- trava do click: sem farm e Attack Mob/Player OFF = nao clica
+                    print("[QuantumNext v47] farm loop ligado")
                     pcall(function()
                         local _core2 = __up[1][1]("Core")
                         if _core2 and _core2.Click and not _env2.__QuantumClickGated then
@@ -75760,21 +75759,17 @@ Farming = function(__up)
                             local _origClick = _core2.Click
                             _core2.Click = function(...)
                                 local _ss = __up[3][1] or {}
-                                local _farmOn = _ss.StartFarm or _ss.AutoFarm or _ss.AutoFarmBones or _ss.AutoSeaDungeonSkills or _ss.AutoSail
-                                if not _farmOn then
+                                local _on = _ss.StartFarm or _ss.AutoFarm or _ss.AutoFarmBones or _ss.AutoSeaDungeonSkills or _ss.AutoSail or _ss.AutoFarmSeaEvents
+                                if not _on then
                                     for _k, _v in pairs(_ss) do
-                                        if type(_k) == "string" and _v == true and (_k:lower():find("seabeast", 1, true) or _k:lower():find("seaevent", 1, true) or _k:lower():find("terror", 1, true)) then _farmOn = true break end
+                                        if type(_k) == "string" and _v == true then
+                                            local _lk = _k:lower()
+                                            if (_lk:find("attack", 1, true) or _lk:find("click", 1, true)) and (_lk:find("mob", 1, true) or _lk:find("player", 1, true)) then _on = true break end
+                                            if _lk:find("seabeast", 1, true) or _lk:find("seaevent", 1, true) or _lk:find("terror", 1, true) then _on = true break end
+                                        end
                                     end
                                 end
-                                if _farmOn then return _origClick(...) end
-                                local _atkOn = false
-                                for _k, _v in pairs(_ss) do
-                                    if type(_k) == "string" and _v == true then
-                                        local _lk = _k:lower()
-                                        if (_lk:find("attack", 1, true) or _lk:find("click", 1, true)) and (_lk:find("mob", 1, true) or _lk:find("player", 1, true)) then _atkOn = true break end
-                                    end
-                                end
-                                if _atkOn then return _origClick(...) end
+                                if _on then return _origClick(...) end
                                 return false
                             end
                         end
@@ -75801,7 +75796,6 @@ Farming = function(__up)
                                 warn("[QuantumNext] farm erro:", _err2)
                             end
                         elseif _wasFarming then
-                            -- farm desligado: para o tween e solta o personagem
                             _wasFarming = false
                             pcall(function()
                                 local _tween2 = __up[7][1]
@@ -75809,15 +75803,12 @@ Farming = function(__up)
                                 if _tween2 and _tween2.StopBoatTween then _tween2:StopBoatTween() end
                             end)
                             pcall(function()
-                                local _lp3 = game:GetService("Players").LocalPlayer
-                                local _char3 = _lp3.Character
+                                local _char3 = game:GetService("Players").LocalPlayer.Character
                                 local _root3 = _char3 and _char3:FindFirstChild("HumanoidRootPart")
                                 local _hum3 = _char3 and _char3:FindFirstChildOfClass("Humanoid")
                                 if _root3 then
                                     for _, _o in ipairs(_root3:GetChildren()) do
-                                        if _o:IsA("BodyVelocity") or _o:IsA("BodyGyro") or _o:IsA("BodyPosition") or _o:IsA("LinearVelocity") or _o:IsA("AlignPosition") or _o:IsA("AlignOrientation") or _o:IsA("VectorForce") then
-                                            _o:Destroy()
-                                        end
+                                        if _o:IsA("BodyVelocity") or _o:IsA("BodyGyro") or _o:IsA("BodyPosition") or _o:IsA("LinearVelocity") or _o:IsA("AlignPosition") or _o:IsA("AlignOrientation") or _o:IsA("VectorForce") then _o:Destroy() end
                                     end
                                     _root3.Anchored = false
                                     _root3.AssemblyLinearVelocity = Vector3.zero
@@ -75828,6 +75819,179 @@ Farming = function(__up)
                                     _hum3.AutoRotate = true
                                     if _hum3.Sit and not _hum3.SeatPart then _hum3.Sit = false end
                                     _hum3:ChangeState(Enum.HumanoidStateType.GettingUp)
+                                end
+                            end)
+                        end
+                        -- Auto Buy New Boat When dies
+                        if _s.AutoBuyNewBoatWhendies then
+                            pcall(function()
+                                local _lp4 = game:GetService("Players").LocalPlayer
+                                local _myBoat4
+                                local _boats4 = workspace:FindFirstChild("Boats")
+                                if _boats4 then
+                                    for _, _b in ipairs(_boats4:GetChildren()) do
+                                        local _owner = _b:FindFirstChild("Owner")
+                                        local _ownerName = _owner and tostring(_owner.Value) or tostring(_b:GetAttribute("Owner"))
+                                        if _ownerName == _lp4.Name and not _b:GetAttribute("Dead") and not _b:GetAttribute("Sunk") then
+                                            local _hp = _b:FindFirstChild("Health")
+                                            if not (_hp and _hp:IsA("ValueBase") and type(_hp.Value) == "number" and _hp.Value <= 0) then _myBoat4 = _b break end
+                                        end
+                                    end
+                                end
+                                if _myBoat4 then
+                                    _env2.__QuantumBoatWasAlive = true
+                                elseif _env2.__QuantumBoatWasAlive and tick() - (_env2.__QuantumBoatBuyAt or 0) > 5 then
+                                    _env2.__QuantumBoatWasAlive = false
+                                    _env2.__QuantumBoatBuyAt = tick()
+                                    local _kit4 = __up[16][1]
+                                    local _bought = false
+                                    if _kit4 and _kit4.BuyBoatSafe then _bought = pcall(function() return _kit4.BuyBoatSafe(_s.BoatSelected, false) end) end
+                                    if not _bought then
+                                        local _name4 = _s.BoatSelected
+                                        if type(_name4) == "number" then
+                                            local _dl = __up[2][1] and __up[2][1].DataList
+                                            _name4 = _dl and _dl.BoatsList and _dl.BoatsList[_name4]
+                                        end
+                                        if _name4 == "Seleigh" then _name4 = "Sleigh" end
+                                        if type(_name4) == "string" and _name4 ~= "" then
+                                            game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_"):InvokeServer("BuyBoat", _name4)
+                                        end
+                                    end
+                                end
+                            end)
+                        else
+                            _env2.__QuantumBoatWasAlive = false
+                        end
+                        -- Barco: anti-giro/anti-preso + desvio lateral de ilha/pier
+                        if _s.AutoSail then
+                            pcall(function()
+                                local _lp5 = game:GetService("Players").LocalPlayer
+                                local _hum5 = _lp5.Character and _lp5.Character:FindFirstChildOfClass("Humanoid")
+                                local _seat5 = _hum5 and _hum5.SeatPart
+                                local _boat5 = _seat5 and _seat5:FindFirstAncestorOfClass("Model")
+                                local _root5 = _boat5 and (_boat5.PrimaryPart or _seat5)
+                                if _root5 then
+                                    local _pos5 = _root5.Position
+                                    local _hist = _env2.__QuantumBoatHist or {}
+                                    _env2.__QuantumBoatHist = _hist
+                                    if tick() - (_env2.__QuantumBoatHistAt or 0) > 1 then
+                                        _env2.__QuantumBoatHistAt = tick()
+                                        table.insert(_hist, {t = tick(), p = _pos5})
+                                        while #_hist > 0 and tick() - _hist[1].t > 6 do table.remove(_hist, 1) end
+                                    end
+                                    -- desvio lateral suave: raycast frente/lados, empurra pra longe sem girar
+                                    local _params = RaycastParams.new()
+                                    _params.FilterType = Enum.RaycastFilterType.Exclude
+                                    _params.FilterDescendantsInstances = {_boat5, _lp5.Character}
+                                    local _look = _root5.CFrame.LookVector
+                                    _look = Vector3.new(_look.X, 0, _look.Z).Unit
+                                    local _right = Vector3.new(-_look.Z, 0, _look.X)
+                                    local _push = Vector3.zero
+                                    for _, _dir in ipairs({_look, (_look + _right).Unit, (_look - _right).Unit, _right, -_right}) do
+                                        local _hit = workspace:Raycast(_pos5 + Vector3.new(0, 3, 0), _dir * 70, _params)
+                                        if _hit and _hit.Instance and _hit.Instance.CanCollide and _hit.Instance.Name ~= "Water" then
+                                            local _d = (_hit.Position - _pos5).Magnitude
+                                            if _d < 70 then _push = _push - _dir * (70 - _d) / 70 end
+                                        end
+                                    end
+                                    if _push.Magnitude > 0.05 and tick() > (_env2.__QuantumBoatEscapeUntil or 0) then
+                                        _root5.AssemblyLinearVelocity = _root5.AssemblyLinearVelocity + _push.Unit * 18
+                                    end
+                                    -- preso/girando: pouco deslocamento em 6s navegando
+                                    if #_hist >= 5 and tick() > (_env2.__QuantumBoatEscapeUntil or 0) then
+                                        local _disp = (_pos5 - _hist[1].p)
+                                        _disp = Vector3.new(_disp.X, 0, _disp.Z).Magnitude
+                                        if _disp < 35 then
+                                            -- procura direcao mais aberta (16 raios) e sai reto pra ela
+                                            local _best, _bestScore
+                                            for _i = 0, 15 do
+                                                local _ang = _i * math.pi / 8
+                                                local _dir = Vector3.new(math.cos(_ang), 0, math.sin(_ang))
+                                                local _hit = workspace:Raycast(_pos5 + Vector3.new(0, 3, 0), _dir * 400, _params)
+                                                local _score = _hit and (_hit.Position - _pos5).Magnitude or 400
+                                                if not _bestScore or _score > _bestScore then _best, _bestScore = _dir, _score end
+                                            end
+                                            if _best then
+                                                _env2.__QuantumBoatEscapeUntil = tick() + 3
+                                                _env2.__QuantumBoatHist = {}
+                                                task.spawn(function()
+                                                    local _end = tick() + 3
+                                                    while tick() < _end and _root5.Parent do
+                                                        _root5.CFrame = CFrame.lookAt(_root5.Position, _root5.Position + _best)
+                                                        _root5.AssemblyLinearVelocity = _best * 55
+                                                        _root5.AssemblyAngularVelocity = Vector3.zero
+                                                        task.wait()
+                                                    end
+                                                end)
+                                            end
+                                        end
+                                    end
+                                end
+                            end)
+                        end
+                        -- Sea Event: usar skills do Select Weapons automaticamente
+                        if (_s.AutoFarmSeaEvents or _s.AutoSail) and tick() - (_env2.__QuantumSeaSkillAt or 0) > 0.45 then
+                            _env2.__QuantumSeaSkillAt = tick()
+                            pcall(function()
+                                local _lp6 = game:GetService("Players").LocalPlayer
+                                local _char6 = _lp6.Character
+                                local _root6 = _char6 and _char6:FindFirstChild("HumanoidRootPart")
+                                if not _root6 then return end
+                                local _eventNear = false
+                                for _, _folderName in ipairs({"Enemies", "SeaBeasts", "SeaEvents"}) do
+                                    local _folder = workspace:FindFirstChild(_folderName)
+                                    if _folder then
+                                        for _, _m in ipairs(_folder:GetChildren()) do
+                                            local _h = _m:FindFirstChildOfClass("Humanoid")
+                                            local _r = _m:FindFirstChild("HumanoidRootPart") or _m.PrimaryPart
+                                            if _h and _h.Health > 0 and _r and (_r.Position - _root6.Position).Magnitude < 350 then
+                                                local _n = _m.Name:lower()
+                                                if _n:find("beast", 1, true) or _n:find("shark", 1, true) or _n:find("leviathan", 1, true) or _n:find("piranha", 1, true) or _s.AutoFarmSeaEvents then
+                                                    _eventNear = true break
+                                                end
+                                            end
+                                        end
+                                    end
+                                    if _eventNear then break end
+                                end
+                                if not _eventNear then return end
+                                -- categorias selecionadas
+                                local _cats = {}
+                                for _k, _v in pairs(_s) do
+                                    if type(_k) == "string" and _k:lower():find("weapon", 1, true) then
+                                        if type(_v) == "string" then
+                                            for _, _c in ipairs({"Melee", "Fruit", "Sword", "Gun"}) do
+                                                if _v:lower():find(_c:lower(), 1, true) then _cats[_c] = true end
+                                            end
+                                        elseif type(_v) == "table" then
+                                            for _kk, _vv in pairs(_v) do
+                                                if _vv == true or type(_kk) == "number" then _cats[tostring(_vv == true and _kk or _vv)] = true end
+                                            end
+                                        end
+                                    end
+                                end
+                                if not next(_cats) then _cats = {Melee = true, Fruit = true, Sword = true, Gun = true} end
+                                local _tipMap = {Melee = "Melee", Fruit = "Blox Fruit", Sword = "Sword", Gun = "Gun"}
+                                local _backpack = _lp6:FindFirstChildOfClass("Backpack")
+                                local _vim = game:GetService("VirtualInputManager")
+                                for _cat in pairs(_cats) do
+                                    local _tip = _tipMap[_cat]
+                                    if _tip and _backpack then
+                                        for _, _tool in ipairs(_backpack:GetChildren()) do
+                                            if _tool:IsA("Tool") and _tool.ToolTip == _tip then
+                                                local _hum6 = _char6:FindFirstChildOfClass("Humanoid")
+                                                if _hum6 then _hum6:EquipTool(_tool) end
+                                                task.wait(0.15)
+                                                for _, _key in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
+                                                    _vim:SendKeyEvent(true, _key, false, game)
+                                                    task.wait(0.05)
+                                                    _vim:SendKeyEvent(false, _key, false, game)
+                                                    task.wait(0.12)
+                                                end
+                                                break
+                                            end
+                                        end
+                                    end
                                 end
                             end)
                         end

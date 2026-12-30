@@ -75751,7 +75751,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v47] farm loop ligado")
+                    print("[QuantumNext v48] farm loop ligado")
                     pcall(function()
                         local _core2 = __up[1][1]("Core")
                         if _core2 and _core2.Click and not _env2.__QuantumClickGated then
@@ -75822,7 +75822,6 @@ Farming = function(__up)
                                 end
                             end)
                         end
-                        -- Auto Buy New Boat When dies
                         if _s.AutoBuyNewBoatWhendies then
                             pcall(function()
                                 local _lp4 = game:GetService("Players").LocalPlayer
@@ -75862,7 +75861,6 @@ Farming = function(__up)
                         else
                             _env2.__QuantumBoatWasAlive = false
                         end
-                        -- Barco: anti-giro/anti-preso + desvio lateral de ilha/pier
                         if _s.AutoSail then
                             pcall(function()
                                 local _lp5 = game:GetService("Players").LocalPlayer
@@ -75879,7 +75877,6 @@ Farming = function(__up)
                                         table.insert(_hist, {t = tick(), p = _pos5})
                                         while #_hist > 0 and tick() - _hist[1].t > 6 do table.remove(_hist, 1) end
                                     end
-                                    -- desvio lateral suave: raycast frente/lados, empurra pra longe sem girar
                                     local _params = RaycastParams.new()
                                     _params.FilterType = Enum.RaycastFilterType.Exclude
                                     _params.FilterDescendantsInstances = {_boat5, _lp5.Character}
@@ -75897,12 +75894,10 @@ Farming = function(__up)
                                     if _push.Magnitude > 0.05 and tick() > (_env2.__QuantumBoatEscapeUntil or 0) then
                                         _root5.AssemblyLinearVelocity = _root5.AssemblyLinearVelocity + _push.Unit * 18
                                     end
-                                    -- preso/girando: pouco deslocamento em 6s navegando
                                     if #_hist >= 5 and tick() > (_env2.__QuantumBoatEscapeUntil or 0) then
                                         local _disp = (_pos5 - _hist[1].p)
                                         _disp = Vector3.new(_disp.X, 0, _disp.Z).Magnitude
                                         if _disp < 35 then
-                                            -- procura direcao mais aberta (16 raios) e sai reto pra ela
                                             local _best, _bestScore
                                             for _i = 0, 15 do
                                                 local _ang = _i * math.pi / 8
@@ -75929,7 +75924,6 @@ Farming = function(__up)
                                 end
                             end)
                         end
-                        -- Sea Event: usar skills do Select Weapons automaticamente
                         if (_s.AutoFarmSeaEvents or _s.AutoSail) and tick() - (_env2.__QuantumSeaSkillAt or 0) > 0.45 then
                             _env2.__QuantumSeaSkillAt = tick()
                             pcall(function()
@@ -75955,7 +75949,6 @@ Farming = function(__up)
                                     if _eventNear then break end
                                 end
                                 if not _eventNear then return end
-                                -- categorias selecionadas
                                 local _cats = {}
                                 for _k, _v in pairs(_s) do
                                     if type(_k) == "string" and _k:lower():find("weapon", 1, true) then
@@ -75982,7 +75975,7 @@ Farming = function(__up)
                                                 local _hum6 = _char6:FindFirstChildOfClass("Humanoid")
                                                 if _hum6 then _hum6:EquipTool(_tool) end
                                                 task.wait(0.15)
-                                                for _, _key in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
+                                                for _, _key in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.F}) do
                                                     _vim:SendKeyEvent(true, _key, false, game)
                                                     task.wait(0.05)
                                                     _vim:SendKeyEvent(false, _key, false, game)

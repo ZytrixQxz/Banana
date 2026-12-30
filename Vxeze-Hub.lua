@@ -1,6 +1,11 @@
--- Modo sem whitelist: inicializa diretamente o bootstrap local.
+-- Modo de desenvolvimento sem validação remota de whitelist.
 local str = "d3b34521ffde9904b7d17672a9d61c76";
 local str6 = "route:mainbf:" .. str;
+-- Mantém o tratamento usado pelo guard interno de integridade do bootstrap.
+local fn2 = function(message)
+    warn(message or "Falha ao iniciar Banana Cat Hub.");
+    return false;
+end;
 if getgenv().__BF_LOADED then return getgenv().__BF_RESULT; end;
 pcall(setthreadidentity, 8);
 getgenv().__BF_BOOT_STAGE = "Before bootstrap";

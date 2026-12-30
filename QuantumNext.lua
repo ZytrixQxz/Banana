@@ -68925,11 +68925,11 @@ Farming = function(__up)
         end, true)
         do
             local _env2 = getgenv and getgenv() or _G
-            if not _env2.__QuantumFarmLoop then
-                _env2.__QuantumFarmLoop = true
+            if not _env2.__QuantumFarmLoop36 then
+                _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     while task.wait(0.15) do
-                        local _s = __up[3][1]
+                        local _s = __up[3][1] or {}
                         local _mode2
                         if _s.AutoSeaDungeonSkills then _mode2 = "lair"
                         elseif _s.StartFarm then
@@ -79435,7 +79435,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v35] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v36] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -79454,7 +79454,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v35] AddTab", r18, r15, r16)
+        print("[QuantumNext v36] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

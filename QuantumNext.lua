@@ -21281,14 +21281,14 @@ s111_fn_543 = function(__up)
                                                     return hit.Distance
                                                 end
                                                 -- corredor do casco: centro + bordas esquerda/direita
-                                                local aheadC = clear(f, 750)
-                                                local aheadL = clearFrom(origin + left * 30, f, 750)
-                                                local aheadR = clearFrom(origin - left * 30, f, 750)
+                                                local aheadC = clear(f, 1300)
+                                                local aheadL = clearFrom(origin + left * 45, f, 1300)
+                                                local aheadR = clearFrom(origin - left * 45, f, 1300)
                                                 local ahead = math.min(aheadC, aheadL, aheadR)
-                                                if ahead < 650 then
+                                                if ahead < 1150 then
                                                     avoiding = true
                                                     if not e.__QuantumAvoidSide or tick() > (e.__QuantumAvoidUntil or 0) then
-                                                        if aheadC >= 650 then
+                                                        if aheadC >= 1150 then
                                                             -- obstaculo so de um lado: foge pro outro
                                                             e.__QuantumAvoidSide = (aheadL < aheadR) and -1 or 1
                                                         else
@@ -21298,8 +21298,8 @@ s111_fn_543 = function(__up)
                                                         end
                                                     end
                                                     e.__QuantumAvoidUntil = tick() + 3
-                                                    local urgency = 1 - (ahead / 650)
-                                                    local base = (aheadC >= 650) and 0.3 or 0.45
+                                                    local urgency = 1 - (ahead / 1150)
+                                                    local base = (aheadC >= 1150) and 0.45 or 0.6
                                                     steer = e.__QuantumAvoidSide * math.clamp(base + urgency * 0.55, 0, 1)
                                                 end
                                             end)
@@ -48554,23 +48554,25 @@ Layout = function(__up)
             "Gun",
         }
         r7 = r39("Weapon", "SelectWeapon", "Melee", r6)
-        r8 = r39("Farm Method", "FarmMode", "Quest", {
-            "Quest",
-            "No Quest",
-            "Nearest",
-        })
-        r9 = r40("Nearest (Distance)", "checknearestdist", 1000, 5000, 1500)
-        r10 = r22("Auto Farm", "AutoFarm", false, { StopTween = true })
-        r11 = r22("Take Quest", "AcceptQuests", false, { Description = "Accept Quest for Bones/Cakes" })
+        r8 = r39("Select Method Farm", "SelectMethodFarm", "Level Farm", {
+"Level Farm",
+"Farm Bones",
+"Farm Katakuri",
+"Farm Tyrant of the Skies",
+"Aura Farm",
+})
+        r9 = r40("Distance Farm Aura", "DistanceFarmAura", 0, 1000, 300)
+        r10 = r22("Start Farm", "StartFarm", false, { StopTween = true })
+        r11 = r22("Auto Quest [Katakuri/Bone/Tyrant]", "AutoQuestKatakuriBoneTyrant", false)
         r16 = { StopTween = true }
-        r12 = r22("Auto Bones", "AutoFarmBones", false, r16)
+        r12 = r22("Hop Find Katakuri", "HopFindKatakuri", false, r16)
         r1 = r22("Enable Mastery", "MasteryFarm", false)
         r23 = r40("Health Mob%", "HealthMob", 15, 100, 25)
         r13 = r22("Auto Random Surprise", "Auto_Random_Surprise", false)
         r14 = r22("Auto Pray", "AutoPray", false)
         r24 = r22("Auto Try Luck", "AutoTryLuck", false)
         r29 = { StopTween = true }
-        r25 = r22("Auto Katakuri", "AutoFarmPrince", false, r29)
+        r25 = r21("Cake Prince", "Cake Prince : ...", "CakePrinceStatus")
         r26 = r22("Ignore Katakuri", "IgnoreCakePrince", false)
         r31 = { StopTween = true }
         r27 = r22("Auto Dough King", "AutoDoughKing", false, r31)
@@ -49214,7 +49216,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v26] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v28] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55365,7 +55367,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v26"
+        arg1.Title = "Quantum Onyx Next v28"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75361,16 +75363,70 @@ Farming = function(__up)
                 end
             end
             if _mode == "lair" then
-                local _names = { "ShadeFallen", "PainFallen", "CaveBossUnseen", "Guardian", "Lantern" }
-                local _mob = _findMob(_names)
-                if not _mob then
-                    pcall(function() _mob = __up[24][1]:GetNearest() end)
+                -- igual Banana: procura inimigo CaveDungeonEnemy, navega ate ele e usa skills do barco
+                local _root = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+                local _hum = _lp.Character and _lp.Character:FindFirstChildOfClass("Humanoid")
+                local _seat = _hum and _hum.SeatPart
+                local _mob, _md
+                pcall(function()
+                    for _, _m in ipairs(game:GetService("CollectionService"):GetTagged("CaveDungeonEnemy")) do
+                        local _r = _m:IsA("Model") and _m:FindFirstChild("HumanoidRootPart") or _m
+                        if _r and _root then
+                            local _d = (_r.Position - _root.Position).Magnitude
+                            if not _md or _d < _md then _mob, _md = (_m:IsA("Model") and _m or _m.Parent), _d end
+                        end
+                    end
+                end)
+                if not _mob then _mob = _findMob({ "ShadeFallen", "PainFallen", "CaveBossUnseen" }) end
+                local _e = getgenv and getgenv() or _G
+                if _seat then
+                    local _boat = _seat.Parent
+                    local _target
+                    if _mob and _mob:FindFirstChild("HumanoidRootPart") then
+                        _target = _mob.HumanoidRootPart.Position
+                    else
+                        local _bp = _seat.Position
+                        local _f = Vector3.new(_seat.CFrame.LookVector.X, 0, _seat.CFrame.LookVector.Z)
+                        if _f.Magnitude < 0.01 then _f = Vector3.new(0, 0, -1) end
+                        _target = _bp + _f.Unit * 4000
+                    end
+                    _e.__QuantumBoatTarget = Vector3.new(_target.X, 31, _target.Z)
+                    _e.__QuantumBoat = _boat
+                    _e.__QuantumBoatUntil = tick() + 1.5
+                    if _mob and _md and _md < 350 then
+                        pcall(function()
+                            local _kit = __up[16][1]
+                            if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeaponDungeon or "Melee") end
+                        end)
+                        for _, _k in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V }) do
+                            pcall(function() _vim:SendKeyEvent(true, _k, false, game) end)
+                            task.wait(0.05)
+                            pcall(function() _vim:SendKeyEvent(false, _k, false, game) end)
+                        end
+                        _click(_mob)
+                    end
+                    return task.wait(0.3)
                 end
-                if _mob then _fight(_mob, "AutoSeaDungeonSkills") else return task.wait(0.5) end
+                if _mob and _md and _md < 400 then _fight(_mob, "AutoSeaDungeonSkills") else return task.wait(0.5) end
+                return
+            end
+            if _mode == "katakuri" or _mode == "tyrant" or _mode == "aura" then
+                local _names
+                if _mode == "katakuri" then _names = { "Cake Prince", "Head Baker", "Baking Staff", "Cake Guard", "Cookie Crafter" }
+                elseif _mode == "tyrant" then _names = { "Serpent Hunter", "Skull Slayer", "Isle Champion", "Sun-kissed Warrior" } end
+                local _mob
+                if _mode == "aura" then
+                    pcall(function() _mob = __up[24][1]:GetNearest() end)
+                    local _root2 = _lp.Character and _lp.Character:FindFirstChild("HumanoidRootPart")
+                    if _mob and _root2 and _mob:FindFirstChild("HumanoidRootPart") and (_mob.HumanoidRootPart.Position - _root2.Position).Magnitude > (tonumber(_settings.DistanceFarmAura) or 300) then _mob = nil end
+                else
+                    _mob = _findMob(_names)
+                end
+                if _mob then _fight(_mob, "StartFarm") else if _names then _goSpawn(_names) end return task.wait(0.5) end
                 return
             end
             if _mode == "bones" then
-                if _settings.AcceptQuests then
+                if _settings.AcceptQuests or _settings.AutoQuestKatakuriBoneTyrant then
                     local _quest = __up[15][1]
                     local _match = false
                     pcall(function() _match = _quest.Matches("Demonic Soul") end)
@@ -75381,7 +75437,7 @@ Farming = function(__up)
                     end
                 end
                 local _mob = _findMob(_bones)
-                if _mob then _fight(_mob, "AutoFarmBones") else _goSpawn(_bones) return task.wait(0.5) end
+                if _mob then _fight(_mob, "StartFarm") else _goSpawn(_bones) return task.wait(0.5) end
                 return
             end
             local _entry
@@ -75389,13 +75445,13 @@ Farming = function(__up)
             if _settings.FarmMode == "Nearest" then
                 local _mob
                 pcall(function() _mob = __up[24][1]:GetNearest() end)
-                if _mob then _fight(_mob, "AutoFarm") end
+                if _mob then _fight(_mob, "StartFarm") end
                 return task.wait(0.3)
             end
             if not _entry or not _entry[1] then
                 local _mob
                 pcall(function() _mob = __up[24][1]:GetNearest() end)
-                if _mob then _fight(_mob, "AutoFarm") end
+                if _mob then _fight(_mob, "StartFarm") end
                 return task.wait(0.5)
             end
             if _settings.FarmMode ~= "No Quest" then
@@ -75407,7 +75463,7 @@ Farming = function(__up)
                 end
             end
             local _mob = _findMob(_entry[1])
-            if _mob then _fight(_mob, "AutoFarm") else _goSpawn(_entry[1]) return task.wait(0.5) end
+            if _mob then _fight(_mob, "StartFarm") else _goSpawn(_entry[1]) return task.wait(0.5) end
         end
         r12("AutoFarmBones", function() return _bananaFarm("bones") end, true)
         r12("AutoSeaDungeonSkills", function() return _bananaFarm("lair") end, true)
@@ -75422,6 +75478,14 @@ Farming = function(__up)
         r32 = Loader_Fn_1336({ __up[25], __up[26] })
         r16.Hook("AutoFarm", fn_2597({ __up[2], { r32 }, __up[7] }))
         r12("AutoFarm", function() return _bananaFarm("level") end, true)
+        r12("StartFarm", function()
+            local _m = __up[3][1].SelectMethodFarm
+            if _m == "Farm Bones" then return _bananaFarm("bones")
+            elseif _m == "Farm Katakuri" then return _bananaFarm("katakuri")
+            elseif _m == "Farm Tyrant of the Skies" then return _bananaFarm("tyrant")
+            elseif _m == "Aura Farm" then return _bananaFarm("aura")
+            else return _bananaFarm("level") end
+        end, true)
         r14 = Helper_Cake_Prince_3084({ __up[16], __up[3], __up[7], { r23 }, __up[19], __up[6], __up[9], __up[10], __up[27], __up[15] })
         r12("AutoFarmPrince", r14, __up[14][1])
         r9 = {}
@@ -85874,7 +85938,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v26] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v28] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -85893,7 +85957,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v26] AddTab", r18, r15, r16)
+        print("[QuantumNext v28] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

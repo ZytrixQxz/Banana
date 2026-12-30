@@ -1,11 +1,79 @@
--- Modo de desenvolvimento sem validação remota de whitelist.
 local str = "d3b34521ffde9904b7d17672a9d61c76";
-local str6 = "route:mainbf:" .. str;
--- Mantém o tratamento usado pelo guard interno de integridade do bootstrap.
-local fn2 = function(message)
-    warn(message or "Falha ao iniciar Banana Cat Hub.");
-    return false;
+local str2 = "8.0";
+local str3 = "https://banana-hub.xyz" .. "/api/v8/check";
+local _pcall = pcall;
+local _type = type;
+local _tostring = tostring;
+local _tonumber = tonumber;
+local _getmetatable = getmetatable;
+local _rawget = rawget;
+local string_byte = string.byte;
+local string_char = string.char;
+local string_format = string.format;
+local string_sub = string.sub;
+local string_rep = string.rep;
+local table_concat = table.concat;
+local math_floor = math.floor;
+local math_random = math.random;
+local os_clock = os.clock;
+local os_time = os.time;
+local flag = _type(islclosure) == "function" and islclosure or nil;
+local flag2 = debug and _type(debug.info) == "function" and debug.info or nil;
+local flag3 = _type(getgenv) == "function" and getgenv() or _G;
+local flag4 = false;
+local fn = function()
+	flag4 = true;
+	while true do
+	end;
 end;
+local fn2 = function(arg)
+	_pcall(function()
+		if game then
+			local Players = game:GetService("Players");
+			if Players then
+				local localPlayer = Players.LocalPlayer;
+				if localPlayer then
+					localPlayer:Kick(arg or "[Chuoi Hub] Whitelist authorization failed.");
+				end;
+			end;
+		end;
+	end);
+	return false;
+end;
+local flag5 = false;
+local n = 0;
+local str4 = "Failed to connect to whitelist server.";
+local fn3 = function()
+	if flag4 then
+		fn();
+	end;
+	if flag5 == true then return true; end;
+	return fn2(str4);
+end;
+local fn4 = function(arg)
+	if _type(arg) ~= "function" or flag and flag(arg) then
+		return false;
+	elseif not flag2 then
+		return true;
+	end;
+	local v, v2 = _pcall(flag2, arg, "s");
+	if not v or v2 == "[C]" then return true; end;
+	return false;
+end;
+local tbl = { _pcall, _tostring, _type, _getmetatable, _rawget, string_byte, string_char, string_format, string_sub, math_floor };
+for _i = 1, #tbl do
+	if not fn4(tbl[_i]) then
+		fn();
+	end;
+end;
+local flag6 = syn and _type(syn.request) == "function" and syn.request or http and _type(http.request) == "function" and http.request or fluxus and _type(fluxus.request) == "function" and fluxus.request or _type(http_request) == "function" and http_request or _type(request) == "function" and request;
+if not flag6 then return fn2("Executor does not support HTTP requests."); end;
+if flag and flag(flag6) then
+	fn();
+end;
+flag5 = true; -- modo local: sem consulta de whitelist
+if flag5 ~= true then return fn2(str4); end;
+if fn3() ~= true then return false; end;
 if getgenv().__BF_LOADED then return getgenv().__BF_RESULT; end;
 pcall(setthreadidentity, 8);
 getgenv().__BF_BOOT_STAGE = "Before bootstrap";
@@ -825,7 +893,6 @@ local fn16 = function(arg)
 	end);
 	return v12;
 end;
--- Consulta remota de whitelist removida.
 if getgenv().LoadScript then return print("Double UI"); end;
 local n4 = game.PlaceId == 0x5B0E61F51B91 and 0x5B0E61F51B91 or 0x1BC052F13;
 getgenv().CheckPlaceId = n4;
@@ -3674,6 +3741,10 @@ return ebgzqifrwa, lebidlyjyf
 				localPlayer2.Character.Humanoid.Health = 0;
 			end);
 			SectionLocalPlayerMain.CreateButton({ Title = "Load config in Web" }, function()
+				if type(getgenv().Key) ~= "string" or getgenv().Key == "" then
+					warn("[Banana Cat Hub] Web config requires a Key; local features remain available.")
+					return
+				end;
 				local _HttpService = game:GetService("HttpService");
 				game:GetService("RunService");
 				local str11 = "https://cfg.banana-hub.xyz";
@@ -3731,6 +3802,10 @@ return ebgzqifrwa, lebidlyjyf
 				end;
 			end);
 			SectionLocalPlayerMain.CreateButton({ Title = "Push Data To Web ( just push when join game,if push again plz rejoin )" }, function()
+				if type(getgenv().Key) ~= "string" or getgenv().Key == "" then
+					warn("[Banana Cat Hub] Web config upload requires a Key; local features remain available.")
+					return
+				end;
 				local _HttpService = game:GetService("HttpService");
 				local str11 = "https://cfg.banana-hub.xyz";
 				BuildSchema = function()

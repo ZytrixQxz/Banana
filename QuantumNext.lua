@@ -49252,7 +49252,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v40] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v41] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55403,7 +55403,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v40"
+        arg1.Title = "Quantum Onyx Next v41"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75732,7 +75732,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v40] farm loop ligado")
+                    print("[QuantumNext v41] farm loop ligado")
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -75760,8 +75760,32 @@ Farming = function(__up)
                                 local _hum2 = _lp2.Character and _lp2.Character:FindFirstChildOfClass("Humanoid")
                                 local _seat2 = _hum2 and _hum2.SeatPart
                                 if not _seat2 then
-                                    -- mesmo sistema do Sea Event: Auto Drive compra e senta no barco
-                                    _s.AutoSail = true
+                                    -- se ja tem barco meu (trenó incluso), vai e senta em vez de comprar outro
+                                    local _myBoat
+                                    pcall(function()
+                                        local _boats = workspace:FindFirstChild("Boats")
+                                        if _boats then
+                                            for _, _b in ipairs(_boats:GetChildren()) do
+                                                local _owner = _b:FindFirstChild("Owner")
+                                                local _ownerName = _owner and tostring(_owner.Value) or tostring(_b:GetAttribute("Owner"))
+                                                if _ownerName == _lp2.Name then _myBoat = _b break end
+                                            end
+                                        end
+                                    end)
+                                    if _myBoat then
+                                        _s.AutoSail = false
+                                        pcall(function()
+                                            local _seatPart = _myBoat:FindFirstChildWhichIsA("VehicleSeat", true) or _myBoat:FindFirstChildWhichIsA("Seat", true)
+                                            local _root2 = _lp2.Character and _lp2.Character:FindFirstChild("HumanoidRootPart")
+                                            if _seatPart and _root2 then
+                                                _root2.CFrame = _seatPart.CFrame * CFrame.new(0, 3, 0)
+                                                task.wait(0.2)
+                                                _seatPart:Sit(_hum2)
+                                            end
+                                        end)
+                                    else
+                                        _s.AutoSail = true
+                                    end
                                 else
                                     _s.AutoSail = false
                                     local _target2
@@ -86244,7 +86268,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v40] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v41] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -86263,7 +86287,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v40] AddTab", r18, r15, r16)
+        print("[QuantumNext v41] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

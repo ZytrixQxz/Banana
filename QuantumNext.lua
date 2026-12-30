@@ -49166,10 +49166,11 @@ Layout = function(__up)
                 r22("Auto Sea Dungeon Skills", "AutoSeaDungeonSkills", false, { StopTween = true, Description = "Auto find islands and clear them" }),
                 r22("Auto Dodge Skill Boss", "AutoDodgeSkillBoss", false, { Description = "Auto dodge skills" }),
             } }
-            local _lairTab = { "Dungeon Lair", r43, { { _lairSection }, {} } }
-            r108[#r108 + 1] = _lairTab
-            local _christmasTab = { "Christmas Event", r43, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
-            r108[#r108 + 1] = _christmasTab
+            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { _lairSection }, {} } }
+            table.insert(r108, r44 + 1, _lairTab)
+            local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
+            table.insert(r108, r44 + 2, _christmasTab)
+            print("[QuantumNext v18] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -50232,6 +50233,7 @@ Layout = function(__up)
         }
         r2 = __up[16][1].Search
         r3["Filtered Server Hop"] = r2
+        r3["Dungeon Lair"] = __up[16][1].Raid
         r9 = ipairs
         r9, r10, r11 = r9(r108)
         _tfor_fn[4], _tfor_st[4], _tfor_var[4] = __tfor_prep(r9, r10, r11)

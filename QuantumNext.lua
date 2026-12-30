@@ -49247,6 +49247,7 @@ Layout = function(__up)
             r22("Leader Wait For Party", "LeaderWaitParty", false, { Description = "Leader waits everyone in boat before going" }),
             r40("Wait For Party Seconds", "WaitPartySeconds", 0, 600, 180),
             r22("Reset With Leader", "ResetWithLeader", false, { Description = "Everyone resets if leader resets/dies" }),
+            r22("Lair Webhook", "LairWebhook", false, { Description = "Discord notification when lair completes" }),
         } }
         r1 = r41
         r1[1] = r26
@@ -75363,35 +75364,10 @@ Farming = function(__up)
             local function _equip()
                 pcall(function()
                     local _kit = __up[16][1]
-                    -- SelectWeapon e exclusivo do Sea Beast (aba Sea Event); farm usa chave propria
-                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeaponFarm or _settings.FarmWeapon or "Melee") end
+                    if _kit and _kit.EquipWeapon then _kit:EquipWeapon(_settings.SelectWeapon or "Melee") end
                 end)
-            end
-            local function _clickToggle(_kind)
-                -- acha o toggle na settings pelo nome: click/attack + mob/player
-                for _k, _v in pairs(_settings) do
-                    if type(_k) == "string" and type(_v) == "boolean" then
-                        local _lk = _k:lower()
-                        if (_lk:find("click", 1, true) or _lk:find("attack", 1, true)) and _lk:find(_kind, 1, true) then
-                            return _v
-                        end
-                    end
-                end
-                return nil
             end
             local function _click(_mob)
-                -- Click Mob OFF + Click Player ON = nao clica em mob
-                -- Click Mob ON = clica | os 2 OFF + Farm ativo (aqui) = click normal
-                local _isPlayer = false
-                pcall(function()
-                    _isPlayer = _mob ~= nil and game:GetService("Players"):GetPlayerFromCharacter(_mob) ~= nil
-                end)
-                local _cm, _cp = _clickToggle("mob"), _clickToggle("player")
-                if _isPlayer then
-                    if _cp == false and _cm == true then return end
-                else
-                    if _cm == false and _cp == true then return end
-                end
                 _equip()
                 pcall(function()
                     local _tool = _lp.Character and _lp.Character:FindFirstChildOfClass("Tool")
@@ -75775,7 +75751,35 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v45] farm loop ligado")
+                    print("[QuantumNext v46] farm loop ligado")
+                    -- trava do click: sem farm e Attack Mob/Player OFF = nao clica
+                    pcall(function()
+                        local _core2 = __up[1][1]("Core")
+                        if _core2 and _core2.Click and not _env2.__QuantumClickGated then
+                            _env2.__QuantumClickGated = true
+                            local _origClick = _core2.Click
+                            _core2.Click = function(...)
+                                local _ss = __up[3][1] or {}
+                                local _farmOn = _ss.StartFarm or _ss.AutoFarm or _ss.AutoFarmBones or _ss.AutoSeaDungeonSkills or _ss.AutoSail
+                                if not _farmOn then
+                                    for _k, _v in pairs(_ss) do
+                                        if type(_k) == "string" and _v == true and (_k:lower():find("seabeast", 1, true) or _k:lower():find("seaevent", 1, true) or _k:lower():find("terror", 1, true)) then _farmOn = true break end
+                                    end
+                                end
+                                if _farmOn then return _origClick(...) end
+                                local _atkOn = false
+                                for _k, _v in pairs(_ss) do
+                                    if type(_k) == "string" and _v == true then
+                                        local _lk = _k:lower()
+                                        if (_lk:find("attack", 1, true) or _lk:find("click", 1, true)) and (_lk:find("mob", 1, true) or _lk:find("player", 1, true)) then _atkOn = true break end
+                                    end
+                                end
+                                if _atkOn then return _origClick(...) end
+                                return false
+                            end
+                        end
+                    end)
+                    local _wasFarming = false
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -75790,11 +75794,42 @@ Farming = function(__up)
                         elseif _s.AutoFarmBones then _mode2 = "bones"
                         elseif _s.AutoFarm then _mode2 = "level" end
                         if _mode2 then
+                            _wasFarming = true
                             local _ok2, _err2 = pcall(_bananaFarm, _mode2)
                             if not _ok2 and tick() - (_env2.__QuantumFarmErrAt or 0) > 5 then
                                 _env2.__QuantumFarmErrAt = tick()
                                 warn("[QuantumNext] farm erro:", _err2)
                             end
+                        elseif _wasFarming then
+                            -- farm desligado: para o tween e solta o personagem
+                            _wasFarming = false
+                            pcall(function()
+                                local _tween2 = __up[7][1]
+                                if _tween2 and _tween2.StopTween then _tween2:StopTween() end
+                                if _tween2 and _tween2.StopBoatTween then _tween2:StopBoatTween() end
+                            end)
+                            pcall(function()
+                                local _lp3 = game:GetService("Players").LocalPlayer
+                                local _char3 = _lp3.Character
+                                local _root3 = _char3 and _char3:FindFirstChild("HumanoidRootPart")
+                                local _hum3 = _char3 and _char3:FindFirstChildOfClass("Humanoid")
+                                if _root3 then
+                                    for _, _o in ipairs(_root3:GetChildren()) do
+                                        if _o:IsA("BodyVelocity") or _o:IsA("BodyGyro") or _o:IsA("BodyPosition") or _o:IsA("LinearVelocity") or _o:IsA("AlignPosition") or _o:IsA("AlignOrientation") or _o:IsA("VectorForce") then
+                                            _o:Destroy()
+                                        end
+                                    end
+                                    _root3.Anchored = false
+                                    _root3.AssemblyLinearVelocity = Vector3.zero
+                                    _root3.AssemblyAngularVelocity = Vector3.zero
+                                end
+                                if _hum3 then
+                                    _hum3.PlatformStand = false
+                                    _hum3.AutoRotate = true
+                                    if _hum3.Sit and not _hum3.SeatPart then _hum3.Sit = false end
+                                    _hum3:ChangeState(Enum.HumanoidStateType.GettingUp)
+                                end
+                            end)
                         end
                         -- Find Mirage/Prehistoric/Leviathan usando o piloto do barco
                         if _s.AutoFindMirageIsland or _s.AutoFindPrehistoricIsland or _s.AutoFindKitsuneIsland or _s.AutoFindLeviatan then

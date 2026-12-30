@@ -10887,7 +10887,14 @@ s098_fn_2 = function(__up)
                         end
                     elseif _pc3 == 17900023 then
                         r29 = arg1
-                        return r29.FindFirstChildWhichIsA(r29, "Seat", true)
+                        local _seatFallback = r29.FindFirstChildWhichIsA(r29, "Seat", true)
+                        if _seatFallback then return _seatFallback end
+                        for _, _d in ipairs(arg1:GetDescendants()) do
+                            if _d:IsA("BasePart") and (string.find(string.lower(_d.Name), "seat") or string.find(string.lower(_d.Name), "helm") or string.find(string.lower(_d.Name), "driver")) then
+                                return _d
+                            end
+                        end
+                        return arg1.PrimaryPart
                     elseif _pc3 == 17900028 then
                         r30 = r3
                         r29 = r30:IsA("BasePart")
@@ -11697,6 +11704,9 @@ end
 s104_fn_7 = function(__up)
     return function(arg1)
         local r1, r2, r3, r20, r35, r37, r38, r39
+        if arg1 and arg1.Parent and (string.find(string.lower(arg1.Name), "sleigh") or string.find(string.lower(arg1.Name), "seleigh")) then
+            return true
+        end
         if arg1 then
             if arg1.Parent then
                 r38 = arg1
@@ -49252,7 +49262,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v41] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v43] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55403,7 +55413,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v41"
+        arg1.Title = "Quantum Onyx Next v43"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75328,7 +75338,6 @@ Farming = function(__up)
             -- FarmMethod portado do Source.lua (toTarget): Level/Bone/Cake/Tiki/Nearest
             local _settings = __up[3][1]
             local _lp = game:GetService("Players").LocalPlayer
-            local _vim = game:GetService("VirtualInputManager")
             local _commF = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_")
             local _tblCake = { "Baking Staff", "Head Baker", "Cake Guard", "Cookie Crafter" }
             local _tblBone = { "Reborn Skeleton", "Demonic Soul", "Living Zombie", "Posessed Mummy" }
@@ -75363,9 +75372,12 @@ Farming = function(__up)
                 pcall(function()
                     local _tool = _lp.Character and _lp.Character:FindFirstChildOfClass("Tool")
                     if _tool then _tool:Activate() end
-                    local _vp = workspace.CurrentCamera.ViewportSize
-                    _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, true, game, 0)
-                    _vim:SendMouseButtonEvent(_vp.X / 2, _vp.Y / 2, 0, false, game, 0)
+                    -- Click do proprio Quantum (Core.Click), igual as outras funcoes usam
+                    local _core = __up[1][1]("Core")
+                    if _core and _core.Click then
+                        _core.Click(true)
+                        _core.Click(false)
+                    end
                 end)
             end
             local function _detectMob(_c)
@@ -75608,9 +75620,10 @@ Farming = function(__up)
                             if _settings.DungeonSkillV then table.insert(_keys, Enum.KeyCode.V) end
                             if _settings.DungeonSkillF then table.insert(_keys, Enum.KeyCode.F) end
                             for _, _k in ipairs(_keys) do
-                                pcall(function() _vim:SendKeyEvent(true, _k, false, game) end)
-                                task.wait(0.05)
-                                pcall(function() _vim:SendKeyEvent(false, _k, false, game) end)
+                                pcall(function()
+                                    local _core = __up[1][1]("Core")
+                                    if _core and _core.PressKey then _core.PressKey(_k, 0.05) end
+                                end)
                             end
                         end
                         if _modeCombat ~= "Skills" then _click(_mob) end
@@ -75732,7 +75745,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v41] farm loop ligado")
+                    print("[QuantumNext v43] farm loop ligado")
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -86268,7 +86281,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v41] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v43] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -86287,7 +86300,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v41] AddTab", r18, r15, r16)
+        print("[QuantumNext v43] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

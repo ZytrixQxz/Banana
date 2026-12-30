@@ -49203,6 +49203,32 @@ Layout = function(__up)
             r22("Auto Pick Card Dungeon", "AutoPickCardDungeon", false, { Description = "Selects one offered buff through the Dungeon selection response." }),
             r21("Dungeon Card", "None", "DungeonCardStatus"),
         } }
+        getgenv().__DungeonCombatSection = { "Dungeon Combat", {
+            r57("Select Dungeon Fruit", "SelectDungeonFruit", {}, { "Dark", "Dragon", "Kitsune", "Leopard", "Dough", "T-Rex", "Mammoth", "Spirit", "Venom", "Shadow", "Buddha", "Portal", "Phoenix", "Rumble", "Blizzard", "Gravity", "Mammoth", "Quake", "Light", "Magma", "Flame", "Ice", "Sand", "Smoke", "Bomb", "Spike", "Chop", "Spring", "Falcon", "Diamond", "Rubber", "Ghost", "Barrier", "Love", "Spider", "Sound", "Pain", "Creation", "Eagle", "Gas", "Yeti", "Control" }),
+            r40("Stop After Lairs (0 = Infinite)", "StopAfterLairs", 0, 50, 0),
+            r39("Combat Mode Dungeon", "CombatModeDungeon", "M1 + Skills", { "M1", "M1 + Skills", "Skills" }),
+            r22("Use Skill Z", "DungeonSkillZ", true, { Description = "Use Z skill in dungeon" }),
+            r22("Use Skill X", "DungeonSkillX", true, { Description = "Use X skill in dungeon" }),
+            r22("Use Skill C", "DungeonSkillC", true, { Description = "Use C skill in dungeon" }),
+            r22("Use Skill V", "DungeonSkillV", false, { Description = "Use V skill in dungeon (transformation)" }),
+            r22("Use Skill F", "DungeonSkillF", false, { Description = "Use F skill in dungeon" }),
+            r22("Strongest Weapon In Lair", "StrongestWeaponLair", false, { Description = "Use strongest weapon in the lair" }),
+            r40("Dodge Height", "DodgeHeight", 0, 200, 60),
+            r22("Dungeon Safe Mode", "DungeonSafeMode", true, { Description = "Leave boss at low HP, return when recovered" }),
+            r40("Safe Mode Leave HP %", "SafeModeLeaveHP", 5, 90, 40),
+            r40("Safe Mode Return HP %", "SafeModeReturnHP", 10, 100, 80),
+        } }
+        getgenv().__PartySection = { "Party Settings", {
+            r39("Party Role", "PartyRole", "Auto", { "Auto", "Leader", "Follower" }),
+            r39("Select Leader", "SelectPartyLeader", "None", { "None" }),
+            r57("Party Members", "PartyMembers", {}, { "None" }),
+            r20("Refresh Party", function() end),
+            r40("Party Size", "PartySize", 1, 4, 1),
+            r22("Leader Wait For Party", "LeaderWaitParty", false, { Description = "Leader waits everyone in boat before going" }),
+            r40("Wait For Party Seconds", "WaitPartySeconds", 0, 600, 180),
+            r22("Reset With Leader", "ResetWithLeader", false, { Description = "Everyone resets if leader resets/dies" }),
+            r22("Lair Webhook", "LairWebhook", false, { Description = "Discord notification when lair completes" }),
+        } }
         r1 = r41
         r1[1] = r26
         r1[2] = r24
@@ -49212,11 +49238,11 @@ Layout = function(__up)
         r1[3] = r41
         r108[r44] = r42
         do
-            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { getgenv().__LairSection }, { getgenv().__JoinDungeonSection, getgenv().__DungeonSection } } }
+            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { getgenv().__LairSection, getgenv().__PartySection }, { getgenv().__JoinDungeonSection, getgenv().__DungeonSection, getgenv().__DungeonCombatSection } } }
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v30] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v31] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55367,7 +55393,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v30"
+        arg1.Title = "Quantum Onyx Next v31"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75524,17 +75550,50 @@ Farming = function(__up)
                         if _f.Magnitude < 0.01 then _f = Vector3.new(0, 0, -1) end
                         _target = _seat.Position + _f.Unit * 4000
                     end
-                    _env.__QuantumBoatTarget = Vector3.new(_target.X, 31, _target.Z)
+                    local _hpPct = (_hum and _hum.MaxHealth > 0) and (_hum.Health / _hum.MaxHealth * 100) or 100
+                    if _settings.DungeonSafeMode then
+                        if _hpPct <= (tonumber(_settings.SafeModeLeaveHP) or 40) then _st.SafeRetreat = true end
+                        if _hpPct >= (tonumber(_settings.SafeModeReturnHP) or 80) then _st.SafeRetreat = false end
+                    else
+                        _st.SafeRetreat = false
+                    end
+                    if _st.SafeRetreat and _mob and _mob:FindFirstChild("HumanoidRootPart") then
+                        local _away = _seat.Position - _mob.HumanoidRootPart.Position
+                        _away = Vector3.new(_away.X, 0, _away.Z)
+                        if _away.Magnitude < 0.01 then _away = Vector3.new(1, 0, 0) end
+                        _target = _seat.Position + _away.Unit * 600
+                    end
+                    _env.__QuantumBoatTarget = Vector3.new(_target.X, 31 + (_st.SafeRetreat and (tonumber(_settings.DodgeHeight) or 60) or 0), _target.Z)
                     _env.__QuantumBoat = _seat.Parent
                     _env.__QuantumBoatUntil = tick() + 1.5
-                    if _mob and _md and _md < 350 then
-                        pcall(function() __up[16][1]:EquipWeapon(_settings.SelectWeaponDungeon or "Melee") end)
-                        for _, _k in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V }) do
-                            pcall(function() _vim:SendKeyEvent(true, _k, false, game) end)
-                            task.wait(0.05)
-                            pcall(function() _vim:SendKeyEvent(false, _k, false, game) end)
+                    if _mob and _mob.Name == "CaveBossUnseen" then _st.LairBossSeen = true end
+                    if _st.LairBossSeen and not _checkBoss("CaveBossUnseen") then
+                        _st.LairBossSeen = false
+                        _st.LairsDone = (_st.LairsDone or 0) + 1
+                        local _limit = tonumber(_settings.StopAfterLairs) or 0
+                        if _limit > 0 and _st.LairsDone >= _limit then
+                            _settings.AutoSeaDungeonSkills = false
+                            _settings.AutoAttackDungeon = false
+                            _st.LairsDone = 0
                         end
-                        _click(_mob)
+                    end
+                    if _mob and _md and _md < 350 and not _st.SafeRetreat then
+                        pcall(function() __up[16][1]:EquipWeapon(_settings.SelectWeaponDungeon or "Melee") end)
+                        local _modeCombat = _settings.CombatModeDungeon or "M1 + Skills"
+                        if _modeCombat ~= "M1" then
+                            local _keys = {}
+                            if _settings.DungeonSkillZ then table.insert(_keys, Enum.KeyCode.Z) end
+                            if _settings.DungeonSkillX then table.insert(_keys, Enum.KeyCode.X) end
+                            if _settings.DungeonSkillC then table.insert(_keys, Enum.KeyCode.C) end
+                            if _settings.DungeonSkillV then table.insert(_keys, Enum.KeyCode.V) end
+                            if _settings.DungeonSkillF then table.insert(_keys, Enum.KeyCode.F) end
+                            for _, _k in ipairs(_keys) do
+                                pcall(function() _vim:SendKeyEvent(true, _k, false, game) end)
+                                task.wait(0.05)
+                                pcall(function() _vim:SendKeyEvent(false, _k, false, game) end)
+                            end
+                        end
+                        if _modeCombat ~= "Skills" then _click(_mob) end
                     end
                     return task.wait(0.3)
                 end
@@ -86099,7 +86158,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v30] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v31] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -86118,7 +86177,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v30] AddTab", r18, r15, r16)
+        print("[QuantumNext v31] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

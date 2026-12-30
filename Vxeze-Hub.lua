@@ -72,6 +72,7 @@ if flag and flag(flag6) then
 	fn();
 end;
 flag5 = true; -- modo local: sem consulta de whitelist
+local str6 = "route:mainbf:" .. str; -- mantém a validação interna de versão
 if flag5 ~= true then return fn2(str4); end;
 if fn3() ~= true then return false; end;
 if getgenv().__BF_LOADED then return getgenv().__BF_RESULT; end;

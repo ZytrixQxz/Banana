@@ -21251,7 +21251,8 @@ s111_fn_543 = function(__up)
                                             d = d.Unit
                                             local cross = f.X * d.Z - f.Z * d.X
                                             steer = math.clamp(cross * 2.5, -1, 1)
-                                            -- [v9] desvio de ilha/evento/parede gigante: raycast a frente e pros lados
+                                            -- [v25] desvio so com obstaculo na frente de verdade, lado travado
+                                            local avoiding = false
                                             pcall(function()
                                                 local params = RaycastParams.new()
                                                 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -21269,18 +21270,21 @@ s111_fn_543 = function(__up)
                                                     if string.find(nm, "water") or string.find(nm, "ocean") then return len end
                                                     return hit.Distance
                                                 end
-                                                local ahead = math.min(clear(f, 1700), clear((f + Vector3.new(-f.Z, 0, f.X) * 0.35).Unit, 1400), clear((f - Vector3.new(-f.Z, 0, f.X) * 0.35).Unit, 1400))
-                                                if ahead < 1700 then
+                                                local ahead = clear(f, 750)
+                                                if ahead < 650 then
+                                                    avoiding = true
                                                     local left = Vector3.new(-f.Z, 0, f.X)
-                                                    local dl = clear((f + left * 0.7).Unit, 1700)
-                                                    local dr = clear((f - left * 0.7).Unit, 1700)
-                                                    local side = (dl >= dr) and 1 or -1
-                                                    local urgency = 1 - (ahead / 1700)
-                                                    steer = side * math.clamp(0.85 + urgency, 0, 1)
-                                                    if ahead < 700 then steer = side end
+                                                    if not e.__QuantumAvoidSide or tick() > (e.__QuantumAvoidUntil or 0) then
+                                                        local dl = clear((f + left * 0.7).Unit, 900)
+                                                        local dr = clear((f - left * 0.7).Unit, 900)
+                                                        e.__QuantumAvoidSide = (dl >= dr) and 1 or -1
+                                                    end
+                                                    e.__QuantumAvoidUntil = tick() + 3
+                                                    local urgency = 1 - (ahead / 650)
+                                                    steer = e.__QuantumAvoidSide * math.clamp(0.45 + urgency * 0.55, 0, 1)
                                                 end
                                             end)
-                                            if math.abs(cross) < 0.04 then steer = 0 end
+                                            if not avoiding and math.abs(cross) < 0.04 then steer = 0 end
                                             throttle = 1 - math.abs(steer) * 0.3
                                         else
                                             throttle = 0
@@ -49154,12 +49158,30 @@ Layout = function(__up)
         r5[2] = r17
         r5[3] = r8
         getgenv().__LairSection = { "Dungeon Lair", {
-            r22("Auto Sea Dungeon Skills", "AutoSeaDungeonSkills", false, { StopTween = true, Description = "Auto find islands and clear them" }),
+            r21("Boat Crew", "Boat Crew | Idle", "DungeonLairBoatCrew"),
+            r39("Seclect Boat", "SeclectBoat", "Beast Hunter", { "Beast Hunter", "Guardian", "Lantern", "Seleigh", "Brigade", "GrandBrigade" }),
+            r39("Select Account Owner Boat", "SelectAccountOwnerBoat", "None", { "None" }),
+            r20("Refresh", function() end),
+            r22("Account Buy Boat", "AccountBuyBoat", false, { Description = "Buy a boat and sit in the driver seat, wait until all 3/3 crew seats are filled" }),
+            r22("Account Helper Sea Dungeon (Multi)", "AccountHelperSeaDungeon", false, { Description = "Tween over and sit in 1 of the 3 passenger seats on the selected host account boat" }),
             r22("Auto Dodge Skill Boss", "AutoDodgeSkillBoss", false, { Description = "Auto dodge skills" }),
+            r22("Auto Sea Dungeon Skills", "AutoSeaDungeonSkills", false, { StopTween = true, Description = "Auto find islands and clear them" }),
         } }
-        r5[4] = getgenv().__LairSection
-        r5[5] = getgenv().__ChristmasFarmSection
-        r5[6] = getgenv().__ChristmasShopSection
+        getgenv().__JoinDungeonSection = { "Join Dungeon", {
+            r39("Select Account Join", "SelectAccountJoin", "None", { "None" }),
+            r20("Refresh Player", function() end),
+            r40("Min Player Join Dungeon", "MinPlayerJoinDungeon", 0, 4, 2),
+            r39("Select Difficulty", "SelectDifficulty", "Normal", { "Normal", "Hard", "Challenge" }),
+            r22("Account Start Dungeon", "AccountStartDungeon", false, { Description = "Account Start Dungeon" }),
+            r22("Auto Join Dungeon", "AutoJoinDungeon", false, { Description = "Auto Join Dungeon" }),
+        } }
+        getgenv().__DungeonSection = { "Dungeon", {
+            r39("Select Weapon Dungeon", "SelectWeaponDungeon", "Melee", { "Melee", "Sword", "Blox Fruit", "Gun" }),
+            r57("Select Card Priority", "SelectCardPriority", {}, { "Lifesteal", "AllCooldown", "AttackSpeedMultiplier", "FruitTAPCooldown", "Armor", "Sniper", "Overflow", "Gun", "Sword", "Melee", "Fruit", "Defense" }),
+            r22("Auto Attack Dungeon", "AutoAttackDungeon", false, { Description = "Auto Attack Mob and go next Floor" }),
+            r22("Auto Pick Card Dungeon", "AutoPickCardDungeon", false, { Description = "Selects one offered buff through the Dungeon selection response." }),
+            r21("Dungeon Card", "None", "DungeonCardStatus"),
+        } }
         r1 = r41
         r1[1] = r26
         r1[2] = r24
@@ -49169,12 +49191,11 @@ Layout = function(__up)
         r1[3] = r41
         r108[r44] = r42
         do
-            local _lairSection = getgenv().__LairSection
-            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { _lairSection }, {} } }
+            local _lairTab = { "Dungeon Lair", __up[16][1].Raid, { { getgenv().__LairSection }, { getgenv().__JoinDungeonSection, getgenv().__DungeonSection } } }
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v23] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v25] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55325,7 +55346,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v23"
+        arg1.Title = "Quantum Onyx Next v25"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -85834,7 +85855,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v23] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v25] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -85853,7 +85874,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v23] AddTab", r18, r15, r16)
+        print("[QuantumNext v25] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

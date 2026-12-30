@@ -49252,7 +49252,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v39] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v40] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55403,7 +55403,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v39"
+        arg1.Title = "Quantum Onyx Next v40"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -75342,31 +75342,15 @@ Farming = function(__up)
                 return _h and _h.Health > 0 and _m:FindFirstChild("HumanoidRootPart") ~= nil
             end
             local function _toTarget(_cf)
-                -- ToTarget proprio (igual Source), sem depender do tween do Quantum
+                -- Tween do Quantum (ToPos), igual as outras funcoes usam
+                local _tween = __up[7][1]
+                if _tween and _tween.ToPos then
+                    local _ok = pcall(function() _tween.ToPos(_tween, _cf, true) end)
+                    if _ok then return end
+                end
                 local _char = _lp.Character
                 local _root = _char and _char:FindFirstChild("HumanoidRootPart")
-                local _hum = _char and _char:FindFirstChildOfClass("Humanoid")
-                if not _root or not _hum or _hum.Health <= 0 then return end
-                if _hum.Sit then _hum.Sit = false end
-                for _, _p in ipairs(_char:GetDescendants()) do
-                    if _p:IsA("BasePart") then _p.CanCollide = false end
-                end
-                local _now = tick()
-                local _dt = math.clamp(_now - (_st.LastToTarget or _now), 0, 0.1)
-                _st.LastToTarget = _now
-                if _dt == 0 then _dt = 1 / 60 end
-                local _goal = _cf.Position
-                local _delta = _goal - _root.Position
-                local _dist = _delta.Magnitude
-                local _step = 320 * _dt
-                _root.AssemblyLinearVelocity = Vector3.zero
-                _root.AssemblyAngularVelocity = Vector3.zero
-                if _dist <= math.max(_step, 2) then
-                    _root.CFrame = _cf
-                else
-                    local _pos = _root.Position + _delta.Unit * _step
-                    _root.CFrame = CFrame.lookAt(_pos, Vector3.new(_goal.X, _pos.Y, _goal.Z))
-                end
+                if _root then _root.CFrame = _cf end
             end
             local function _equip()
                 pcall(function()
@@ -75748,7 +75732,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v39] farm loop ligado")
+                    print("[QuantumNext v40] farm loop ligado")
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -75775,7 +75759,11 @@ Farming = function(__up)
                                 local _lp2 = game:GetService("Players").LocalPlayer
                                 local _hum2 = _lp2.Character and _lp2.Character:FindFirstChildOfClass("Humanoid")
                                 local _seat2 = _hum2 and _hum2.SeatPart
-                                if _seat2 then
+                                if not _seat2 then
+                                    -- mesmo sistema do Sea Event: Auto Drive compra e senta no barco
+                                    _s.AutoSail = true
+                                else
+                                    _s.AutoSail = false
                                     local _target2
                                     local _names = {}
                                     if _s.AutoFindMirageIsland then table.insert(_names, "MysticIsland") end
@@ -86256,7 +86244,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v39] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v40] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -86275,7 +86263,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v39] AddTab", r18, r15, r16)
+        print("[QuantumNext v40] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

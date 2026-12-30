@@ -49252,7 +49252,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v38] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v39] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55403,7 +55403,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v38"
+        arg1.Title = "Quantum Onyx Next v39"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -68972,6 +68972,8 @@ NormalizeBoatName = function(__up)
             else
                 arg1 = "PirateBrigade"
             end
+        elseif arg1 == "Seleigh" then
+            return "Sleigh"
         elseif arg1 ~= "" then
         elseif __up[3][1] then
             arg1 = "Beast Hunter"
@@ -75746,7 +75748,7 @@ Farming = function(__up)
                 _env2.__QuantumFarmLoop36 = true
                 task.spawn(function()
                     task.wait(5)
-                    print("[QuantumNext v38] farm loop ligado")
+                    print("[QuantumNext v39] farm loop ligado")
                     while task.wait(0.15) do
                         local _s = __up[3][1] or {}
                         local _mode2
@@ -86254,7 +86256,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v38] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v39] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -86273,7 +86275,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v38] AddTab", r18, r15, r16)
+        print("[QuantumNext v39] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

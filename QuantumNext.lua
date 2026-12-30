@@ -21270,18 +21270,37 @@ s111_fn_543 = function(__up)
                                                     if string.find(nm, "water") or string.find(nm, "ocean") then return len end
                                                     return hit.Distance
                                                 end
-                                                local ahead = clear(f, 750)
+                                                local left = Vector3.new(-f.Z, 0, f.X)
+                                                local function clearFrom(org, dir, len)
+                                                    local hit = workspace:Raycast(org, dir * len, params)
+                                                    local hit2 = workspace:Raycast(org + Vector3.new(0, 55, 0), dir * len, params)
+                                                    if hit2 and (not hit or hit2.Distance < hit.Distance) then hit = hit2 end
+                                                    if not hit then return len end
+                                                    local nm = string.lower(hit.Instance.Name)
+                                                    if string.find(nm, "water") or string.find(nm, "ocean") then return len end
+                                                    return hit.Distance
+                                                end
+                                                -- corredor do casco: centro + bordas esquerda/direita
+                                                local aheadC = clear(f, 750)
+                                                local aheadL = clearFrom(origin + left * 30, f, 750)
+                                                local aheadR = clearFrom(origin - left * 30, f, 750)
+                                                local ahead = math.min(aheadC, aheadL, aheadR)
                                                 if ahead < 650 then
                                                     avoiding = true
-                                                    local left = Vector3.new(-f.Z, 0, f.X)
                                                     if not e.__QuantumAvoidSide or tick() > (e.__QuantumAvoidUntil or 0) then
-                                                        local dl = clear((f + left * 0.7).Unit, 900)
-                                                        local dr = clear((f - left * 0.7).Unit, 900)
-                                                        e.__QuantumAvoidSide = (dl >= dr) and 1 or -1
+                                                        if aheadC >= 650 then
+                                                            -- obstaculo so de um lado: foge pro outro
+                                                            e.__QuantumAvoidSide = (aheadL < aheadR) and -1 or 1
+                                                        else
+                                                            local dl = clear((f + left * 0.7).Unit, 900)
+                                                            local dr = clear((f - left * 0.7).Unit, 900)
+                                                            e.__QuantumAvoidSide = (dl >= dr) and 1 or -1
+                                                        end
                                                     end
                                                     e.__QuantumAvoidUntil = tick() + 3
                                                     local urgency = 1 - (ahead / 650)
-                                                    steer = e.__QuantumAvoidSide * math.clamp(0.45 + urgency * 0.55, 0, 1)
+                                                    local base = (aheadC >= 650) and 0.3 or 0.45
+                                                    steer = e.__QuantumAvoidSide * math.clamp(base + urgency * 0.55, 0, 1)
                                                 end
                                             end)
                                             if not avoiding and math.abs(cross) < 0.04 then steer = 0 end
@@ -49195,7 +49214,7 @@ Layout = function(__up)
             table.insert(r108, r44 + 1, _lairTab)
             local _christmasTab = { "Christmas Event", __up[16][1].Gift, { { getgenv().__ChristmasFarmSection }, { getgenv().__ChristmasShopSection } } }
             table.insert(r108, r44 + 2, _christmasTab)
-            print("[QuantumNext v25] Dungeon Lair + Christmas Event tabs added after Sea Event")
+            print("[QuantumNext v26] Dungeon Lair + Christmas Event tabs added after Sea Event")
         end
         r28 = #r108 + 1
         r26 = {}
@@ -55346,7 +55365,7 @@ OpenWindow = function(__up)
         r9 = __up[1][1]
         _C2[1] = r9.CreateWindow
         arg1 = {}
-        arg1.Title = "Quantum Onyx Next v25"
+        arg1.Title = "Quantum Onyx Next v26"
         arg1.Subtitle = "Blox Fruit"
         r6 = __up[2][1].Version
         arg1.Version = r6
@@ -85855,7 +85874,7 @@ BuildInterface = function(__up)
             __up[3][1]()
             r13 = __up[4][1]("Layout")
             arg1:SeedSettings(r13)
-        for _i,_t in ipairs(r13) do print("[QuantumNext v25] Layout tab", _i, _t[1], _t[2]) end
+        for _i,_t in ipairs(r13) do print("[QuantumNext v26] Layout tab", _i, _t[1], _t[2]) end
             r12 = {}
             r7 = ipairs
             r7, r8, r9 = r7(r13)
@@ -85874,7 +85893,7 @@ BuildInterface = function(__up)
                             r15 = pcall
                             r16 = r17.AddTab
                             r15, r16 = r15(r16, r17, r18, r19)
-        print("[QuantumNext v25] AddTab", r18, r15, r16)
+        print("[QuantumNext v26] AddTab", r18, r15, r16)
                             r2 = #r12 + 1
                             r10 = {}
                             r18 = r8[1]

@@ -1,3 +1,27 @@
+-- Kasumi Hub: iniciar sempre com as configurações padrão
+do
+    local ok, env = pcall(getgenv)
+    if ok and type(env) == "table" then
+        env.Flags = {}
+        env.KasumiConfig = nil
+        env.PendingConfigCallbacks = nil
+    end
+
+    if type(isfile) == "function" and type(delfile) == "function" then
+        local okPlayer, playerName = pcall(function()
+            return game:GetService("Players").LocalPlayer.Name
+        end)
+        if okPlayer and type(playerName) == "string" then
+            local configPath = "KasumiHub/save2/" .. playerName .. ".json"
+            pcall(function()
+                if isfile(configPath) then
+                    delfile(configPath)
+                end
+            end)
+        end
+    end
+end
+
 local function __lph_tset(tbl, off, ...)
     local d = table.pack(...)
     table.move(d, 1, d.n, off + 1, tbl)

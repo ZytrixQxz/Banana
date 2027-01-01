@@ -22648,7 +22648,7 @@ Guard_2 = function(up1)
                 end
             end
 
-            r3, r4, r5 = workspace.SeaBeasts:GetChildren()
+            r3, r4, r5 = GetCachedSeaBeasts()
             _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r3, r4, r5)
             local _pc4 = 22900150
             while _pc4 do
@@ -36651,7 +36651,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
         local r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r35, r62, r63, r64, r65
         local r66, r68, r69, r71, r72, r87, r88, r98, r99, r100
         local r94 = 0
-        local r95 = workspace.SeaBeasts
+        local r95 = workspace:FindFirstChild("SeaBeasts")
         u96 = 133552146
         u97 = 351870568
         local r93 = function(arg1, arg2, arg3)
@@ -36773,7 +36773,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = r94 ~= 142 and 8700689 or 8700680
             elseif _pc == 8700573 then
                 r7 = pairs
-                r8 = table.pack(r95:GetChildren())
+                r8 = table.pack(GetCachedSeaBeasts())
                 r5 = r8
                 r4, r5, r6 = r7(table.unpack(r5, 1, r5.n))
                 _tfor_fn[12], _tfor_st[12], _tfor_var[12] = __tfor_prep(r4, r5, r6)
@@ -36787,7 +36787,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 end
             elseif _pc == 8700580 then
                 r7 = pairs
-                r8 = table.pack(r95:GetChildren())
+                r8 = table.pack(GetCachedSeaBeasts())
                 r5 = r8
                 r4, r5, r6 = r7(table.unpack(r5, 1, r5.n))
                 _tfor_fn[6], _tfor_st[6], _tfor_var[6] = __tfor_prep(r4, r5, r6)
@@ -36860,7 +36860,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 end
 
                 r7 = pairs
-                r8 = table.pack(r95:GetChildren())
+                r8 = table.pack(GetCachedSeaBeasts())
                 r5 = r8
                 r4, r5, r6 = r7(table.unpack(r5, 1, r5.n))
                 _tfor_fn[8], _tfor_st[8], _tfor_var[8] = __tfor_prep(r4, r5, r6)
@@ -36907,7 +36907,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = r94 ~= 142 and 13200093 or 13200452
             elseif _pc == 13200093 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r29 = r4
                 r28, r29, r30 = r6(table.unpack(r29, 1, r29.n))
                 _tfor_fn[11], _tfor_st[11], _tfor_var[11] = __tfor_prep(r28, r29, r30)
@@ -36935,7 +36935,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = 13200087
             elseif _pc == 13200109 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r26 = r4
                 r25, r26, r27 = r6(table.unpack(r26, 1, r26.n))
                 _tfor_fn[9], _tfor_st[9], _tfor_var[9] = __tfor_prep(r25, r26, r27)
@@ -36974,7 +36974,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = r94 ~= 152 and 13200437 or 13200452
             elseif _pc == 13200159 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r32 = r4
                 r31, r32, r33 = r6(table.unpack(r32, 1, r32.n))
                 _tfor_fn[13], _tfor_st[13], _tfor_var[13] = __tfor_prep(r31, r32, r33)
@@ -37097,7 +37097,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 end
             elseif _pc == 13200279 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r12 = r4
                 r11, r12, r13 = r6(table.unpack(r12, 1, r12.n))
                 _tfor_fn[7], _tfor_st[7], _tfor_var[7] = __tfor_prep(r11, r12, r13)
@@ -37144,7 +37144,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = 13200368
             elseif _pc == 13200345 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r15 = r4
                 r14, r15, r16 = r6(table.unpack(r15, 1, r15.n))
                 _tfor_fn[10], _tfor_st[10], _tfor_var[10] = __tfor_prep(r14, r15, r16)
@@ -37220,7 +37220,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = 13200488
             elseif _pc == 13200471 then
                 r6 = pairs
-                r4 = table.pack(r95:GetChildren())
+                r4 = table.pack(GetCachedSeaBeasts())
                 r19 = r4
                 r18, r19, r20 = r6(table.unpack(r19, 1, r19.n))
                 _tfor_fn[2], _tfor_st[2], _tfor_var[2] = __tfor_prep(r18, r19, r20)
@@ -37229,7 +37229,7 @@ Crypto_Leviathan_Tail_12282 = function(cell1)
                 _pc = r28 ~= 2 and 13200463 or 13200471
             elseif _pc == 13200475 then
                 r11 = pairs
-                r7 = table.pack(r95:GetChildren())
+                r7 = table.pack(GetCachedSeaBeasts())
                 r9 = r7
                 r8, r9, r10 = r11(table.unpack(r9, 1, r9.n))
                 _tfor_fn[4], _tfor_st[4], _tfor_var[4] = __tfor_prep(r8, r9, r10)
@@ -38826,7 +38826,7 @@ EnvCheck_Humanoid_939 = function(cell1)
                 _pc = 22900177
             elseif _pc == 19800075 then
                 r6 = ipairs
-                r7 = table.pack(workspace.SeaBeasts:GetChildren())
+                r7 = table.pack(GetCachedSeaBeasts())
                 r3 = r7
                 r2, r3, r4 = r6(table.unpack(r3, 1, r3.n))
                 _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
@@ -39186,6 +39186,21 @@ local function _KasumiBindSeaBeastFolder()
     end
 
     return folder
+end
+
+-- Shared snapshot used by legacy Sea Event routines instead of repeated
+-- GetCachedSeaBeasts() scans.
+function GetCachedSeaBeasts()
+    _KasumiBindSeaBeastFolder()
+    local snapshot = {}
+    for beast in pairs(_SeaBeastCache) do
+        if beast and beast.Parent then
+            snapshot[#snapshot + 1] = beast
+        else
+            _SeaBeastCache[beast] = nil
+        end
+    end
+    return snapshot
 end
 
 Build_CheckSeaBeast = function()
@@ -47987,7 +48002,7 @@ Build_GetSeaBeastTrial = function()
     local r6 = r7:FindFirstChild("Trial of Water")
     if r6 then
         r2 = next
-        r3, r4 = workspace.SeaBeasts:GetChildren()
+        r3, r4 = GetCachedSeaBeasts()
         r15 = 0
         _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
         local _pc3 = 13200132
@@ -48520,7 +48535,7 @@ Crypto_Shark_5496 = function(cell1, cell2, cell3, cell4, cell5, cell6)
                             r21 = 0
                             _pc5 = 13201539
                         elseif _pc5 == 13201861 then
-                            r1 = table.pack(workspace.SeaBeasts:GetChildren())
+                            r1 = table.pack(GetCachedSeaBeasts())
                             r5 = r1
                             r4, r5, r6 = u3(table.unpack(r5, 1, r5.n))
                             r21 = 0
@@ -78656,7 +78671,7 @@ Foes = function(up1)
             elseif _pc == 19800006 then
                 _pc = _G.SeaBeast1 and 13200079 or 19800031
             elseif _pc == 19800031 then
-                r6, r7, r8 = workspace.SeaBeasts:GetChildren()
+                r6, r7, r8 = GetCachedSeaBeasts()
                 for k, v in __tfor_prep(r6, r7, r8) do
                     r6, r7 = k, v
                     r10 = r7

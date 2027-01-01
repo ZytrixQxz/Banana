@@ -39143,20 +39143,83 @@ Helper_ReplicatedStorage_7816 = function()
     (game:GetService("ReplicatedStorage").Remotes.CommF_):InvokeServer("BuyItem", "Refined Flintlock")
 end
 
+-- Event-driven Sea Beast tracking:
+-- enumerate existing beasts once, then update the cache from ChildAdded/ChildRemoved.
+local _SeaBeastCache = {}
+local _SeaBeastFolder = nil
+local _SeaBeastAddedConn = nil
+local _SeaBeastRemovedConn = nil
+local _SeaBeastCheckLast = 0
+local _SeaBeastCheckCache = false
+
+local function _KasumiTrackSeaBeast(obj)
+    if obj and obj.Name == "SeaBeast1" then
+        _SeaBeastCache[obj] = true
+    end
+end
+
+local function _KasumiUntrackSeaBeast(obj)
+    _SeaBeastCache[obj] = nil
+end
+
+local function _KasumiBindSeaBeastFolder()
+    local folder = workspace:FindFirstChild("SeaBeasts")
+    if folder == _SeaBeastFolder then
+        return folder
+    end
+
+    if _SeaBeastAddedConn then _SeaBeastAddedConn:Disconnect() end
+    if _SeaBeastRemovedConn then _SeaBeastRemovedConn:Disconnect() end
+
+    _SeaBeastAddedConn = nil
+    _SeaBeastRemovedConn = nil
+    _SeaBeastFolder = folder
+    table.clear(_SeaBeastCache)
+
+    if folder then
+        -- One-time initial population; new beasts are tracked by events afterwards.
+        for _, obj in ipairs(folder:GetChildren()) do
+            _KasumiTrackSeaBeast(obj)
+        end
+        _SeaBeastAddedConn = folder.ChildAdded:Connect(_KasumiTrackSeaBeast)
+        _SeaBeastRemovedConn = folder.ChildRemoved:Connect(_KasumiUntrackSeaBeast)
+    end
+
+    return folder
+end
+
 Build_CheckSeaBeast = function()
-    local u=game.Players.LocalPlayer.Character
-    if u and(u:FindFirstChild("HumanoidRootPart")) then
-        local F=u.HumanoidRootPart
-        for u, n in pairs(workspace.SeaBeasts:GetChildren()) do
-            u = n.Name == "SeaBeast1" and (n:FindFirstChild("HumanoidRootPart") or (n:FindFirstChild("RootPart")) or n.PrimaryPart)
-            if u and n:FindFirstChild("Health") and n.Health.Value>0 then
-                if(u.Position-F.Position).Magnitude<=2300 then
-                    return true
-                end
+    local now = tick()
+    if now - _SeaBeastCheckLast < 0.35 then
+        return _SeaBeastCheckCache
+    end
+    _SeaBeastCheckLast = now
+
+    local folder = _KasumiBindSeaBeastFolder()
+    local character = game.Players.LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not folder or not root then
+        _SeaBeastCheckCache = false
+        return false
+    end
+
+    for beast in pairs(_SeaBeastCache) do
+        if not beast.Parent then
+            _SeaBeastCache[beast] = nil
+        else
+            local beastRoot = beast:FindFirstChild("HumanoidRootPart")
+                or beast:FindFirstChild("RootPart")
+                or beast.PrimaryPart
+            local health = beast:FindFirstChild("Health")
+            if beastRoot and health and health.Value > 0
+                and (beastRoot.Position - root.Position).Magnitude <= 2300 then
+                _SeaBeastCheckCache = true
+                return true
             end
         end
     end
 
+    _SeaBeastCheckCache = false
     return false
 end
 

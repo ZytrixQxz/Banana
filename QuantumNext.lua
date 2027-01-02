@@ -1,4 +1,64 @@
 
+-- QuantumNext: hook BoatController.Input.sample + CAS throttle
+task.spawn(function()
+ local e=getgenv and getgenv() or _G
+ if e.__QuantumBoatPatched then return end; e.__QuantumBoatPatched=true
+ pcall(function()
+  local RS=game:GetService("ReplicatedStorage")
+  local BoatInput=require(RS.Controllers.BoatController.Input)
+  local BoatSim=require(RS.Modules.Boats.Sim)
+  local origSample=BoatInput.sample
+  BoatInput.sample=function(...)
+   local env=getgenv and getgenv() or _G
+   if tick()<(env.__QuantumBoatUntil or 0) and env.__QuantumBoatTarget then
+    local steer,throttle=0,1
+    pcall(function()
+     local b=env.__QuantumBoat; local root=b and (b.PrimaryPart or b:FindFirstChildWhichIsA("VehicleSeat",true))
+     if root then
+      local f=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
+      if f.Magnitude>0.01 then f=f.Unit
+       local d=Vector3.new(env.__QuantumBoatTarget.X-root.Position.X,0,env.__QuantumBoatTarget.Z-root.Position.Z)
+       if d.Magnitude>35 then d=d.Unit; local cross=f.X*d.Z-f.Z*d.X; steer=math.clamp(cross*2.5,-1,1); if math.abs(cross)<0.04 then steer=0 end; throttle=1-math.abs(steer)*0.45 else throttle=0 end
+      end
+     end
+    end)
+    return {throttle=BoatSim.encodeAxis(throttle),steer=BoatSim.encodeAxis(steer),boost=true}
+   end
+   return origSample(...)
+  end
+ end)
+ local CAS=game:GetService("ContextActionService"); local Players=game:GetService("Players")
+ while task.wait(0.15) do
+  local env=getgenv and getgenv() or _G
+  if tick()<(env.__QuantumBoatUntil or 0) then
+   pcall(function() CAS:CallFunction("BoatThrottleAccel",Enum.UserInputState.Begin,nil) end)
+   pcall(function() local hum=Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid"); local seat=hum and hum.SeatPart; if seat then seat.ThrottleFloat=1 end end)
+  end
+ end
+end)
+-- QuantumNext: Drop na boca + ChimneyJump durante a queda, so se Open
+task.spawn(function()
+ local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
+ while task.wait(0.3) do
+  if _G.AutoChristmasDeliveries then pcall(function()
+   local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); local hum=char and char:FindFirstChildOfClass("Humanoid")
+   if not hrp or not hum then return end
+   for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and mouth:GetAttribute("Open")==true and (mouth.Position-hrp.Position).Magnitude<45 and os.clock()-(_G.__chimneyCd or 0)>4 then
+     _G.__chimneyCd=os.clock(); hum:UnequipTools()
+     local bottom=mouth.CFrame*CFrame.new(0,-mouth.Size.Y*0.5,0)
+     hrp.CFrame=CFrame.new(bottom.Position+bottom.UpVector*0.6+Vector3.new(0,2.5,0))*mouth.CFrame.Rotation
+     hrp.AssemblyLinearVelocity=Vector3.new(0,-34,0)
+     local rs=game:GetService("ReplicatedStorage"); local rem=rs:FindFirstChild("Remotes")
+     local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
+     for _=1,6 do task.wait(0.12); if ev and ev:IsA("RemoteEvent") and mouth:GetAttribute("Open")==true then ev:FireServer("ChimneyJump",mouth,os.clock()) end end
+     break
+    end
+   end
+  end) end
+ end
+end)
+
 -- Select Weapon/Attack Lair: so com NPC da Lair perto
 task.spawn(function()
  local Players=game:GetService("Players"); local VIM=game:GetService("VirtualInputManager"); local plr=Players.LocalPlayer
@@ -28,7 +88,7 @@ end)
 task.spawn(function()
  local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while true do task.wait(0.5)
-  if _G.AutoChristmasDeliveries then pcall(function()
+  if false then pcall(function()
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
    for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
     if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<18 and os.clock()-(_G.__chimneyCd or 0)>3 then
@@ -77,7 +137,7 @@ task.spawn(function()
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
      local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-     if seat and target then local dir=(target.Position-seat.Position); local lv=seat.CFrame.LookVector; local ang=math.atan2(lv:Cross(dir.Unit).Y,lv:Dot(dir.Unit)); seat.SteerFloat=math.clamp(-ang,-1,1); seat.ThrottleFloat=1 end
+     if seat and target then local e=getgenv and getgenv() or _G; e.__QuantumBoatTarget=Vector3.new(target.Position.X,31,target.Position.Z); e.__QuantumBoat=seat:FindFirstAncestorOfClass("Model"); e.__QuantumBoatUntil=tick()+1.5; seat.ThrottleFloat=1 end
     end
    elseif _G.QuantumAutoDrive then
     local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")

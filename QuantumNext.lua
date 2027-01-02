@@ -22,9 +22,14 @@ task.spawn(function()
    pcall(function()
     local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
     if hum and hum.SeatPart then
-     if _G.SailBoats and _tp and hum.SeatPart.AssemblyLinearVelocity.Magnitude<8 then
+     if _G.SailBoats and _tp then
       local seat=hum.SeatPart
-      _tp(CFrame.new(seat.Position+seat.CFrame.LookVector*900),"boat")
+      local spots={{-44541,-1244},{-46500,9000},{-50000,4000},{-50000,-8000},{-46500,-12000}}
+      _G.__sailIdx=_G.__sailIdx or 1
+      local s=spots[_G.__sailIdx]
+      local d=Vector3.new(s[1]-seat.Position.X,0,s[2]-seat.Position.Z)
+      if d.Magnitude<600 then _G.__sailIdx=_G.__sailIdx%#spots+1; s=spots[_G.__sailIdx] end
+      _tp(CFrame.new(s[1],30,s[2]),"boat")
      end
     end
    end)
@@ -58,7 +63,7 @@ task.spawn(function()
      hrp.AssemblyLinearVelocity=Vector3.new(0,-34,0)
      local rs=game:GetService("ReplicatedStorage"); local rem=rs:FindFirstChild("Remotes")
      local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
-     for _=1,6 do task.wait(0.12); if ev and ev:IsA("RemoteEvent") and mouth:GetAttribute("Open")==true then ev:FireServer("ChimneyJump",mouth,os.clock()) end end
+     task.wait(0.15); if ev and ev:IsA("RemoteEvent") and mouth:GetAttribute("Open")==true then ev:FireServer("ChimneyJump",mouth,workspace:GetServerTimeNow()) end
      break
     end
    end
@@ -192,104 +197,17 @@ end
 
 Board = function(up1)
     return function(arg1)
-        local humanoid, humanoidRootPart, r6, r7, r8, r14
-        local r12 = plr.Character
-        if r12 then
-            humanoid = r12:FindFirstChildOfClass("Humanoid")
-            r6 = r12
-            humanoidRootPart = r6:FindFirstChild("HumanoidRootPart")
-            if not humanoid or not humanoidRootPart then
-                return
-            end
-
-            r8 = 4158648254
-            if humanoid.Health <= 0 then
-                return
-            end
-
-            r8 = tick()
-            up1.BoardingAt = r8
-            up1.SetDockSpawn()
-            r6 = up1.CanSit
-            r6(r12)
-            if humanoid.SeatPart then
-                humanoid.Sit = false
-                humanoid.Jump = true
-            elseif humanoid.Sit then
-                r7 = r12
-                if r7:HasTag("ServerSeated") then
-                    up1.SitStuckAt = nil
-                else
-                    r6 = up1
-                    r8 = up1.SitStuckAt or tick()
-                    r6.SitStuckAt = r8
-                    r6 = tick()
-                    if 1 < r6 - up1.SitStuckAt then
-                        up1.SitStuckAt = nil
-                        r7 = false
-                        humanoid.Sit = r7
-                    end
-
-                    r6 = 2328275061
-                end
-            else
-                up1.SitStuckAt = nil
-            end
-
-            r14 = arg1.VehicleSeat.CFrame
-            r7 = 0
-            r6 = CFrame.new(r7, 1, 0)
-            r14 = r14 * r6
-            if (humanoidRootPart.Position - r14.Position).Magnitude <= 25 then
-                r6 = 1135083520
-                arg1 = up1.BuddhaOff
-                arg1 = arg1()
-                if arg1 then
-                    return
-                end
-
-                r8 = r12
-                r7 = r8:FindFirstChild("Busy")
-                if 1135083520 == 323013040 then
-                end
-                arg1 = up1
-                if r7 then
-                    if r7.Value then
-                        r7 = up1.BusySince or tick()
-                    else
-                        r7 = nil
-                    end
-                else
-                    r7 = nil
-                end
-
-                arg1.BusySince = r7
-                if up1.BusySince then
-                    arg1 = tick
-                    arg1 = arg1()
-                    if arg1 - up1.BusySince < 3 then
-                        return
-                    end
-                end
-
-                if r12:FindFirstChildOfClass("Tool") then
-                    humanoid:UnequipTools()
-                end
-
-                arg1 = up1.ClearMovers
-                arg1(humanoidRootPart, "BodyClip")
-                arg1 = 4160745406
-                arg1 = 4158648254
-                arg1 = 1135083520 + 1193191541
-                arg1 = _tp
-                arg1(r14, "seat")
-                return
-            end
-
-            arg1 = _tp
-            arg1(r14, "seat")
-            return
-        end
+        local char = plr.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not hrp or hum.Health <= 0 or not arg1 then return end
+        if hum.SeatPart and hum.SeatPart:IsDescendantOf(arg1) then return end
+        local seat = arg1:FindFirstChild("VehicleSeat") or arg1:FindFirstChildWhichIsA("VehicleSeat", true)
+        if not seat then return end
+        if char:FindFirstChildOfClass("Tool") then hum:UnequipTools() end
+        hrp.CFrame = seat.CFrame * CFrame.new(0, 3, 0)
+        task.wait(0.2)
+        seat:Sit(hum)
     end
 end
 

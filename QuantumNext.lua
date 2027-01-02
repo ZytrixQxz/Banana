@@ -24830,10 +24830,10 @@ NextSpot = function(up1, up2)
 
         local r6 = os.clock()
         up1.StillSeen = r6
-        r4 = os.clock() - up1.StillAt > 20
+        r4 = os.clock() - (up1.StillAt or os.clock()) > 20
         r2 = os.clock()
         r5 = __imul32(4292221901, r1)
-        r2 -= up1.SpotSince > 45
+        r2 = (r2 - (up1.SpotSince or r2)) > 45
         local _pc = -1
         while _pc do
             if _pc == -1 then

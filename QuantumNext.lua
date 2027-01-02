@@ -64,12 +64,13 @@ end)
 task.spawn(function()
  local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while task.wait(0.3) do
+  if _G.__chimneyDone and (not _G.__chimneyDone.Parent or (game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and (_G.__chimneyDone.Position-game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude>150)) then _G.__chimneyDone=nil end
   if _G.AutoChristmasDeliveries then pcall(function()
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); local hum=char and char:FindFirstChildOfClass("Humanoid")
    if not hrp or not hum then return end
    for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
-    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and mouth:GetAttribute("Open")==true and (mouth.Position-hrp.Position).Magnitude<45 and os.clock()-(_G.__chimneyCd or 0)>4 then
-     _G.__chimneyCd=os.clock(); hum:UnequipTools()
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and mouth:GetAttribute("Open")==true and (mouth.Position-hrp.Position).Magnitude<45 and hrp.Position.Y>mouth.Position.Y-5 and _G.__chimneyDone~=mouth and os.clock()-(_G.__chimneyCd or 0)>4 then
+     _G.__chimneyCd=os.clock(); _G.__chimneyDone=mouth; hum:UnequipTools()
      local bottom=mouth.CFrame*CFrame.new(0,-mouth.Size.Y*0.5,0)
      hrp.CFrame=CFrame.new(bottom.Position+bottom.UpVector*0.6+Vector3.new(0,2.5,0))*mouth.CFrame.Rotation
      hrp.AssemblyLinearVelocity=Vector3.new(0,-34,0)
@@ -161,7 +162,7 @@ task.spawn(function()
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
      local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-     if seat and target then local e=getgenv and getgenv() or _G; e.__QuantumBoatTarget=Vector3.new(target.Position.X,31,target.Position.Z); e.__QuantumBoat=seat:FindFirstAncestorOfClass("Model"); e.__QuantumBoatUntil=tick()+1.5; seat.ThrottleFloat=1 end
+     if seat then local tp=target and target.Position or (seat.Position+seat.CFrame.LookVector*4000); local e=getgenv and getgenv() or _G; e.__QuantumBoatTarget=Vector3.new(tp.X,31,tp.Z); e.__QuantumBoat=seat:FindFirstAncestorOfClass("Model"); e.__QuantumBoatUntil=tick()+1.5; seat.ThrottleFloat=1 end
     end
    elseif _G.QuantumAutoDrive then
     local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")

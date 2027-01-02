@@ -1,5 +1,24 @@
 
--- Entrada na chamine estilo Quantum (ChimneyJump) no motor do Kasumi
+-- Select Weapon/Attack Lair
+task.spawn(function()
+ local Players=game:GetService("Players"); local VIM=game:GetService("VirtualInputManager"); local plr=Players.LocalPlayer
+ while true do task.wait(0.4)
+  if _G.AutoLair and _G.SelectWeaponLair then pcall(function()
+   local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); if not hum then return end
+   local want=_G.SelectWeaponLair; local equipped=char:FindFirstChildOfClass("Tool")
+   if not equipped or not (equipped.ToolTip or ""):find(want) then
+    for _,tool in ipairs(plr.Backpack:GetChildren()) do
+     if tool:IsA("Tool") and (tool.ToolTip or ""):find(want) then hum:EquipTool(tool); equipped=tool; break end
+    end
+   end
+   local mode=_G.SelectAttackLair or "M1 + Skills"
+   if mode~="Only Skills" and equipped then equipped:Activate() end
+   if mode~="Only M1" then for _,k in ipairs({Enum.KeyCode.Z,Enum.KeyCode.X,Enum.KeyCode.C,Enum.KeyCode.V,Enum.KeyCode.F}) do VIM:SendKeyEvent(true,k,false,game); task.wait(0.05); VIM:SendKeyEvent(false,k,false,game) end end
+  end) end
+ end
+end)
+
+-- Entrada na chamine estilo Quantum (ChimneyJump) no motor do NX
 task.spawn(function()
  local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while true do task.wait(0.5)
@@ -18,7 +37,7 @@ task.spawn(function()
  end
 end)
 
--- Logica Quantum adaptada no motor do Kasumi (_tp / CheckBoat / TryBuySelectedBoat)
+-- Logica Quantum adaptada no motor do NX (_tp / CheckBoat / TryBuySelectedBoat)
 task.spawn(function()
  local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  local order={"Terror Shark","Sea Beast","SeaBeast","Shark","Piranha","Fish Crew Member","Pirate Brigade","Pirate Grand Brigade","Ghost Ship","Fish Boat"}
@@ -1966,14 +1985,14 @@ end
 
 Build_GetInventoryByType = function(arg1)
     GetInventory()
-    local kasumiInventoryCache = getgenv().KasumiInventoryCache
-    if type(kasumiInventoryCache) ~= "table" or type(kasumiInventoryCache.ByType) ~= "table" then
+    local nxInventoryCache = getgenv().NXInventoryCache
+    if type(nxInventoryCache) ~= "table" or type(nxInventoryCache.ByType) ~= "table" then
         return {}
     end
 
-    kasumiInventoryCache = kasumiInventoryCache.ByType[arg1]
-    if kasumiInventoryCache then
-        return kasumiInventoryCache
+    nxInventoryCache = nxInventoryCache.ByType[arg1]
+    if nxInventoryCache then
+        return nxInventoryCache
     end
 
     return {}
@@ -7747,7 +7766,7 @@ Crypto_Tween_Speed_2401 = function(cell1, up2, cell3, up4, up5)
                 r2 = getgenv()
                 r4 = pcall
                 u7 = 351990999
-                r6 = r2.KasumiInventoryModules
+                r6 = r2.NXInventoryModules
                 r5 = EnvCheck_LoadItem_15827(r6, _C16, r11)
                 if not _C16[1] then
                     return 200
@@ -7885,7 +7904,7 @@ end
 fn_2409 = function(up1, cell2)
     return function(arg1, arg2)
         up1.Run(function()
-            arg1.Instance:SetAttribute("KasumiParagraphText", arg2)
+            arg1.Instance:SetAttribute("NXParagraphText", arg2)
             arg1:Set(cell2[1].fn15(arg2))
         end)
     end
@@ -10133,7 +10152,7 @@ Helper_Humanoid_15064 = function(u)
     return F and F.Health>0
 end
 
-Crypto_Kasumi_Hub_M1_s_ng_kh_ng_15285 = function(up1, cell2, up3)
+Crypto_NX_Hub_M1_s_ng_kh_ng_15285 = function(up1, cell2, up3)
     return function()
         local r3, r4, r5
         local r7 = up1.GetValidator2
@@ -10150,7 +10169,7 @@ Crypto_Kasumi_Hub_M1_s_ng_kh_ng_15285 = function(up1, cell2, up3)
 
         if not up1.Warned then
             up1.Warned = true
-            warn("[Kasumi Hub] M1 súng: không tạo được mã xác thực (" .. tostring(r4) .. ")")
+            warn("[NX Hub] M1 súng: không tạo được mã xác thực (" .. tostring(r4) .. ")")
         end
 
         return false
@@ -10373,7 +10392,7 @@ Crypto_Modules_2681 = function(cell1, cell2, cell3, cell4, cell5)
                 _pc = not r3 and 19800067 or 19800074
             elseif _pc == 19800067 then
                 r20 = tostring(r3)
-                warn("[Kasumi Hub] M1 súng: không tìm thấy hàm bắn của game (" .. r20 .. ")")
+                warn("[NX Hub] M1 súng: không tìm thấy hàm bắn của game (" .. r20 .. ")")
                 break
             elseif _pc == 19800074 then
                 if not r2 then
@@ -10527,7 +10546,7 @@ Crypto_Modules_2681 = function(cell1, cell2, cell3, cell4, cell5)
         end
 
         _C31[1] = 271109228
-        local r33 = Crypto_Kasumi_Hub_M1_s_ng_kh_ng_15285(r20, _C31, validator2)
+        local r33 = Crypto_NX_Hub_M1_s_ng_kh_ng_15285(r20, _C31, validator2)
         _C31[1] = 4706155
         local r34 = Loader_Dragonstorm_10857(r20, r30, cell3, r10, r33, r21)
         local r35 = function(u)
@@ -10852,12 +10871,12 @@ Loader_Fn_2770 = function()
     end
 end
 
-EnvCheck_kasumi_hop_data_lair_hop_2780 = function(arg1)
+EnvCheck_nx_hop_data_lair_hop_2780 = function(arg1)
     local env
     if not arg1 and _G.AutoLairHop then
         env = getgenv()
-        env.KasumiLairStop = nil
-        pcall(delfile, "kasumi_hop_data/lair_hop.json")
+        env.NXLairStop = nil
+        pcall(delfile, "nx_hop_data/lair_hop.json")
     end
 
     local r998 = _G
@@ -12876,7 +12895,7 @@ HourlyPresents_2 = function(up1)
                 end
 
                 if up1.Christmas.HourlyStart and not up1.Christmas.HourlyGot then
-                    print("[KasumiHub] quà sự kiện: chưa nghe server báo đã nhặt được hộp nào")
+                    print("[NXHub] quà sự kiện: chưa nghe server báo đã nhặt được hộp nào")
                 end
 
                 return false
@@ -15339,10 +15358,10 @@ fn101 = function(arg1, arg2, arg3)
     return true
 end
 
-Http_kasumi_hop_data_1070 = function(cell1, up2, arg1, up4)
+Http_nx_hop_data_1070 = function(cell1, up2, arg1, up4)
     return function()
-        if not isfolder("kasumi_hop_data") then
-            makefolder("kasumi_hop_data")
+        if not isfolder("nx_hop_data") then
+            makefolder("nx_hop_data")
         end
 
         local r3 = up2
@@ -15379,7 +15398,7 @@ FindEvent = function(cell1, cell2, cell3, up4)
             r11 = r3 + 1800
         end
 
-        local r4 = Http_kasumi_hop_data_1070(cell1, r38, arg1, r11)
+        local r4 = Http_nx_hop_data_1070(cell1, r38, arg1, r11)
         u12 = bit32.bxor(363267000, 161135089)
         pcall(r4)
         u9 = bit32.bxor(u9, 222061262)
@@ -18112,7 +18131,7 @@ Crypto_Data_4226 = function(up1, up2, up3, cell4)
         r6[5] = r7
         r6[6] = r8
         r6[7] = r12
-        return cell4[1](nil, r6, "Kasumi Hub • Báo cáo tài khoản")
+        return cell4[1](nil, r6, "NX Hub • Báo cáo tài khoản")
     end
 end
 
@@ -20596,7 +20615,7 @@ Crypto_Fn_4498 = function(cell1, cell2, cell3, cell4)
         local u8
         u4 = nil
         _C5[1] = false
-        ;((getgenv().KasumiRawNotice).Event):Connect(function(arg1)
+        ;((getgenv().NXRawNotice).Event):Connect(function(arg1)
             local r28
             if _G.FarmBlazeEM then
                 r28 = arg1
@@ -21801,7 +21820,7 @@ ShouldFarmRainbow = function()
         return not r5
     end
 
-    return type(getgenv().KasumiInventoryCache) == "table"
+    return type(getgenv().NXInventoryCache) == "table"
 end
 
 fn16 = function(up1, up2)
@@ -21841,7 +21860,7 @@ end
 Http_HttpService_12561 = function()
     local HttpService = game:GetService("HttpService")
     local r3 = HttpService.JSONEncode
-    writefile("kasumi_hop_data/lair_hop.json", r3(HttpService, { at = os.time(), count = 0 }))
+    writefile("nx_hop_data/lair_hop.json", r3(HttpService, { at = os.time(), count = 0 }))
 end
 
 Loop = function(cell1, cell2, up3, up4)
@@ -21969,7 +21988,7 @@ Loop = function(cell1, cell2, up3, up4)
                                     if 4 < r2 - u3 then
                                         r2 = getgenv()
                                         u3 = game.JobId
-                                        if r2.KasumiLairStop ~= u3 then
+                                        if r2.NXLairStop ~= u3 then
                                             u3 = cell2[1].HopHold
                                             r2 = u3()
                                         else
@@ -23621,8 +23640,8 @@ Build_LowCpu = function(up1)
                 n.Transparency = 1
             end
         end}
-        if getgenv().KasumiLowCpuConnection then
-            getgenv().KasumiLowCpuConnection:Disconnect()
+        if getgenv().NXLowCpuConnection then
+            getgenv().NXLowCpuConnection:Disconnect()
         end
 
         local n, H, m, P, M, p = {}, 1, 0, {}, 1, 0
@@ -23637,7 +23656,7 @@ Build_LowCpu = function(up1)
             end
         end)
 
-        getgenv().KasumiLowCpuConnection=U
+        getgenv().NXLowCpuConnection=U
         task.spawn(function()
             local N, a = up1.Rest(), {replicated, workspace}
             while U.Connected do
@@ -25512,7 +25531,7 @@ run_9 = function(up1, cell2)
                                     r3 = getrawmetatable(game)
                                     r4 = r3.__namecall
                                     setreadonly(r3, false)
-                                    r6 = getgenv().KasumiOriginalNamecall
+                                    r6 = getgenv().NXOriginalNamecall
                                     r3.__namecall = r6
                                     setreadonly(r3, true)
                                     r5 = 4294852578
@@ -25531,7 +25550,7 @@ run_9 = function(up1, cell2)
                                 u9 = bit32.bxor(r2, 459082837)
                                 u9 = bit32.bxor(u9, bit32.bxor(r2, 52795048))
                                 pcall(fn_6057(camera, r18, r17))
-                                if r3 and r3.__namecall == getgenv().KasumiOriginalNamecall then
+                                if r3 and r3.__namecall == getgenv().NXOriginalNamecall then
                                     r7 = setreadonly
                                     r7(r3, false)
                                     r3.__namecall = r4
@@ -27318,7 +27337,7 @@ run_10 = function(up1)
     end
 end
 
-Loader_Kasumi_Hub_kh_ng_b_m_c_p_6239 = function(up1, up2)
+Loader_NX_Hub_kh_ng_b_m_c_p_6239 = function(up1, up2)
     return function()
         local r2, result, r4, r5, r6, r8, _pcall, r12
         local r14 = {}
@@ -27350,7 +27369,7 @@ Loader_Kasumi_Hub_kh_ng_b_m_c_p_6239 = function(up1, up2)
                     r14[r2] = true
                     r2 = warn
                     r4 = tostring(r8)
-                    r2("[Kasumi Hub] không bấm được phím giả: " .. r4)
+                    r2("[NX Hub] không bấm được phím giả: " .. r4)
                 end
 
                 _pc = 19800079
@@ -28628,7 +28647,7 @@ ScanServer = function(up1)
             return false
         end
 
-        if not up1.NextServer("kasumi_hop_data/visited.json", arg1) then
+        if not up1.NextServer("nx_hop_data/visited.json", arg1) then
             return false
         end
 
@@ -28647,7 +28666,7 @@ AntiDebug_FishSlapMinigame_6377 = function(up1)
             if _G.Auto_Slap_Dodge and c and c.Enabled and not F.SavedNamecall then
                 F.SavedNamecall=H.__namecall
                 setreadonly(H, false)
-                H.__namecall=getgenv().KasumiOriginalNamecall
+                H.__namecall=getgenv().NXOriginalNamecall
                 setreadonly(H, true)
             else
                 local m, P = F.SavedNamecall
@@ -28659,7 +28678,7 @@ AntiDebug_FishSlapMinigame_6377 = function(up1)
                 end
 
                 if P then
-                    if H.__namecall == getgenv().KasumiOriginalNamecall then
+                    if H.__namecall == getgenv().NXOriginalNamecall then
                         setreadonly(H, false)
                         H.__namecall=F.SavedNamecall
                         setreadonly(H, true)
@@ -34147,7 +34166,7 @@ EnvCheck_JumpPower_6674 = function(up1, up2)
     end
 end
 
-Http_Kasumi_Hub_6707 = function(cell1)
+Http_NX_Hub_6707 = function(cell1)
     return function(arg1, arg2, arg3)
         local u11
         local r2, r4, r13, r15, r17
@@ -34210,12 +34229,12 @@ Http_Kasumi_Hub_6707 = function(cell1)
         end
 
         local r9 = {
-            username = "Kasumi Hub",
+            username = "NX Hub",
             avatar_url = "https://tr.rbxcdn.com/180DAY-06ca6becd9b29dd154141fc395e104cd/150/150/Image/Png/noFilter",
         }
         r4 = {}
         r1 = {}
-        arg3 = arg3 or "Kasumi Hub Notification"
+        arg3 = arg3 or "NX Hub Notification"
         r1.title = arg3
         r1.color = 39423
         local r12 = r9.avatar_url
@@ -34255,7 +34274,7 @@ Http_Kasumi_Hub_6707 = function(cell1)
         end
 
         r1.fields = arg2
-        r1.footer = { text = "Kasumi Hub" }
+        r1.footer = { text = "NX Hub" }
         r5 = os.date("!%Y-%m-%dT%H:%M:%SZ")
         r1.timestamp = r5
         r4[1] = r1
@@ -34726,18 +34745,18 @@ Helper_Relic_6791 = function(up1, up2)
 end
 
 Build_GetIn = function(arg1)
-    local kasumiInventoryCache
+    local nxInventoryCache
     if GetBP(arg1) then
         return true
     end
 
     GetInventory()
-    kasumiInventoryCache = getgenv().KasumiInventoryCache
-    if type(kasumiInventoryCache) ~= "table" or type(kasumiInventoryCache.ByName) ~= "table" then
+    nxInventoryCache = getgenv().NXInventoryCache
+    if type(nxInventoryCache) ~= "table" or type(nxInventoryCache.ByName) ~= "table" then
         return false
     end
 
-    arg1 = kasumiInventoryCache.ByName[arg1] ~= nil
+    arg1 = nxInventoryCache.ByName[arg1] ~= nil
     if arg1 then
         return arg1
     end
@@ -35032,11 +35051,11 @@ end
 
 Http_HttpService_6850 = function(up1, up2, up3)
     return function()
-        local decoded = "local h=game:GetService(%q);local p=game:GetService(%q).LocalPlayer;local j=%q;if makefolder and isfolder then if not isfolder(%q) then makefolder(%q) end;if not isfolder(%q) then makefolder(%q) end end;if writefile then writefile(%q..p.Name..%q,j) end;getgenv().KasumiConfig=h:JSONDecode(j)"
-        setclipboard(decoded:format("HttpService", "Players", up1:JSONEncode(getgenv().Flags), "KasumiHub", "KasumiHub", "KasumiHub/save2", "KasumiHub/save2", "KasumiHub/save2/(", ").json"))
+        local decoded = "local h=game:GetService(%q);local p=game:GetService(%q).LocalPlayer;local j=%q;if makefolder and isfolder then if not isfolder(%q) then makefolder(%q) end;if not isfolder(%q) then makefolder(%q) end end;if writefile then writefile(%q..p.Name..%q,j) end;getgenv().NXConfig=h:JSONDecode(j)"
+        setclipboard(decoded:format("HttpService", "Players", up1:JSONEncode(getgenv().Flags), "NXHub", "NXHub", "NXHub/save2", "NXHub/save2", "NXHub/save2/(", ").json"))
         up2:Notify({
             Title = "Thành Công",
-            Text = up3("Đã copy config. Dán vào executor trước khi chạy Kasumi Hub."),
+            Text = up3("Đã copy config. Dán vào executor trước khi chạy NX Hub."),
             Duration = 5,
         })
     end
@@ -37784,10 +37803,10 @@ fn118 = function(up1)
     end
 end
 
-Http_kasumi_hop_data_1383 = function(arg1, up2, up3)
+Http_nx_hop_data_1383 = function(arg1, up2, up3)
     return function()
-        if not isfolder("kasumi_hop_data") then
-            makefolder("kasumi_hop_data")
+        if not isfolder("nx_hop_data") then
+            makefolder("nx_hop_data")
         end
 
         writefile(arg1, up2:JSONEncode(up3))
@@ -37965,7 +37984,7 @@ NextServer = function(arg1, arg2)
         break
     end
 
-    u6 = Http_kasumi_hop_data_1383(arg1, r14, r2)
+    u6 = Http_nx_hop_data_1383(arg1, r14, r2)
     pcall(u6)
     return r10, #r8
 end
@@ -41929,10 +41948,10 @@ fn_8824 = function(up1)
     end
 end
 
-Helper_KasumiParagraphText_8830 = function(up1)
+Helper_NXParagraphText_8830 = function(up1)
     return function(arg1)
         local r1 = arg1.Instance
-        if r1:GetAttribute("KasumiParagraphText") ~= "Đã có Cursed Dual Katana." then
+        if r1:GetAttribute("NXParagraphText") ~= "Đã có Cursed Dual Katana." then
             r1 = (_G.AutoCDKFully or _G.AutoYamaCDK or _G.AutoTushitaCDK) and "Đang kiểm tra quest..." or "Đã tắt cả ba chế độ CDK."
             up1(arg1, r1)
         end
@@ -42065,7 +42084,7 @@ EnvCheck_Draco_8922 = function(up1, up2, up3)
                     if GetIn("Rainbow Saviour") then
                         r2 = 12
                     else
-                        r6 = getgenv().KasumiInventoryCache
+                        r6 = getgenv().NXInventoryCache
                         if type(r6) ~= "table" then
                             r2 = 12
                         else
@@ -44716,24 +44735,24 @@ Body_2 = function()
 end
 
 FruitStock = function(arg1)
-    local kasumiInventoryCache = getgenv().KasumiInventoryCache
+    local nxInventoryCache = getgenv().NXInventoryCache
     local r3
-    if type(kasumiInventoryCache) ~= "table" then
+    if type(nxInventoryCache) ~= "table" then
         return 0
     end
 
-    if type(kasumiInventoryCache.ByName) ~= "table" then
+    if type(nxInventoryCache.ByName) ~= "table" then
         return 0
     end
 
-    r3 = kasumiInventoryCache.ByName[arg1]
+    r3 = nxInventoryCache.ByName[arg1]
     if not r3 then
         return 0
     end
 
-    kasumiInventoryCache = tonumber(r3.Count)
-    if kasumiInventoryCache then
-        return kasumiInventoryCache
+    nxInventoryCache = tonumber(r3.Count)
+    if nxInventoryCache then
+        return nxInventoryCache
     end
 
     return 0
@@ -46171,7 +46190,7 @@ Crypto_CollectionService_10945 = function(cell1, cell2, cell3, cell4)
                 elseif _pc2 == 22900424 then
                     r5 = cell3[1]
                     r4 = r5.Notify
-                    r2 = { Title = "Kasumi Hub" }
+                    r2 = { Title = "NX Hub" }
                     r7 = cell4[1]("Đang hop server tìm berry")
                     r2.Text = r7
                     r2.Image = "rbxassetid://109312391453397"
@@ -47452,7 +47471,7 @@ fn10 = function()
         return nil
     end
 
-    u=getgenv().KasumiInventoryCache
+    u=getgenv().NXInventoryCache
     local F = type(u) == "table" and type(u.ByName) == "table" and u.ByName["Shadow Sovereign"]
     u = if type(F) == "table" then F.Type == "Title" or false else false
     local F, n = getgenv(), {Value = u}
@@ -47697,10 +47716,10 @@ Loader_Saber_9945 = function(up1, up2)
     end
 end
 
-EnvCheck_KasumiHub_save2_10006 = function(up1, up2)
+EnvCheck_NXHub_save2_10006 = function(up1, up2)
     return function()
         local r3 = game
-        local r2 = "KasumiHub/save2" .. "/" .. r3:GetService("Players").LocalPlayer.Name .. ".json"
+        local r2 = "NXHub/save2" .. "/" .. r3:GetService("Players").LocalPlayer.Name .. ".json"
         if isfile and isfile(r2) then
             delfile(r2)
         end
@@ -49973,7 +49992,7 @@ PortalFruit = function(cell1, cell2, cell3, cell4, cell5, up6, cell7)
                 if not _C17[1] and r16() then
                     r3 = tick()
                     cell1[1].v37 = r3 + 30
-                    warn("[Kasumi Hub] Portal C: " .. _C18[1])
+                    warn("[NX Hub] Portal C: " .. _C18[1])
                 end
 
                 r1 = false
@@ -51222,16 +51241,16 @@ AntiDebug_HttpService_10497 = function(cell1, cell2)
         if not arg1 then
             r2 = getgenv()
             local _pc2
-            _pc2 = r2.KasumiMenuHopOpening and 8700523 or 8700511
+            _pc2 = r2.NXMenuHopOpening and 8700523 or 8700511
             while _pc2 do
                 if _pc2 == 8700523 then
-                    r2 = tick() - getgenv().KasumiMenuHopOpening < 5
+                    r2 = tick() - getgenv().NXMenuHopOpening < 5
                     r4 = 2588158665
                     _pc2 = r2 and 8700536 or 8700511
                 elseif _pc2 == 8700511 then
                     r2 = getgenv()
                     r5 = tick()
-                    r2.KasumiMenuHopOpening = r5
+                    r2.NXMenuHopOpening = r5
                     r1 = bit32.bxor(bit32.bxor(r1, 310622358), 310622358)
                     break
                 elseif _pc2 == 8700536 then
@@ -51522,7 +51541,7 @@ AntiDebug_HttpService_10497 = function(cell1, cell2)
             r6 = getrawmetatable(game)
             r7 = r6.__namecall
             setreadonly(r6, false)
-            r3 = getgenv().KasumiOriginalNamecall
+            r3 = getgenv().NXOriginalNamecall
             r6.__namecall = r3
             r4 = pcall
             _C13[1] = 481666337
@@ -51539,13 +51558,13 @@ AntiDebug_HttpService_10497 = function(cell1, cell2)
             r4 = setreadonly
             r4(r6, true)
             if r2 and r3 then
-                if not isfolder("kasumi_hop_data") then
-                    makefolder("kasumi_hop_data")
+                if not isfolder("nx_hop_data") then
+                    makefolder("nx_hop_data")
                 end
 
                 r21 = game
                 r20 = r21:GetService("Players")
-                r2 = "kasumi_hop_data" .. "\\" .. r20.LocalPlayer.Name
+                r2 = "nx_hop_data" .. "\\" .. r20.LocalPlayer.Name
                 if isfolder(r2) then
                     r34 = r2
                 else
@@ -51555,7 +51574,7 @@ AntiDebug_HttpService_10497 = function(cell1, cell2)
 
                 r21 = r3
                 r22 = {
-                    Title = "Kasumi Hub",
+                    Title = "NX Hub",
                     SubTitle = "Menu Hop",
                     ScriptFolder = r34,
                 }
@@ -55444,7 +55463,7 @@ Cells = function(up1)
 end
 
 EnvCheck_Fn_10876 = function(arg1)
-    return (getgenv().KasumiInventoryModules.Config.match)(arg1.ItemId):unwrap().Quality
+    return (getgenv().NXInventoryModules.Config.match)(arg1.ItemId):unwrap().Quality
 end
 
 Dodge_2 = function(up1)
@@ -63052,9 +63071,9 @@ Helper_WaterBase_8638 = function(u, F)
     return true
 end
 
-Http_KasumiHub_boatways_json_13932 = function(up1)
+Http_NXHub_boatways_json_13932 = function(up1)
     return function()
-        writefile("KasumiHub/boatways.json", game:GetService("HttpService"):JSONEncode(up1))
+        writefile("NXHub/boatways.json", game:GetService("HttpService"):JSONEncode(up1))
     end
 end
 
@@ -63135,7 +63154,7 @@ Loader_Fn_9404 = function(up1)
         end
 
         arg1 = pcall
-        r5 = Http_KasumiHub_boatways_json_13932(r4)
+        r5 = Http_NXHub_boatways_json_13932(r4)
         arg1(r5)
     end
 end
@@ -63695,11 +63714,11 @@ Loader_Fn_13722 = function(cell1, cell2)
             local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
             local r3, r4, r5, r7, _ipairs
             local r2
-            if isfile("KasumiHub/boatways.json") then
+            if isfile("NXHub/boatways.json") then
                 _ipairs = ipairs
                 r4 = game:GetService("HttpService")
                 r2 = r4.JSONDecode
-                r5 = table.pack(readfile("KasumiHub/boatways.json"))
+                r5 = table.pack(readfile("NXHub/boatways.json"))
                 r2, r3, r4 = _ipairs(r2(r4, table.unpack(r5, 1, r5.n)))
                 _tfor_fn[1], _tfor_st[1], _tfor_var[1] = __tfor_prep(r2, r3, r4)
                 local _pc2 = 22900002
@@ -65721,14 +65740,14 @@ end
 
 Build_GetM = function(arg1)
     GetInventory()
-    local kasumiInventoryCache = getgenv().KasumiInventoryCache
-    if type(kasumiInventoryCache) ~= "table" or type(kasumiInventoryCache.Materials) ~= "table" then
+    local nxInventoryCache = getgenv().NXInventoryCache
+    if type(nxInventoryCache) ~= "table" or type(nxInventoryCache.Materials) ~= "table" then
         return 0
     end
 
-    kasumiInventoryCache = tonumber(kasumiInventoryCache.Materials[arg1])
-    if kasumiInventoryCache then
-        return kasumiInventoryCache
+    nxInventoryCache = tonumber(nxInventoryCache.Materials[arg1])
+    if nxInventoryCache then
+        return nxInventoryCache
     end
 
     return 0
@@ -66410,7 +66429,7 @@ Crypto_ReplicatedStorage_12141 = function(up1, cell2)
         local u24
         local _C26 = { nil }
         local r5, r6, r7, r12, r27
-        local r4 = up1.KasumiInventoryModules
+        local r4 = up1.NXInventoryModules
         local r3
         if type(r4) ~= "table" then
             r5 = game:GetService("ReplicatedStorage")
@@ -66419,7 +66438,7 @@ Crypto_ReplicatedStorage_12141 = function(up1, cell2)
             r4.Config = require(r7)
             r5 = require(r5.ItemReplicationService.KEYS)
             r4.Keys = r5
-            up1.KasumiInventoryModules = r4
+            up1.NXInventoryModules = r4
         end
 
         local r14 = r4.Service
@@ -66432,9 +66451,9 @@ Crypto_ReplicatedStorage_12141 = function(up1, cell2)
         local r19 = {}
         local r20 = {}
         local r22 = {}
-        r3 = up1.KasumiItemMetaCache
+        r3 = up1.NXItemMetaCache
         local r23 = r3 or {}
-        up1.KasumiItemMetaCache = r23
+        up1.NXItemMetaCache = r23
         u24 = 432860796
         r3 = function(arg1, arg2, arg3)
             local r16
@@ -66589,7 +66608,7 @@ Build_GetInventory = function(arg1)
     local r2
     local r1 = getgenv
     local r7 = r1()
-    local r9 = r7.KasumiInventoryCache
+    local r9 = r7.NXInventoryCache
     if not arg1 and type(r9) == "table" then
         r2 = r9.Items
         if type(r2) == "table" then
@@ -66619,7 +66638,7 @@ Build_GetInventory = function(arg1)
     _C10[1] = bit32.bxor(_C10[1], 1382571450 - 1021462760)
     r1, r2 = _pcall(r6)
     if r1 and type(r2) == "table" then
-        r7.KasumiInventoryCache = r2
+        r7.NXInventoryCache = r2
         return r2.Items
     end
 
@@ -68321,9 +68340,9 @@ fn18 = function(up1, up2, up3)
                 _pc = r3.Name ~= "ParagraphBody" and 13200034 or 13200010
             elseif _pc == 13200010 then
                 r10 = r3.Parent
-                r9 = r10:GetAttribute("KasumiParagraphText") or r3.Text
+                r9 = r10:GetAttribute("NXParagraphText") or r3.Text
                 r7 = r3.Parent
-                r7:SetAttribute("KasumiParagraphText", r9)
+                r7:SetAttribute("NXParagraphText", r9)
                 r6 = up2.fn15
                 r15 = r6(r9)
                 _pc = 13200020
@@ -68341,10 +68360,10 @@ fn18 = function(up1, up2, up3)
                 _pc = r3.Name ~= "Description" and 13200008 or 13200062
             elseif _pc == 13200062 then
                 r10 = r3
-                r9 = r10:GetAttribute("KasumiDescription") or r3.Text
+                r9 = r10:GetAttribute("NXDescription") or r3.Text
                 r7 = r3
                 r6 = r7.SetAttribute
-                r6(r7, "KasumiDescription", r9)
+                r6(r7, "NXDescription", r9)
                 r15 = up3(r9)
                 _pc = 13200020
             else
@@ -70301,7 +70320,7 @@ Crypto_Humanoid_11261 = function(__up)
                         r5 = 0.2
                         task.wait(r5)
                         _C15[1] = ""
-                        r12 = getgenv().KasumiRawNotice.Event
+                        r12 = getgenv().NXRawNotice.Event
                         r11 = r12.Connect
                         r13 = function(arg1)
                             local r3 = string.lower(arg1)
@@ -72048,7 +72067,7 @@ WarnCast = function(up1)
         if 60 < r1 then
             r1 = up1.CastWarned
             r1[arg1] = tick()
-            warn("[Kasumi Hub] chiêu bị kẹt: " .. arg1)
+            warn("[NX Hub] chiêu bị kẹt: " .. arg1)
         end
     end
 end
@@ -76385,7 +76404,7 @@ Loader_dead_15170 = function(up1)
                     r8 = r8 and "chết" or "treo"
                     r14 = r2.Text
                     r12 = tostring(r14)
-                    r7("[Kasumi Hub] Auto Lair " .. r8 .. " ở bước: " .. r12 .. ", chạy lại")
+                    r7("[NX Hub] Auto Lair " .. r8 .. " ở bước: " .. r12 .. ", chạy lại")
                     if _G.AutoLair then
                         r7 = r2.Show
                         r7("Bị kẹt, đang chạy lại")
@@ -83045,7 +83064,7 @@ Helper_Blox_Fruit_16181 = function(up1, cell2)
             r6 = table.find
             r4 = r4 or {}
             if r6(r4, r5) then
-                return cell2[1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r5, nil, "Kasumi Hub • Trái đã cất")
+                return cell2[1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r5, nil, "NX Hub • Trái đã cất")
             end
 
             return false
@@ -85473,9 +85492,9 @@ fn93 = function(up1)
     end
 end
 
-Helper_https_discord_gg_kasumi_16606 = function(up1, up2)
+Helper_https_discord_gg_nx_16606 = function(up1, up2)
     return function()
-        setclipboard("https://discord.gg/kasumi")
+        setclipboard("https://discord.gg/nx")
         up1:Notify({
             Title = "Thành Công",
             Text = up2("Đã chép link Discord!"),
@@ -86814,7 +86833,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[185] = {}
         _C[5][1] = getgenv()
         _C[7][1] = game.JobId
-        _C[5][1].KasumiHubRunning = _C[7][1]
+        _C[5][1].NXHubRunning = _C[7][1]
         while true do
             _C[5][1] = wait
             _C[5][1]()
@@ -86840,7 +86859,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[43][1] = _C[43][1](_C[44][1], "Players")
         _R[185].LocalPlayer = _C[43][1].LocalPlayer
         _C[7][1] = _R[185].LocalPlayer.Name .. ".json"
-        _R[185].v5 = "KasumiHub/save2/" .. _C[7][1]
+        _R[185].v5 = "NXHub/save2/" .. _C[7][1]
         _C[5][1] = isfile
         _C[10][1] = _R[4]
         if _C[5][1] then
@@ -87077,7 +87096,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         end
         vim2 = _R[48]
         _C[5][1] = task.spawn
-        _C[5][1](Loader_Kasumi_Hub_kh_ng_b_m_c_p_6239(_C[7][1], _C[8][1]))
+        _C[5][1](Loader_NX_Hub_kh_ng_b_m_c_p_6239(_C[7][1], _C[8][1]))
         _C[8] = { _C[8][1] }
         _C[5][1] = plr.Team
         TeamSelf = _C[5][1]
@@ -88640,7 +88659,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         BringEnemy = _C[5][1]
         _C[5][1] = Build_Useskills
         Useskills = _C[5][1]
-        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().KasumiOriginalNamecall then\n    getgenv().KasumiOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.KasumiMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.KasumiMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.KasumiLazyHook == nil then\n    hookEnvironment.KasumiLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.KasumiLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.KasumiAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.KasumiHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.KasumiAimBy = \"mouse\"\n            return\n        end\n        warn(\"[Kasumi Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.KasumiAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
+        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().NXOriginalNamecall then\n    getgenv().NXOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.NXMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.NXMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.NXLazyHook == nil then\n    hookEnvironment.NXLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.NXLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.NXAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.NXHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.NXAimBy = \"mouse\"\n            return\n        end\n        warn(\"[NX Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.NXAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
         _C[5][1]()
         _C[5][1] = Build_GetConnectionEnemies
         GetConnectionEnemies = _C[5][1]
@@ -88723,7 +88742,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[185].BindableEvent = Instance.new("BindableEvent")
         arg1 = bit32.bor(_C[5][1], 0)
         _C[5][1] = getgenv()
-        _C[5][1].KasumiRawNotice = _R[185].BindableEvent
+        _C[5][1].NXRawNotice = _R[185].BindableEvent
         _C[5][1] = _R[185].v21
         _C[5][1].Display = Display(_R[185])
         _C[198][1] = _R[4]
@@ -90181,7 +90200,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[6]["Đổi vật phẩm"] = "Exchange items"
         _R[6]["Nói chuyện"] = "Talk"
         _C[7][1] = 0 * cell3[1]
-        _R[6]["Copy config. Dán vào executor trước khi chạy Kasumi Hub."] = "Copy your config. Paste it into the executor before running Kasumi Hub."
+        _R[6]["Copy config. Dán vào executor trước khi chạy NX Hub."] = "Copy your config. Paste it into the executor before running NX Hub."
         _R[6]["Xóa toàn bộ cài đặt đã lưu trước đó"] = "Delete all previously saved settings"
         _R[6]["Tự động xóa lava"] = "Automatically remove lava"
         _R[6]["Dùng Cổng Dịch Chuyển"] = "Use portals for travel"
@@ -90438,13 +90457,13 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         end
 
         _C[7][1] = _C[7][1] .. ".json"
-        _R[47] = "KasumiHub/save2" .. "/" .. _C[7][1]
+        _R[47] = "NXHub/save2" .. "/" .. _C[7][1]
         _C[5][1] = isfolder
         if _C[5][1] then
-            _C[5][1] = isfolder("KasumiHub/save2")
+            _C[5][1] = isfolder("NXHub/save2")
             if not _C[5][1] then
                 _C[5][1] = makefolder
-                _C[5][1]("KasumiHub/save2")
+                _C[5][1]("NXHub/save2")
             end
         end
 
@@ -90476,12 +90495,12 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             end
         end
 
-        _R[185].KasumiConfig = getgenv().KasumiConfig
-        _R[6] = _R[185].KasumiConfig
+        _R[185].NXConfig = getgenv().NXConfig
+        _R[6] = _R[185].NXConfig
         _C[5][1] = type(_R[6])
         if _C[5][1] == "table" then
             _C[5][1] = pairs
-            _R[14] = _R[185].KasumiConfig
+            _R[14] = _R[185].NXConfig
             _R[13], _R[14], _R[15] = _C[5][1](_R[14])
             for k, v in __tfor_prep(_R[13], _R[14], _R[15]) do
                 _R[13], _R[14] = k, v
@@ -90491,7 +90510,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             end
 
             _C[5][1] = getgenv()
-            _C[5][1].KasumiConfig = nil
+            _C[5][1].NXConfig = nil
             _C[5][1] = writefile
             if _C[5][1] then
                 _C[50][1] = _R[48]
@@ -90511,7 +90530,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[50][1] = _R[226]
         _C[5][1] = _C[50][1].CreateWindow
         _C[51][1] = {
-            Name = "Kasumi Hub",
+            Name = "NX Hub",
             Subtitle = "Blox Fruits | 01/01 11h05",
             Theme = "Ice",
             ToggleKey = Enum.KeyCode.LeftControl,
@@ -90561,13 +90580,13 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[6] = _C[50][1]
         _C[5][1] = _R[6].AddParagraph
         _C[5][1](_R[6], {
-            Title = "Kasumi | Community",
+            Title = "NX | Community",
             Text = "Join our discord community to receive information about the next update",
         })
         _R[6] = _C[50][1]
         _C[5][1] = _R[6].Button
         _C[7][1] = { Name = "Copy Link Discord" }
-        _C[10][1] = Helper_https_discord_gg_kasumi_16606(_R[49], _R[227])
+        _C[10][1] = Helper_https_discord_gg_nx_16606(_R[49], _R[227])
         _C[7][1].Callback = _C[10][1]
         _C[5][1](_R[6], _C[7][1])
         _C[50][1]:Section("Checking Farm")
@@ -91315,7 +91334,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[5][1] = task.spawn
         _C[5][1](EnvCheck_Waiting_for_the_server_p_2456(_R[190], _R[158], _R[49]))
         _R[6] = {}
-        _C[8][1] = "KasumiHub/gacha_" .. plr.UserId .. ".json"
+        _C[8][1] = "NXHub/gacha_" .. plr.UserId .. ".json"
         _R[6].File = _C[8][1]
         _C[8][1] = {}
         _R[6].Saved = _C[8][1]
@@ -92061,7 +92080,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[5][1](_C[7][1])
         _R[185].HopHold = HopHold(_R[190])
         _R[185].ScanServer = ScanServer(_R[185])
-        _R[185].FindFile = "kasumi_hop_data/find.json"
+        _R[185].FindFile = "nx_hop_data/find.json"
         _R[185].StopFind = StopFind(_R[185])
         _R[185].FindEvent = FindEvent({ _R[185] }, { _R[49] }, { _R[227] }, _R[189])
         _C[5][1] = task.spawn
@@ -95199,7 +95218,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[5][1](_C[80][1], _R[185].v274)
         _C[5][1] = Instance.new
         _C[7][1] = _C[5][1]("ScreenGui")
-        _C[7][1].Name = "KasumiPvPAimCircle"
+        _C[7][1].Name = "NXPvPAimCircle"
         _C[7][1].IgnoreGuiInset = true
         _C[10][1] = false
         _C[7][1].ResetOnSpawn = _C[10][1]
@@ -95995,7 +96014,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
                 _C[5][1] = _C[5][1](game)
                 _C[7][1] = _C[5][1].__namecall
                 _C[10][1] = getgenv()
-                _C[10][1] = _C[10][1].KasumiOriginalNamecall
+                _C[10][1] = _C[10][1].NXOriginalNamecall
                 if _C[7][1] == _C[10][1] then
                     setreadonly(_C[5][1], false)
                     _C[10][1] = _G.SlapDodgeState.SavedNamecall
@@ -96844,7 +96863,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             _C[5][1] = _R[92].AddParagraph
             _C[93][1] = { Title = "CDK Status", Text = "Đang kiểm tra..." }
             _C[91][1] = _C[5][1](_R[92], _C[93][1])
-            _C[7][1] = Helper_KasumiParagraphText_8830(_R[158])
+            _C[7][1] = Helper_NXParagraphText_8830(_R[158])
             _C[10][1] = bit32.bor(256197545 + 4171101936, 0)
             _C[10][1] = bit32.bxor(256197545 + 133320484, _C[10][1])
             _C[20][1] = _C[10][1]
@@ -98920,6 +98939,8 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[5][1].Toggle = _C[93][1].Toggle
         _C[7][1] = _R[190].Lair
         _C[5][1] = bit32.band(362188648, arg1)
+        pcall(function() _C[93][1]:Dropdown({ Name = "Select Weapon Lair", Text = "Select Weapon Lair", Options = { "Melee", "Sword", "Gun", "Fruit" }, Default = "Melee", Flag = "SelectWeaponLair", Callback = function(v) _G.SelectWeaponLair = v end }) end)
+        pcall(function() _C[93][1]:Dropdown({ Name = "Select Attack Lair", Text = "Select Attack Lair", Options = { "Only M1", "M1 + Skills", "Only Skills" }, Default = "M1 + Skills", Flag = "SelectAttackLair", Callback = function(v) _G.SelectAttackLair = v end }) end)
         _C[16][1] = {
             FarmFlags = { "AutoLair" },
             Text = "Auto Lair",
@@ -98946,7 +98967,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             Description = "Server không có hang mở được thì tự đổi server để tìm (cần bật Auto Lair)",
             Default = false,
             Flag = "AutoLairHop",
-            Callback = EnvCheck_kasumi_hop_data_lair_hop_2780,
+            Callback = EnvCheck_nx_hop_data_lair_hop_2780,
         }
         _C[5][1] = 324398997
         _R[13], _R[14] = _R[11](324398997, "Toggle", _C[16][1])
@@ -100118,12 +100139,12 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
 
                         _cap37.MoonBound = true
                         local RunService = game:GetService("RunService")
-                        RunService:BindToRenderStep("KasumiMoon", Enum.RenderPriority.Camera.Value + 1, function()
+                        RunService:BindToRenderStep("NXMoon", Enum.RenderPriority.Camera.Value + 1, function()
                             local F = _cap37
                             local n = RunService
                             if tick()>F.MoonUntil then
                                 F.MoonBound=nil
-                                n:UnbindFromRenderStep("KasumiMoon")
+                                n:UnbindFromRenderStep("NXMoon")
                                 return
                             end
 
@@ -102120,7 +102141,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
                                 _cap19.Controls.AutoCraftItemSharkAnchor:Set(false)
                                 r3 = _cap20
                                 r2 = r3.Notify
-                                r4 = { Title = "Kasumi Hub Craft" }
+                                r4 = { Title = "NX Hub Craft" }
                                 r6 = _cap21("Đã có Shark Anchor hoặc Monster Magnet. Đã dừng tự chế.")
                                 r4.Text = r6
                                 r4.Duration = 5
@@ -103292,12 +103313,12 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[185].v616 = _R[14]
         _C[5][1] = _R[185].Dropdown35
         _C[5][1](_R[118], _R[185].v616)
-        _C[5][1] = { Name = "Copy Config", Desc = "Copy config. Dán vào executor trước khi chạy Kasumi Hub." }
+        _C[5][1] = { Name = "Copy Config", Desc = "Copy config. Dán vào executor trước khi chạy NX Hub." }
         _C[10][1] = Http_HttpService_6850(_R[48], _R[49], _R[227])
         _C[5][1].Callback = _C[10][1]
         _R[118]:Button(_C[5][1])
         _C[5][1] = { Name = "Reset Config", Desc = "Xóa toàn bộ cài đặt đã lưu trước đó" }
-        _C[10][1] = EnvCheck_KasumiHub_save2_10006(_R[49], _R[227])
+        _C[10][1] = EnvCheck_NXHub_save2_10006(_R[49], _R[227])
         _C[5][1].Callback = _C[10][1]
         _R[118]:Button(_C[5][1])
         _R[118]:Section("Teleports & Misc")
@@ -103724,7 +103745,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[185].v639 = _R[13]
         _C[5][1] = _R[185].Textbox3
         _C[5][1](_R[118], _R[185].v639)
-        _C[69][1] = Http_Kasumi_Hub_6707({ _R[48] })
+        _C[69][1] = Http_NX_Hub_6707({ _R[48] })
         _C[81][1] = Helper_Blox_Fruit_16181(_R[63], _C[69])
         _R[185].fn123 = fn123(_R[184])
         _R[92] = Crypto_Data_4226(_R[46], _R[63], _R[185], _C[69])
@@ -104003,7 +104024,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[13] = _R[49]
         _C[12][1] = _R[13].Notify
         _C[5][1] = { Title = "Script Đã Tải Xong" }
-        _C[10][1] = _R[227]("Thank For Used Kasumi Hub")
+        _C[10][1] = _R[227]("Thank For Used NX Hub")
         _C[5][1].Text = _C[10][1]
         _C[5][1].Image = "rbxassetid://109312391453397"
         _C[10][1] = 5
@@ -104017,23 +104038,23 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
     end
 end
 
-Crypto_Kasumi_Hub_Script_is_alr_1799 = function(up1, up2)
+Crypto_NX_Hub_Script_is_alr_1799 = function(up1, up2)
     return function(arg1)
         local r2
         local r4, r5 = up1(bit32.bxor(arg1, 328879200))
         local r3 = r4
         if r5 then
-            if getgenv().KasumiHubRunning ~= true then
-                if getgenv().KasumiHubRunning ~= game.JobId then
+            if getgenv().NXHubRunning ~= true then
+                if getgenv().NXHubRunning ~= game.JobId then
                     r2 = up2(bit32.bxor(r3, 187662614))
                     return
                 end
 
-                print("[Kasumi Hub] Script is already running")
+                print("[NX Hub] Script is already running")
                 return
             end
 
-            print("[Kasumi Hub] Script is already running")
+            print("[NX Hub] Script is already running")
             return
         end
     end
@@ -110919,7 +110940,7 @@ Http_realkidhub_realkid_refs_8162 = function(up1, up2)
     end
 end
 
-Crypto_kasumi_hop_data_visited_3518 = function(cell1, cell2, up3, cell4, up5)
+Crypto_nx_hop_data_visited_3518 = function(cell1, cell2, up3, cell4, up5)
     return function()
         local _tfor_fn, _tfor_st, _tfor_var = {}, {}, {}
         local u9
@@ -110948,7 +110969,7 @@ Crypto_kasumi_hop_data_visited_3518 = function(cell1, cell2, up3, cell4, up5)
                         cell1[1][r5] = nil
                     end
 
-                    r3 = up3("kasumi_hop_data/visited.json")
+                    r3 = up3("nx_hop_data/visited.json")
                     cell4[1] = r3
                     r3 = cell4[1]
                     r4 = game.JobId
@@ -111100,10 +111121,10 @@ Helper_CoreGui_9248 = function(up1)
     end
 end
 
-Loader_kasumi_hop_data_lair_hop_15374 = function(cell1, up2, up3)
+Loader_nx_hop_data_lair_hop_15374 = function(cell1, up2, up3)
     return function(arg1, arg2)
         if not cell1[1] then
-            pcall(delfile, "kasumi_hop_data/lair_hop.json")
+            pcall(delfile, "nx_hop_data/lair_hop.json")
         end
 
         up2:Disconnect()
@@ -111152,7 +111173,7 @@ Crypto_HttpService_9935 = function(up1)
             end
         end
 
-        local r1 = r7("kasumi_hop_data/lair_hop.json")
+        local r1 = r7("nx_hop_data/lair_hop.json")
         local r2 = type(r1.at)
         u3 = "number"
         u5 = r2 ~= u3
@@ -111167,7 +111188,7 @@ Crypto_HttpService_9935 = function(up1)
             return 500999792, true
         end
 
-        u3 = getgenv().KasumiLairScan
+        u3 = getgenv().NXLairScan
         u4 = game.JobId
         if u3 == u4 then
             return 500999792, false
@@ -111175,18 +111196,18 @@ Crypto_HttpService_9935 = function(up1)
 
         r2 = getgenv()
         u4 = game.JobId
-        r2.KasumiLairScan = u4
+        r2.NXLairScan = u4
         if r1.stop then
             r2 = getgenv()
             u4 = game.JobId
-            r2.KasumiLairStop = u4
+            r2.NXLairStop = u4
             u3 = delfile
-            pcall(u3, "kasumi_hop_data/lair_hop.json")
+            pcall(u3, "nx_hop_data/lair_hop.json")
             return 500999792, true
         end
 
         r2 = getgenv()
-        if r2.KasumiFromQueue then
+        if r2.NXFromQueue then
             up1()
         end
 
@@ -111197,7 +111218,7 @@ Crypto_HttpService_9935 = function(up1)
         end
         local r10 = r1("ScreenGui")
         _C12[1] = false
-        r10.Name = "KasumiLairScan"
+        r10.Name = "NXLairScan"
         r10.ResetOnSpawn = false
         r10.DisplayOrder = 1000
         local textButton = Instance.new("TextButton")
@@ -111227,7 +111248,7 @@ Crypto_HttpService_9935 = function(up1)
             pcall(function()
                 local r3 = _cap2
                 local r2 = r3.JSONEncode
-                writefile("kasumi_hop_data/lair_hop.json", r2(r3, { at = os.time(), stop = true }))
+                writefile("nx_hop_data/lair_hop.json", r2(r3, { at = os.time(), stop = true }))
             end)
         end)
 
@@ -111328,7 +111349,7 @@ Crypto_HttpService_9935 = function(up1)
         _C14[1] = nil
         _C16[1] = nil
         _C17[1] = nil
-        local r18 = Crypto_kasumi_hop_data_visited_3518(_C16, _C14, r7, _C17, r31)
+        local r18 = Crypto_nx_hop_data_visited_3518(_C16, _C14, r7, _C17, r31)
         u19 = nil
         u20 = nil
         local r33 = game:GetService("TeleportService").TeleportInitFailed
@@ -111339,7 +111360,7 @@ Crypto_HttpService_9935 = function(up1)
 
         u22 = bit32.bxor(119191969, bit32.bor(926712896 + 3573072827, 0))
         r32 = r32(r33, r34)
-        r2 = Loader_kasumi_hop_data_lair_hop_15374(_C12, r32, r10)
+        r2 = Loader_nx_hop_data_lair_hop_15374(_C12, r32, r10)
         task.spawn(function()
             local r7 = game:GetService("ReplicatedStorage"):WaitForChild("__ServerBrowser", 60)
             _C14[1] = r7
@@ -111407,14 +111428,14 @@ Crypto_HttpService_9935 = function(up1)
                 u20 = false
                 _C17[1][r23] = os.time()
                 pcall(function()
-                    if not isfolder("kasumi_hop_data") then
-                        makefolder("kasumi_hop_data")
+                    if not isfolder("nx_hop_data") then
+                        makefolder("nx_hop_data")
                     end
 
-                    writefile("kasumi_hop_data/visited.json", HttpService:JSONEncode(_C17[1]))
+                    writefile("nx_hop_data/visited.json", HttpService:JSONEncode(_C17[1]))
                     local r4 = HttpService
                     local r3 = r4.JSONEncode
-                    writefile("kasumi_hop_data/lair_hop.json", r3(r4, { at = os.time(), count = r9 }))
+                    writefile("nx_hop_data/lair_hop.json", r3(r4, { at = os.time(), count = r9 }))
                 end)
 
                 local _cap1 = r23
@@ -111443,7 +111464,7 @@ Crypto_HttpService_9935 = function(up1)
             elseif _pc5 == 22900154 then
                 r1 = getgenv()
                 r23 = game.JobId
-                r1.KasumiLairStop = r23
+                r1.NXLairStop = r23
                 return 500999792, r2(460841038, true)
             elseif _pc5 == 22900160 then
                 r27 = os.clock()
@@ -111463,7 +111484,7 @@ Crypto_HttpService_9935 = function(up1)
                     if _C12[1] then
                         r1 = getgenv()
                         r23 = game.JobId
-                        r1.KasumiLairStop = r23
+                        r1.NXLairStop = r23
                     end
 
                     return 500999792, r2(460841038, true)
@@ -112577,7 +112598,7 @@ fn_8515 = function(cell1, up2, up3, cell4)
     end
 end
 
-Loader_Kasumi_UI_Save_scale_fai_9395 = function(up1, up2, cell3, cell4, cell5, cell6)
+Loader_NX_UI_Save_scale_fai_9395 = function(up1, up2, cell3, cell4, cell5, cell6)
     return function(arg1, arg2)
         local r2, result, r4, r5, r9
         if arg2 then
@@ -112604,8 +112625,8 @@ Loader_Kasumi_UI_Save_scale_fai_9395 = function(up1, up2, cell3, cell4, cell5, c
             end
 
             r2, result = pcall(function()
-                if isfolder and makefolder and not (isfolder("KasumiUi")) then
-                    makefolder("KasumiUi")
+                if isfolder and makefolder and not (isfolder("NXUi")) then
+                    makefolder("NXUi")
                 end
 
                 writefile(cell6[1], tostring(cell5[1]))
@@ -112615,7 +112636,7 @@ Loader_Kasumi_UI_Save_scale_fai_9395 = function(up1, up2, cell3, cell4, cell5, c
                 return
             end
 
-            warn("[Kasumi UI] Save scale failed", result)
+            warn("[NX UI] Save scale failed", result)
             return
         else
             return
@@ -112816,7 +112837,7 @@ Crypto_TextButton_9820 = function(cell1, up2, up3, up4, cell5, cell6, cell7, cel
     end
 end
 
-Loader_Kasumi_Hub_giao_di_n_6284 = function(up1)
+Loader_NX_Hub_giao_di_n_6284 = function(up1)
     return function()
         local _pcall = pcall
         local r13 = up1[1]
@@ -112826,7 +112847,7 @@ Loader_Kasumi_Hub_giao_di_n_6284 = function(up1)
             return
         end
 
-        warn("[Kasumi Hub] giao diện: " .. tostring(r5))
+        warn("[NX Hub] giao diện: " .. tostring(r5))
         return
     end
 end
@@ -112839,7 +112860,7 @@ Loader_Fn_10498 = function(up1, up2)
             r2(0.1)
             while 0 < #up2 do
                 r2 = table.remove(up2, 1)
-                r4 = Loader_Kasumi_Hub_giao_di_n_6284(r2)
+                r4 = Loader_NX_Hub_giao_di_n_6284(r2)
                 task.spawn(r4)
             end
         end
@@ -113088,8 +113109,8 @@ Destroy_5 = function(up1, cell2, cell3, up4, up5, up6)
 
             up4()
             up5:Destroy()
-            if up6.__kasumiHub == up1 then
-                up6.__kasumiHub = nil
+            if up6.__nxHub == up1 then
+                up6.__nxHub = nil
                 return
             end
 
@@ -113768,7 +113789,7 @@ AddParagraph_2 = function(up1, cell2, cell3, cell4, cell5, cell6)
         local r19 = r3
         local r18 = r19.SetAttribute
         local r21 = arg2.Text or ""
-        r18(r19, "KasumiParagraphText", r21)
+        r18(r19, "NXParagraphText", r21)
         local r5 = 8
         cell2[1](r3, 12, r5, 12, 8)
         u6 = 4
@@ -115260,7 +115281,7 @@ CreateWindow = function(__up)
         local r7, r8, r39, r43, r58, r115
         local r1 = 451827151
         arg2 = arg2 or {}
-        local r21 = arg2.Name or "kasumiHub"
+        local r21 = arg2.Name or "nxHub"
         local r22 = arg2.Subtitle or "premium"
         local r3 = __up[1][1].Themes
         local r4 = arg2.Theme or "Violet"
@@ -115308,9 +115329,9 @@ CreateWindow = function(__up)
             r58 = _G
         end
 
-        if r58.__kasumiHub then
+        if r58.__nxHub then
             pcall(function()
-                r58.__kasumiHub:Destroy()
+                r58.__nxHub:Destroy()
             end)
         end
 
@@ -115327,7 +115348,7 @@ CreateWindow = function(__up)
         r59.IsMobile = __up[2][1]
         r4 = arg2.Theme or "Violet"
         r59.ThemeName = r4
-        r58.__kasumiHub = r59
+        r58.__nxHub = r59
         table.insert(__up[1][1].Windows, r59)
         local r60 = function(arg1, arg2)
             local r35 = arg1:Connect(arg2)
@@ -115383,12 +115404,12 @@ CreateWindow = function(__up)
         r8 = __up[2][1] and 0.85 or 1.25
         r5 = __up[2][1]
         if __up[2][1] then
-            r5 = "KasumiUi/MobileScale.txt"
+            r5 = "NXUi/MobileScale.txt"
             r43 = r5
         elseif r5 then
             r43 = r5
         else
-            r43 = "KasumiUi/PCScale.txt"
+            r43 = "NXUi/PCScale.txt"
         end
 
         if isfile then
@@ -116190,7 +116211,7 @@ CreateWindow = function(__up)
                 r44.Position = UDim2.new(0.5, u112.X.Offset + r66 * r2, 0.5, u112.Y.Offset + r67 * r2)
                 r46.Scale = r22
             end
-        end, Loader_Kasumi_UI_Save_scale_fai_9395(r59, r46, _C111, __up[2], _C68, { r43 }))
+        end, Loader_NX_UI_Save_scale_fai_9395(r59, r46, _C111, __up[2], _C68, { r43 }))
 
         _C113[1] = fn_14629({ __up[3], _C53, __up[5], __up[6], __up[7], { r63 }, { r62 }, __up[2], __up[11], __up[9], __up[16], __up[14], __up[1], __up[17], __up[12], _C113, { r59 }, __up[18], { r46 }, { r60 }, __up[15], __up[19] })
         r59.AddTab = AddTab({ __up[17], { r59 }, __up[3], __up[5], { r50 }, __up[6], __up[20], __up[11], { r52 }, { r63 }, __up[12], __up[2], { _C113[1] }, __up[9], __up[14] })
@@ -116474,7 +116495,15 @@ EnvCheck_Players_13475 = function(...)
         r5.Ice = r25
         r12.Themes = r5
         r6 = "Emerald"
-        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice" }
+        r5.Crimson={Color3.fromRGB(220,38,38),Color3.fromRGB(249,115,22)}
+        r5.Gold={Color3.fromRGB(245,197,66),Color3.fromRGB(217,119,6)}
+        r5.Cyan={Color3.fromRGB(34,211,238),Color3.fromRGB(59,130,246)}
+        r5.Neon={Color3.fromRGB(168,85,247),Color3.fromRGB(236,72,153)}
+        r5.Lime={Color3.fromRGB(132,204,22),Color3.fromRGB(34,197,94)}
+        r5.Mono={Color3.fromRGB(229,231,235),Color3.fromRGB(107,114,128)}
+        r5.Ocean={Color3.fromRGB(14,116,233),Color3.fromRGB(20,184,166)}
+        r5.Berry={Color3.fromRGB(190,24,93),Color3.fromRGB(124,58,237)}
+        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice", "Crimson", "Gold", "Cyan", "Neon", "Lime", "Mono", "Ocean", "Berry" }
         r7 = "Sakura"
         u9 = "Embers"
         u11 = "Fireflies"
@@ -116722,7 +116751,7 @@ Main = function(...)
         ["https://cdnrealkidhub.pages.dev/UINIU.LUA"] = EnvCheck_Players_13475,
         ["https://raw.githubusercontent.com/tlredz/Library/refs/heads/main/redz-V5-remake/main.luau"] = Crypto_rbxassetid_10709752996_4173,
     }
-    u8 = "local url = %q\ngetgenv().KasumiFromQueue = true\nfor i = 1, 6 do\n\tlocal ok, src = pcall(function()\n\t\treturn game:HttpGet(i %% 2 == 1 and url .. \"#v=\" .. os.time() or url)\n\tend)\n\tlocal fn = ok and type(src) == \"string\" and #src > 0 and loadstring(src)\n\tif fn then\n\t\tlocal done, err = pcall(fn)\n\t\tif done then\n\t\t\treturn\n\t\telseif getgenv().KasumiHubRunning == game.JobId or getgenv().KasumiLairScan == game.JobId then\n\t\t\terror(err, 0)\n\t\tend\n\t\twarn(\"[KasumiHub] Loader loi, thu lai: \" .. tostring(err))\n\tend\n\ttask.wait(math.min(i, 3))\nend\nwarn(\"[KasumiHub] Khong tu chay lai: khong tai duoc script tu link.\")"
+    u8 = "local url = %q\ngetgenv().NXFromQueue = true\nfor i = 1, 6 do\n\tlocal ok, src = pcall(function()\n\t\treturn game:HttpGet(i %% 2 == 1 and url .. \"#v=\" .. os.time() or url)\n\tend)\n\tlocal fn = ok and type(src) == \"string\" and #src > 0 and loadstring(src)\n\tif fn then\n\t\tlocal done, err = pcall(fn)\n\t\tif done then\n\t\t\treturn\n\t\telseif getgenv().NXHubRunning == game.JobId or getgenv().NXLairScan == game.JobId then\n\t\t\terror(err, 0)\n\t\tend\n\t\twarn(\"[NXHub] Loader loi, thu lai: \" .. tostring(err))\n\tend\n\ttask.wait(math.min(i, 3))\nend\nwarn(\"[NXHub] Khong tu chay lai: khong tai duoc script tu link.\")"
     u7 = string.format(u8, "https://api.luarmor.net/files/v4/loaders/7b139e3645909022d5b7a70becacc39e.lua")
     u8 = Crypto_fluxus_15492(u7)
     u9 = Http_realkidhub_realkid_refs_8162(u11, u7)
@@ -116730,7 +116759,7 @@ Main = function(...)
     _C13[1] = bit32.bxor(r3, 1296004694)
     u16 = AntiDebug_Players_1165({ u9 }, { u8 }, _C13)
     _C13[1] = bit32.bxor(_C13[1], bit32.bxor(arg3, 1884071684))
-    Crypto_Kasumi_Hub_Script_is_alr_1799(u10, u16)(237761312)
+    Crypto_NX_Hub_Script_is_alr_1799(u10, u16)(237761312)
 end
 
 return Main(...)

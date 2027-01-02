@@ -139,7 +139,7 @@ task.spawn(function()
     if seat then hrp.CFrame=seat.CFrame*CFrame.new(0,2,0); task.wait(0.2); seat:Sit(hum); task.wait(0.5); if not hum.SeatPart then hrp.CFrame=seat.CFrame*CFrame.new(0,1,0); seat:Sit(hum) end end
     return
    end
-   if hum then hum.Jump=false end
+   if hum then hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
     if _G.QuantumAutoFarmSea and d<=120 and not (hum and hum.SeatPart) then
@@ -69531,7 +69531,10 @@ Loader_Fn_12926 = function()
 end
 
 Driving = function(u)
-    return u ~= nil and require(replicated.Controllers.BoatController).getDrivenBoat() == u
+    if u == nil then return false end
+    local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+    if hum and hum.SeatPart and hum.SeatPart:IsDescendantOf(u) then return true end
+    return require(replicated.Controllers.BoatController).getDrivenBoat() == u
 end
 
 Helper_Bird_Bird_Phoenix_10051 = function()

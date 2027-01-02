@@ -28,11 +28,11 @@ end)
 task.spawn(function()
  local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while true do task.wait(0.5)
-  if _G.AutoChristmasDeliveries and _tp then pcall(function()
+  if _G.AutoChristmasDeliveries then pcall(function()
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
    for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
-    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<60 then
-     _tp(mouth.CFrame*CFrame.new(0,6,0)); task.wait(0.3)
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<18 and os.clock()-(_G.__chimneyCd or 0)>3 then
+      _G.__chimneyCd=os.clock()
      local rs=game:GetService("ReplicatedStorage")
      local rem=rs:FindFirstChild("Remotes"); local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
      if ev and ev:IsA("RemoteEvent") then ev:FireServer("ChimneyJump",mouth,os.clock()) end
@@ -77,11 +77,11 @@ task.spawn(function()
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
      local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-     if boat then local root=boat.PrimaryPart or seat; local flat=Vector3.new(target.Position.X,root.Position.Y,target.Position.Z); local cf=CFrame.new(root.Position,flat); boat:PivotTo(cf+cf.LookVector*math.min(50,(flat-root.Position).Magnitude)) end
+     if seat and target then local dir=(target.Position-seat.Position); local lv=seat.CFrame.LookVector; local ang=math.atan2(lv:Cross(dir.Unit).Y,lv:Dot(dir.Unit)); seat.SteerFloat=math.clamp(-ang,-1,1); seat.ThrottleFloat=1 end
     end
    elseif _G.QuantumAutoDrive then
     local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-    if boat then local root=boat.PrimaryPart or seat; boat:PivotTo(root.CFrame+root.CFrame.LookVector*50) end
+     if seat and target then local dir=(target.Position-seat.Position); local lv=seat.CFrame.LookVector; local ang=math.atan2(lv:Cross(dir.Unit).Y,lv:Dot(dir.Unit)); seat.SteerFloat=math.clamp(-ang,-1,1); seat.ThrottleFloat=1 end
    end
   end) end
  end
@@ -38771,7 +38771,7 @@ RoomAt = function(up1, up2)
 
                 r6, r7, r8 = r1(r2)
                 christmasChimneyRooms = up2(r6, r7, r8)
-                if type(christmasChimneyRooms) ~= "table" then christmasChimneyRooms = { r6, r7, r8 } end
+                if type(christmasChimneyRooms) ~= "table" or type(christmasChimneyRooms[1]) ~= "function" then christmasChimneyRooms = { r6, r7, r8 } end
                 while true do
                     while true do
                         r3 = christmasChimneyRooms[3]

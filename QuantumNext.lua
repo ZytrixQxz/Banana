@@ -1,49 +1,59 @@
--- Botao de pular sempre visivel
+-- Piloto Quantum: senta, confere SeatPart, dirige pelo BoatController.Input
 task.spawn(function()
  local plr=game:GetService("Players").LocalPlayer
- while task.wait(0.5) do
+ local e=getgenv and getgenv() or _G
+ if not e.__QuantumBoatPatched then e.__QuantumBoatPatched=true
   pcall(function()
-   local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-   if hum then hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true) end
-   local pg=plr:FindFirstChildOfClass("PlayerGui")
-   local tg=pg and pg:FindFirstChild("TouchGui")
-   local frame=tg and tg:FindFirstChild("TouchControlFrame")
-   local btn=frame and frame:FindFirstChild("JumpButton")
-   if btn then btn.Visible=true end
+   local RS=game:GetService("ReplicatedStorage")
+   local BoatInput=require(RS.Controllers.BoatController.Input)
+   local BoatSim=require(RS.Modules.Boats.Sim)
+   local origSample=BoatInput.sample
+   BoatInput.sample=function(...)
+    local env=getgenv and getgenv() or _G
+    if tick()<(env.__QuantumBoatUntil or 0) and env.__QuantumBoatTarget then
+     local steer,throttle=0,1
+     pcall(function()
+      local b=env.__QuantumBoat; local root=b and (b.PrimaryPart or b:FindFirstChildWhichIsA("VehicleSeat",true))
+      if root then
+       local f=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
+       if f.Magnitude>0.01 then f=f.Unit
+        local d=Vector3.new(env.__QuantumBoatTarget.X-root.Position.X,0,env.__QuantumBoatTarget.Z-root.Position.Z)
+        if d.Magnitude>35 then d=d.Unit; local cross=f.X*d.Z-f.Z*d.X; steer=math.clamp(cross*2.5,-1,1); if math.abs(cross)<0.04 then steer=0 end; throttle=1-math.abs(steer)*0.45 else throttle=0 end
+       end
+      end
+     end)
+     return {throttle=BoatSim.encodeAxis(throttle),steer=BoatSim.encodeAxis(steer),boost=true}
+    end
+    return origSample(...)
+   end
   end)
  end
-end)
-
--- Anti-pulo sentado + empurrao Auto Sail Boat parado
-task.spawn(function()
- local plr=game:GetService("Players").LocalPlayer
- while task.wait(0.1) do
-  if _G.SailBoats or _G.SailBoat_Hydra or _G.SailBoat_Tiki or _G.SailBoat_Leviathan or _G.AutoLairSail or _G.AutoLair or _G.Prehis_Find or _G.AutofindKitIs then
-   pcall(function()
-    local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-    if hum and hum.SeatPart then
-     if _G.SailBoats and _tp then
-      local seat=hum.SeatPart
-      local spots={{-44541,-1244},{-46500,9000},{-50000,4000},{-50000,-8000},{-46500,-12000}}
-      _G.__sailIdx=_G.__sailIdx or 1
-      local s=spots[_G.__sailIdx]
-      local d=Vector3.new(s[1]-seat.Position.X,0,s[2]-seat.Position.Z)
-      if d.Magnitude<600 then _G.__sailIdx=_G.__sailIdx%#spots+1; s=spots[_G.__sailIdx] end
-      _tp(CFrame.new(s[1],30,s[2]),"boat")
-     end
+ local CAS=game:GetService("ContextActionService")
+ while task.wait(0.15) do
+  local env=getgenv and getgenv() or _G
+  if _tp and not env.__tpBoatWrapped then env.__tpBoatWrapped=true; local orig=_tp; _tp=function(cf,mode,...) if mode=="boat" and (_G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail) then return end return orig(cf,mode,...) end end
+  if _G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail then pcall(function()
+   local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+   local seat=hum and hum.SeatPart
+   if not seat then
+    local boats=workspace:FindFirstChild("Boats"); local myBoat
+    if boats then for _,b in ipairs(boats:GetChildren()) do local o=b:FindFirstChild("Owner"); local on=o and tostring(o.Value) or tostring(b:GetAttribute("Owner")); if on==plr.Name then myBoat=b; break end end end
+    if myBoat then
+     local sp=myBoat:FindFirstChildWhichIsA("VehicleSeat",true) or myBoat:FindFirstChildWhichIsA("Seat",true)
+     local root=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+     if sp and root then root.CFrame=sp.CFrame*CFrame.new(0,3,0); task.wait(0.2); sp:Sit(hum) end
     end
-   end)
-  end
- end
-end)
-
--- Limpeza: desfaz guarda do assento das versoes anteriores
-task.spawn(function()
- local plr=game:GetService("Players").LocalPlayer
- local e=getgenv and getgenv() or _G; e.__QuantumBoatUntil=0; e.__QuantumBoatTarget=nil
- for _=1,20 do task.wait(0.25)
-  local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-  if hum then pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true) end) end
+   else
+    local target
+    for _,nm in ipairs({"PrehistoricIsland","KitsuneIsland","MysticIsland","Leviathan"}) do local obj=workspace:FindFirstChild(nm,true); if obj then target=obj:IsA("Model") and obj:GetPivot().Position or (obj:IsA("BasePart") and obj.Position); if target then break end end end
+    if not target then
+     if not env.__QFindAngle or tick()-(env.__QFindAt or 0)>25 then local f=Vector3.new(seat.CFrame.LookVector.X,0,seat.CFrame.LookVector.Z); if f.Magnitude<0.01 then f=Vector3.new(0,0,-1) end; env.__QFindAngle=math.atan2(f.X,f.Z)+(env.__QFindAngle and math.rad(45) or 0); env.__QFindAt=tick() end
+     local dir=Vector3.new(math.sin(env.__QFindAngle),0,math.cos(env.__QFindAngle)); target=seat.Position+dir*4000
+    end
+    env.__QuantumBoatTarget=Vector3.new(target.X,31,target.Z); env.__QuantumBoat=seat:FindFirstAncestorOfClass("Model") or seat.Parent; env.__QuantumBoatUntil=tick()+1.5
+    pcall(function() CAS:CallFunction("BoatThrottleAccel",Enum.UserInputState.Begin,nil) end)
+   end
+  end) end
  end
 end)
 

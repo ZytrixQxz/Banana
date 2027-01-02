@@ -1,124 +1,16 @@
--- Piloto Quantum: senta, confere SeatPart, dirige pelo BoatController.Input
-task.spawn(function()
- local plr=game:GetService("Players").LocalPlayer
- local e=getgenv and getgenv() or _G
- if not e.__QuantumBoatPatched then e.__QuantumBoatPatched=true
-  pcall(function()
-   local RS=game:GetService("ReplicatedStorage")
-   local BoatInput=require(RS.Controllers.BoatController.Input)
-   local BoatSim=require(RS.Modules.Boats.Sim)
-   local origSample=BoatInput.sample
-   BoatInput.sample=function(...)
-    local env=getgenv and getgenv() or _G
-    if tick()<(env.__QuantumBoatUntil or 0) and env.__QuantumBoatTarget then
-     local steer,throttle=0,1
-     pcall(function()
-      local b=env.__QuantumBoat; local root=b and (b.PrimaryPart or b:FindFirstChildWhichIsA("VehicleSeat",true))
-      if root then
-       local f=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
-       if f.Magnitude>0.01 then f=f.Unit
-        local d=Vector3.new(env.__QuantumBoatTarget.X-root.Position.X,0,env.__QuantumBoatTarget.Z-root.Position.Z)
-        if d.Magnitude>35 then d=d.Unit; local cross=f.X*d.Z-f.Z*d.X; steer=math.clamp(cross*2.5,-1,1); if math.abs(cross)<0.04 then steer=0 end; throttle=1-math.abs(steer)*0.45 else throttle=0 end
-       end
-      end
-     end)
-     return {throttle=BoatSim.encodeAxis(throttle),steer=BoatSim.encodeAxis(steer),boost=true}
-    end
-    return origSample(...)
-   end
-  end)
- end
- local CAS=game:GetService("ContextActionService")
- while task.wait(0.15) do
-  local env=getgenv and getgenv() or _G
-  if _tp and not env.__tpBoatWrapped then env.__tpBoatWrapped=true; local orig=_tp; env.__origTp=orig; _tp=function(cf,mode,...) if mode=="boat" and (_G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail) then return end return orig(cf,mode,...) end end
-  if _G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail then pcall(function()
-   local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-   local seat=hum and hum.SeatPart
-   if not seat then
-    local boats=workspace:FindFirstChild("Boats"); local myBoat
-    if boats then for _,b in ipairs(boats:GetChildren()) do local o=b:FindFirstChild("Owner"); local on=o and tostring(o.Value) or tostring(b:GetAttribute("Owner")); if on==plr.Name then myBoat=b; break end end end
-    if myBoat then
-     local sp=myBoat:FindFirstChildWhichIsA("VehicleSeat",true) or myBoat:FindFirstChildWhichIsA("Seat",true)
-     local root=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-     if sp and root then root.CFrame=sp.CFrame*CFrame.new(0,3,0); task.wait(0.2); sp:Sit(hum); pcall(function() local RS=game:GetService("ReplicatedStorage"); local Net=require(RS.Modules.Net); local BC=require(RS.Controllers.BoatController); Net:RemoteEvent(BC.REMOTE_NAME):FireServer("Sit",sp) end) end
-    end
-   else
-    local target
-    for _,nm in ipairs({"PrehistoricIsland","KitsuneIsland","MysticIsland","Leviathan"}) do local obj=workspace:FindFirstChild(nm,true); if obj then target=obj:IsA("Model") and obj:GetPivot().Position or (obj:IsA("BasePart") and obj.Position); if target then break end end end
-    if not target then
-     if not env.__QFindAngle or tick()-(env.__QFindAt or 0)>25 then local f=Vector3.new(seat.CFrame.LookVector.X,0,seat.CFrame.LookVector.Z); if f.Magnitude<0.01 then f=Vector3.new(0,0,-1) end; env.__QFindAngle=math.atan2(f.X,f.Z)+(env.__QFindAngle and math.rad(45) or 0); env.__QFindAt=tick() end
-     local dir=Vector3.new(math.sin(env.__QFindAngle),0,math.cos(env.__QFindAngle)); target=seat.Position+dir*4000
-    end
-    env.__QuantumBoatTarget=Vector3.new(target.X,31,target.Z); env.__QuantumBoat=seat:FindFirstAncestorOfClass("Model") or seat.Parent; env.__QuantumBoatUntil=tick()+1.5
-    pcall(function() CAS:CallFunction("BoatThrottleAccel",Enum.UserInputState.Begin,nil) end)
-    if env.__origTp then env.__origTp(CFrame.new(target.X,31,target.Z),"boat") end
-   end
-  end) end
- end
-end)
-
--- QuantumNext: Drop na boca + ChimneyJump durante a queda, so se Open
-task.spawn(function()
- local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
- while task.wait(0.3) do
-  if _G.__chimneyDone and (not _G.__chimneyDone.Parent or (game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and (_G.__chimneyDone.Position-game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude>150)) then _G.__chimneyDone=nil end
-  if _G.AutoChristmasDeliveries then pcall(function()
-   local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); local hum=char and char:FindFirstChildOfClass("Humanoid")
-   if not hrp or not hum then return end
-   for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
-    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and mouth:GetAttribute("Open")==true and (mouth.Position-hrp.Position).Magnitude<45 and hrp.Position.Y>mouth.Position.Y-5 and _G.__chimneyDone~=mouth and os.clock()-(_G.__chimneyCd or 0)>4 then
-     _G.__chimneyCd=os.clock(); _G.__chimneyDone=mouth; hum:UnequipTools()
-     local bottom=mouth.CFrame*CFrame.new(0,-mouth.Size.Y*0.5,0)
-     hrp.CFrame=CFrame.new(bottom.Position+bottom.UpVector*0.6+Vector3.new(0,2.5,0))*mouth.CFrame.Rotation
-     hrp.AssemblyLinearVelocity=Vector3.new(0,-34,0)
-     local rs=game:GetService("ReplicatedStorage"); local rem=rs:FindFirstChild("Remotes")
-     local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
-     task.wait(0.15); if ev and ev:IsA("RemoteEvent") and mouth:GetAttribute("Open")==true then ev:FireServer("ChimneyJump",mouth,workspace:GetServerTimeNow()) end
-     break
-    end
-   end
-  end) end
- end
-end)
-
--- Select Weapon/Attack Lair: so com NPC da Lair perto
-task.spawn(function()
- local Players=game:GetService("Players"); local VIM=game:GetService("VirtualInputManager"); local plr=Players.LocalPlayer
- while true do task.wait(0.4)
-  if _G.AutoLair and _G.SelectWeaponLair then pcall(function()
-   local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); local hrp=char and char:FindFirstChild("HumanoidRootPart")
-   if not hum or not hrp then return end
-   local npc=false
-   local enemies=workspace:FindFirstChild("Enemies")
-   if enemies then for _,m in ipairs(enemies:GetChildren()) do
-    local mh=m:FindFirstChildOfClass("Humanoid"); local mp=m:FindFirstChild("HumanoidRootPart")
-    if mh and mp and mh.Health>0 and (mp.Position-hrp.Position).Magnitude<150 and (m:FindFirstChild("BossIndicatorV2",true) or m.Name:find("Lair") or m.Name:find("Dungeon")) then npc=true; break end
-   end end
-   if not npc then return end
-   local want=_G.SelectWeaponLair; local equipped=char:FindFirstChildOfClass("Tool")
-   if not equipped or not (equipped.ToolTip or ""):find(want) then
-    for _,tool in ipairs(plr.Backpack:GetChildren()) do if tool:IsA("Tool") and (tool.ToolTip or ""):find(want) then hum:EquipTool(tool); equipped=tool; break end end
-   end
-   local mode=_G.SelectAttackLair or "M1 + Skills"
-   if mode~="Only Skills" and equipped then equipped:Activate() end
-   if mode~="Only M1" then for _,k in ipairs({Enum.KeyCode.Z,Enum.KeyCode.X,Enum.KeyCode.C,Enum.KeyCode.F}) do VIM:SendKeyEvent(true,k,false,game); task.wait(0.05); VIM:SendKeyEvent(false,k,false,game) end end
-  end) end
- end
-end)
 
 -- Entrada na chamine estilo Quantum (ChimneyJump) no motor do Kasumi
 task.spawn(function()
  local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while true do task.wait(0.5)
-  if false then pcall(function()
+  if _G.AutoChristmasDeliveries and _tp then pcall(function()
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
    for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
-    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<18 and os.clock()-(_G.__chimneyCd or 0)>3 then
-      _G.__chimneyCd=os.clock()
-     local rs=game:GetService("ReplicatedStorage")
-     local rem=rs:FindFirstChild("Remotes"); local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
-     if ev and ev:IsA("RemoteEvent") then ev:FireServer("ChimneyJump",mouth,os.clock()) end
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<25 then
+     _tp(mouth.CFrame*CFrame.new(0,6,0)); task.wait(0.3)
+     local rem=game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+     local comm=rem and (rem:FindFirstChild("CommF_") or rem:FindFirstChild("CommE"))
+     if comm then pcall(function() comm:InvokeServer("ChristmasEvent","ChimneyJump",mouth,os.clock()) end) end
      break
     end
    end
@@ -149,22 +41,22 @@ task.spawn(function()
     if CheckBoat and not CheckBoat() and TryBuySelectedBoat then TryBuySelectedBoat(); task.wait(1) end
     local boat=CheckBoat and CheckBoat()
     local seat=boat and (boat:FindFirstChild("VehicleSeat",true) or boat:FindFirstChildWhichIsA("VehicleSeat",true))
-    if seat then hrp.CFrame=seat.CFrame*CFrame.new(0,2,0); task.wait(0.2); seat:Sit(hum); task.wait(0.5); if not hum.SeatPart then hrp.CFrame=seat.CFrame*CFrame.new(0,1,0); seat:Sit(hum) end end
+    if seat then _tp(seat.CFrame*CFrame.new(0,3,0)); task.wait(0.4); seat:Sit(hum); task.wait(0.4) end
     return
    end
    if hum then hum.Jump=false end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
-    if _G.QuantumAutoFarmSea and d<=120 and not (hum and hum.SeatPart) then
+    if _G.QuantumAutoFarmSea and d<=120 then
      _tp(CFrame.new(target.Position+Vector3.new(0,25,0),target.Position))
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
      local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-     if seat then local tp=target and target.Position or (seat.Position+seat.CFrame.LookVector*4000); local e=getgenv and getgenv() or _G; e.__QuantumBoatTarget=Vector3.new(tp.X,31,tp.Z); e.__QuantumBoat=seat:FindFirstAncestorOfClass("Model"); e.__QuantumBoatUntil=tick()+1.5; seat.ThrottleFloat=1 end
+     if boat then local root=boat.PrimaryPart or seat; local flat=Vector3.new(target.Position.X,root.Position.Y,target.Position.Z); local cf=CFrame.new(root.Position,flat); boat:PivotTo(cf+cf.LookVector*math.min(50,(flat-root.Position).Magnitude)) end
     end
    elseif _G.QuantumAutoDrive then
     local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
-     if seat and target then local dir=(target.Position-seat.Position); local lv=seat.CFrame.LookVector; local ang=math.atan2(lv:Cross(dir.Unit).Y,lv:Dot(dir.Unit)); seat.SteerFloat=math.clamp(-ang,-1,1); seat.ThrottleFloat=1 end
+    if boat then local root=boat.PrimaryPart or seat; boat:PivotTo(root.CFrame+root.CFrame.LookVector*50) end
    end
   end) end
  end
@@ -208,18 +100,104 @@ end
 
 Board = function(up1)
     return function(arg1)
-        local char = plr.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if not hum or not hrp or hum.Health <= 0 or not arg1 then return end
-        if hum.SeatPart and hum.SeatPart:IsDescendantOf(arg1) then return end
-        local seat = arg1:FindFirstChild("VehicleSeat") or arg1:FindFirstChildWhichIsA("VehicleSeat", true)
-        if not seat then return end
-        if char:FindFirstChildOfClass("Tool") then hum:UnequipTools() end
-        hrp.CFrame = seat.CFrame * CFrame.new(0, 3, 0)
-        task.wait(0.2)
-        seat:Sit(hum)
-        pcall(function() local RS=game:GetService("ReplicatedStorage"); local Net=require(RS.Modules.Net); local BC=require(RS.Controllers.BoatController); Net:RemoteEvent(BC.REMOTE_NAME):FireServer("Sit",seat) end)
+        local humanoid, humanoidRootPart, r6, r7, r8, r14
+        local r12 = plr.Character
+        if r12 then
+            humanoid = r12:FindFirstChildOfClass("Humanoid")
+            r6 = r12
+            humanoidRootPart = r6:FindFirstChild("HumanoidRootPart")
+            if not humanoid or not humanoidRootPart then
+                return
+            end
+
+            r8 = 4158648254
+            if humanoid.Health <= 0 then
+                return
+            end
+
+            r8 = tick()
+            up1.BoardingAt = r8
+            up1.SetDockSpawn()
+            r6 = up1.CanSit
+            r6(r12)
+            if humanoid.SeatPart then
+                humanoid.Sit = false
+                humanoid.Jump = true
+            elseif humanoid.Sit then
+                r7 = r12
+                if r7:HasTag("ServerSeated") then
+                    up1.SitStuckAt = nil
+                else
+                    r6 = up1
+                    r8 = up1.SitStuckAt or tick()
+                    r6.SitStuckAt = r8
+                    r6 = tick()
+                    if 1 < r6 - up1.SitStuckAt then
+                        up1.SitStuckAt = nil
+                        r7 = false
+                        humanoid.Sit = r7
+                    end
+
+                    r6 = 2328275061
+                end
+            else
+                up1.SitStuckAt = nil
+            end
+
+            r14 = arg1.VehicleSeat.CFrame
+            r7 = 0
+            r6 = CFrame.new(r7, 1, 0)
+            r14 = r14 * r6
+            if (humanoidRootPart.Position - r14.Position).Magnitude <= 25 then
+                r6 = 1135083520
+                arg1 = up1.BuddhaOff
+                arg1 = arg1()
+                if arg1 then
+                    return
+                end
+
+                r8 = r12
+                r7 = r8:FindFirstChild("Busy")
+                if 1135083520 == 323013040 then
+                end
+                arg1 = up1
+                if r7 then
+                    if r7.Value then
+                        r7 = up1.BusySince or tick()
+                    else
+                        r7 = nil
+                    end
+                else
+                    r7 = nil
+                end
+
+                arg1.BusySince = r7
+                if up1.BusySince then
+                    arg1 = tick
+                    arg1 = arg1()
+                    if arg1 - up1.BusySince < 3 then
+                        return
+                    end
+                end
+
+                if r12:FindFirstChildOfClass("Tool") then
+                    humanoid:UnequipTools()
+                end
+
+                arg1 = up1.ClearMovers
+                arg1(humanoidRootPart, "BodyClip")
+                arg1 = 4160745406
+                arg1 = 4158648254
+                arg1 = 1135083520 + 1193191541
+                arg1 = _tp
+                arg1(r14, "seat")
+                return
+            end
+
+            arg1 = _tp
+            arg1(r14, "seat")
+            return
+        end
     end
 end
 
@@ -10172,7 +10150,7 @@ Crypto_Kasumi_Hub_M1_s_ng_kh_ng_15285 = function(up1, cell2, up3)
 
         if not up1.Warned then
             up1.Warned = true
-            warn("[NX Hub] M1 súng: không tạo được mã xác thực (" .. tostring(r4) .. ")")
+            warn("[Kasumi Hub] M1 súng: không tạo được mã xác thực (" .. tostring(r4) .. ")")
         end
 
         return false
@@ -10395,7 +10373,7 @@ Crypto_Modules_2681 = function(cell1, cell2, cell3, cell4, cell5)
                 _pc = not r3 and 19800067 or 19800074
             elseif _pc == 19800067 then
                 r20 = tostring(r3)
-                warn("[NX Hub] M1 súng: không tìm thấy hàm bắn của game (" .. r20 .. ")")
+                warn("[Kasumi Hub] M1 súng: không tìm thấy hàm bắn của game (" .. r20 .. ")")
                 break
             elseif _pc == 19800074 then
                 if not r2 then
@@ -18134,7 +18112,7 @@ Crypto_Data_4226 = function(up1, up2, up3, cell4)
         r6[5] = r7
         r6[6] = r8
         r6[7] = r12
-        return cell4[1](nil, r6, "NX Hub • Báo cáo tài khoản")
+        return cell4[1](nil, r6, "Kasumi Hub • Báo cáo tài khoản")
     end
 end
 
@@ -24742,10 +24720,10 @@ NextSpot = function(up1, up2)
 
         local r6 = os.clock()
         up1.StillSeen = r6
-        r4 = os.clock() - (up1.StillAt or os.clock()) > 20
+        r4 = os.clock() - up1.StillAt > 20
         r2 = os.clock()
         r5 = __imul32(4292221901, r1)
-        r2 = (r2 - (up1.SpotSince or r2)) > 45
+        r2 -= up1.SpotSince > 45
         local _pc = -1
         while _pc do
             if _pc == -1 then
@@ -27372,7 +27350,7 @@ Loader_Kasumi_Hub_kh_ng_b_m_c_p_6239 = function(up1, up2)
                     r14[r2] = true
                     r2 = warn
                     r4 = tostring(r8)
-                    r2("[NX Hub] không bấm được phím giả: " .. r4)
+                    r2("[Kasumi Hub] không bấm được phím giả: " .. r4)
                 end
 
                 _pc = 19800079
@@ -34232,12 +34210,12 @@ Http_Kasumi_Hub_6707 = function(cell1)
         end
 
         local r9 = {
-            username = "NX Hub",
+            username = "Kasumi Hub",
             avatar_url = "https://tr.rbxcdn.com/180DAY-06ca6becd9b29dd154141fc395e104cd/150/150/Image/Png/noFilter",
         }
         r4 = {}
         r1 = {}
-        arg3 = arg3 or "NX Hub Notification"
+        arg3 = arg3 or "Kasumi Hub Notification"
         r1.title = arg3
         r1.color = 39423
         local r12 = r9.avatar_url
@@ -34277,7 +34255,7 @@ Http_Kasumi_Hub_6707 = function(cell1)
         end
 
         r1.fields = arg2
-        r1.footer = { text = "NX Hub" }
+        r1.footer = { text = "Kasumi Hub" }
         r5 = os.date("!%Y-%m-%dT%H:%M:%SZ")
         r1.timestamp = r5
         r4[1] = r1
@@ -35058,7 +35036,7 @@ Http_HttpService_6850 = function(up1, up2, up3)
         setclipboard(decoded:format("HttpService", "Players", up1:JSONEncode(getgenv().Flags), "KasumiHub", "KasumiHub", "KasumiHub/save2", "KasumiHub/save2", "KasumiHub/save2/(", ").json"))
         up2:Notify({
             Title = "Thành Công",
-            Text = up3("Đã copy config. Dán vào executor trước khi chạy NX Hub."),
+            Text = up3("Đã copy config. Dán vào executor trước khi chạy Kasumi Hub."),
             Duration = 5,
         })
     end
@@ -38767,8 +38745,7 @@ RoomAt = function(up1, up2)
                 end
 
                 r6, r7, r8 = r1(r2)
-                christmasChimneyRooms = up2(r6, r7, r8)
-                if type(christmasChimneyRooms) ~= "table" or type(christmasChimneyRooms[1]) ~= "function" then christmasChimneyRooms = { r6, r7, r8 } end
+                christmasChimneyRooms = {up2(r6, r7, r8)}
                 while true do
                     while true do
                         r3 = christmasChimneyRooms[3]
@@ -46194,7 +46171,7 @@ Crypto_CollectionService_10945 = function(cell1, cell2, cell3, cell4)
                 elseif _pc2 == 22900424 then
                     r5 = cell3[1]
                     r4 = r5.Notify
-                    r2 = { Title = "NX Hub" }
+                    r2 = { Title = "Kasumi Hub" }
                     r7 = cell4[1]("Đang hop server tìm berry")
                     r2.Text = r7
                     r2.Image = "rbxassetid://109312391453397"
@@ -49996,7 +49973,7 @@ PortalFruit = function(cell1, cell2, cell3, cell4, cell5, up6, cell7)
                 if not _C17[1] and r16() then
                     r3 = tick()
                     cell1[1].v37 = r3 + 30
-                    warn("[NX Hub] Portal C: " .. _C18[1])
+                    warn("[Kasumi Hub] Portal C: " .. _C18[1])
                 end
 
                 r1 = false
@@ -51578,7 +51555,7 @@ AntiDebug_HttpService_10497 = function(cell1, cell2)
 
                 r21 = r3
                 r22 = {
-                    Title = "NX Hub",
+                    Title = "Kasumi Hub",
                     SubTitle = "Menu Hop",
                     ScriptFolder = r34,
                 }
@@ -69458,10 +69435,7 @@ Loader_Fn_12926 = function()
 end
 
 Driving = function(u)
-    if u == nil then return false end
-    local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-    if hum and hum.SeatPart and hum.SeatPart:IsDescendantOf(u) then return true end
-    return require(replicated.Controllers.BoatController).getDrivenBoat() == u
+    return u ~= nil and require(replicated.Controllers.BoatController).getDrivenBoat() == u
 end
 
 Helper_Bird_Bird_Phoenix_10051 = function()
@@ -72074,7 +72048,7 @@ WarnCast = function(up1)
         if 60 < r1 then
             r1 = up1.CastWarned
             r1[arg1] = tick()
-            warn("[NX Hub] chiêu bị kẹt: " .. arg1)
+            warn("[Kasumi Hub] chiêu bị kẹt: " .. arg1)
         end
     end
 end
@@ -74314,7 +74288,7 @@ Deliver_2 = function(up1)
                 r38 = r10
                 r39 = r4.OPEN_ATTRIBUTE
                 r37 = r38:GetAttribute(r39)
-                _pc2 = r37 ~= true and 19800354 or 19800330
+                _pc2 = r37 ~= r2[40] and 19800354 or 19800330
             elseif _pc2 == 19800641 then
                 r5 = __imul32(2025026350, r1)
                 r10 = up1.Christmas.Mouth
@@ -76411,7 +76385,7 @@ Loader_dead_15170 = function(up1)
                     r8 = r8 and "chết" or "treo"
                     r14 = r2.Text
                     r12 = tostring(r14)
-                    r7("[NX Hub] Auto Lair " .. r8 .. " ở bước: " .. r12 .. ", chạy lại")
+                    r7("[Kasumi Hub] Auto Lair " .. r8 .. " ở bước: " .. r12 .. ", chạy lại")
                     if _G.AutoLair then
                         r7 = r2.Show
                         r7("Bị kẹt, đang chạy lại")
@@ -83071,7 +83045,7 @@ Helper_Blox_Fruit_16181 = function(up1, cell2)
             r6 = table.find
             r4 = r4 or {}
             if r6(r4, r5) then
-                return cell2[1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r5, nil, "NX Hub • Trái đã cất")
+                return cell2[1]("🍎 Đã cất trái: " .. arg1 .. "\nĐộ hiếm: " .. r5, nil, "Kasumi Hub • Trái đã cất")
             end
 
             return false
@@ -88666,7 +88640,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         BringEnemy = _C[5][1]
         _C[5][1] = Build_Useskills
         Useskills = _C[5][1]
-        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().KasumiOriginalNamecall then\n    getgenv().KasumiOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.KasumiMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.KasumiMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.KasumiLazyHook == nil then\n    hookEnvironment.KasumiLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.KasumiLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.KasumiAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.KasumiHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.KasumiAimBy = \"mouse\"\n            return\n        end\n        warn(\"[NX Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.KasumiAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
+        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().KasumiOriginalNamecall then\n    getgenv().KasumiOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.KasumiMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.KasumiMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.KasumiLazyHook == nil then\n    hookEnvironment.KasumiLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.KasumiLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.KasumiAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.KasumiHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.KasumiAimBy = \"mouse\"\n            return\n        end\n        warn(\"[Kasumi Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.KasumiAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
         _C[5][1]()
         _C[5][1] = Build_GetConnectionEnemies
         GetConnectionEnemies = _C[5][1]
@@ -90207,7 +90181,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[6]["Đổi vật phẩm"] = "Exchange items"
         _R[6]["Nói chuyện"] = "Talk"
         _C[7][1] = 0 * cell3[1]
-        _R[6]["Copy config. Dán vào executor trước khi chạy NX Hub."] = "Copy your config. Paste it into the executor before running NX Hub."
+        _R[6]["Copy config. Dán vào executor trước khi chạy Kasumi Hub."] = "Copy your config. Paste it into the executor before running Kasumi Hub."
         _R[6]["Xóa toàn bộ cài đặt đã lưu trước đó"] = "Delete all previously saved settings"
         _R[6]["Tự động xóa lava"] = "Automatically remove lava"
         _R[6]["Dùng Cổng Dịch Chuyển"] = "Use portals for travel"
@@ -98946,8 +98920,6 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _C[5][1].Toggle = _C[93][1].Toggle
         _C[7][1] = _R[190].Lair
         _C[5][1] = bit32.band(362188648, arg1)
-        pcall(function() _C[93][1]:Dropdown({ Name = "Select Weapon Lair", Text = "Select Weapon Lair", Options = { "Melee", "Sword", "Gun", "Fruit" }, Default = "Melee", Flag = "SelectWeaponLair", Callback = function(v) _G.SelectWeaponLair = v end }) end)
-        pcall(function() _C[93][1]:Dropdown({ Name = "Select Attack Lair", Text = "Select Attack Lair", Options = { "Only M1", "M1 + Skills", "Only Skills" }, Default = "M1 + Skills", Flag = "SelectAttackLair", Callback = function(v) _G.SelectAttackLair = v end }) end)
         _C[16][1] = {
             FarmFlags = { "AutoLair" },
             Text = "Auto Lair",
@@ -102148,7 +102120,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
                                 _cap19.Controls.AutoCraftItemSharkAnchor:Set(false)
                                 r3 = _cap20
                                 r2 = r3.Notify
-                                r4 = { Title = "NX Hub Craft" }
+                                r4 = { Title = "Kasumi Hub Craft" }
                                 r6 = _cap21("Đã có Shark Anchor hoặc Monster Magnet. Đã dừng tự chế.")
                                 r4.Text = r6
                                 r4.Duration = 5
@@ -103320,7 +103292,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[185].v616 = _R[14]
         _C[5][1] = _R[185].Dropdown35
         _C[5][1](_R[118], _R[185].v616)
-        _C[5][1] = { Name = "Copy Config", Desc = "Copy config. Dán vào executor trước khi chạy NX Hub." }
+        _C[5][1] = { Name = "Copy Config", Desc = "Copy config. Dán vào executor trước khi chạy Kasumi Hub." }
         _C[10][1] = Http_HttpService_6850(_R[48], _R[49], _R[227])
         _C[5][1].Callback = _C[10][1]
         _R[118]:Button(_C[5][1])
@@ -104031,7 +104003,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[13] = _R[49]
         _C[12][1] = _R[13].Notify
         _C[5][1] = { Title = "Script Đã Tải Xong" }
-        _C[10][1] = _R[227]("Thank For Used NX Hub")
+        _C[10][1] = _R[227]("Thank For Used Kasumi Hub")
         _C[5][1].Text = _C[10][1]
         _C[5][1].Image = "rbxassetid://109312391453397"
         _C[10][1] = 5
@@ -104057,11 +104029,11 @@ Crypto_Kasumi_Hub_Script_is_alr_1799 = function(up1, up2)
                     return
                 end
 
-                print("[NX Hub] Script is already running")
+                print("[Kasumi Hub] Script is already running")
                 return
             end
 
-            print("[NX Hub] Script is already running")
+            print("[Kasumi Hub] Script is already running")
             return
         end
     end
@@ -112854,7 +112826,7 @@ Loader_Kasumi_Hub_giao_di_n_6284 = function(up1)
             return
         end
 
-        warn("[NX Hub] giao diện: " .. tostring(r5))
+        warn("[Kasumi Hub] giao diện: " .. tostring(r5))
         return
     end
 end
@@ -116502,8 +116474,7 @@ EnvCheck_Players_13475 = function(...)
         r5.Ice = r25
         r12.Themes = r5
         r6 = "Emerald"
-        r5.Crimson={Color3.fromRGB(220,38,38),Color3.fromRGB(249,115,22)}; r5.Gold={Color3.fromRGB(245,197,66),Color3.fromRGB(217,119,6)}; r5.Cyan={Color3.fromRGB(34,211,238),Color3.fromRGB(59,130,246)}; r5.Neon={Color3.fromRGB(168,85,247),Color3.fromRGB(236,72,153)}; r5.Lime={Color3.fromRGB(132,204,22),Color3.fromRGB(34,197,94)}; r5.Mono={Color3.fromRGB(229,231,235),Color3.fromRGB(107,114,128)}; r5.Ocean={Color3.fromRGB(14,116,233),Color3.fromRGB(20,184,166)}; r5.Berry={Color3.fromRGB(190,24,93),Color3.fromRGB(124,58,237)}
-        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice", "Crimson", "Gold", "Cyan", "Neon", "Lime", "Mono", "Ocean", "Berry" }
+        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice" }
         r7 = "Sakura"
         u9 = "Embers"
         u11 = "Fireflies"

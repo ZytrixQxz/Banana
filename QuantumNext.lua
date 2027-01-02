@@ -1,3 +1,37 @@
+-- Botao de pular sempre visivel
+task.spawn(function()
+ local plr=game:GetService("Players").LocalPlayer
+ while task.wait(0.5) do
+  pcall(function()
+   local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+   if hum then hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true) end
+   local pg=plr:FindFirstChildOfClass("PlayerGui")
+   local tg=pg and pg:FindFirstChild("TouchGui")
+   local frame=tg and tg:FindFirstChild("TouchControlFrame")
+   local btn=frame and frame:FindFirstChild("JumpButton")
+   if btn then btn.Visible=true end
+  end)
+ end
+end)
+
+-- Anti-pulo sentado + empurrao Auto Sail Boat parado
+task.spawn(function()
+ local plr=game:GetService("Players").LocalPlayer
+ while task.wait(0.1) do
+  if _G.SailBoats or _G.SailBoat_Hydra or _G.SailBoat_Tiki or _G.SailBoat_Leviathan or _G.AutoLairSail or _G.AutoLair or _G.Prehis_Find or _G.AutofindKitIs then
+   pcall(function()
+    local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+    if hum and hum.SeatPart then
+     if _G.SailBoats and _tp and hum.SeatPart.AssemblyLinearVelocity.Magnitude<8 then
+      local seat=hum.SeatPart
+      _tp(CFrame.new(seat.Position+seat.CFrame.LookVector*900),"boat")
+     end
+    end
+   end)
+  end
+ end
+end)
+
 -- Limpeza: desfaz guarda do assento das versoes anteriores
 task.spawn(function()
  local plr=game:GetService("Players").LocalPlayer
@@ -102,7 +136,7 @@ task.spawn(function()
     if seat then hrp.CFrame=seat.CFrame*CFrame.new(0,2,0); task.wait(0.2); seat:Sit(hum); task.wait(0.5); if not hum.SeatPart then hrp.CFrame=seat.CFrame*CFrame.new(0,1,0); seat:Sit(hum) end end
     return
    end
-   if hum then hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end
+   if hum then hum.Jump=false end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
     if _G.QuantumAutoFarmSea and d<=120 and not (hum and hum.SeatPart) then

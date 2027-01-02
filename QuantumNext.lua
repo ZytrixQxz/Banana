@@ -1,4 +1,28 @@
 
+-- Guarda do assento: enquanto Auto Drive ligado, nao deixa levantar
+task.spawn(function()
+ local Players=game:GetService("Players"); local plr=Players.LocalPlayer
+ while task.wait(0.1) do
+  if _G.QuantumAutoDrive then pcall(function()
+   local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); local hrp=char and char:FindFirstChild("HumanoidRootPart")
+   if not hum or not hrp then return end
+   hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+   if hum.SeatPart then hum.Sit=true
+   else
+    local boats=workspace:FindFirstChild("Boats")
+    if boats then for _,b in ipairs(boats:GetChildren()) do
+     local owner=b:FindFirstChild("Owner"); local oname=owner and tostring(owner.Value) or tostring(b:GetAttribute("Owner"))
+     if oname==plr.Name then
+      local seat=b:FindFirstChildWhichIsA("VehicleSeat",true) or b:FindFirstChildWhichIsA("Seat",true)
+      if seat and (seat.Position-hrp.Position).Magnitude<60 then hrp.CFrame=seat.CFrame*CFrame.new(0,3,0); task.wait(0.2); seat:Sit(hum) end
+      break
+     end
+    end end
+   end
+  end) end
+ end
+end)
+
 -- QuantumNext: hook BoatController.Input.sample + CAS throttle
 task.spawn(function()
  local e=getgenv and getgenv() or _G
@@ -74374,7 +74398,7 @@ Deliver_2 = function(up1)
                 r38 = r10
                 r39 = r4.OPEN_ATTRIBUTE
                 r37 = r38:GetAttribute(r39)
-                _pc2 = r37 ~= r2[40] and 19800354 or 19800330
+                _pc2 = r37 ~= true and 19800354 or 19800330
             elseif _pc2 == 19800641 then
                 r5 = __imul32(2025026350, r1)
                 r10 = up1.Christmas.Mouth

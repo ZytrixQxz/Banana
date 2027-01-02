@@ -1,25 +1,10 @@
-
--- Guarda do assento: enquanto Auto Drive ligado, nao deixa levantar
+-- Limpeza: desfaz guarda do assento das versoes anteriores
 task.spawn(function()
- local Players=game:GetService("Players"); local plr=Players.LocalPlayer
- while task.wait(0.1) do
-  if _G.QuantumAutoDrive or _G.SailBoats or _G.SailBoat_Hydra or _G.SailBoat_Tiki or _G.SailBoat_Leviathan or _G.AutoLairSail then pcall(function()
-   local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); local hrp=char and char:FindFirstChild("HumanoidRootPart")
-   if not hum or not hrp then return end
-   hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
-   if hum.SeatPart then hum.Sit=true
-   else
-    local boats=workspace:FindFirstChild("Boats")
-    if boats then for _,b in ipairs(boats:GetChildren()) do
-     local owner=b:FindFirstChild("Owner"); local oname=owner and tostring(owner.Value) or tostring(b:GetAttribute("Owner"))
-     if oname==plr.Name then
-      local seat=b:FindFirstChildWhichIsA("VehicleSeat",true) or b:FindFirstChildWhichIsA("Seat",true)
-      if seat and (seat.Position-hrp.Position).Magnitude<60 then hrp.CFrame=seat.CFrame*CFrame.new(0,3,0); task.wait(0.2); seat:Sit(hum) end
-      break
-     end
-    end end
-   end
-  end) end
+ local plr=game:GetService("Players").LocalPlayer
+ local e=getgenv and getgenv() or _G; e.__QuantumBoatUntil=0; e.__QuantumBoatTarget=nil
+ for _=1,20 do task.wait(0.25)
+  local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+  if hum then pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true) end) end
  end
 end)
 
@@ -154,7 +139,7 @@ task.spawn(function()
     if seat then hrp.CFrame=seat.CFrame*CFrame.new(0,2,0); task.wait(0.2); seat:Sit(hum); task.wait(0.5); if not hum.SeatPart then hrp.CFrame=seat.CFrame*CFrame.new(0,1,0); seat:Sit(hum) end end
     return
    end
-   if hum then hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end
+   if hum then hum.Jump=false end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
     if _G.QuantumAutoFarmSea and d<=120 and not (hum and hum.SeatPart) then

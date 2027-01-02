@@ -41,7 +41,7 @@ task.spawn(function()
     if myBoat then
      local sp=myBoat:FindFirstChildWhichIsA("VehicleSeat",true) or myBoat:FindFirstChildWhichIsA("Seat",true)
      local root=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-     if sp and root then root.CFrame=sp.CFrame*CFrame.new(0,3,0); task.wait(0.2); sp:Sit(hum) end
+     if sp and root then root.CFrame=sp.CFrame*CFrame.new(0,3,0); task.wait(0.2); sp:Sit(hum); pcall(function() local RS=game:GetService("ReplicatedStorage"); local Net=require(RS.Modules.Net); local BC=require(RS.Controllers.BoatController); Net:RemoteEvent(BC.REMOTE_NAME):FireServer("Sit",sp) end) end
     end
    else
     local target
@@ -219,6 +219,7 @@ Board = function(up1)
         hrp.CFrame = seat.CFrame * CFrame.new(0, 3, 0)
         task.wait(0.2)
         seat:Sit(hum)
+        pcall(function() local RS=game:GetService("ReplicatedStorage"); local Net=require(RS.Modules.Net); local BC=require(RS.Controllers.BoatController); Net:RemoteEvent(BC.REMOTE_NAME):FireServer("Sit",seat) end)
     end
 end
 

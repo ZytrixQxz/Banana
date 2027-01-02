@@ -1,4 +1,23 @@
 
+-- Entrada na chamine estilo Quantum (ChimneyJump) no motor do Kasumi
+task.spawn(function()
+ local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
+ while true do task.wait(0.5)
+  if _G.AutoChristmasDeliveries and _tp then pcall(function()
+   local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
+   for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<25 then
+     _tp(mouth.CFrame*CFrame.new(0,6,0)); task.wait(0.3)
+     local rem=game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+     local comm=rem and (rem:FindFirstChild("CommF_") or rem:FindFirstChild("CommE"))
+     if comm then pcall(function() comm:InvokeServer("ChristmasEvent","ChimneyJump",mouth,os.clock()) end) end
+     break
+    end
+   end
+  end) end
+ end
+end)
+
 -- Logica Quantum adaptada no motor do Kasumi (_tp / CheckBoat / TryBuySelectedBoat)
 task.spawn(function()
  local Players=game:GetService("Players"); local plr=Players.LocalPlayer
@@ -17,17 +36,27 @@ task.spawn(function()
      end end
     if target then break end
    end end
-   if _G.QuantumAutoDrive and CheckBoat and not CheckBoat() and TryBuySelectedBoat then TryBuySelectedBoat(); return end
+   local hum=char:FindFirstChildOfClass("Humanoid")
+   if _G.QuantumAutoDrive and hum and not hum.SeatPart then
+    if CheckBoat and not CheckBoat() and TryBuySelectedBoat then TryBuySelectedBoat(); task.wait(1) end
+    local boat=CheckBoat and CheckBoat()
+    local seat=boat and (boat:FindFirstChild("VehicleSeat",true) or boat:FindFirstChildWhichIsA("VehicleSeat",true))
+    if seat then _tp(seat.CFrame*CFrame.new(0,3,0)); task.wait(0.4); seat:Sit(hum); task.wait(0.4) end
+    return
+   end
+   if hum then hum.Jump=false end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
     if _G.QuantumAutoFarmSea and d<=120 then
      _tp(CFrame.new(target.Position+Vector3.new(0,25,0),target.Position))
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
-     _tp(CFrame.new(Vector3.new(target.Position.X,hrp.Position.Y,target.Position.Z),target.Position),"boat")
+     local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
+     if boat then local root=boat.PrimaryPart or seat; local flat=Vector3.new(target.Position.X,root.Position.Y,target.Position.Z); local cf=CFrame.new(root.Position,flat); boat:PivotTo(cf+cf.LookVector*math.min(50,(flat-root.Position).Magnitude)) end
     end
    elseif _G.QuantumAutoDrive then
-    _tp(hrp.CFrame+hrp.CFrame.LookVector*200,"boat")
+    local seat=hum and hum.SeatPart; local boat=seat and seat:FindFirstAncestorOfClass("Model")
+    if boat then local root=boat.PrimaryPart or seat; boat:PivotTo(root.CFrame+root.CFrame.LookVector*50) end
    end
   end) end
  end
@@ -38716,7 +38745,7 @@ RoomAt = function(up1, up2)
                 end
 
                 r6, r7, r8 = r1(r2)
-                christmasChimneyRooms = up2(r6, r7, r8)
+                christmasChimneyRooms = {up2(r6, r7, r8)}
                 while true do
                     while true do
                         r3 = christmasChimneyRooms[3]

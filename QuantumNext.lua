@@ -30433,45 +30433,311 @@ end
 
 s112_fn_134 = function(__up)
     return function(arg1)
-        local _shoot
-        local function _remote()
-            if _shoot then return _shoot end
-            pcall(function()
-                local RS = game:GetService("ReplicatedStorage")
-                _shoot = RS:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/ShootGunEvent")
-            end)
-            return _shoot
-        end
-        local _mod = {}
-        function _mod.CustomShoot(self, targetPos, targetPart)
-            local lp = game:GetService("Players").LocalPlayer
-            local char = lp and lp.Character
-            local tool = char and char:FindFirstChildOfClass("Tool")
-            if not tool or tool.ToolTip ~= "Gun" then return false end
-            local part = targetPart
-            if not part and targetPos then
-                local enemies = workspace:FindFirstChild("Enemies")
-                local best, bd = nil, 50
-                if enemies then
-                    for _, mob in ipairs(enemies:GetChildren()) do
-                        local r = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChild("Engine") or mob.PrimaryPart
-                        local h = mob:FindFirstChildOfClass("Humanoid")
-                        if r and h and h.Health > 0 then
-                            local d = (r.Position - targetPos).Magnitude
-                            if d < bd then best, bd = r, d end
-                        end
+        local _C12 = { nil }
+        local _C14 = { nil }
+        local r2, r3, r4, r5, r6, r8, r9, r10, r11, r15, r16, r18, r19, r20, r21, r22
+        local r23, r24, r25, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r38, r40, r41
+        local r42
+        if __up[1][1].CombatLoadIssue then
+            local _pc2 = 6700007
+            while _pc2 do
+                if _pc2 == 6700007 then
+                    r2 = error
+                    r3 = __up[1][1].CombatLoadIssue
+                    r2(r3)
+                    _pc2 = 6700193
+                elseif _pc2 == 6700193 then
+                    r3 = __up[2][1]("MobIndex")
+                    r24 = __up[3][1].Remotes:WaitForChild("Validator2")
+                    arg1 = __up[3][1].Net
+                    r25 = arg1:WaitForChild("RE/RegisterAttack")
+                    r2 = __up[3][1]
+                    r4 = r2.Net
+                    if not r2 then
+                        _pc2 = 6700007
+                    else
+                        break
+                    end
+                else
+                    break
+                end
+            end
+            r27 = r4
+            arg1 = r27.FindFirstChild
+            arg1 = arg1(r27, "RE/ShootGunEvent")
+            if arg1 then
+                r4 = arg1
+            else
+                r27 = __up[1][1].Net3
+                arg1 = r27.RemoteEvent
+                arg1 = arg1(r27, "ShootGunEvent")
+                r4 = arg1
+            end
+            r27 = __up[1][1].Net3
+            arg1 = r27.RemoteEvent
+            arg1 = arg1(r27, "RegisterHit", true)
+            r5 = {
+                ValidTools = {
+                    Melee = true,
+                    Sword = true,
+                    Gun = true,
+                    ["Blox Fruit"] = true,
+                },
+                RemoteFruits = {
+                    ["Blade-Blade"] = true,
+                    ["Gas-Gas"] = true,
+                    ["Hellfire (Gas)-Hellfire (Gas)"] = true,
+                    ["Venom-Venom"] = true,
+                },
+            }
+            r6 = {
+                ["Skull Guitar"] = "TAP",
+                ["Soul Guitar"] = "TAP",
+                Bazooka = "Position",
+                Cannon = "Position",
+                Dragonstorm = "Overheat",
+            }
+            r5.ShootStyles = r6
+            r5.Target = r41
+            r5.LastCombo = 0
+            r5.ComboTime = 0
+            r5.LastAttack = 0
+            r5.GlobalCD = 0
+            r5.IdleUntil = 0
+            r5.TapStartedAt = 0
+            r5.TapReadyAt = 0
+            r5.TapCombo = 0
+            r5.GunDebounce = 0
+            r5.GunIndices = r41
+            r5.ShootController = r42
+            r2 = tostring
+            r8 = __up[4][1].UserId
+            if not r8 then
+                r8 = 0
+            end
+            r28 = r2(r8)
+            r27 = r28:sub(2, 4)
+            r5.UserId = r27
+            r6 = debug
+            r2 = type(r6)
+            if r2 ~= "table" then
+                r2 = r41
+            else
+                r2 = debug
+                if r2 then
+                else
+                    r2 = r41
+                end
+            end
+            r6 = s112_fn_242({ { r2 }, __up[5] })
+            if r2 then
+                r9 = r2.setupvalue
+                r8 = type(r9)
+                if r8 ~= "function" then
+                    r8 = __up[5][1].setupvalue
+                else
+                    r8 = r2.setupvalue
+                    if r8 then
+                    else
+                        r8 = __up[5][1].setupvalue
                     end
                 end
-                part = best
+            else
+                r8 = __up[5][1].setupvalue
             end
-            local pos = part and part.Position or targetPos
-            if not pos then return false end
-            local remote = _remote()
-            if not remote then return false end
-            pcall(function() remote:FireServer(pos, part) end)
-            return true
+            r11 = __up[3][1].SeaBeasts
+            _C12[1] = r41
+            _C14[1] = r42
+            r9 = math.floor
+            r10 = type
+            r15 = s112_fn_186({ _C14, __up[1], _C12, __up[5], __up[3], { arg1 }, __up[6] })
+            r5.HitPart = s112_fn_339({ __up[4], __up[7], { r25 }, { arg1 }, __up[8], { r15 } })
+            r5.FireValidator = s112_fn_139({ { r24 }, { r8 }, __up[1], { r6 }, { r2 }, { r10 }, { r9 }, __up[8] })
+            r16 = __up[9][1].Cache()
+            r18 = s112_fn_187({ { r16 } })
+            r19 = {}
+            r20 = {}
+            r21 = {}
+            r22 = {}
+            r23 = {}
+            r27 = {}
+            r28 = {}
+            r29 = s112_fn_306({ { r19 }, { r20 }, { r21 }, { r22 }, { r23 }, { r27 }, { r28 } })
+            r30 = s112_fn_202({ { r29 }, __up[4], __up[10], __up[11], __up[12], __up[13], __up[14], { r19 }, __up[7], __up[15], { r11 }, { r18 }, __up[16], { r20 }, { r21 }, { r22 }, __up[17], __up[18], __up[3], { r3 }, __up[19], { r23 }, { r28 }, { r27 } })
+            r5.GetHits = r30
+            r30 = {}
+            r31 = {}
+            r32 = {}
+            r33 = s112_fn_148({ { r30 }, __up[1] })
+            r34 = s112_fn_246({ { r31 }, __up[1] })
+            r5.ExecuteGunShot = s112_fn_141({ { r33 }, __up[7], { r4 }, __up[8] })
+            r35 = __up[9][1].Cache()
+            r36 = s112_fn_181({ { r35 } })
+            r5.TapHit = s112_fn_329({ __up[4], __up[6] })
+            r5.UseM1Fruit = s112_fn_172({ { r36 }, __up[4], __up[10], __up[11], __up[12], __up[14], __up[3], __up[13], { r18 }, __up[8], __up[20], __up[6], { r25 }, { r15 } })
+            r5.ShootGun = s112_fn_286({ __up[4], __up[10], __up[11], __up[12], __up[1], { r34 }, { r33 }, __up[14], __up[13], __up[7], { r18 }, __up[3], { r4 }, __up[8] })
+            r5.CustomShoot = s112_fn_192({ __up[10], __up[3], __up[13] })
+            r5.Attack = s112_fn_240({ __up[4], __up[10], __up[14], { r36 }, { r32 }, { r33 }, { r34 }, { r11 }, __up[13], __up[19], __up[1], __up[8], { r25 }, { r15 } })
+            r38 = {
+                Attack = s112_fn_145({ { r5 } }),
+                ShootGun = s112_fn_314({ { r5 } }),
+                CustomShoot = s112_fn_136({ { r5 } }),
+                HitPart = s112_fn_232({ { r5 } }),
+                GetHits = s112_fn_333({ { r5 }, __up[19] }),
+            }
+            r40 = s112_fn_162({ { r5 } })
+            r38.CurrentTarget = r40
+            return r38
         end
-        return _mod
+        local _pc = 6700193
+        while _pc do
+            if _pc == 6700007 then
+                r2 = error
+                r3 = __up[1][1].CombatLoadIssue
+                r2(r3)
+                _pc = 6700193
+            elseif _pc == 6700193 then
+                r3 = __up[2][1]("MobIndex")
+                r24 = __up[3][1].Remotes:WaitForChild("Validator2")
+                arg1 = __up[3][1].Net
+                r25 = arg1:WaitForChild("RE/RegisterAttack")
+                r2 = __up[3][1]
+                r4 = r2.Net
+                if not r2 then
+                    _pc = 6700007
+                else
+                    break
+                end
+            else
+                break
+            end
+        end
+        r27 = r4
+        arg1 = r27.FindFirstChild
+        arg1 = arg1(r27, "RE/ShootGunEvent")
+        if arg1 then
+            r4 = arg1
+        else
+            r27 = __up[1][1].Net3
+            arg1 = r27.RemoteEvent
+            arg1 = arg1(r27, "ShootGunEvent")
+            r4 = arg1
+        end
+        r27 = __up[1][1].Net3
+        arg1 = r27.RemoteEvent
+        arg1 = arg1(r27, "RegisterHit", true)
+        r5 = {
+            ValidTools = {
+                Melee = true,
+                Sword = true,
+                Gun = true,
+                ["Blox Fruit"] = true,
+            },
+            RemoteFruits = {
+                ["Blade-Blade"] = true,
+                ["Gas-Gas"] = true,
+                ["Hellfire (Gas)-Hellfire (Gas)"] = true,
+                ["Venom-Venom"] = true,
+            },
+        }
+        r6 = {
+            ["Skull Guitar"] = "TAP",
+            ["Soul Guitar"] = "TAP",
+            Bazooka = "Position",
+            Cannon = "Position",
+            Dragonstorm = "Overheat",
+        }
+        r5.ShootStyles = r6
+        r5.Target = r41
+        r5.LastCombo = 0
+        r5.ComboTime = 0
+        r5.LastAttack = 0
+        r5.GlobalCD = 0
+        r5.IdleUntil = 0
+        r5.TapStartedAt = 0
+        r5.TapReadyAt = 0
+        r5.TapCombo = 0
+        r5.GunDebounce = 0
+        r5.GunIndices = r41
+        r5.ShootController = r42
+        r2 = tostring
+        r8 = __up[4][1].UserId
+        if not r8 then
+            r8 = 0
+        end
+        r28 = r2(r8)
+        r27 = r28:sub(2, 4)
+        r5.UserId = r27
+        r6 = debug
+        r2 = type(r6)
+        if r2 ~= "table" then
+            r2 = r41
+        else
+            r2 = debug
+            if r2 then
+            else
+                r2 = r41
+            end
+        end
+        r6 = s112_fn_242({ { r2 }, __up[5] })
+        if r2 then
+            r9 = r2.setupvalue
+            r8 = type(r9)
+            if r8 ~= "function" then
+                r8 = __up[5][1].setupvalue
+            else
+                r8 = r2.setupvalue
+                if r8 then
+                else
+                    r8 = __up[5][1].setupvalue
+                end
+            end
+        else
+            r8 = __up[5][1].setupvalue
+        end
+        r11 = __up[3][1].SeaBeasts
+        _C12[1] = r41
+        _C14[1] = r42
+        r9 = math.floor
+        r10 = type
+        r15 = s112_fn_186({ _C14, __up[1], _C12, __up[5], __up[3], { arg1 }, __up[6] })
+        r5.HitPart = s112_fn_339({ __up[4], __up[7], { r25 }, { arg1 }, __up[8], { r15 } })
+        r5.FireValidator = s112_fn_139({ { r24 }, { r8 }, __up[1], { r6 }, { r2 }, { r10 }, { r9 }, __up[8] })
+        r16 = __up[9][1].Cache()
+        r18 = s112_fn_187({ { r16 } })
+        r19 = {}
+        r20 = {}
+        r21 = {}
+        r22 = {}
+        r23 = {}
+        r27 = {}
+        r28 = {}
+        r29 = s112_fn_306({ { r19 }, { r20 }, { r21 }, { r22 }, { r23 }, { r27 }, { r28 } })
+        r30 = s112_fn_202({ { r29 }, __up[4], __up[10], __up[11], __up[12], __up[13], __up[14], { r19 }, __up[7], __up[15], { r11 }, { r18 }, __up[16], { r20 }, { r21 }, { r22 }, __up[17], __up[18], __up[3], { r3 }, __up[19], { r23 }, { r28 }, { r27 } })
+        r5.GetHits = r30
+        r30 = {}
+        r31 = {}
+        r32 = {}
+        r33 = s112_fn_148({ { r30 }, __up[1] })
+        r34 = s112_fn_246({ { r31 }, __up[1] })
+        r5.ExecuteGunShot = s112_fn_141({ { r33 }, __up[7], { r4 }, __up[8] })
+        r35 = __up[9][1].Cache()
+        r36 = s112_fn_181({ { r35 } })
+        r5.TapHit = s112_fn_329({ __up[4], __up[6] })
+        r5.UseM1Fruit = s112_fn_172({ { r36 }, __up[4], __up[10], __up[11], __up[12], __up[14], __up[3], __up[13], { r18 }, __up[8], __up[20], __up[6], { r25 }, { r15 } })
+        r5.ShootGun = s112_fn_286({ __up[4], __up[10], __up[11], __up[12], __up[1], { r34 }, { r33 }, __up[14], __up[13], __up[7], { r18 }, __up[3], { r4 }, __up[8] })
+        r5.CustomShoot = s112_fn_192({ __up[10], __up[3], __up[13] })
+        r5.Attack = s112_fn_240({ __up[4], __up[10], __up[14], { r36 }, { r32 }, { r33 }, { r34 }, { r11 }, __up[13], __up[19], __up[1], __up[8], { r25 }, { r15 } })
+        r38 = {
+            Attack = s112_fn_145({ { r5 } }),
+            ShootGun = s112_fn_314({ { r5 } }),
+            CustomShoot = s112_fn_136({ { r5 } }),
+            HitPart = s112_fn_232({ { r5 } }),
+            GetHits = s112_fn_333({ { r5 }, __up[19] }),
+        }
+        r40 = s112_fn_162({ { r5 } })
+        r38.CurrentTarget = r40
+        return r38
     end
 end
 
@@ -48422,262 +48688,6 @@ Layout = function(__up)
         r23[17] = r22("Auto Unlock Phoenix Dungeon", "AutoPhoenixDungeon", false, { StopTween = true })
         r23[18] = r22("Auto Lair Hop", "AutoLairHop", false, { StopTween = true })
         r23[19] = r22("Auto Low CPU", "AutoLowCPU", false, { StopTween = true })
-        r23[20] = r22("Auto Big Mom", "AutoBigmom", false, { StopTween = true })
-        r23[21] = r22("Auto Random Bones", "AutoRandomBones", false, { StopTween = true })
-        r23[22] = r22("Auto Look At Moon", "AutoLookAtMoon", false, { StopTween = true })
-        r23[23] = r22("Auto Pray Gravestone", "AutoPrayGravestone", false, { StopTween = true })
-        r23[24] = r22("Auto Hydra Lantern", "AutoHydraLantern", false, { StopTween = true })
-        r23[25] = r22("Auto Collect Dragon Eggs", "AutoCollectDragonEggs", false, { StopTween = true })
-        r23[26] = r22("Auto Collect Gear", "AutoCollectGear", false, { StopTween = true })
-        r23[27] = r22("Auto Collect Mirage Chest", "AutoCollectMirageChest", false, { StopTween = true })
-        r23[28] = r22("Auto Escape Rough Sea", "AutoEscapeRoughSea", false, { StopTween = true })
-        r23[29] = r22("Auto Reset Lost Boat", "AutoResetLostBoat", false, { StopTween = true })
-        r23[30] = r22("Auto TP Ancient Clock", "AutoTpAncientClock", false, { StopTween = true })
-        r23[31] = r22("Auto TP Ancient One", "AutoTpAncientOne", false, { StopTween = true })
-        r23[32] = r22("Auto Awakening", "AutoAwakening", false, { StopTween = true })
-        r23[33] = r22("Auto Buy Chip Fruit", "AutoBuyChipFruit", false, { StopTween = true })
-        r23[34] = r22("Auto Buy Haki Recipes", "AutoBuyHakiRecipes", false, { StopTween = true })
-        r23[35] = r22("Auto Buy Legendary", "AutoBuyLegendary", false, { StopTween = true })
-        r23[36] = r22("Auto Buy V4 Gear", "AutoBuyV4Gear", false, { StopTween = true })
-        r23[37] = r22("Auto Craft Enchant Scroll", "AutoCraftEnchantScroll", false, { StopTween = true })
-        r23[38] = r22("Auto Craft Shark Anchor", "AutoCraftItemSharkAnchor", false, { StopTween = true })
-        r23[39] = r22("Auto Craft Volcanic Magnet", "AutoCraftVolcanicMagnet", false, { StopTween = true })
-        r23[40] = r22("Auto Defense", "AutoDefense", false, { StopTween = true })
-        r23[41] = r22("Auto Observation V2", "AutoObservationV2", false, { StopTween = true })
-        r23[42] = r22("Accept Rainbow Quest", "AcceptRainbowQuest", false, { StopTween = true })
-        r23[43] = r22("Attack Multi Segments Leviathan", "AttackMultiSegmentsLeviathan", false, { StopTween = true })
-        r23[44] = r22("Auto Blox Fruit", "AutoBloxFruit", false, { StopTween = true })
-        r23[45] = r22("Auto Boss Toggle", "AutoBossToggle", false, { StopTween = true })
-        r23[46] = r22("Auto Buy Fruits Flag", "AutoBuyFruitsFlag", false, { StopTween = true })
-        r23[47] = r22("Auto CDKFully", "AutoCDKFully", false, { StopTween = true })
-        r23[48] = r22("Auto Canvendish Sword", "AutoCanvendishSword", false, { StopTween = true })
-        r23[49] = r22("Auto Choose V4Gear", "AutoChooseV4Gear", false, { StopTween = true })
-        r23[50] = r22("Auto Christmas Hourly Presents", "AutoChristmasHourlyPresents", false, { StopTween = true })
-        r23[51] = r22("Auto Christmas Open Gifts", "AutoChristmasOpenGifts", false, { StopTween = true })
-        r23[52] = r22("Auto Christmas Store Gifts", "AutoChristmasStoreGifts", false, { StopTween = true })
-        r23[53] = r22("Auto Collect Azure Ember", "AutoCollectAzureEmber", false, { StopTween = true })
-        r23[54] = r22("Auto Complete Trial Race", "AutoCompleteTrialRace", false, { StopTween = true })
-        r23[55] = r22("Auto Dark Blade V2", "AutoDarkBladeV2", false, { StopTween = true })
-        r23[56] = r22("Auto Dark Blade V3", "AutoDarkBladeV3", false, { StopTween = true })
-        r23[57] = r22("Auto Destroy IDK", "AutoDestroyIDK", false, { StopTween = true })
-        r23[58] = r22("Auto Dodge Skill After Trial", "AutoDodgeSkillAfterTrial", false, { StopTween = true })
-        r23[59] = r22("Auto Dojo Trainer", "AutoDojoTrainer", false, { StopTween = true })
-        r23[60] = r22("Auto Draco Fully", "AutoDracoFully", false, { StopTween = true })
-        r23[61] = r22("Auto Drago V1", "AutoDragoV1", false, { StopTween = true })
-        r23[62] = r22("Auto Drago V2", "AutoDragoV2", false, { StopTween = true })
-        r23[63] = r22("Auto Drago V3", "AutoDragoV3", false, { StopTween = true })
-        r23[64] = r22("Auto Drive To Hydra Island", "AutoDriveToHydraIsland", false, { StopTween = true })
-        r23[65] = r22("Auto Drive To Tiki Outport", "AutoDriveToTikiOutport", false, { StopTween = true })
-        r23[66] = r22("Auto Elite Quest", "AutoEliteQuest", false, { StopTween = true })
-        r23[67] = r22("Auto Farm Material Skull Guitar", "AutoFarmMaterialSkullGuitar", false, { StopTween = true })
-        r23[68] = r22("Auto Farm Observation Hop", "AutoFarmObservationHop", false, { StopTween = true })
-        r23[69] = r22("Auto Find Leviathan", "AutoFindLeviathan", false, { StopTween = true })
-        r23[70] = r22("Auto Fire Shoot Heart Leviathan", "AutoFireShootHeartLeviathan", false, { StopTween = true })
-        r23[71] = r22("Auto Gun", "AutoGun", false, { StopTween = true })
-        r23[72] = r22("Auto Hidden Quest", "AutoHiddenQuest", false, { StopTween = true })
-        r23[73] = r22("Auto Hop Chest", "AutoHopChest", false, { StopTween = true })
-        r23[74] = r22("Auto Hop Secret Hint", "AutoHopSecretHint", false, { StopTween = true })
-        r23[75] = r22("Auto Hop Selected Event", "AutoHopSelectedEvent", false, { StopTween = true })
-        r23[76] = r22("Auto Key Rengoku", "AutoKeyRengoku", false, { StopTween = true })
-        r23[77] = r22("Auto Kill Player After Trial", "AutoKillPlayerAfterTrial", false, { StopTween = true })
-        r23[78] = r22("Auto Lair Ride", "AutoLairRide", false, { StopTween = true })
-        r23[79] = r22("Auto Lair Sail", "AutoLairSail", false, { StopTween = true })
-        r23[80] = r22("Auto Lei Accessory", "AutoLeiAccessory", false, { StopTween = true })
-        r23[81] = r22("Auto Melee", "AutoMelee", false, { StopTween = true })
-        r23[82] = r22("Auto Midnight Blade", "AutoMidnightBlade", false, { StopTween = true })
-        r23[83] = r22("Auto Mirror", "AutoMirror", false, { StopTween = true })
-        r23[84] = r22("Auto Open Menu Hop Farm", "AutoOpenMenuHopFarm", false, { StopTween = true })
-        r23[85] = r22("Auto Pick Dungeon Cards", "AutoPickDungeonCards", false, { StopTween = true })
-        r23[86] = r22("Auto Prehistoric Fully", "AutoPrehistoricFully", false, { StopTween = true })
-        r23[87] = r22("Auto Pull Lever", "AutoPullLever", false, { StopTween = true })
-        r23[88] = r22("Auto Quest Boss", "AutoQuestBoss", false, { StopTween = true })
-        r23[89] = r22("Auto Rainbow Colors", "AutoRainbowColors", false, { StopTween = true })
-        r23[90] = r22("Auto Redeem Codes", "AutoRedeemCodes", false, { StopTween = true })
-        r23[91] = r22("Auto Relic Drago Trial", "AutoRelicDragoTrial", false, { StopTween = true })
-        r23[92] = r22("Auto Rengoku Sword", "AutoRengokuSword", false, { StopTween = true })
-        r23[93] = r22("Auto Reset When Complete Volcano", "AutoResetWhenCompleteVolcano", false, { StopTween = true })
-        r23[94] = r22("Auto Sail Boat", "AutoSailBoat", false, { StopTween = true })
-        r23[95] = r22("Auto Saw Sword", "AutoSawSword", false, { StopTween = true })
-        r23[96] = r22("Auto Select Dungeon", "AutoSelectDungeon", false, { StopTween = true })
-        r23[97] = r22("Auto Serpent Bow", "AutoSerpentBow", false, { StopTween = true })
-        r23[98] = r22("Auto Skull Guitar", "AutoSkullGuitar", false, { StopTween = true })
-        r23[99] = r22("Auto Slap Dodge AABB", "AutoSlapDodgeAABB", false, { StopTween = true })
-        r23[100] = r22("Auto Spawn Prehistoric Island", "AutoSpawnPrehistoricIsland", false, { StopTween = true })
-        r23[101] = r22("Auto Stack Darkbeard", "AutoStackDarkbeard", false, { StopTween = true })
-        r23[102] = r22("Auto Start Raid", "AutoStartRaid", false, { StopTween = true })
-        r23[103] = r22("Auto Store Fruit Flag", "AutoStoreFruitFlag", false, { StopTween = true })
-        r23[104] = r22("Auto Swan Glasses", "AutoSwanGlasses", false, { StopTween = true })
-        r23[105] = r22("Auto Swords", "AutoSwords", false, { StopTween = true })
-        r23[106] = r22("Auto Teleport Barista", "AutoTeleportBarista", false, { StopTween = true })
-        r23[107] = r22("Auto Teleport Frozen Dimension", "AutoTeleportFrozenDimension", false, { StopTween = true })
-        r23[108] = r22("Auto Teleport To Shrine Actived", "AutoTeleportToShrineActived", false, { StopTween = true })
-        r23[109] = r22("Auto Trade Azure Ember", "AutoTradeAzureEmber", false, { StopTween = true })
-        r23[110] = r22("Auto Train Drago V4", "AutoTrainDragoV4", false, { StopTween = true })
-        r23[111] = r22("Auto Train V4", "AutoTrainV4", false, { StopTween = true })
-        r23[112] = r22("Auto Travel", "AutoTravel", false, { StopTween = true })
-        r23[113] = r22("Auto Tushita CDK", "AutoTushitaCDK", false, { StopTween = true })
-        r23[114] = r22("Auto Tushita Sword", "AutoTushitaSword", false, { StopTween = true })
-        r23[115] = r22("Auto Tween Advanced Fruit Dealer", "AutoTweenAdvancedFruitDealer", false, { StopTween = true })
-        r23[116] = r22("Auto Tween Event Fishing Spot", "AutoTweenEventFishingSpot", false, { StopTween = true })
-        r23[117] = r22("Auto Tween Highest Point", "AutoTweenHighestPoint", false, { StopTween = true })
-        r23[118] = r22("Auto Unlock Dough Dungeon", "AutoUnlockDoughDungeon", false, { StopTween = true })
-        r23[119] = r22("Auto Unlocked Don Swan", "AutoUnlockedDonSwan", false, { StopTween = true })
-        r23[120] = r22("Auto Unlocked Puzzle", "AutoUnlockedPuzzle", false, { StopTween = true })
-        r23[121] = r22("Auto Upgrade Race V3", "AutoUpgradeRaceV3", false, { StopTween = true })
-        r23[122] = r22("Auto V3Target Flag", "AutoV3Target_Flag", false, { StopTween = true })
-        r23[123] = r22("Auto V3Target Toggle", "AutoV3Target_Toggle", false, { StopTween = true })
-        r23[124] = r22("Auto Yama CDK", "AutoYamaCDK", false, { StopTween = true })
-        r23[125] = r22("Auto Yama Sword", "AutoYamaSword", false, { StopTween = true })
-        r23[126] = r22("Azure Ember To Trade", "AzureEmberToTrade", false, { StopTween = true })
-        r23[127] = r22("Bait Selection", "BaitSelection", false, { StopTween = true })
-        r23[128] = r22("Bring Mob Max V2", "BringMobMax_V2", false, { StopTween = true })
-        r23[129] = r22("Bring Mode V2", "BringMode_V2", false, { StopTween = true })
-        r23[130] = r22("Bringmob", "Bringmob", false, { StopTween = true })
-        r23[131] = r22("Buddha Aura", "BuddhaAura", false, { StopTween = true })
-        r23[132] = r22("Busu Aura", "BusuAura", false, { StopTween = true })
-        r23[133] = r22("Change Transparency Can See", "ChangeTransparencyCanSee", false, { StopTween = true })
-        r23[134] = r22("Character Noclip", "CharacterNoclip", false, { StopTween = true })
-        r23[135] = r22("Choose Boats", "ChooseBoats", false, { StopTween = true })
-        r23[136] = r22("Choose Sea Level", "ChooseSeaLevel", false, { StopTween = true })
-        r23[137] = r22("Dark Blade V3Partner", "DarkBladeV3Partner", false, { StopTween = true })
-        r23[138] = r22("Disable Notify", "DisableNotify", false, { StopTween = true })
-        r23[139] = r22("Dungeon Account Start", "DungeonAccountStart", false, { StopTween = true })
-        r23[140] = r22("Dungeon Auto Join", "DungeonAutoJoin", false, { StopTween = true })
-        r23[141] = r22("Dungeon Difficulty", "DungeonDifficulty", false, { StopTween = true })
-        r23[142] = r22("Dungeon Join Account", "DungeonJoinAccount", false, { StopTween = true })
-        r23[143] = r22("Dungeon Min Players", "DungeonMinPlayers", false, { StopTween = true })
-        r23[144] = r22("Enchant Scroll Type", "EnchantScrollType", false, { StopTween = true })
-        r23[145] = r22("Esp Advanced Fruits Dealer", "EspAdvancedFruitsDealer", false, { StopTween = true })
-        r23[146] = r22("Esp Aura Colour Dealers", "EspAuraColourDealers", false, { StopTween = true })
-        r23[147] = r22("Esp Berries", "EspBerries", false, { StopTween = true })
-        r23[148] = r22("Esp Chests", "EspChests", false, { StopTween = true })
-        r23[149] = r22("Esp Flower", "EspFlower", false, { StopTween = true })
-        r23[150] = r22("Esp Fruits", "EspFruits", false, { StopTween = true })
-        r23[151] = r22("Esp Gears", "EspGears", false, { StopTween = true })
-        r23[152] = r22("Esp Island Location", "EspIslandLocation", false, { StopTween = true })
-        r23[153] = r22("Esp Legendary Sword", "EspLegendarySword", false, { StopTween = true })
-        r23[154] = r22("Esp Players", "EspPlayers", false, { StopTween = true })
-        r23[155] = r22("Esp Sea Event Island", "EspSeaEventIsland", false, { StopTween = true })
-        r23[156] = r22("Farm All Boss", "FarmAllBoss", false, { StopTween = true })
-        r23[157] = r22("Farm Mastery G", "FarmMastery_G", false, { StopTween = true })
-        r23[158] = r22("Fast Attack Players V2", "FastAttackPlayers_V2", false, { StopTween = true })
-        r23[159] = r22("Go To Sharkman NPC", "GoToSharkmanNPC", false, { StopTween = true })
-        r23[160] = r22("Help Dark Blade V3", "HelpDarkBladeV3", false, { StopTween = true })
-        r23[161] = r22("Help Train V4", "HelpTrainV4", false, { StopTween = true })
-        r23[162] = r22("Hop After Boss", "HopAfterBoss", false, { StopTween = true })
-        r23[163] = r22("Hop Berry", "HopBerry", false, { StopTween = true })
-        r23[164] = r22("Initialize", "Initialize", false, { StopTween = true })
-        r23[165] = r22("Interface Language", "InterfaceLanguage", false, { StopTween = true })
-        r23[166] = r22("Jump Power Slider V2", "JumpPowerSliderV2", false, { StopTween = true })
-        r23[167] = r22("Ken Aura2", "KenAura2", false, { StopTween = true })
-        r23[168] = r22("Leviathan Cannon Owner", "LeviathanCannonOwner", false, { StopTween = true })
-        r23[169] = r22("Leviathan Multi Cannon", "LeviathanMultiCannon", false, { StopTween = true })
-        r23[170] = r22("Magic Fruits", "MagicFruits", false, { StopTween = true })
-        r23[171] = r22("Max Chest Hop", "MaxChestHop", false, { StopTween = true })
-        r23[172] = r22("More Boss Farm", "More_Boss_Farm", false, { StopTween = true })
-        r23[173] = r22("Pv PAim Mode", "PvPAimMode", false, { StopTween = true })
-        r23[174] = r22("Pv PAim Radius", "PvPAimRadius", false, { StopTween = true })
-        r23[175] = r22("Pv PAim Range", "PvPAimRange", false, { StopTween = true })
-        r23[176] = r22("Race V3Aura", "RaceV3Aura", false, { StopTween = true })
-        r23[177] = r22("Race V4Aura", "RaceV4Aura", false, { StopTween = true })
-        r23[178] = r22("Random Around", "RandomAround", false, { StopTween = true })
-        r23[179] = r22("Remove Death Respawn VFX", "RemoveDeathRespawnVFX", false, { StopTween = true })
-        r23[180] = r22("Remove Hit VFX", "RemoveHitVFX", false, { StopTween = true })
-        r23[181] = r22("Reset After Trial", "ResetAfterTrial", false, { StopTween = true })
-        r23[182] = r22("Reset Volcano After Collecting Loot", "ResetVolcanoAfterCollectingLoot", false, { StopTween = true })
-        r23[183] = r22("Rod Selection", "RodSelection", false, { StopTween = true })
-        r23[184] = r22("Select Boat Target", "SelectBoatTarget", false, { StopTween = true })
-        r23[185] = r22("Select Chip", "SelectChip", false, { StopTween = true })
-        r23[186] = r22("Select Travel", "SelectTravel", false, { StopTween = true })
-        r23[187] = r22("Select Boss Farm", "Select_Boss_Farm", false, { StopTween = true })
-        r23[188] = r22("Selected Auto Hop Event", "SelectedAutoHopEvent", false, { StopTween = true })
-        r23[189] = r22("Selected V4Gear2", "SelectedV4Gear2", false, { StopTween = true })
-        r23[190] = r22("Selected V4Gear Slot", "SelectedV4GearSlot", false, { StopTween = true })
-        r23[191] = r22("Stop When Chalice", "StopWhenChalice", false, { StopTween = true })
-        r23[192] = r22("Swap Drago Race", "SwapDragoRace", false, { StopTween = true })
-        r23[193] = r22("Sword Mastery Target", "SwordMasteryTarget", false, { StopTween = true })
-        r23[194] = r22("Teleport To Player", "TeleportToPlayer", false, { StopTween = true })
-        r23[195] = r22("Train V4Main Player", "TrainV4MainPlayer", false, { StopTween = true })
-        r23[196] = r22("Train V4Method", "TrainV4Method", false, { StopTween = true })
-        r23[197] = r22("Tween Speed V4", "TweenSpeedV4", false, { StopTween = true })
-        r23[198] = r22("Tween To Drago Trials", "TweenToDragoTrials", false, { StopTween = true })
-        r23[199] = r22("Tween To Legendary Sword Dealer", "TweenToLegendarySwordDealer", false, { StopTween = true })
-        r23[200] = r22("Use Portal Fruit", "UsePortalFruit", false, { StopTween = true })
-        r23[201] = r22("Value Damage Multi Segments", "ValueDamageMultiSegments", false, { StopTween = true })
-        r23[202] = r22("Wait For Heart Ice", "WaitForHeartIce", false, { StopTween = true })
-        r23[203] = r22("Walk Speed Slider V2", "WalkSpeedSliderV2", false, { StopTween = true })
-        r23[204] = r22("accept quests", "accept_quests", false, { StopTween = true })
-        r23[205] = r22("account pick slot raid", "account_pick_slot_raid", false, { StopTween = true })
-        r23[206] = r22("attack method golem", "attack_method_golem", false, { StopTween = true })
-        r23[207] = r22("auto bartilo quest", "auto_bartilo_quest", false, { StopTween = true })
-        r23[208] = r22("auto break bottle", "auto_break_bottle", false, { StopTween = true })
-        r23[209] = r22("auto buy style", "auto_buy_style", false, { StopTween = true })
-        r23[210] = r22("auto citizen quest", "auto_citizen_quest", false, { StopTween = true })
-        r23[211] = r22("auto cyborg", "auto_cyborg", false, { StopTween = true })
-        r23[212] = r22("auto destroy lava", "auto_destroy_lava", false, { StopTween = true })
-        r23[213] = r22("auto dragon hunter", "auto_dragon_hunter", false, { StopTween = true })
-        r23[214] = r22("auto factory raid", "auto_factory_raid", false, { StopTween = true })
-        r23[215] = r22("auto farm ectoplasm", "auto_farm_ectoplasm", false, { StopTween = true })
-        r23[216] = r22("auto farm general", "auto_farm_general", false, { StopTween = true })
-        r23[217] = r22("auto farm leviathan", "auto_farm_leviathan", false, { StopTween = true })
-        r23[218] = r22("auto farm materials", "auto_farm_materials", false, { StopTween = true })
-        r23[219] = r22("auto farm nearest", "auto_farm_nearest", false, { StopTween = true })
-        r23[220] = r22("auto farm nearest range", "auto_farm_nearest_range", false, { StopTween = true })
-        r23[221] = r22("auto farm sea event", "auto_farm_sea_event", false, { StopTween = true })
-        r23[222] = r22("auto farm tyrant", "auto_farm_tyrant", false, { StopTween = true })
-        r23[223] = r22("auto ghoul v1", "auto_ghoul_v1", false, { StopTween = true })
-        r23[224] = r22("auto load script", "auto_load_script", false, { StopTween = true })
-        r23[225] = r22("auto low cpu once", "auto_low_cpu_once", false, { StopTween = true })
-        r23[226] = r22("auto mastery fruits", "auto_mastery_fruits", false, { StopTween = true })
-        r23[227] = r22("auto multi raid", "auto_multi_raid", false, { StopTween = true })
-        r23[228] = r22("auto patch prehistoric", "auto_patch_prehistoric", false, { StopTween = true })
-        r23[229] = r22("auto pirate raid", "auto_pirate_raid", false, { StopTween = true })
-        r23[230] = r22("auto raid law", "auto_raid_law", false, { StopTween = true })
-        r23[231] = r22("auto sea event friend", "auto_sea_event_friend", false, { StopTween = true })
-        r23[232] = r22("auto training dummy", "auto_training_dummy", false, { StopTween = true })
-        r23[233] = r22("auto travel dressrosa", "auto_travel_dressrosa", false, { StopTween = true })
-        r23[234] = r22("auto zou quest", "auto_zou_quest", false, { StopTween = true })
-        r23[235] = r22("autoshootgun", "autoshootgun", false, { StopTween = true })
-        r23[236] = r22("autotwfruits", "autotwfruits", false, { StopTween = true })
-        r23[237] = r22("card selection", "card_selection", false, { StopTween = true })
-        r23[238] = r22("custom task order", "custom_task_order", false, { StopTween = true })
-        r23[239] = r22("discord fruit rarities", "discord_fruit_rarities", false, { StopTween = true })
-        r23[240] = r22("discord notice frozen", "discord_notice_frozen", false, { StopTween = true })
-        r23[241] = r22("discord notice mirage", "discord_notice_mirage", false, { StopTween = true })
-        r23[242] = r22("discord notice prehistoric", "discord_notice_prehistoric", false, { StopTween = true })
-        r23[243] = r22("discord notice profile", "discord_notice_profile", false, { StopTween = true })
-        r23[244] = r22("discord notice spy", "discord_notice_spy", false, { StopTween = true })
-        r23[245] = r22("discord notice stored fruit", "discord_notice_stored_fruit", false, { StopTween = true })
-        r23[246] = r22("discord ping id", "discord_ping_id", false, { StopTween = true })
-        r23[247] = r22("discord ping mode", "discord_ping_mode", false, { StopTween = true })
-        r23[248] = r22("discord webhook url", "discord_webhook_url", false, { StopTween = true })
-        r23[249] = r22("farm height 2", "farm_height_2", false, { StopTween = true })
-        r23[250] = r22("farm m1 fruit sea", "farm_m1_fruit_sea", false, { StopTween = true })
-        r23[251] = r22("farm m1 gun sea", "farm_m1_gun_sea", false, { StopTween = true })
-        r23[252] = r22("global skill delay", "global_skill_delay", false, { StopTween = true })
-        r23[253] = r22("global skill hold", "global_skill_hold_", false, { StopTween = true })
-        r23[254] = r22("global skill keys", "global_skill_keys", false, { StopTween = true })
-        r23[255] = r22("global skill weapons", "global_skill_weapons", false, { StopTween = true })
-        r23[256] = r22("hopantirs", "hopantirs", false, { StopTween = true })
-        r23[257] = r22("ignore cake prince", "ignore_cake_prince", false, { StopTween = true })
-        r23[258] = r22("mastery health percent", "mastery_health_percent", false, { StopTween = true })
-        r23[259] = r22("material choice", "material_choice", false, { StopTween = true })
-        r23[260] = r22("multi raid players", "multi_raid_players", false, { StopTween = true })
-        r23[261] = r22("prehistoric patching mode", "prehistoric_patching_mode", false, { StopTween = true })
-        r23[262] = r22("prehistoric skull guitar", "prehistoric_skull_guitar", false, { StopTween = true })
-        r23[263] = r22("raidnew", "raidnew", false, { StopTween = true })
-        r23[264] = r22("relic keep best", "relic_keep_best", false, { StopTween = true })
-        r23[265] = r22("relic keep level", "relic_keep_level", false, { StopTween = true })
-        r23[266] = r22("relic rarity", "relic_rarity", false, { StopTween = true })
-        r23[267] = r22("sea event friend", "sea_event_friend", false, { StopTween = true })
-        r23[268] = r22("selected farm target", "selected_farm_target", false, { StopTween = true })
-        r23[269] = r22("selected fighting style", "selected_fighting_style", false, { StopTween = true })
-        r23[270] = r22("selected sea events", "selected_sea_events", false, { StopTween = true })
-        r23[271] = r22("selected team", "selected_team", false, { StopTween = true })
-        r23[272] = r22("storm aura", "storm_aura", false, { StopTween = true })
-        r23[273] = r22("storm range", "storm_range", false, { StopTween = true })
-        r23[274] = r22("tyrant skull guitar", "tyrant_skull_guitar", false, { StopTween = true })
-        r23[275] = r22("weapon choice", "weapon_choice", false, { StopTween = true })
         r1 = r18
         r1[1] = "Christmas Shop"
         r1[2] = r23
@@ -48872,7 +48882,11 @@ Layout = function(__up)
         r12 = r39("Attack Method", "FastSettings", "Fast Attack", { "Fast Attack", "Legit Attack" })
         r13 = r22("Fast Attack", "AutoAttack", true)
         r14 = r22("Fruit Magic", "DoubleAttack", false, { Callback = fn_2491({ __up[15] }) })
-        r23 = r22("Fast Attack Players", "FastAttackPlayers", false, { Description = "fast attack em players" })
+        r23 = r22("⚠️ Quantum Attack", "QuantumAttack", false, {
+            Save = false,
+            Description = "Warning: modifies task.delay timing globally and may be detected by anti-cheat. Fast Attack M1 interval is 0.05s, including in Legit Attack.",
+            Callback = Build_Callback_2({ __up[11], __up[17], __up[18] })(),
+        })
         r15 = r22("Auto Attack Gun", "AutoAttackGun", true)
         r24 = r39("Dragonstorm Mode", "DragonstormMode", "Spread Damage", { "Spread Damage", "Single Damage" })
         r25 = r40("Gun Shoot Amount", "ShootAmount", 1, 10, 1)
@@ -75828,13 +75842,12 @@ Farming = function(__up)
                             end
                         end
                         -- Quest/Items importados: boss alvo + tween + ataque novo
-                        if _s.AutoSaberSword or _s.AutoValkyrie or _s.AutoTwinHooks or _s.AutoSpawnRipIndra or _s.AutoBigmom then
+                        if _s.AutoSaberSword or _s.AutoValkyrie or _s.AutoTwinHooks or _s.AutoSpawnRipIndra then
                             pcall(function()
                                 local _names2 = {}
                                 if _s.AutoSaberSword then table.insert(_names2, "Saber") end
                                 if _s.AutoValkyrie or _s.AutoSpawnRipIndra then table.insert(_names2, "Rip_indra") end
                                 if _s.AutoTwinHooks then table.insert(_names2, "Captain Elephant") end
-                                if _s.AutoBigmom then table.insert(_names2, "Big Mom") end
                                 local _lp3 = game:GetService("Players").LocalPlayer
                                 local _root3 = _lp3.Character and _lp3.Character:FindFirstChild("HumanoidRootPart")
                                 local _enemies = workspace:FindFirstChild("Enemies")
@@ -75932,124 +75945,6 @@ Farming = function(__up)
                                     if _o:IsA("BasePart") then _o.Material = Enum.Material.SmoothPlastic end
                                 end
                             end)
-                        end
-                        if _s.AutoRandomBones then _s.StartFarm = true _s.SelectMethodFarm = "Farm Bones" end
-                        if _s.AutoLookAtMoon then
-                            pcall(function()
-                                local _cam = workspace.CurrentCamera
-                                local _moon = game:GetService("Lighting"):GetMoonDirection()
-                                _cam.CFrame = CFrame.lookAt(_cam.CFrame.Position, _cam.CFrame.Position + _moon)
-                            end)
-                        end
-                        if _s.AutoPrayGravestone or _s.AutoHydraLantern then
-                            pcall(function()
-                                local _lp6 = game:GetService("Players").LocalPlayer
-                                local _root6 = _lp6.Character and _lp6.Character:FindFirstChild("HumanoidRootPart")
-                                if not _root6 then return end
-                                local _want = _s.AutoPrayGravestone and "Gravestone" or "Lantern"
-                                for _, _o in ipairs(workspace:GetDescendants()) do
-                                    if _o:IsA("BasePart") and _o.Name:find(_want) then
-                                        local _tw6 = __up[7][1]
-                                        if _tw6 and _tw6.ToPos then pcall(function() _tw6.ToPos(_tw6, _o.CFrame * CFrame.new(0, 3, 3), true) end) end
-                                        break
-                                    end
-                                end
-                            end)
-                        end
-                        if _s.AutoCollectDragonEggs or _s.AutoCollectGear or _s.AutoCollectMirageChest or _s.AutoTpAncientClock or _s.AutoTpAncientOne then
-                            pcall(function()
-                                local _lp7 = game:GetService("Players").LocalPlayer
-                                local _root7 = _lp7.Character and _lp7.Character:FindFirstChild("HumanoidRootPart")
-                                if not _root7 then return end
-                                local _wants = {}
-                                if _s.AutoCollectDragonEggs then table.insert(_wants, "DragonEgg") table.insert(_wants, "Egg") end
-                                if _s.AutoCollectGear then table.insert(_wants, "Gear") end
-                                if _s.AutoCollectMirageChest then table.insert(_wants, "Chest") end
-                                if _s.AutoTpAncientClock then table.insert(_wants, "Ancient Clock") end
-                                if _s.AutoTpAncientOne then table.insert(_wants, "Ancient One") end
-                                local _best, _bd
-                                for _, _o in ipairs(workspace:GetDescendants()) do
-                                    if _o:IsA("BasePart") then
-                                        for _, _w in ipairs(_wants) do
-                                            if _o.Name:find(_w, 1, true) then
-                                                local _d = (_o.Position - _root7.Position).Magnitude
-                                                if not _bd or _d < _bd then _best, _bd = _o, _d end
-                                            end
-                                        end
-                                    end
-                                end
-                                if _best then
-                                    local _tw7 = __up[7][1]
-                                    if _tw7 and _tw7.ToPos then pcall(function() _tw7.ToPos(_tw7, _best.CFrame * CFrame.new(0, 3, 0), true) end) end
-                                end
-                            end)
-                        end
-                        if _s.AutoEscapeRoughSea or _s.AutoResetLostBoat then
-                            pcall(function()
-                                local _lp8 = game:GetService("Players").LocalPlayer
-                                local _hum8 = _lp8.Character and _lp8.Character:FindFirstChildOfClass("Humanoid")
-                                local _seat8 = _hum8 and _hum8.SeatPart
-                                if _s.AutoResetLostBoat and not _seat8 and tick() - (_env2.__QBoatLostAt or 0) > 30 then
-                                    _env2.__QBoatLostAt = tick()
-                                    _s.AutoSail = true
-                                end
-                                if _s.AutoEscapeRoughSea and _seat8 then
-                                    _env2.__QuantumBoatTarget = Vector3.new(_seat8.Position.X, 31, _seat8.Position.Z - 4000)
-                                    _env2.__QuantumBoat = _seat8.Parent
-                                    _env2.__QuantumBoatUntil = tick() + 1.5
-                                end
-                            end)
-                        end
-                        if _s.AutoAwakening or _s.AutoBuyChipFruit or _s.AutoBuyHakiRecipes or _s.AutoBuyLegendary or _s.AutoBuyV4Gear or _s.AutoCraftEnchantScroll or _s.AutoCraftItemSharkAnchor or _s.AutoCraftVolcanicMagnet or _s.AutoDefense or _s.AutoObservationV2 then
-                            if tick() - (_env2.__QBuyAt or 0) > 5 then
-                                _env2.__QBuyAt = tick()
-                                pcall(function()
-                                    local _commF8 = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("CommF_")
-                                    if _s.AutoAwakening then pcall(function() _commF8:InvokeServer("Awakener", "Check") end) end
-                                    if _s.AutoBuyChipFruit then pcall(function() _commF8:InvokeServer("BuyRaidChip", "Flame") end) end
-                                    if _s.AutoBuyHakiRecipes then pcall(function() _commF8:InvokeServer("BuyHaki", "Geppo") end) pcall(function() _commF8:InvokeServer("BuyHaki", "Buso") end) pcall(function() _commF8:InvokeServer("BuyHaki", "Soru") end) end
-                                    if _s.AutoBuyLegendary then pcall(function() _commF8:InvokeServer("LegendarySwordDealer", "1") end) pcall(function() _commF8:InvokeServer("LegendarySwordDealer", "2") end) pcall(function() _commF8:InvokeServer("LegendarySwordDealer", "3") end) end
-                                    if _s.AutoBuyV4Gear then pcall(function() _commF8:InvokeServer("UpgradeRace", "Buy") end) end
-                                    if _s.AutoCraftEnchantScroll then pcall(function() _commF8:InvokeServer("Craft", "EnchantScroll") end) end
-                                    if _s.AutoCraftItemSharkAnchor then pcall(function() _commF8:InvokeServer("Craft", "SharkAnchor") end) end
-                                    if _s.AutoCraftVolcanicMagnet then pcall(function() _commF8:InvokeServer("Craft", "VolcanicMagnet") end) end
-                                    if _s.AutoDefense then pcall(function() _commF8:InvokeServer("BuyHaki", "Buso") end) end
-                                    if _s.AutoObservationV2 then pcall(function() _commF8:InvokeServer("KenTalk", "Buy") end) end
-                                end)
-                            end
-                        end
-                        do
-                            local _extraFlags = { "AcceptRainbowQuest", "AttackMultiSegmentsLeviathan", "AutoBloxFruit", "AutoBossToggle", "AutoBuyFruitsFlag", "AutoCDKFully", "AutoCanvendishSword", "AutoChooseV4Gear", "AutoChristmasHourlyPresents", "AutoChristmasOpenGifts", "AutoChristmasStoreGifts", "AutoCollectAzureEmber", "AutoCompleteTrialRace", "AutoDarkBladeV2", "AutoDarkBladeV3", "AutoDestroyIDK", "AutoDodgeSkillAfterTrial", "AutoDojoTrainer", "AutoDracoFully", "AutoDragoV1", "AutoDragoV2", "AutoDragoV3", "AutoDriveToHydraIsland", "AutoDriveToTikiOutport", "AutoEliteQuest", "AutoFarmMaterialSkullGuitar", "AutoFarmObservationHop", "AutoFindLeviathan", "AutoFireShootHeartLeviathan", "AutoGun", "AutoHiddenQuest", "AutoHopChest", "AutoHopSecretHint", "AutoHopSelectedEvent", "AutoKeyRengoku", "AutoKillPlayerAfterTrial", "AutoLairRide", "AutoLairSail", "AutoLeiAccessory", "AutoMelee", "AutoMidnightBlade", "AutoMirror", "AutoOpenMenuHopFarm", "AutoPickDungeonCards", "AutoPrehistoricFully", "AutoPullLever", "AutoQuestBoss", "AutoRainbowColors", "AutoRedeemCodes", "AutoRelicDragoTrial", "AutoRengokuSword", "AutoResetWhenCompleteVolcano", "AutoSailBoat", "AutoSawSword", "AutoSelectDungeon", "AutoSerpentBow", "AutoSkullGuitar", "AutoSlapDodgeAABB", "AutoSpawnPrehistoricIsland", "AutoStackDarkbeard", "AutoStartRaid", "AutoStoreFruitFlag", "AutoSwanGlasses", "AutoSwords", "AutoTeleportBarista", "AutoTeleportFrozenDimension", "AutoTeleportToShrineActived", "AutoTradeAzureEmber", "AutoTrainDragoV4", "AutoTrainV4", "AutoTravel", "AutoTushitaCDK", "AutoTushitaSword", "AutoTweenAdvancedFruitDealer", "AutoTweenEventFishingSpot", "AutoTweenHighestPoint", "AutoUnlockDoughDungeon", "AutoUnlockedDonSwan", "AutoUnlockedPuzzle", "AutoUpgradeRaceV3", "AutoV3Target_Flag", "AutoV3Target_Toggle", "AutoYamaCDK", "AutoYamaSword", "AzureEmberToTrade", "BaitSelection", "BringMobMax_V2", "BringMode_V2", "Bringmob", "BuddhaAura", "BusuAura", "ChangeTransparencyCanSee", "CharacterNoclip", "ChooseBoats", "ChooseSeaLevel", "DarkBladeV3Partner", "DisableNotify", "DungeonAccountStart", "DungeonAutoJoin", "DungeonDifficulty", "DungeonJoinAccount", "DungeonMinPlayers", "EnchantScrollType", "EspAdvancedFruitsDealer", "EspAuraColourDealers", "EspBerries", "EspChests", "EspFlower", "EspFruits", "EspGears", "EspIslandLocation", "EspLegendarySword", "EspPlayers", "EspSeaEventIsland", "FarmAllBoss", "FarmMastery_G", "FastAttackPlayers_V2", "GoToSharkmanNPC", "HelpDarkBladeV3", "HelpTrainV4", "HopAfterBoss", "HopBerry", "Initialize", "InterfaceLanguage", "JumpPowerSliderV2", "KenAura2", "LeviathanCannonOwner", "LeviathanMultiCannon", "MagicFruits", "MaxChestHop", "More_Boss_Farm", "PvPAimMode", "PvPAimRadius", "PvPAimRange", "RaceV3Aura", "RaceV4Aura", "RandomAround", "RemoveDeathRespawnVFX", "RemoveHitVFX", "ResetAfterTrial", "ResetVolcanoAfterCollectingLoot", "RodSelection", "SelectBoatTarget", "SelectChip", "SelectTravel", "Select_Boss_Farm", "SelectedAutoHopEvent", "SelectedV4Gear2", "SelectedV4GearSlot", "StopWhenChalice", "SwapDragoRace", "SwordMasteryTarget", "TeleportToPlayer", "TrainV4MainPlayer", "TrainV4Method", "TweenSpeedV4", "TweenToDragoTrials", "TweenToLegendarySwordDealer", "UsePortalFruit", "ValueDamageMultiSegments", "WaitForHeartIce", "WalkSpeedSliderV2", "accept_quests", "account_pick_slot_raid", "attack_method_golem", "auto_bartilo_quest", "auto_break_bottle", "auto_buy_style", "auto_citizen_quest", "auto_cyborg", "auto_destroy_lava", "auto_dragon_hunter", "auto_factory_raid", "auto_farm_ectoplasm", "auto_farm_general", "auto_farm_leviathan", "auto_farm_materials", "auto_farm_nearest", "auto_farm_nearest_range", "auto_farm_sea_event", "auto_farm_tyrant", "auto_ghoul_v1", "auto_load_script", "auto_low_cpu_once", "auto_mastery_fruits", "auto_multi_raid", "auto_patch_prehistoric", "auto_pirate_raid", "auto_raid_law", "auto_sea_event_friend", "auto_training_dummy", "auto_travel_dressrosa", "auto_zou_quest", "autoshootgun", "autotwfruits", "card_selection", "custom_task_order", "discord_fruit_rarities", "discord_notice_frozen", "discord_notice_mirage", "discord_notice_prehistoric", "discord_notice_profile", "discord_notice_spy", "discord_notice_stored_fruit", "discord_ping_id", "discord_ping_mode", "discord_webhook_url", "farm_height_2", "farm_m1_fruit_sea", "farm_m1_gun_sea", "global_skill_delay", "global_skill_hold_", "global_skill_keys", "global_skill_weapons", "hopantirs", "ignore_cake_prince", "mastery_health_percent", "material_choice", "multi_raid_players", "prehistoric_patching_mode", "prehistoric_skull_guitar", "raidnew", "relic_keep_best", "relic_keep_level", "relic_rarity", "sea_event_friend", "selected_farm_target", "selected_fighting_style", "selected_sea_events", "selected_team", "storm_aura", "storm_range", "tyrant_skull_guitar", "weapon_choice" }
-                            for _, _flag in ipairs(_extraFlags) do
-                                if _s[_flag] == true then
-                                    pcall(function()
-                                        local _lp9 = game:GetService("Players").LocalPlayer
-                                        local _root9 = _lp9.Character and _lp9.Character:FindFirstChild("HumanoidRootPart")
-                                        if not _root9 then return end
-                                        local _low = _flag:lower()
-                                        if _low:find("hop") and tick() - (_env2.__QHopAt or 0) > 60 then
-                                            _env2.__QHopAt = tick()
-                                            pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, _lp9) end)
-                                            return
-                                        end
-                                        local _enemies9 = workspace:FindFirstChild("Enemies")
-                                        if _enemies9 then
-                                            for _, _m in ipairs(_enemies9:GetChildren()) do
-                                                local _h = _m:FindFirstChildOfClass("Humanoid")
-                                                local _r = _m:FindFirstChild("HumanoidRootPart")
-                                                if _h and _h.Health > 0 and _r and (_r.Position - _root9.Position).Magnitude < 500 then
-                                                    local _tw9 = __up[7][1]
-                                                    if _tw9 and _tw9.ToPos then pcall(function() _tw9.ToPos(_tw9, _r.CFrame * CFrame.new(7, 20, 0), true) end) end
-                                                    local _core9 = __up[1][1]("Core")
-                                                    if _core9 and _core9.Click then _core9.Click(true) end
-                                                    break
-                                                end
-                                            end
-                                        end
-                                    end)
-                                    break
-                                end
-                            end
                         end
                         -- Find Mirage/Prehistoric/Leviathan usando o piloto do barco
                         if _s.AutoFindMirageIsland or _s.AutoFindPrehistoricIsland or _s.AutoFindKitsuneIsland or _s.AutoFindLeviatan then
@@ -99417,7 +99312,7 @@ Main = function(__up)
                     r44 = s112_fn_134({ { r90 }, { r11 }, { r81 }, _C65, { r61 }, { r50 }, { r5 }, { r49 }, { r66 }, _C78, { r33 }, _C24, { r74 }, { r73 }, { r32 }, { r35 }, { r36 }, { r16 }, { r12 }, { r93 } })
                     r70.FastAttack = r44
                     r70.Aim = s113_fn_131({ { r61 }, { r73 }, { r5 }, _C65, _C107, { r93 }, { r125 }, { r66 } })
-                    r70.QuantumAttack = { Enabled = false, Set = function() end }
+                    r70.QuantumAttack = s114_fn_25({ { r61 }, { r66 }, { r5 } })
                     r70.MobIndex = s115_fn_1({ { r6 }, { r19 } })
                     r70.Bring = s116_fn_88({ { r5 }, { r9 }, { r66 }, _C24, _C65, { r73 } })
                     r44 = s117_fn_199({ { r11 }, _C65, _C78, { r73 }, { r28 }, { r50 }, { r81 }, _C23, { r49 }, { r74 }, { r91 }, { _varargs }, { r86 }, { r88 }, { r89 }, { r90 }, { r8 }, { r66 }, { r54 }, { r5 }, { r33 }, { r9 }, _C95, { r22 } })

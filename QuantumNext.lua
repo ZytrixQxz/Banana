@@ -1,11 +1,55 @@
 
+-- Select Weapon/Attack Lair: so com NPC da Lair perto
+task.spawn(function()
+ local Players=game:GetService("Players"); local VIM=game:GetService("VirtualInputManager"); local plr=Players.LocalPlayer
+ while true do task.wait(0.4)
+  if _G.AutoLair and _G.SelectWeaponLair then pcall(function()
+   local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); local hrp=char and char:FindFirstChild("HumanoidRootPart")
+   if not hum or not hrp then return end
+   local npc=false
+   local enemies=workspace:FindFirstChild("Enemies")
+   if enemies then for _,m in ipairs(enemies:GetChildren()) do
+    local mh=m:FindFirstChildOfClass("Humanoid"); local mp=m:FindFirstChild("HumanoidRootPart")
+    if mh and mp and mh.Health>0 and (mp.Position-hrp.Position).Magnitude<150 and (m:FindFirstChild("BossIndicatorV2",true) or m.Name:find("Lair") or m.Name:find("Dungeon")) then npc=true; break end
+   end end
+   if not npc then return end
+   local want=_G.SelectWeaponLair; local equipped=char:FindFirstChildOfClass("Tool")
+   if not equipped or not (equipped.ToolTip or ""):find(want) then
+    for _,tool in ipairs(plr.Backpack:GetChildren()) do if tool:IsA("Tool") and (tool.ToolTip or ""):find(want) then hum:EquipTool(tool); equipped=tool; break end end
+   end
+   local mode=_G.SelectAttackLair or "M1 + Skills"
+   if mode~="Only Skills" and equipped then equipped:Activate() end
+   if mode~="Only M1" then for _,k in ipairs({Enum.KeyCode.Z,Enum.KeyCode.X,Enum.KeyCode.C,Enum.KeyCode.F}) do VIM:SendKeyEvent(true,k,false,game); task.wait(0.05); VIM:SendKeyEvent(false,k,false,game) end end
+  end) end
+ end
+end)
+
+-- Entrada na chamine estilo Quantum (ChimneyJump) no motor do Kasumi
+task.spawn(function()
+ local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
+ while true do task.wait(0.5)
+  if _G.AutoChristmasDeliveries and _tp then pcall(function()
+   local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
+   for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
+    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<60 then
+     _tp(mouth.CFrame*CFrame.new(0,6,0)); task.wait(0.3)
+     local rs=game:GetService("ReplicatedStorage")
+     local rem=rs:FindFirstChild("Remotes"); local ev=(rem and rem:FindFirstChild("ChristmasEvent")) or rs:FindFirstChild("ChristmasEvent",true)
+     if ev and ev:IsA("RemoteEvent") then ev:FireServer("ChimneyJump",mouth,os.clock()) end
+     break
+    end
+   end
+  end) end
+ end
+end)
+
 -- Logica Quantum adaptada no motor do Kasumi (_tp / CheckBoat / TryBuySelectedBoat)
 task.spawn(function()
  local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  local order={"Terror Shark","Sea Beast","SeaBeast","Shark","Piranha","Fish Crew Member","Pirate Brigade","Pirate Grand Brigade","Ghost Ship","Fish Boat"}
  while true do task.wait(0.25)
   if (_G.QuantumAutoFarmSea or _G.QuantumAutoDrive) and _tp then pcall(function()
-   _G.IsAutoFarmingSeaEvent=false
+   _G.SailBoats=false; _G.IsAutoFarmingSeaEvent=false
    local sel={}; for kk,v in pairs(_G.QuantumSeaTargets or {}) do local n=type(kk)=="number" and v or (v and kk); if n then sel[n]=true end end
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
    local target=nil
@@ -22,13 +66,13 @@ task.spawn(function()
     if CheckBoat and not CheckBoat() and TryBuySelectedBoat then TryBuySelectedBoat(); task.wait(1) end
     local boat=CheckBoat and CheckBoat()
     local seat=boat and (boat:FindFirstChild("VehicleSeat",true) or boat:FindFirstChildWhichIsA("VehicleSeat",true))
-    if seat then _tp(seat.CFrame*CFrame.new(0,3,0)); task.wait(0.4); seat:Sit(hum); task.wait(0.4) end
+    if seat then hrp.CFrame=seat.CFrame*CFrame.new(0,2,0); task.wait(0.2); seat:Sit(hum); task.wait(0.5); if not hum.SeatPart then hrp.CFrame=seat.CFrame*CFrame.new(0,1,0); seat:Sit(hum) end end
     return
    end
-   if hum then hum.Jump=false end
+   if hum then hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false) end
    if target then
     local d=(target.Position-hrp.Position).Magnitude
-    if _G.QuantumAutoFarmSea and d<=120 then
+    if _G.QuantumAutoFarmSea and d<=120 and not (hum and hum.SeatPart) then
      _tp(CFrame.new(target.Position+Vector3.new(0,25,0),target.Position))
      local tool=char:FindFirstChildOfClass("Tool"); if tool then tool:Activate() end
     elseif _G.QuantumAutoDrive then
@@ -9471,10 +9515,6 @@ end
 Loader_HumanoidRootPart_4070 = function(cell1, cell2, cell3, up4, up5, up6, cell7, up8, up9)
     return function()
         local c = cell2[1]
-        if os.clock() - (_G.LairNoM1At or 0) < 0.3 then
-            return
-        end
-
         if tick()-cell1[1]<0.05 then
             return
         end
@@ -9705,10 +9745,6 @@ EnvCheck_Tool_11347 = function(up1, up2, up3, up4, cell5, cell6, up7, up8, up9, 
         local U = up9
         local N = up10
         local a=plr.Character
-        if os.clock() - (_G.LairNoM1At or 0) < 0.3 then
-            return
-        end
-
         if n(a) then
             if _G.Seriality and _G.MagicFastFruit then
                 pcall(c, a)
@@ -9734,7 +9770,7 @@ EnvCheck_Tool_11347 = function(up1, up2, up3, up4, cell5, cell6, up7, up8, up9, 
                     m.GunRange = n and type(c) == "table" and tonumber(c.Range) or nil
                 end
 
-                local u, F = (_G.Shoot or m.Storm.Hold or os.clock() - (_G.LairShootAt or 0) < 0.3) and f.ToolTip == "Gun"
+                local u, F = (_G.Shoot or m.Storm.Hold) and f.ToolTip == "Gun"
                 if u then
                     local n = f.Name ~= "Skull Guitar" or _G.ChooseWP == "Gun" or P.GunFoe() or _G.FarmMastery_G or _G.FarmM1Gun or _G.FarmPhaBinh and _G.UseSkullGuitarBottles and getgenv().TyrantBottleTarget
                     F=n or _G.Prehis_Skills and _G.UseSkullGuitarPatching and getgenv().PrehistoricHoleTarget
@@ -12865,7 +12901,7 @@ HourlyPresents_2 = function(up1)
                 end
 
                 if up1.Christmas.HourlyStart and not up1.Christmas.HourlyGot then
-                    print("[NX Hub] quà sự kiện: chưa nghe server báo đã nhặt được hộp nào")
+                    print("[KasumiHub] quà sự kiện: chưa nghe server báo đã nhặt được hộp nào")
                 end
 
                 return false
@@ -16021,7 +16057,7 @@ Tick_3 = function(up1, up2)
             return P()
         end
 
-        LairEquip()
+        EquipWeapon(_G.SelectWeapon)
         if n.Looting and os.clock()-n.Looting<8 then
             n.Rest(0.1)
             return
@@ -38734,7 +38770,8 @@ RoomAt = function(up1, up2)
                 end
 
                 r6, r7, r8 = r1(r2)
-                christmasChimneyRooms = {up2(r6, r7, r8)}
+                christmasChimneyRooms = up2(r6, r7, r8)
+                if type(christmasChimneyRooms) ~= "table" then christmasChimneyRooms = { r6, r7, r8 } end
                 while true do
                     while true do
                         r3 = christmasChimneyRooms[3]
@@ -65969,65 +66006,6 @@ fn_12089 = function(arg1)
     AutoBuyLegendary = arg1
 end
 
-LairEquip = function()
-    local tip = _G.LairWeapon or "Melee"
-    if tip == "Fruit" then
-        tip = "Blox Fruit"
-    end
-
-    local character = plr.Character
-    local held = character and character:FindFirstChildOfClass("Tool")
-    if held and held.ToolTip == tip then
-        return held
-    end
-
-    local backpack = plr:FindFirstChildOfClass("Backpack")
-    if backpack then
-        for _, tool in ipairs(backpack:GetChildren()) do
-            if tool:IsA("Tool") and tool.ToolTip == tip then
-                EquipWeapon(tool.Name)
-                return tool
-            end
-        end
-    end
-
-    -- não tem arma desse tipo: usa a arma selecionada no farm
-    EquipWeapon(_G.SelectWeapon)
-    return character and character:FindFirstChildOfClass("Tool")
-end
-
-LairCasting = false
-LairCast = function(shared, tool)
-    if LairCasting or not tool or tool.Parent ~= plr.Character then
-        return
-    end
-
-    LairCasting = true
-    task.spawn(function()
-        pcall(function()
-            for _, key in ipairs({ "Z", "X", "C", "V" }) do
-                -- para se o alvo sumiu, a Lair desligou ou a arma mudou
-                if os.clock() - (_G.LairAimAt or 0) > 0.5 or tool.Parent ~= plr.Character then
-                    break
-                end
-
-                local ok, locked = pcall(shared.SkillLocked, tool, key)
-                local ok2, cooldown = pcall(shared.SkillCooldown, tool, key)
-                local skip = (ok and locked) or (ok2 and (tonumber(cooldown) or 0) > 0) or (key == "C" and tool.Name == "Portal-Portal")
-                if not skip then
-                    local hold = tonumber(_G.GlobalSkillHold and _G.GlobalSkillHold[key]) or 0.05
-                    vim1:SendKeyEvent(true, Enum.KeyCode[key], false, game)
-                    task.wait(hold)
-                    vim1:SendKeyEvent(false, Enum.KeyCode[key], false, game)
-                    task.wait(tonumber(_G.GlobalSkillDelay) or 0.15)
-                end
-            end
-        end)
-        task.wait(0.1)
-        LairCasting = false
-    end)
-end
-
 Fight_3 = function(up1, up2, up3)
     return function(u, H)
         local F = up1
@@ -66039,7 +66017,7 @@ Fight_3 = function(up1, up2, up3)
         local N, a = 0, 0.03
         while true do
             local f=F.Enabled()
-            if not (f and os.clock() - m < (_G.LairAttack == "Skills" and math.max(H or 12, 30) or H or 12)) then
+            if not (f and os.clock() - m < (H or 12)) then
                 break
             end
 
@@ -66057,24 +66035,7 @@ Fight_3 = function(up1, up2, up3)
                 return f
             end
 
-            local tool = LairEquip()
-            local mode = _G.LairAttack or "Only M1"
-            local now = os.clock()
-            c.KillAt = now
-            if mode == "Skills" then
-                _G.LairNoM1At = now
-            else
-                _G.LairShootAt = now
-            end
-
-            if mode ~= "Only M1" then
-                _G.LairAimAt = now
-                getgenv().Mousepos = CFrame.new(W.Position)
-                if (H.Position - W.Position).Magnitude < 70 then
-                    LairCast(n, tool)
-                end
-            end
-
+            EquipWeapon(_G.SelectWeapon)
             if u == F.Boss then
                 F.BossSpot=W.Position
                 f=H.Parent:FindFirstChildOfClass("Tool")
@@ -66127,7 +66088,7 @@ Fight_3 = function(up1, up2, up3)
             if f then
                 M, p = (math.min(M, c)), os.clock()
             elseif u~=F.Boss then
-                if os.clock()-p>(_G.LairAttack == "Skills" and 12 or (n-H.Position).Magnitude>12 and 1.5 or 4) then
+                if os.clock()-p>((n-H.Position).Magnitude>12 and 1.5 or 4) then
                     return"vuong"
                 end
             end
@@ -66136,7 +66097,7 @@ Fight_3 = function(up1, up2, up3)
                 if (not U or (H.Position - U).Magnitude > 5) or (n - H.Position).Magnitude < 9 then
                     U, N = H.Position, os.clock()
                 elseif os.clock()-N>1.5 then
-                    if os.clock()-p>(_G.LairAttack == "Skills" and 12 or 1.5) then
+                    if os.clock()-p>1.5 then
                         return"vuong"
                     end
                 end
@@ -74107,41 +74068,6 @@ Mid = function(up1)
     end
 end
 
--- Entrada na chaminé (mesmo método do Quantum): sobe acima da boca, solta o
--- personagem dentro dela e avisa o servidor com ChimneyJump
-ChimneyEnter = function(christmas, mouth, root, humanoid)
-    -- esperando o servidor puxar para dentro da casa
-    if christmas.ChimneyFallAt and tick() - christmas.ChimneyFallAt < 1.9 then
-        return true, false
-    end
-
-    local hip = humanoid.RigType ~= Enum.HumanoidRigType.R6 and humanoid.HipHeight or 2
-    local height = hip + root.Size.Y / 2
-    local bottom = mouth.CFrame * CFrame.new(0, -mouth.Size.Y * 0.5, 0)
-    local above = CFrame.new(bottom.Position + Vector3.new(0, height + 11, 0)) * mouth.CFrame.Rotation
-    local offset = bottom:PointToObjectSpace(root.Position - Vector3.new(0, height, 0))
-    christmas.SetBusy(true, false)
-
-    if Vector2.new(offset.X, offset.Z).Magnitude <= 1.3 and offset.Y >= 4 and offset.Y <= 22 then
-        root.CFrame = CFrame.new(bottom.Position + bottom.UpVector * 0.6 + Vector3.new(0, height, 0)) * mouth.CFrame.Rotation
-        root.AssemblyLinearVelocity = Vector3.new(0, -34, 0)
-        christmas.ChimneyFallAt = tick()
-        christmas.SetBusy(true, true)
-        task.delay(0.45, function()
-            if _G.AutoChristmasDeliveries and not christmas.RoomActive and mouth.Parent and mouth:GetAttribute("Open") == true then
-                christmas.Remote:FireServer("ChimneyJump", mouth, workspace:GetServerTimeNow())
-            end
-        end)
-    elseif (root.Position - above.Position).Magnitude <= 8 and offset.Y >= 2 then
-        root.CFrame = above
-        root.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
-    else
-        _tp(above)
-    end
-
-    return true, false
-end
-
 Deliver_2 = function(up1)
     return function(arg1, arg2)
         local r2, r3, r4, r5, r6, r8, r9, r10, r11, r12, r36, r37, r38, r39
@@ -74305,7 +74231,63 @@ Deliver_2 = function(up1)
 
                 r1 = bit32.bxor(r1, 369133640)
                 up1.Christmas.Status("Chimney")
-                return ChimneyEnter(up1.Christmas, r10, arg1, arg2)
+                r11 = r10.CFrame
+                r6 = CFrame.new
+                r4 = r10.Size
+                r12 = 1668287348 * 2
+                r3 = -r4.Y / 2 + (arg1.Size.Y / 2)
+                if arg2.RigType ~= Enum.HumanoidRigType.R6 then
+                    r4 = arg2.HipHeight
+                else
+                    r4 = 2
+                end
+
+                r4 = r3 + r4
+                r2 = r6(0, r4, 0)
+                r11 = r11 * r2
+                if up1.Christmas.ChimneyReady ~= r10 then
+                    up1.Christmas.SetBusy(true, false)
+                    r3 = r10.Size.X / 2 + 3
+                    r2 = r11 * CFrame.new(r3, 0, 0)
+                    if 1 < (arg1.Position - r2.Position).Magnitude then
+                        r3 = _tp
+                        r3(r2)
+                    else
+                        r2 = up1.Christmas
+                        r2.ChimneyReady = r10
+                    end
+
+                    r2 = up1.Christmas
+                    r2.ChimneyWait = nil
+                    return true, false
+                end
+
+                if 1 < (arg1.Position - r11.Position).Magnitude then
+                    up1.Christmas.SetBusy(true, false)
+                    r2 = up1.Christmas
+                    r2.ChimneyWait = nil
+                    r2 = _tp
+                    r2(r11)
+                    return true, false
+                end
+
+                if up1.Christmas.ChimneyWait then
+                    r2 = tick()
+                    if 4 <= r2 - up1.Christmas.ChimneyWait then
+                        r2 = up1.Christmas
+                        r2.ChimneyReady = nil
+                        r2 = up1.Christmas
+                        r2.ChimneyWait = nil
+                        return true, false
+                    end
+                end
+
+                r2 = up1.Christmas
+                r4 = up1.Christmas.ChimneyWait or tick()
+                r2.ChimneyWait = r4
+                r2 = up1.Christmas.SetBusy
+                r2(true, true)
+                return true, false
             elseif _pc2 == 19800345 then
                 r3 = 2130165759 - 206839826
                 _pc2 = r9.Left == 0 and 13200678 or 19800363
@@ -74332,7 +74314,7 @@ Deliver_2 = function(up1)
                 r38 = r10
                 r39 = r4.OPEN_ATTRIBUTE
                 r37 = r38:GetAttribute(r39)
-                _pc2 = r37 ~= true and 19800354 or 19800330
+                _pc2 = r37 ~= r2[40] and 19800354 or 19800330
             elseif _pc2 == 19800641 then
                 r5 = __imul32(2025026350, r1)
                 r10 = up1.Christmas.Mouth
@@ -88684,7 +88666,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         BringEnemy = _C[5][1]
         _C[5][1] = Build_Useskills
         Useskills = _C[5][1]
-        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().KasumiOriginalNamecall then\n    getgenv().KasumiOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or os.clock() - (_G.LairAimAt or 0) < 0.5 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.KasumiMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.KasumiMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.KasumiLazyHook == nil then\n    hookEnvironment.KasumiLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.KasumiLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.KasumiAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.KasumiHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.KasumiAimBy = \"mouse\"\n            return\n        end\n        warn(\"[NX Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.KasumiAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
+        _C[5][1] = loadstring("local gg = getrawmetatable(game)\nlocal hookEnvironment = getgenv()\nlocal native = gg.__namecall\nlocal old, isRealExecutor = native, type(identifyexecutor)==\"function\" and tostring(identifyexecutor()):lower()==\"real\"\nif isRealExecutor then old=function(self, ...) return self[getnamecallmethod()](self, ...) end end\nif isRealExecutor or not getgenv().KasumiOriginalNamecall then\n    getgenv().KasumiOriginalNamecall = old\nend\nlocal function aiming()\n    local aim = hookEnvironment.Mousepos\n    return aim and tostring(aim.X) ~= \"nan\"\n        and (((_G.AutoFarmGeneral or _G.FarmTyrant or _G.AutoFarmNear) and (_G.FarmMastery_G or _G.FarmMastery_Dev)) or\n            _G.FarmBlazeEM or _G.Prehis_Skills or\n            _G.SeaBeast1 or _G.FishBoat or _G.PGB or _G.Leviathan1 or _G.AutoTrialRace or _G.Defeating or\n            _G.Auto_RaceV3 or (_G.AimMethod and _G.AimTarget)) and aim or nil\nend\nlocal function handler(self, ...)\n    if getnamecallmethod() ~= \"FireServer\" then return old(self, ...) end\n    if select(\"#\", ...) == 1 and self.Name == \"RemoteEvent\" then\n        local aim, kind = aiming(), typeof((...))\n        if aim and kind == \"Vector3\" then\n            return old(self, aim.Position)\n        elseif aim and kind == \"CFrame\" then\n            return old(self, aim)\n        end\n    end\n    return old(self, ...)\nend\nlocal function put(value)\n    setreadonly(gg, false)\n    gg.__namecall = value\n    setreadonly(gg, true)\nend\nlocal function aimByMouse()\n    local mouse = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Mouse\", 30))\n    local meta = getmetatable(mouse)\n    local index = hookEnvironment.KasumiMouseIndex or meta.__index\n    assert(type(index) == \"function\", \"bad mouse\")\n    local test\n    meta.__index = function(self, key)\n        if key == \"Hit\" then\n            local aim = test or aiming()\n            if aim then return aim end\n        elseif key == \"Target\" and aiming() then\n            -- Hỏi Target thì game ghi luôn Hit thật vào bảng, để nguyên là lần đọc Hit sau đó trượt mục tiêu.\n            local target = index(self, key)\n            rawset(self, \"Hit\", nil)\n            return target\n        end\n        return index(self, key)\n    end\n    test = CFrame.new(1, 2, 3)\n    rawset(mouse, \"Hit\", nil)\n    local hit = mouse.Hit\n    test = nil\n    if hit ~= CFrame.new(1, 2, 3) then\n        meta.__index = index\n        error(\"mouse not aimed\")\n    end\n    hookEnvironment.KasumiMouseIndex = index\nend\n-- Chạy ở luồng riêng: require làm luồng gọi nó mất quyền trên điện thoại.\nlocal function apart(run)\n    local done, ok, why\n    task.spawn(function()\n        ok, why = pcall(run)\n        done = true\n    end)\n    while not done do task.wait() end\n    return ok, why\nend\nlocal function canWait()\n    local probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() return coroutine.yield(1) end)\n    local thread = coroutine.create(function() return probe:Test() end)\n    local ok1, mid = coroutine.resume(thread)\n    local ok2, last = coroutine.resume(thread, 2)\n    assert(ok1 and mid == 1 and ok2 and last == 2)\n    local woke\n    probe = newproxy(true)\n    getmetatable(probe).__namecall = newcclosure(function() task.wait() return 3 end)\n    task.spawn(function() woke = probe:Test() end)\n    for _ = 1, 30 do\n        if woke then break end\n        task.wait()\n    end\n    assert(woke == 3)\nend\nlocal input = game:GetService(\"UserInputService\")\nif hookEnvironment.KasumiLazyHook == nil then\n    hookEnvironment.KasumiLazyHook = input.TouchEnabled and not input.KeyboardEnabled\nend\nlocal lazy = hookEnvironment.KasumiLazyHook\nif isRealExecutor and not lazy then\n    hookEnvironment.KasumiAimBy = \"hook\"\n    return put(handler)\nend\ntask.spawn(function()\n    local yields = apart(canWait)\n    hookEnvironment.KasumiHookYields = yields\n    if lazy or not yields then\n        local ok, why = apart(aimByMouse)\n        if ok then\n            hookEnvironment.KasumiAimBy = \"mouse\"\n            return\n        end\n        warn(\"[NX Hub] ngắm chiêu: \" .. tostring(why))\n    end\n    hookEnvironment.KasumiAimBy = \"hook\"\n    local hook = (isRealExecutor or not yields) and handler or newcclosure(handler)\n    local current = native\n    while true do\n        local want = (not lazy or aiming()) and hook or native\n        if want ~= current and gg.__namecall == current then\n            put(want)\n            current = want\n        end\n        if not lazy and current == hook then return end\n        task.wait(0.2)\n    end\nend)\n")
         _C[5][1]()
         _C[5][1] = Build_GetConnectionEnemies
         GetConnectionEnemies = _C[5][1]
@@ -90605,7 +90587,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[6] = _C[50][1]
         _C[5][1] = _R[6].AddParagraph
         _C[5][1](_R[6], {
-            Title = "NX Hub | Community",
+            Title = "Kasumi | Community",
             Text = "Join our discord community to receive information about the next update",
         })
         _R[6] = _C[50][1]
@@ -98960,35 +98942,12 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
         _R[107] = { Title = "Lair Status", Text = "Đang tắt" }
         _R[105] = _C[5][1](_R[106], _R[107])
         _R[185].LairStatus = _R[105]
-        do
-            local flags = getgenv().Flags
-            _G.LairWeapon = flags.LairWeapon or "Melee"
-            _G.LairAttack = flags.LairAttack or "Only M1"
-            local _, weapon = _R[11](324398997, "Dropdown", {
-                Text = "Select Weapon Lair",
-                Options = { "Melee", "Sword", "Gun", "Fruit" },
-                Default = _G.LairWeapon,
-                Flag = "LairWeapon",
-                Callback = function(v)
-                    _G.LairWeapon = type(v) == "table" and v[1] or v
-                end,
-            })
-            _C[93][1]:Dropdown(weapon)
-            local _, mode = _R[11](324398997, "Dropdown", {
-                Text = "Lair Attack Mode",
-                Options = { "Only M1", "M1 + Skills", "Skills" },
-                Default = _G.LairAttack,
-                Flag = "LairAttack",
-                Callback = function(v)
-                    _G.LairAttack = type(v) == "table" and v[1] or v
-                end,
-            })
-            _C[93][1]:Dropdown(mode)
-        end
         _C[5][1] = _R[190].Lair
         _C[5][1].Toggle = _C[93][1].Toggle
         _C[7][1] = _R[190].Lair
         _C[5][1] = bit32.band(362188648, arg1)
+        pcall(function() _C[93][1]:Dropdown({ Name = "Select Weapon Lair", Text = "Select Weapon Lair", Options = { "Melee", "Sword", "Gun", "Fruit" }, Default = "Melee", Flag = "SelectWeaponLair", Callback = function(v) _G.SelectWeaponLair = v end }) end)
+        pcall(function() _C[93][1]:Dropdown({ Name = "Select Attack Lair", Text = "Select Attack Lair", Options = { "Only M1", "M1 + Skills", "Only Skills" }, Default = "M1 + Skills", Flag = "SelectAttackLair", Callback = function(v) _G.SelectAttackLair = v end }) end)
         _C[16][1] = {
             FarmFlags = { "AutoLair" },
             Text = "Auto Lair",
@@ -101962,8 +101921,7 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             Default = false,
             Flag = "AutoSailBoat",
         }
-        _G.QuantumAutoDrive = false
-        _C[10][1] = Helper_SailBoats_2183(_R[185])
+        _C[10][1] = function(v) _G.QuantumAutoDrive=v; _G.SailBoats=false end
         _C[16][1].Callback = _C[10][1]
         _C[5][1] = 324398997
         _R[13], _R[14] = _R[11](324398997, "Toggle", _C[16][1])
@@ -116542,21 +116500,10 @@ EnvCheck_Players_13475 = function(...)
         r25[1] = r26
         table.move(r27, 1, r27.n, 2, r25)
         r5.Ice = r25
-        r5.Crimson = { Color3.fromRGB(220, 40, 60), Color3.fromRGB(140, 20, 45) }
-        r5.Ocean = { Color3.fromRGB(0, 140, 255), Color3.fromRGB(0, 210, 200) }
-        r5.Gold = { Color3.fromRGB(240, 190, 50), Color3.fromRGB(220, 130, 30) }
-        r5.Lime = { Color3.fromRGB(140, 220, 50), Color3.fromRGB(40, 180, 90) }
-        r5.Pink = { Color3.fromRGB(245, 90, 180), Color3.fromRGB(255, 145, 200) }
-        r5.Purple = { Color3.fromRGB(150, 70, 230), Color3.fromRGB(210, 80, 220) }
-        r5.Cyan = { Color3.fromRGB(30, 205, 230), Color3.fromRGB(80, 140, 250) }
-        r5.Orange = { Color3.fromRGB(255, 130, 30), Color3.fromRGB(240, 80, 40) }
-        r5.Silver = { Color3.fromRGB(170, 180, 195), Color3.fromRGB(110, 120, 140) }
-        r5.Galaxy = { Color3.fromRGB(90, 80, 220), Color3.fromRGB(210, 70, 180) }
-        r5.Neon = { Color3.fromRGB(40, 240, 150), Color3.fromRGB(0, 190, 255) }
-        r5.Lava = { Color3.fromRGB(255, 75, 30), Color3.fromRGB(255, 180, 40) }
         r12.Themes = r5
         r6 = "Emerald"
-        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice", "Crimson", "Ocean", "Gold", "Lime", "Pink", "Purple", "Cyan", "Orange", "Silver", "Galaxy", "Neon", "Lava" }
+        r5.Crimson={Color3.fromRGB(220,38,38),Color3.fromRGB(249,115,22)}; r5.Gold={Color3.fromRGB(245,197,66),Color3.fromRGB(217,119,6)}; r5.Cyan={Color3.fromRGB(34,211,238),Color3.fromRGB(59,130,246)}; r5.Neon={Color3.fromRGB(168,85,247),Color3.fromRGB(236,72,153)}; r5.Lime={Color3.fromRGB(132,204,22),Color3.fromRGB(34,197,94)}; r5.Mono={Color3.fromRGB(229,231,235),Color3.fromRGB(107,114,128)}; r5.Ocean={Color3.fromRGB(14,116,233),Color3.fromRGB(20,184,166)}; r5.Berry={Color3.fromRGB(190,24,93),Color3.fromRGB(124,58,237)}
+        r12.ThemeNames = { "Violet", "Rose", r6, "Sunset", "Ice", "Crimson", "Gold", "Cyan", "Neon", "Lime", "Mono", "Ocean", "Berry" }
         r7 = "Sakura"
         u9 = "Embers"
         u11 = "Fireflies"
@@ -116804,7 +116751,7 @@ Main = function(...)
         ["https://cdnrealkidhub.pages.dev/UINIU.LUA"] = EnvCheck_Players_13475,
         ["https://raw.githubusercontent.com/tlredz/Library/refs/heads/main/redz-V5-remake/main.luau"] = Crypto_rbxassetid_10709752996_4173,
     }
-    u8 = "local url = %q\ngetgenv().KasumiFromQueue = true\nfor i = 1, 6 do\n\tlocal ok, src = pcall(function()\n\t\treturn game:HttpGet(i %% 2 == 1 and url .. \"#v=\" .. os.time() or url)\n\tend)\n\tlocal fn = ok and type(src) == \"string\" and #src > 0 and loadstring(src)\n\tif fn then\n\t\tlocal done, err = pcall(fn)\n\t\tif done then\n\t\t\treturn\n\t\telseif getgenv().KasumiHubRunning == game.JobId or getgenv().KasumiLairScan == game.JobId then\n\t\t\terror(err, 0)\n\t\tend\n\t\twarn(\"[NX Hub] Loader loi, thu lai: \" .. tostring(err))\n\tend\n\ttask.wait(math.min(i, 3))\nend\nwarn(\"[NX Hub] Khong tu chay lai: khong tai duoc script tu link.\")"
+    u8 = "local url = %q\ngetgenv().KasumiFromQueue = true\nfor i = 1, 6 do\n\tlocal ok, src = pcall(function()\n\t\treturn game:HttpGet(i %% 2 == 1 and url .. \"#v=\" .. os.time() or url)\n\tend)\n\tlocal fn = ok and type(src) == \"string\" and #src > 0 and loadstring(src)\n\tif fn then\n\t\tlocal done, err = pcall(fn)\n\t\tif done then\n\t\t\treturn\n\t\telseif getgenv().KasumiHubRunning == game.JobId or getgenv().KasumiLairScan == game.JobId then\n\t\t\terror(err, 0)\n\t\tend\n\t\twarn(\"[KasumiHub] Loader loi, thu lai: \" .. tostring(err))\n\tend\n\ttask.wait(math.min(i, 3))\nend\nwarn(\"[KasumiHub] Khong tu chay lai: khong tai duoc script tu link.\")"
     u7 = string.format(u8, "https://api.luarmor.net/files/v4/loaders/7b139e3645909022d5b7a70becacc39e.lua")
     u8 = Crypto_fluxus_15492(u7)
     u9 = Http_realkidhub_realkid_refs_8162(u11, u7)

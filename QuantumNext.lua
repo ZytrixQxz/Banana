@@ -3,7 +3,7 @@
 task.spawn(function()
  local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  while task.wait(0.1) do
-  if _G.QuantumAutoDrive then pcall(function()
+  if _G.QuantumAutoDrive or _G.SailBoats or _G.SailBoat_Hydra or _G.SailBoat_Tiki or _G.SailBoat_Leviathan or _G.AutoLairSail then pcall(function()
    local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid"); local hrp=char and char:FindFirstChild("HumanoidRootPart")
    if not hum or not hrp then return end
    hum.Jump=false; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)

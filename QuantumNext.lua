@@ -1,30 +1,11 @@
 
--- Entrada na chamine estilo Quantum (ChimneyJump) no motor do Kasumi
-task.spawn(function()
- local CS=game:GetService("CollectionService"); local Players=game:GetService("Players"); local plr=Players.LocalPlayer
- while true do task.wait(0.5)
-  if _G.AutoChristmasDeliveries and _tp then pcall(function()
-   local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
-   for _,mouth in ipairs(CS:GetTagged("ChristmasChimneyMouth")) do
-    if mouth:IsA("BasePart") and mouth:IsDescendantOf(workspace) and (mouth.Position-hrp.Position).Magnitude<25 then
-     _tp(mouth.CFrame*CFrame.new(0,6,0)); task.wait(0.3)
-     local rem=game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
-     local comm=rem and (rem:FindFirstChild("CommF_") or rem:FindFirstChild("CommE"))
-     if comm then pcall(function() comm:InvokeServer("ChristmasEvent","ChimneyJump",mouth,os.clock()) end) end
-     break
-    end
-   end
-  end) end
- end
-end)
-
 -- Logica Quantum adaptada no motor do Kasumi (_tp / CheckBoat / TryBuySelectedBoat)
 task.spawn(function()
  local Players=game:GetService("Players"); local plr=Players.LocalPlayer
  local order={"Terror Shark","Sea Beast","SeaBeast","Shark","Piranha","Fish Crew Member","Pirate Brigade","Pirate Grand Brigade","Ghost Ship","Fish Boat"}
  while true do task.wait(0.25)
   if (_G.QuantumAutoFarmSea or _G.QuantumAutoDrive) and _tp then pcall(function()
-   _G.SailBoats=false; _G.IsAutoFarmingSeaEvent=false
+   _G.IsAutoFarmingSeaEvent=false
    local sel={}; for kk,v in pairs(_G.QuantumSeaTargets or {}) do local n=type(kk)=="number" and v or (v and kk); if n then sel[n]=true end end
    local char=plr.Character; local hrp=char and char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
    local target=nil
@@ -74126,6 +74107,41 @@ Mid = function(up1)
     end
 end
 
+-- Entrada na chaminé (mesmo método do Quantum): sobe acima da boca, solta o
+-- personagem dentro dela e avisa o servidor com ChimneyJump
+ChimneyEnter = function(christmas, mouth, root, humanoid)
+    -- esperando o servidor puxar para dentro da casa
+    if christmas.ChimneyFallAt and tick() - christmas.ChimneyFallAt < 1.9 then
+        return true, false
+    end
+
+    local hip = humanoid.RigType ~= Enum.HumanoidRigType.R6 and humanoid.HipHeight or 2
+    local height = hip + root.Size.Y / 2
+    local bottom = mouth.CFrame * CFrame.new(0, -mouth.Size.Y * 0.5, 0)
+    local above = CFrame.new(bottom.Position + Vector3.new(0, height + 11, 0)) * mouth.CFrame.Rotation
+    local offset = bottom:PointToObjectSpace(root.Position - Vector3.new(0, height, 0))
+    christmas.SetBusy(true, false)
+
+    if Vector2.new(offset.X, offset.Z).Magnitude <= 1.3 and offset.Y >= 4 and offset.Y <= 22 then
+        root.CFrame = CFrame.new(bottom.Position + bottom.UpVector * 0.6 + Vector3.new(0, height, 0)) * mouth.CFrame.Rotation
+        root.AssemblyLinearVelocity = Vector3.new(0, -34, 0)
+        christmas.ChimneyFallAt = tick()
+        christmas.SetBusy(true, true)
+        task.delay(0.45, function()
+            if _G.AutoChristmasDeliveries and not christmas.RoomActive and mouth.Parent and mouth:GetAttribute("Open") == true then
+                christmas.Remote:FireServer("ChimneyJump", mouth, workspace:GetServerTimeNow())
+            end
+        end)
+    elseif (root.Position - above.Position).Magnitude <= 8 and offset.Y >= 2 then
+        root.CFrame = above
+        root.AssemblyLinearVelocity = Vector3.new(0, -10, 0)
+    else
+        _tp(above)
+    end
+
+    return true, false
+end
+
 Deliver_2 = function(up1)
     return function(arg1, arg2)
         local r2, r3, r4, r5, r6, r8, r9, r10, r11, r12, r36, r37, r38, r39
@@ -74289,63 +74305,7 @@ Deliver_2 = function(up1)
 
                 r1 = bit32.bxor(r1, 369133640)
                 up1.Christmas.Status("Chimney")
-                r11 = r10.CFrame
-                r6 = CFrame.new
-                r4 = r10.Size
-                r12 = 1668287348 * 2
-                r3 = -r4.Y / 2 + (arg1.Size.Y / 2)
-                if arg2.RigType ~= Enum.HumanoidRigType.R6 then
-                    r4 = arg2.HipHeight
-                else
-                    r4 = 2
-                end
-
-                r4 = r3 + r4
-                r2 = r6(0, r4, 0)
-                r11 = r11 * r2
-                if up1.Christmas.ChimneyReady ~= r10 then
-                    up1.Christmas.SetBusy(true, false)
-                    r3 = r10.Size.X / 2 + 3
-                    r2 = r11 * CFrame.new(r3, 0, 0)
-                    if 1 < (arg1.Position - r2.Position).Magnitude then
-                        r3 = _tp
-                        r3(r2)
-                    else
-                        r2 = up1.Christmas
-                        r2.ChimneyReady = r10
-                    end
-
-                    r2 = up1.Christmas
-                    r2.ChimneyWait = nil
-                    return true, false
-                end
-
-                if 1 < (arg1.Position - r11.Position).Magnitude then
-                    up1.Christmas.SetBusy(true, false)
-                    r2 = up1.Christmas
-                    r2.ChimneyWait = nil
-                    r2 = _tp
-                    r2(r11)
-                    return true, false
-                end
-
-                if up1.Christmas.ChimneyWait then
-                    r2 = tick()
-                    if 4 <= r2 - up1.Christmas.ChimneyWait then
-                        r2 = up1.Christmas
-                        r2.ChimneyReady = nil
-                        r2 = up1.Christmas
-                        r2.ChimneyWait = nil
-                        return true, false
-                    end
-                end
-
-                r2 = up1.Christmas
-                r4 = up1.Christmas.ChimneyWait or tick()
-                r2.ChimneyWait = r4
-                r2 = up1.Christmas.SetBusy
-                r2(true, true)
-                return true, false
+                return ChimneyEnter(up1.Christmas, r10, arg1, arg2)
             elseif _pc2 == 19800345 then
                 r3 = 2130165759 - 206839826
                 _pc2 = r9.Left == 0 and 13200678 or 19800363
@@ -74372,7 +74332,7 @@ Deliver_2 = function(up1)
                 r38 = r10
                 r39 = r4.OPEN_ATTRIBUTE
                 r37 = r38:GetAttribute(r39)
-                _pc2 = r37 ~= r2[40] and 19800354 or 19800330
+                _pc2 = r37 ~= true and 19800354 or 19800330
             elseif _pc2 == 19800641 then
                 r5 = __imul32(2025026350, r1)
                 r10 = up1.Christmas.Mouth
@@ -102002,7 +101962,8 @@ AntiDebug_Players_1165 = function(cell1, cell2, cell3)
             Default = false,
             Flag = "AutoSailBoat",
         }
-        _C[10][1] = function(v) _G.QuantumAutoDrive=v; _G.SailBoats=false end
+        _G.QuantumAutoDrive = false
+        _C[10][1] = Helper_SailBoats_2183(_R[185])
         _C[16][1].Callback = _C[10][1]
         _C[5][1] = 324398997
         _R[13], _R[14] = _R[11](324398997, "Toggle", _C[16][1])

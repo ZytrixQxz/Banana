@@ -31,7 +31,7 @@ task.spawn(function()
  local CAS=game:GetService("ContextActionService")
  while task.wait(0.15) do
   local env=getgenv and getgenv() or _G
-  if _tp and not env.__tpBoatWrapped then env.__tpBoatWrapped=true; local orig=_tp; _tp=function(cf,mode,...) if mode=="boat" and (_G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail) then return end return orig(cf,mode,...) end end
+  if _tp and not env.__tpBoatWrapped then env.__tpBoatWrapped=true; local orig=_tp; env.__origTp=orig; _tp=function(cf,mode,...) if mode=="boat" and (_G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail) then return end return orig(cf,mode,...) end end
   if _G.SailBoats or _G.Prehis_Find or _G.AutofindKitIs or _G.SailBoat_Leviathan or _G.AutoLairSail then pcall(function()
    local hum=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
    local seat=hum and hum.SeatPart
@@ -52,6 +52,7 @@ task.spawn(function()
     end
     env.__QuantumBoatTarget=Vector3.new(target.X,31,target.Z); env.__QuantumBoat=seat:FindFirstAncestorOfClass("Model") or seat.Parent; env.__QuantumBoatUntil=tick()+1.5
     pcall(function() CAS:CallFunction("BoatThrottleAccel",Enum.UserInputState.Begin,nil) end)
+    if env.__origTp then env.__origTp(CFrame.new(target.X,31,target.Z),"boat") end
    end
   end) end
  end
